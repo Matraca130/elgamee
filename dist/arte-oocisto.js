@@ -44,11 +44,21 @@ function corpo(ctx, pose, nivel) {
   }
 }
 
-function crescente(ctx, pose) {
+// O centro da lâmina é também a origem do projétil no evento disparo.
+export function pontoCrescente(pose, loc, direcional = false) {
+  const avanco = pose.guarda * (pose.guarda < 0 ? 8 : 4);
+  const altura = 3 * Math.max(0, pose.guarda);
+  if (!direcional) return [24 + avanco, -1 - altura];
+  const [x,y] = pontoDirecionalGato('disparo', loc);
+  const [fx,fy] = olharGato(loc);
+  return [x + fx * (loc.lado ?? 1) * avanco, y + fy * avanco - altura];
+}
+
+function crescente(ctx, pose, ponto = pontoCrescente(pose), angulo = 0) {
   ctx.save();
   const { guarda } = pose;
-  ctx.translate(24 + guarda * (guarda < 0 ? 8 : 4), -1 - 3 * Math.max(0, guarda));
-  ctx.rotate(-.22 + guarda * .46);
+  ctx.translate(...ponto);
+  ctx.rotate(angulo - .22 + guarda * .46);
   if (pose.luz > 0) {
     elipse(ctx, 0, 0, 14, 12, 'rgba(255,214,118,' + pose.luz * .35 + ')');
   }
@@ -444,23 +454,41 @@ function mostrarGato(ctx, quadro, final) {
   if (!desenharQuadroGato(ctx, id, largurasGato[quadro], alturasGato[quadro])) gatoReserva(ctx, final);
 }
 
-function mudarParaGato(ctx, t, final, nivel) {
-  const origem = ['02-1','01-1','09-1'][nivel];
-  const trechos = final
-    ? [origem,'09-2','09-3','10-2','10-1']
-    : [origem,'09-2','09-3','09-4','02-6'];
+// Encaixes medidos nas pinturas intermediárias com o chão em y=19.
+const posturasDaMuda = {
+  '09-2': { largura:55, altura:40, olho:[17, -2], arma:[23, 0] },
+  '09-3': { largura:59, altura:38, olho:[17, -1], arma:[24, 3] },
+  '09-4': { largura:70, altura:33, olho:[18, 1], arma:[26, 6] },
+  '10-2': { largura:61, altura:38, olho:[22, 4], arma:[28, 6] }
+};
+
+function mudarParaGato(ctx, pose, aparencia) {
+  const {metamorfose:t, ...equipamento} = aparencia;
+  const final = equipamento.gato === 'final';
+  const trechos = [null,'09-2','09-3',final ? '10-2' : '09-4',null];
   const posicao = Math.min(4, Math.max(0,t) * 4.25);
   const atual = Math.floor(posicao);
   const mistura = Math.max(0, (posicao - atual - .64) / .36);
-  const alturas = [37,40,38,final ? 38 : 33,43];
-  const larguras = [52,55,59,final ? 61 : 70,60];
-  if (!desenharQuadroGato(ctx, trechos[atual], larguras[atual], alturas[atual])) {
-    if (atual < 2) corpo(ctx, neutra, nivel); else gatoReserva(ctx, final);
+  function pintar(i) {
+    if (i === 0) {
+      modeloOocisto.desenharCamadas(ctx,pose,equipamento);
+    } else if (i === 4) {
+      modeloGato.desenharCamadas(ctx,pose,equipamento);
+    } else {
+      const id = trechos[i], quadro = posturasDaMuda[id];
+      if (equipamento.dash) asas(ctx,pose);
+      if (!desenharQuadroGato(ctx,id,quadro.largura,quadro.altura)) gatoReserva(ctx,final);
+      desenharAdaptacao(ctx,equipamento.adaptacao);
+      desenharTracos(ctx,equipamento,pose);
+      olhoEquipado(ctx,pose,equipamento,quadro.olho);
+      if (equipamento.crescente) crescente(ctx,pose,quadro.arma);
+    }
   }
+  pintar(atual);
   if (mistura > 0 && atual < 4) {
     ctx.save();
     ctx.globalAlpha *= mistura;
-    desenharQuadroGato(ctx, trechos[atual + 1], larguras[atual + 1], alturas[atual + 1]);
+    pintar(atual + 1);
     ctx.restore();
   }
 }
@@ -495,7 +523,8 @@ export const modeloGato = {
   desenharCamadas(ctx, pose, aparencia) {
     const final = aparencia.gato === 'final';
     const loc = aparencia.locomocao;
-    const comPassada = typeof aparencia.metamorfose !== 'number' && usarPassadaGato(loc, aparencia);
+    if (typeof aparencia.metamorfose === 'number') return mudarParaGato(ctx,pose,aparencia);
+    const comPassada = usarPassadaGato(loc, aparencia);
     const [olharX,olharY] = olharGato(loc);
     let olho = modeloGato.pontos.olho;
     if (aparencia.dash && comPassada) {
@@ -515,12 +544,7 @@ export const modeloGato = {
         ctx.restore();
       }
     } else if (aparencia.dash) asas(ctx, pose);
-    if (typeof aparencia.metamorfose === 'number') {
-      const t = aparencia.metamorfose, nivel = aparencia.nivelMorfologia ?? 2;
-      mudarParaGato(ctx, t, final, nivel);
-      const inicio = detalhesFormas[nivel].olho;
-      olho = olho.map((fim,i) => inicio[i] + (fim - inicio[i]) * t);
-    } else if (comPassada) {
+    if (comPassada) {
       desenharPassadaGato(ctx, final, loc, pose, aparencia);
       olho = pontoDirecionalGato('olho',loc,final);
     } else {
@@ -535,6 +559,9 @@ export const modeloGato = {
       olhoEquipado(ctx, pose, aparencia, olho);
       ctx.restore();
     }
-    if (aparencia.crescente) crescente(ctx, pose);
+    if (aparencia.crescente) {
+      const angulo = comPassada ? Math.atan2(olharY, olharX * (loc.lado ?? 1)) : 0;
+      crescente(ctx,pose,pontoCrescente(pose,loc,comPassada),angulo);
+    }
   }
 };
