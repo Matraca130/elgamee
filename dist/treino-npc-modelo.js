@@ -38,6 +38,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
   const estudo = perfil.papel==='estudo';
   const experimental = estudo || id==='celula';
   const coletor = perfil.papel==='coleta', broto = id==='broto';
+  const raioPulso = boss?.wave ?? (id==='cisto' ? 87 : 0);
   const auxiliar = coletor && id!=='farejador';
   const nivel = [1,2,4,6][patente] ?? 1;
   const alcance = 65 + (id==='farejador' ? (companheiros.farejo?.reach ?? 30) : 12+3*nivel);
@@ -121,8 +122,8 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
       s.campos.push({x:jogador.x,y:jogador.y,r:boss.wave,inicio:s.tempo,ate:s.tempo+boss.pressure.duration,fator:boss.pressure.speedFactor});
       informar('Campo dourado · alvos no círculo andam mais devagar');
     }else{
-      const radial=!!boss||id==='cisto';
-      const raio=boss?.wave??(id==='cisto'?87:id==='celula'?52:68);
+      const radial=raioPulso>0;
+      const raio=raioPulso||(id==='celula'?52:68);
       const dano=boss?(boss.rank===1?14:19):id==='cisto'?14:11;
       const origem=estudo ? pontoEstudo(perfil.pintura,tamanhoEstudoTreino,
         poseEstudo(perfil.pintura,jogador.x,jogador.y+alturaEstudoTreino,tamanhoEstudoTreino,{
@@ -213,5 +214,5 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     s.efeitos=s.efeitos.filter(e=>s.tempo<e.inicio+e.duracao);
   }
   reiniciar();
-  return {s,perfil,boss,alcance,coletor,broto,experimental,reiniciar,dimensionar,padraoAtual,usar,esquivar,avancar};
+  return {s,perfil,boss,alcance,raioPulso,coletor,broto,experimental,reiniciar,dimensionar,padraoAtual,usar,esquivar,avancar};
 }

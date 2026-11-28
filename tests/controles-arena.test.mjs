@@ -70,6 +70,24 @@ function vector(actual, x, y) {
   assert.ok(Math.abs(actual.y - y) < 1e-7, `Y esperado ${y}, recebido ${actual.y}`);
 }
 
+test('a mira ADS aponta no ângulo pedido e distingue um disparo de um pulso em área', () => {
+  const trace = [];
+  const ctx = Object.fromEntries(['save','restore','translate','rotate','beginPath','moveTo','lineTo','arc','stroke','fill']
+    .map(method => [method,(...args) => trace.push([method,...args])]));
+  ctx.setLineDash = () => assert.fail('A mira deve ser contínua.');
+  atlasControls.drawAim(ctx,{x:20,y:40},null);
+  assert.equal(trace.length,0);
+  atlasControls.drawAim(ctx,{x:20,y:40},{x:0,y:-1},{reach:74});
+  assert.deepEqual(trace.slice(0,3),[['save'],['translate',20,40],['rotate',-Math.PI/2]]);
+  assert.ok(trace.some(cmd => cmd[0]==='translate' && cmd[1]===74 && cmd[2]===0));
+  assert.equal(trace.filter(cmd => cmd[0]==='lineTo').length,6);
+  assert.deepEqual(trace.at(-1),['restore']);
+  trace.length=0;
+  atlasControls.drawAim(ctx,{x:20,y:40},{x:1,y:0},{radius:87});
+  assert.deepEqual(trace.find(cmd => cmd[0]==='arc'),['arc',0,0,87,0,2*Math.PI]);
+  assert.ok(!trace.some(cmd => cmd[0]==='rotate'||cmd[0]==='lineTo'));
+});
+
 test('rancho e cursos carregam o mesmo controle antes do código da arena', () => {
   for (const [page, game] of [['index.html', 'jogo.js'], ['rancho-chagasico.html', 'rancho-chagasico.js']]) {
     const scripts = [...read(page).matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]

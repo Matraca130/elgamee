@@ -166,7 +166,10 @@ function iniciar(){
     if(!coletor)for(const a of s.alvos)desenharAlvo(a);
     for(const o of s.fragmentos)arenaArt.drawFragment(ctx,o,reduzido.matches);
     for(const p of s.projeteis)circulo(p.x,p.y,5,'#743732','#ffd0a0',1.5);
-    atlasControls.drawAim(ctx,j,controles.aim(),22);
+    const mira=controles.aim();
+    if(mira&&!coletor&&!broto)atlasControls.drawAim(ctx,j,s.passo?.vetor??mira,{
+      offset:22,reach:id==='celula'?52:id==='patrulha'?64:68,radius:modelo.raioPulso
+    });
     desenharJogador();
     for(const e of s.efeitos){
       const t=(s.tempo-e.inicio)/e.duracao;

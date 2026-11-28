@@ -564,7 +564,9 @@ function draw(state) {
   ctx.setTransform(field.width / WIDTH, 0, 0, field.height / HEIGHT, 0, 0);
   drawGround(state);
   drawActors(state);
-  if (mode === 'play') atlasControls.drawAim(ctx, state.hero, controls.aim());
+  if (mode === 'play') atlasControls.drawAim(ctx, state.hero, controls.aim(), {
+    radius: trainingId === 'armadilha' ? TRAP_RADIUS : 0
+  });
   drawEffects(state);
   if (controls.hasTouch()) {
     const bounds = field.getBoundingClientRect();
