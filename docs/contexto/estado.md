@@ -2,6 +2,8 @@
 
 Revisado em 28 de novembro de 2026.
 
+- **Frentes de animação.** A [fila do elenco existente](revisao-da-animacao.md) registra as 51 opções que já estavam no treino na abertura desta revisão. Ao abrir uma nova sessão para criar personagens, use a [habilidade versionada](../../.agents/skills/animar-elenco-atlas/SKILL.md) e os guias da família.
+
 - **Locomoção.** O treino de personagens e a campanha usam o deslocamento efetivo para controlar a passada. Os dois Gatos têm ciclos em perfil, de frente e de costas. A arena principal pode redesenhar a até 60 quadros por segundo. No modo de movimento reduzido, usa até 30 e conserva a orientação do personagem. O [guia de animação](../decisoes/produzir-animacoes-do-elenco.md#como-fazer-o-personagem-andar) explica como conferir apoio, recuo, mira e paradas ao adaptar outra família.
 
 - **Virada e habilidades.** A mira responde ao comando enquanto o corpo acompanha a mudança de direção. O disparo ocular sobrepõe a preparação e o recuo à marcha da forma equipada. No [Gato final com olho laser, asas e manto](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato), cada peça pode ser trocada na sala de treino. As prévias das cartas de peças e fusões mostram a combinação em uso ao lado da proposta. O [guia de encaixe por família](../decisoes/produzir-animacoes-do-elenco.md#acrescentar-uma-habilidade-ao-elenco) registra como definir a compatibilidade, a origem do golpe e a leitura de cada peça.

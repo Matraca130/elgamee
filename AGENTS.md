@@ -52,6 +52,10 @@
 - Atualize o [estado do projeto](docs/contexto/estado.md) quando a entrega ou a pendência principal mudar.
 - A prévia jogável usa a branch `gh-pages`. Atualize-a com uma revisão escolhida do código e registre o commit de origem conforme a [decisão de publicação](docs/decisoes/previa-github-pages.md).
 
+## Animação em outro chat ou conta
+
+Use a habilidade [Animar o elenco do Atlas Viral](.agents/skills/animar-elenco-atlas/SKILL.md) para criar um personagem ou alterar movimento, ataques ou peças de uma forma existente. A [fila de revisão](docs/contexto/revisao-da-animacao.md) contém o recorte da frente de personagens antigos. Para criar em paralelo, abra uma branch própria a partir da versão integrada mais recente, consulte as decisões da família e registre o novo ID na sua própria alteração. Os perfis de [animação](.codex/agents/animador-elenco.toml) e [revisão](.codex/agents/revisor-movimento.toml) podem ser acionados no Codex. Em outros clientes, use diretamente as instruções da habilidade.
+
 ## Onde acrescentar conteúdo
 
 - Para animar uma nova forma, defina o apoio ou o modo de flutuação e teste como ela parte, vira, recua mirando e para no limite da arena. Preserve o apoio durante a virada. Na montagem de uma habilidade, confira o ponto no corpo que produz o efeito durante a marcha, a virada e o disparo. Compare cada peça com o conjunto no [Gato final equipado](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato). Consulte o [procedimento de locomoção](docs/decisoes/produzir-animacoes-do-elenco.md#como-fazer-o-personagem-andar) e o [controlador em uso](dist/locomocao.js).
