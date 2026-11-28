@@ -1,5 +1,7 @@
 # Atlas Viral
 
+Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O integrador publica a revisão jogável e confere o resultado pelo endereço que o jogador usa.
+
 - O jogador escolhe uma rota de vírus ou parasito. Os vírus atravessam arenas do corpo e evoluem a partir das características de cada capítulo. O linfócito é uma defesa do hospedeiro. No rancho de Chagasico, o personagem é inspirado no parasito Trypanosoma cruzi.
 - Mantenha os cursos na mesma página e no mesmo motor de arena. Reaproveite interface, controles, câmera, combate, escolhas e animações. Dê a cada rota o terreno, a aparência e as evoluções que fazem parte do seu ciclo.
 - Nas rotas de parasitos, mostre cada forma e o hospedeiro de acordo com o ciclo da espécie. Na rota de Toxocara canis, use duas arenas ambientais com o ovo, depois uma arena com a larva no humano acidental. O cão definitivo tem um bônus fixo de jogo. Equipe um companheiro de batalha por vez e apresente vetores apenas nos ciclos em que eles participam.
