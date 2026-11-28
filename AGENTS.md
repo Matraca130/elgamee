@@ -25,6 +25,8 @@
 
 - Use o [README](README.md) para retomar o projeto e consulte o [registro de decisões](docs/decisoes/README.md) antes de mudar uma área já documentada.
 - Em uma nova sessão, use `npm run contexto` para ler o estado atual. Quando já souber o assunto, use `npm run contexto -- retomar "tema"` para recuperar as decisões, os arquivos e os commits recentes. Se estiver procurando pelo sentido da pergunta, use `npm run contexto -- semantica "pergunta"` e confira a decisão original.
+- Antes de propor ou implementar uma mudança de arte, animação ou evolução, consulte o MemPalace para o tema e leia a decisão original. Use a busca textual do projeto se o índice semântico estiver indisponível. Mostre o avatar atual e a proposta equipada lado a lado na escala da arena. Registre a imagem escolhida, a vaga e o momento da progressão. Consulte o [fluxo de revisão visual](docs/decisoes/revisao-visual-evolucoes.md) para registrar propostas e resolver divergências com o criador.
+- Quando o criador pedir para gravar uma decisão do Atlas no MemPalace, o pedido autoriza registrar a decisão e propor sua publicação em pull request no repositório público Matraca130/elgamee. A aprovação de uma arte específica e a publicação do jogo seguem o fluxo próprio.
 - Registre decisões que mudem as regras do jogo, os cursos, o armazenamento ou a publicação junto com a alteração que as aplica. Anote o contexto, o que foi decidido e as consequências.
 - Identifique ideias em discussão como propostas. Quando uma decisão mudar, vincule a anterior à nova e atualize as instruções vigentes aqui.
 - Atualize o [estado do projeto](docs/contexto/estado.md) quando a entrega ou a pendência principal mudar.
