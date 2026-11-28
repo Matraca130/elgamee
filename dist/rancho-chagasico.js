@@ -1,5 +1,5 @@
 import { CELL, COLUMNS, CLIPS } from './rancho-quadros.js';
-import { formasRancho, desenharAtorRancho, desenharChinelo } from './rancho-animacao.js';
+import { formasRancho, desenharAtorRancho, desenharChinelo, viradasRanchoProntas } from './rancho-animacao.js';
 import {
   WIDTH, HEIGHT, EXIT, EVOLUTIONS, newRun, newTrainingRun, nightBonus,
   beginDash, beginAttack, closestAttackTarget, chooseEvolution, lampBeam, stepRun
@@ -466,8 +466,8 @@ function drawActors(state) {
   const dashClip = CLIPS.playerDash;
   const [acao, clipe, tempo, loop] = hero.dash > 0
     ? ['dash', 'playerDash', dashClip.count / dashClip.fps - hero.dash, false]
-    : hurtAge < CLIPS.playerHit.count / CLIPS.playerHit.fps ? ['hurt', 'playerHit', hurtAge, false]
     : hero.attack ? ['shoot', 'playerAttack', hero.attack.age, false]
+    : hurtAge < CLIPS.playerHit.count / CLIPS.playerHit.fps ? ['hurt', 'playerHit', hurtAge, false]
     : hero.locomocao.intensidade > .02 ? ['move', 'playerMove', hero.locomocao.fase * .46, true] : ['idle', 'playerIdle', state.time, true];
   const actors = [
     {
@@ -475,7 +475,7 @@ function drawActors(state) {
         ellipse(hero.x, hero.y, 22, 9, '#43263974');
         if (hero.dash > 0) ellipse(hero.x, hero.y - 3, 27, 15, null, '#f4ffd089', 3);
         const desenhado = desenharTroca(ctx, {
-          x:hero.x, y:hero.y, lado:acao==='move'?hero.locomocao.lado:hero.side, acao, tempo,
+          x:hero.x, y:hero.y, lado:trainingId==='armadilha'?1:hero.locomocao.ladoVisual, acao, tempo,
           reduzido:reducedMotion, locomocao:hero.locomocao
         }, formaEmJogo, transicaoForma?.anterior, state.time - (transicaoForma?.inicio ?? 0));
         if (!desenhado) sprite(clipe, tempo, hero.x, hero.y - 6, 128,
@@ -490,7 +490,7 @@ function drawActors(state) {
         const attacking = guard.action === 'attack';
         const desenhada = desenharAtorRancho(ctx, {
           id:'05-7', acao:attacking ? 'shoot' : 'idle', tempo:guard.age,
-          x:guard.x, y:guard.y, lado:guard.side, reduzido:reducedMotion
+          x:guard.x, y:guard.y, lado:guard.locomocao.ladoVisual, reduzido:reducedMotion, locomocao:guard.locomocao
         });
         if (!desenhada) sprite(attacking ? 'ladyAttack' : 'ladyIdle', guard.age, guard.x, guard.y, 153,
           { side: guard.side, anchor: .75, loop: !attacking });
@@ -589,7 +589,7 @@ function frame(now) {
     accumulator += elapsed;
     while (accumulator >= 1 / 60) {
       if (run.phase === 'play') attackFromControls();
-      stepRun(run, controls.movement(), 1 / 60);
+      stepRun(run, {...controls.movement(), mira:controls.aim(), reduzido:reducedMotion}, 1 / 60);
       accumulator -= 1 / 60;
     }
     if (run.notices.length) {
@@ -608,7 +608,7 @@ function frame(now) {
 }
 
 dialog.showModal();
-Promise.all([loadImage('./rancho-arena.webp'), loadImage('./rancho-poses.webp'), globalThis.AtlasElenco?.pronto])
+Promise.all([loadImage('./rancho-arena.webp'), loadImage('./rancho-poses.webp'), globalThis.AtlasElenco?.pronto, viradasRanchoProntas])
   .then(([terrain, poses]) => {
     art = { terrain, poses };
     new ResizeObserver(fit).observe(field);

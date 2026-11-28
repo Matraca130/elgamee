@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="../dist/">
+  <title>Revisão da animação · Atlas Viral</title>
+  <style>
+    :root{font:16px/1.4 system-ui;color:#26232a;background:#faf7ef}body{max-width:1120px;margin:24px auto;padding:0 16px}h1{font-size:1.65rem}a{color:#164c41}button,input{font:inherit}input{width:10em}p,details{max-width:78ch}.quadros{display:grid;grid-template-columns:1fr 1fr;gap:12px}.janela{overflow:auto;min-width:0;border:1px solid #b2a79f}iframe{display:block;border:0;height:360px}.resultado{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:.4em .65em;text-align:left;border-bottom:1px solid #ccc;vertical-align:top}.falha{color:#912914}small{color:#554a53}@media(max-width:650px){.quadros{grid-template-columns:1fr}}
+  </style>
+  <script type="module" src="../scripts/revisar-animacao.js"></script>
+</head>
+<body>
+  <h1>Revisão das animações do elenco</h1>
+  <p>Na raiz do projeto, execute <code>python3 -m http.server 8000 --bind 127.0.0.1</code> e abra <a href="../scripts/revisar-animacao.html">/scripts/revisar-animacao.html</a>. A revisão usa as mesmas páginas, ilustrações e modelos do jogo.</p>
+  <form id="controle"><label>ID do personagem <input id="filtro" placeholder="Todos" spellcheck="false"></label> <label><input type="checkbox" id="usar" style="width:auto"> Testar a habilidade na arena</label> <button>Verificar</button></form>
+  <p id="situacao" role="status">Pronto.</p>
+  <details><summary>Como interpretar a revisão</summary><p>O teste encontra os IDs no seletor do laboratório e verifica as sequências no estúdio a 390 e 880 px. Cada sequência precisa pintar as quatro poses e a miniatura. As âncoras dos modelos de campanha também são verificadas ao inverter o lado no quadro de soltura. Para repetir em movimento reduzido, ative essa preferência no sistema ou nas ferramentas do navegador antes de iniciar.</p><p>Para a inspeção visual, abra a sala pelo ID. Faça uma curva com as setas, pare e volte em recuo. Confira o apoio ou a flutuação, a origem do efeito e a recuperação depois do golpe. Em uma armadilha, acompanhe a dobradiça com o tabuleiro fixo. A célula fica no lugar na campanha. No treino ela pode ser conduzida. O contador de poses distingue imagens diferentes e não mede a qualidade da curva.</p></details>
+  <details><summary>Repetir o ensaio do elenco publicado</summary><p>Com “Testar a habilidade na arena” marcado, deixe esta aba visível. A bancada segura J até o placar registrar um acerto, coleta ou defesa.</p><p>Na <a href="../docs/contexto/evidencias-movimento.tsv">tabela de referência por ID</a>, as amostras da arena foram tomadas em repouso, depois de oito passos de simulação a 60 Hz com D, após cinco e quinze com S e após dez com J. A contagem da ação inclui mais 200 passos com J. Para a armadilha, use J por 190 passos no ponto inicial. O valor de poses registra quantas das cinco imagens são distintas em cada modo. O ciclo do estúdio compara quatro poses. O traço indica uma ação sem ciclo de marcha.</p></details>
+  <div class="resultado"><table><thead><tr><th>ID e treino</th><th>Sequências</th><th>Poses diferentes no ciclo</th><th>Âncoras do modelo</th><th>Resultado</th></tr></thead><tbody id="linhas"></tbody></table></div>
+  <div class="quadros"><div class="janela"><iframe id="lab" title="Laboratório que está sendo revisado" width="390"></iframe></div><div class="janela"><iframe id="estudio" title="Estúdio que está sendo revisado" width="390"></iframe></div></div>
+</body>
+</html>

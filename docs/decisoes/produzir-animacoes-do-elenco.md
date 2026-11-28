@@ -66,6 +66,10 @@ Comece pela regra que concede a habilidade. Anote **quem a recebe, em qual forma
 
 **Verificação mínima.** Compare a mesma arma antes e depois da evolução, retire uma peça por vez e acrescente uma peça de outra vaga. Experimente também uma combinação incompatível por link direto, como enviar `arma=laser` ao VSR. No treino jogável, ataque parado, andando e recuando com mira fixa. Interrompa antes da soltura, segure o botão durante a recarga e avance um quadro longo sobre a marca. Confira a origem do efeito, o número de acertos e o retorno à passada, também com movimento reduzido. [Compatibilidade entre famílias](../../tests/compatibilidade-habilidades.test.mjs) · [Origem do feixe e primeiro contato](../../test/oocisto.test.mjs) · [Marcas dos clipes](../../tests/evolucoes-visuais.test.mjs) · [Acertos e recargas do Rancho](../../tests/rancho-treino.test.mjs)
 
+## Conferir a cobertura do elenco
+
+A [revisão do elenco existente](../contexto/revisao-da-animacao.md) identifica cada opção do treino, os casos jogáveis e a bancada que encontra personagens novos pelo seletor. Antes de atribuir uma família a outra sessão, confira os IDs e a revisão de partida ali.
+
 ## Roteiro curto para a próxima IA
 
 > Consulte o MemPalace e abra a revisão jogável. Identifique a célula da prancha aprovada, a regra da vaga e o controlador que já desenha o personagem. Mostre a configuração atual e a nova em poses equivalentes. Reaproveite as peças compatíveis, anime preparação, soltura e recuperação e ligue o golpe à sua marca. Verifique carta, retrato, estúdio e campanha. Registre a fonte da arte, os testes que executou e as hipóteses ainda em avaliação.

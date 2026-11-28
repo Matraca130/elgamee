@@ -104,7 +104,6 @@ const defenseIllustration = (() => {
     watch:{joelho:.83,cortes:[0,.29,.485,1],fases:[0,.5,null]},
     vsrBronchi:{joelho:.70,cortes:[0,.5,1],fases:[0,.5]}
   };
-
   function render(type, colors, variant = type) {
     const defesa = defesas[variant];
     const {eyes, layers} = models[defesa.modelo];
@@ -115,6 +114,7 @@ const defenseIllustration = (() => {
     const g = canvas.getContext('2d');
     const quadro = globalThis.AtlasElenco?.obter(defesa.id);
     if (quadro) {
+      canvas.idVirada = defesa.id;
       const altura = Math.min(153, 156 * quadro.h / quadro.w);
       const largura = altura * quadro.w / quadro.h;
       if (apoios[variant]) {
@@ -156,10 +156,20 @@ const defenseIllustration = (() => {
   }
 
   function pose(type, {tempo = 0, preparo = 0, soltura = 0, impacto = 0, lado = 1, reduzir = false, locomocao = null} = {}) {
-    const p = {side: type === 'vsrWatch' ? -lado : type === 'patrol' || type === 'watch' ? lado : 1, flash: impacto > 0};
-    const deslocando = locomocao && locomocao.intensidade > .015 && preparo < .01 && soltura < .02;
+    const ladoDaPose=locomocao?.ladoVisual ?? lado;
+    const ladoOriginal=type==='vsrWatch'?-ladoDaPose:ladoDaPose;
+    const usaLado=locomocao||['patrol','watch','vsrWatch'].includes(type);
+    const p = {side:usaLado?ladoOriginal:1,flash:impacto>0};
+    if (locomocao) {
+      p.setor=locomocao.setorVisual;
+      p.profundidade=locomocao.olharY;
+    }
+    // O corpo transfere o peso aos poucos para o escudo ou para o chão da onda.
+    const cargaNoPasso=(locomocao?.intensidade ?? 0)*Math.max(0,1-2*preparo-soltura);
+    const deslocando=cargaNoPasso>.015;
     if (deslocando && apoios[type]) {
       p.apoios=locomocao;
+      p.forcaApoios=cargaNoPasso;
       p.reduzido=reduzir;
     }
     if (reduzir) return p;
@@ -205,7 +215,7 @@ const defenseIllustration = (() => {
         break;
     }
     if (deslocando) {
-      const peso=locomocao.intensidade;
+      const peso=cargaNoPasso;
       const fase=locomocao.fase*2*Math.PI;
       const sobe=Math.sin(fase);
       if (p.apoios) {

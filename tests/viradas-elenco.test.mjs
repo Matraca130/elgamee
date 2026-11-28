@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import { criarTreinoNpc, figurasTreino, tempoGolpeEstudo } from '../dist/treino-npc-modelo.js';
+
+function abrirArte() {
+  const celulas=[], luzes=[];
+  class Imagem {set src(_) { this.onload?.(); }}
+  function contexto() {
+    const g={};
+    g.drawImage=(fonte,...args)=>{
+      if (fonte instanceof Imagem) celulas.push(args.slice(0,2));
+      if (g.globalCompositeOperation==='screen') luzes.push(g.globalAlpha);
+    };
+    return new Proxy(g,{get:(obj,chave)=>obj[chave]??(()=>{})});
+  }
+  const ambiente=vm.createContext({
+    Image:Imagem, Path2D:class {}, document:{createElement:()=>({getContext:contexto})},
+    AtlasElenco:{desenhar:()=>true,obter:()=>({w:80,h:70,imagem:{},x:0,y:0})}
+  });
+  for (const nome of ['arte-jogo','arte-defesas']) {
+    vm.runInContext(readFileSync(new URL('../dist/'+nome+'.js',import.meta.url),'utf8'),ambiente);
+  }
+  return {...vm.runInContext('({arena:arenaArt,defesas:defenseIllustration})',ambiente),celulas,luzes,contexto};
+}
+
+test('cada pintura abre sua própria frente e costas mantendo os 24 setores do elenco alinhados', () => {
+  const {arena,defesas,celulas,contexto}=abrirArte();
+  const g=contexto();
+  const registros=Object.values(figurasTreino).filter(f=>f.pintura||f.papel==='defesa'||arena.auxiliares[f.modelo]);
+  const estudos=registros.filter(x=>x.pintura).sort((a,b)=>a.pintura.localeCompare(b.pintura));
+  const ordenados=[...estudos,...registros.filter(x=>x.papel==='defesa'),...registros.filter(x=>arena.auxiliares[x.modelo])];
+  assert.equal(ordenados.length,22);
+  const arquivo=readFileSync(new URL('../dist/figuras-viradas.webp',import.meta.url));
+  assert.equal(arquivo.toString('ascii',12,16),'VP8X');
+  assert.equal(arquivo.readUIntLE(24,3)+1,12*80);
+  assert.equal(arquivo.readUIntLE(27,3)+1,ordenados.length*2*80);
+  for (const [linha,f] of ordenados.entries()) {
+    const imagem=f.pintura?null:f.papel==='defesa'?defesas.render(f.modelo):arena.creature({id:f.modelo});
+    for (const setor of [6,18]) {
+      const loc={setorVisual:setor,ladoVisual:1,olharY:setor===6?1:-1,intensidade:0};
+      if (f.pintura) arena.desenharEstudo(g,f.pintura,0,0,48,{locomocao:loc});
+      else {
+        const pose=f.papel==='defesa'?defesas.pose(f.modelo,{locomocao:loc}):arena.poseAuxiliar(f.modelo,0,0,1,false,loc);
+        arena.drawActor(g,imagem,0,0,18,pose);
+      }
+      assert.deepEqual(celulas.at(-1),[(setor%12)*80,(2*linha+Math.floor(setor/12))*80],f.nome);
+    }
+  }
+});
+
+test('no modo reduzido o olhar vai direto ao lado pedido e cada contato dos estudos acende uma vez', () => {
+  const {arena,luzes,contexto}=abrirArte();
+  for (const [id,f] of Object.entries(figurasTreino).filter(([,f])=>f.pintura)) {
+    const m=criarTreinoNpc(id), marcas=tempoGolpeEstudo(id), dt=1/120;
+    m.avancar(dt,{mira:{x:-1,y:0},reduzido:true});
+    assert.equal(m.s.jogador.locomocao.ladoVisual,-1,id);
+    m.usar({x:1,y:0});
+    const inicios=[];
+    let aceso=false;
+    for (let i=0;i<80;i++) {
+      m.avancar(dt,{reduzido:true});
+      const soltura=Math.max(0,1-(m.s.tempo-m.s.soltura)/.32);
+      const n=luzes.length;
+      arena.desenharEstudo(contexto(),f.pintura,0,0,48,{reduzido:true,soltura});
+      const acendeu=luzes.length>n;
+      if (acendeu&&!aceso) inicios.push((i+1)*dt);
+      aceso=acendeu;
+    }
+    const esperado=[marcas.preparo,marcas.segunda].filter(marca=>marca!==null);
+    assert.equal(inicios.length,esperado.length,id);
+    for (const [i,marca] of esperado.entries()) assert.ok(Math.abs(inicios[i]-marca)<=dt,id);
+  }
+});

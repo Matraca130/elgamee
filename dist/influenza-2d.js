@@ -1,4 +1,4 @@
-import { Personagem2D } from './personagem-2d.js';
+import { Personagem2D, pintarVolume } from './personagem-2d.js';
 
 const tinta = '#18313b';
 const neutra = {
@@ -168,7 +168,8 @@ function haste(ctx, encaixe, curva, { tipo, escala, recolhimento, luz }) {
   pintar(ctx, cor, tinta, 3.1);
   ctx.translate(ponta, -altura);
   ctx.rotate(curva*.56);
-  ctx.scale(escala, escala);
+  // A ponta volta ao tamanho do encaixe antes da troca entre tipos de crista.
+  ctx.scale(escala*(1-.82*recolhimento), escala);
   if (tipo === 'base') {
     ctx.beginPath();
     ctx.moveTo(-5, 3);
@@ -187,7 +188,10 @@ function haste(ctx, encaixe, curva, { tipo, escala, recolhimento, luz }) {
   ctx.restore();
 }
 
-function rosto(ctx, { olhos, boca, foco }, temper = 1) {
+function rosto(ctx, { olhos, boca, foco }, temper = 1, perfil = 1, vertical = 0) {
+  ctx.save();
+  ctx.translate(-13*(1-perfil),vertical*5);
+  ctx.globalAlpha *= Math.max(0,Math.min(1,1+vertical*1.24));
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
   for (const [x, y, rx, ry, lado] of [[1, -8, 11.1, 10.6, 1], [26, -8, 8.7, 10.2, -1]]) {
     const abertura = ry * (1 - olhos * .91);
@@ -202,8 +206,8 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1) {
     if (olhos < .62) {
       ctx.save();
       ctx.clip();
-      elipse(ctx, x + rx * .32, y + .5, rx * .38, abertura * .78, tinta);
-      elipse(ctx, x + rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
+      elipse(ctx, x + perfil*rx * .32, y + .5, rx * .38, abertura * .78, tinta);
+      elipse(ctx, x + perfil*rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
       ctx.restore();
     }
     ctx.beginPath();
@@ -214,6 +218,7 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1) {
     ctx.stroke();
   }
 
+  ctx.translate(-14*(1-perfil),0);
   if (boca > .13) {
     elipse(ctx, 28, 11.5, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
     elipse(ctx, 28.5, 14, 1.6 + boca * 2.5, 1.4, '#df9469');
@@ -225,6 +230,7 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1) {
     ctx.lineWidth = 2.9;
     ctx.stroke();
   }
+  ctx.restore();
 }
 
 function nucleo(ctx, pulso, aparencia) {
@@ -266,13 +272,16 @@ const hastes = [
   [-38, -13, -.94, 19], [39, -19, .92, 17]
 ];
 
-function desenharCrista(ctx, crista, pose) {
+function desenharCrista(ctx, crista, pose, loc) {
   const tipo = crista === 'expansao' ? 'jade' : crista;
   const indices = tipo === 'coral' ? [0, 2]
     : crista === 'expansao' ? [0, 1, 2, 3, 4]
     : [0, 1, 2];
   for (const i of indices) {
-    const encaixe = hastes[i];
+    const [x,y,a,h] = hastes[i];
+    const lado=loc?.ladoVisual??loc?.lado??1, perfil=(loc?.olharX??1)*lado, vertical=loc?.olharY??0;
+    const fundo=[-18,0,18,14,-14][i];
+    const encaixe=[x*perfil+fundo*vertical*lado,y+x*vertical*.18, a*perfil+fundo*vertical*lado/48,h];
     const escala = tipo === 'coral' ? (i === 0 ? 1.18 : .8)
       : tipo === 'jade' && i !== 1 ? (i > 2 ? .61 : .83) : 1;
     haste(ctx, encaixe, pose.hastes * (1 + encaixe[0] / 120), {
@@ -376,10 +385,14 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
     neutra,
     clipes,
     pontos: { disparo: [45, 10] },
+    pontoOrientado([x,y],loc) {
+      const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1);
+      return [x*perfil,y+x*(loc?.olharY??0)*.49];
+    },
     inclinacao(loc) {
       if (!loc) return 0;
       const arrastoY = loc.rastroY ?? loc.direcaoY;
-      return loc.olharY*.32 + arrastoY*loc.intensidade*(loc.reduzido ? .032 : .10);
+      return (loc.olharY*.32 + arrastoY*loc.intensidade*(loc.reduzido ? .032 : .10))*loc.olharX*(loc.ladoVisual??loc.lado??1);
     },
     desenharCamadas(ctx, pose, aparencia) {
       const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash,
@@ -395,38 +408,47 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
           nadadeiras:pose.nadadeiras+carga*(arrastoY*.32-onda*.15)};
       }
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
-      cauda(ctx,pose.nadadeiras);
+      const lado=voo?.ladoVisual??voo?.lado??1, perfil=(voo?.olharX??1)*lado, vertical=voo?.olharY??0;
+      ctx.save();ctx.translate(-46*perfil,3-vertical*25);
+      ctx.rotate(Math.atan2(vertical*.67,perfil));ctx.translate(46,-3);
+      cauda(ctx,pose.nadadeiras);ctx.restore();
       if (ha) pinos(ctx,ha,pose.hastes);
       if (morph?.surface && morph.surface !== 'float') fibras(ctx, morph.surface, pose.hastes);
       if (na) ramos(ctx, na, pose.hastes, fused);
-      if (antenna) espiral(ctx, pose.hastes, antennaLit);
-      desenharCrista(ctx,crista,pose);
-      const facetada = morph?.body === 'facets';
-      if (facetada) {
-        ctx.save();
-        membranaFacetada(ctx);
-        ctx.clip();
+      if (antenna) {
+        ctx.save();ctx.translate(37*(perfil-1),6*vertical);espiral(ctx,pose.hastes,antennaLit);ctx.restore();
       }
-      ctx.drawImage(fused ? ressonante : membrana, -54, -44, 108, 88);
-      if (facetada) {
-        ctx.restore();
-        membranaFacetada(ctx);
-        ctx.strokeStyle = tinta;
-        ctx.lineWidth = 4.2;
-        ctx.stroke();
-      }
-      if (defense || flash) {
-        if (facetada) membranaFacetada(ctx);
-        else {
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 54, 43, -.15, 0, Math.PI * 2);
+      desenharCrista(ctx,crista,pose,voo);
+      pintarVolume(ctx,voo,114,92,.92,g => {
+        const facetada = morph?.body === 'facets';
+        if (facetada) {
+          g.save();
+          membranaFacetada(g);
+          g.clip();
         }
-        ctx.strokeStyle = flash ? '#ffe0ac' : '#a5e1d9';
-        ctx.lineWidth = flash ? 3.1 : 2.6;
-        ctx.stroke();
-      }
-      nucleo(ctx, pose.pulso, aparencia);
-      rosto(ctx, pose, aparencia?.temper);
+        g.drawImage(fused ? ressonante : membrana, -54, -44, 108, 88);
+        if (facetada) {
+          g.restore();
+          membranaFacetada(g);
+          g.strokeStyle = tinta;
+          g.lineWidth = 4.2;
+          g.stroke();
+        }
+        if (defense || flash) {
+          if (facetada) membranaFacetada(g);
+          else {
+            g.beginPath();
+            g.ellipse(0, 0, 54, 43, -.15, 0, Math.PI * 2);
+          }
+          g.strokeStyle = flash ? '#ffe0ac' : '#a5e1d9';
+          g.lineWidth = flash ? 3.1 : 2.6;
+          g.stroke();
+        }
+      });
+      // O núcleo é interno e único. Cada marca acompanha a mesma cápsula em toda vista.
+      ctx.save();ctx.translate(12*(1-perfil),vertical*6);
+      nucleo(ctx,pose.pulso,aparencia);ctx.restore();
+      rosto(ctx,pose,aparencia?.temper,perfil,vertical);
       if (magnet) elipse(ctx, -35, 13, 5.2, 5.2, '#ffda94', tinta);
       if (reserve) elipse(ctx, 33, 19, 5.4, 4.2, '#ffadc8', tinta);
       if (variation?.attackOffset) elipse(ctx, -19, -21, 7.4, 3.6, variation.color, tinta);

@@ -7,7 +7,7 @@ import { lerTreinoCampanha, criarAlvosTreino, reporAlvosTreino, desenharAlvoTrei
 import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
 import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
 import { pesosRaridade, sortearCartas } from './sorteios.js';
-import { modeloToxocara, modeloOvoToxocara, modeloLarvaToxocara, desenharCompanheiro } from './arte-toxocara.js';
+import { modeloToxocara, modeloOvoToxocara, modeloLarvaToxocara, desenharCompanheiro, duracaoTransicaoToxocara } from './arte-toxocara.js';
 import { oocistoAtlas, modeloOocisto, modeloGato, pontoCrescente, poseDirecionalGato, poseSolturaGato, poseMetamorfoseGato, duracaoMetamorfose,
  poseSolturaOocisto, duracaoMutacao, desenharMudaOocisto, desenharLaserOcular, desenharPatada,
  desenharTrilhaOocisto, desenharDisparoOocisto, desenharImpactoOocisto, desenharPreviaToxo } from './arte-oocisto.js';
@@ -433,12 +433,18 @@ function oocistoAimPoint(p,ray,reach) {
  return {x:p.x+ray.x*length,y:p.y+ray.y*length};
 }
 
+function progressoFaseToxocara() {
+ if(reduce||S.step===0||S.arrivedAt<0)return 1;
+ return Math.max(0,Math.min(1,(S.clock-S.arrivedAt)/duracaoTransicaoToxocara));
+}
+
 function pontoAtaque(rig,local,pose) {
  let nome='disparo';
  if(S.parasite?.oocisto&&traitRank('laser')){
   nome=S.parasite.gato?'olho':'olho'+(formasOocisto[S.parasite.morfologia]?.level??0);
  }else if(S.parasite?.gato&&!traitRank('crescente'))nome='pata';
  const loc={...S.p.locomocao,lado:local.lado,acao:'shoot',laser:Boolean(traitRank('laser')),reduzido:reduce};
+ if(rig===larvaRig)loc.transicaoFase=progressoFaseToxocara();
  const direcional=rig===gatoRig&&usarPassadaGato(loc,{laser:loc.laser,crescente:traitRank('crescente')});
  const corpo=playerPose(rig,pose,S.morph.body,rig===oocistoRig||direcional?loc:null);
  let ponto;
@@ -561,11 +567,12 @@ function moveDefenses(dt) {
   }
  }
  for(const enemy of S.enemies) {
-  if(enemy.hp<=0||enemy.type==='cell')continue;
+  if(enemy.hp<=0)continue;
   const x=enemy.x,y=enemy.y;
-  moverUmaDefesa(enemy,p,patrolRange,dt);
+  if(enemy.type!=='cell')moverUmaDefesa(enemy,p,patrolRange,dt);
+  const mira=enemy.type==='patrol'&&enemy.spottedAt===null ? null : {x:p.x-enemy.x,y:p.y-enemy.y};
   atualizarLocomocao(enemy.locomocao,enemy.x-x,enemy.y-y,dt,{
-   comprimento:36,velocidade:enemy.speed,reduzido:reduce
+   comprimento:36,velocidade:enemy.speed,reduzido:reduce,mira
   });
  }
 }
@@ -1722,12 +1729,10 @@ function drawDefense(e) {
   if(antibody)drawAntibodies(e.x,e.y,boss.wave);
   if(pressure)drawPressureRings(e.x,e.y,boss.wave,reduce?0:1-anticipation);
  }
- const travelling=e.type==='patrol'&&e.spottedAt===null;
- const direction=travelling?Math.cos(e.phase+S.clock*.65):S.p.x-e.x;
  const release=Math.max(0,1-(S.clock-(e.waveAt??-1))/.32);
  const pose=defenseIllustration.pose(e.type,{
   tempo:S.clock+e.phase,preparo:anticipation,soltura:release*release,
-  impacto:Math.max(0,1-(S.clock-e.hitAt)/.16),lado:direction<0?-1:1,reduzir:reduce,locomocao:e.locomocao
+  impacto:Math.max(0,1-(S.clock-e.hitAt)/.16),lado:e.locomocao.ladoVisual,reduzir:reduce,locomocao:e.locomocao
  });
  arenaArt.drawActor(ctx,sprite(e.type),e.x,e.y,e.r,pose);
  if(e.spottedAt!==null&&S.clock-e.spottedAt<.8){
@@ -1912,8 +1917,8 @@ function drawAnimatedPlayer(p,look,rig) {
   if(look.parasite){
    detail.passo=andar.intensidade;
    detail.guarda=Math.max(0,1-hurtTime/.36);
-   if(!oocisto&&S.step>0&&S.arrivedAt>=0){
-    const t=(S.clock-S.arrivedAt)/.63;
+   if(!oocisto){
+    const t=progressoFaseToxocara();
     if(t<1)detail.transicaoFase=t;
    }
   }

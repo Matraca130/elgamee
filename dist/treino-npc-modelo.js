@@ -24,6 +24,11 @@ const direcao = (a,b) => {
   return d ? {x:(b.x-a.x)/d,y:(b.y-a.y)/d} : {x:1,y:0};
 };
 const TAU = Math.PI*2;
+const golpeSimples=Object.freeze({preparo:.16,segunda:null,duracao:.42,recarga:.57});
+const golpeDuplo=Object.freeze({preparo:.16,segunda:.34,duracao:.52,recarga:.78});
+export function tempoGolpeEstudo(id) {
+  return id==='taquizoito-ii' ? golpeDuplo : golpeSimples;
+}
 
 export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='alternar'}={}) {
   const perfil = figurasTreino[id];
@@ -82,16 +87,17 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     const alvo=alvoMaisProximo(), vetor=mira??(alvo?direcao(jogador,alvo):jogador.vetor);
     jogador.vetor=vetor;
     if(Math.abs(vetor.x)>.12)jogador.lado=Math.sign(vetor.x);
-    if(coletor){reporFragmentos();s.recarga=.85;informar('Fragmentos repostos');return;}
+    if(coletor){reporFragmentos();s.recarga=.85;s.soltura=s.tempo;informar('Fragmentos repostos');return;}
     if(broto){
       if(!alvo)return;
       const v=direcao(alvo,jogador);
       s.projeteis.push({x:alvo.x,y:alvo.y,vx:v.x*125,vy:v.y*125,ate:s.tempo+2.5});
       s.recarga=.9;informar('Impacto a caminho');return;
     }
-    const preparo = boss ? .85 : .16;
-    s.passo={idade:0,preparo,vetor,tipo:boss?padraoAtual():id,segunda:id==='taquizoito-ii',liberado:false};
-    s.recarga=boss?preparo+2.65:(id==='taquizoito-ii'?.78:.57);
+    const golpe=tempoGolpeEstudo(id);
+    const preparo = boss ? .85 : golpe.preparo;
+    s.passo={idade:0,preparo,vetor,tipo:boss?padraoAtual():id,segunda:golpe.segunda,duracao:boss?preparo+.26:golpe.duracao,liberado:false};
+    s.recarga=boss?preparo+2.65:golpe.recarga;
   }
   function esquivar(mira){
     if(s.cargaDash>0)return;
@@ -126,7 +132,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     }
     if(boss)s.ondas++;
   }
-  function avancar(dt,{movimento={x:0,y:0},mira=null,usarAcao=false}={}){
+  function avancar(dt,{movimento={x:0,y:0},mira=null,usarAcao=false,reduzido=false}={}){
     s.tempo+=dt;s.recarga=Math.max(0,s.recarga-dt);s.cargaDash=Math.max(0,s.cargaDash-dt);
     jogador.movimento=Math.min(1,Math.hypot(movimento.x,movimento.y));
     if(usarAcao)usar(mira);
@@ -143,14 +149,14 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     }
     confinar(jogador,20);
     atualizarLocomocao(jogador.locomocao,jogador.x-origemX,jogador.y-origemY,dt,{
-      comprimento:boss?46:37, velocidade, mira:s.passo?.vetor??mira, suspenso:veloz
+      comprimento:boss?46:37, velocidade, mira:s.passo?.vetor??mira??(veloz?jogador.vetor:null), suspenso:veloz, reduzido
     });
     const passo=s.passo;
     if(passo){
       passo.idade+=dt;
       if(!passo.liberado&&passo.idade>=passo.preparo){passo.liberado=true;atacarAlvos(passo);}
-      if(passo.segunda&&passo.idade>=passo.preparo+.18){passo.segunda=false;atacarAlvos(passo);}
-      if(passo.idade>=passo.preparo+(id==='taquizoito-ii'?.36:.26))s.passo=null;
+      if(passo.segunda!==null&&passo.idade>=passo.segunda){passo.segunda=null;atacarAlvos(passo);}
+      if(passo.idade>=passo.duracao)s.passo=null;
     }
     s.campos=s.campos.filter(c=>c.ate>s.tempo);
     for(const a of s.alvos){

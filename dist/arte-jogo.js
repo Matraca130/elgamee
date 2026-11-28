@@ -97,6 +97,17 @@ const arenaArt = (() => {
   hbv:[.85,.54], hmpv:[.80,.49], hiv:[.86,.54], hcv:[.85,.53],
   hdv:[.85,.53], rsv:[.82,.51], adeno:[.8,.52]
  };
+ const idsVirada=['02-3','02-4','02-5',...Array.from({length:7},(_,i)=>'06-'+(i+1)),
+  ...['07','08'].flatMap(familia=>Array.from({length:6},(_,i)=>familia+'-'+(i+1)))];
+ const folhaViradas=typeof Image==='function'?new Image():null;
+ let vistasProntas=false;
+ const viradasProntas=new Promise(resolve=>{
+  if (!folhaViradas) {resolve(false);return;}
+  folhaViradas.onload=()=>{vistasProntas=true;resolve(true);};
+  folhaViradas.onerror=()=>resolve(false);
+  const script=globalThis.document?.currentScript?.src;
+  folhaViradas.src=script?new URL('figuras-viradas.webp',script).href:'figuras-viradas.webp';
+ });
  function patente(g, rank, id) {
   if (!rank) return;
   // O broche acompanha o flanco até nos corpos mais estreitos e nos que flutuam.
@@ -130,7 +141,20 @@ const arenaArt = (() => {
       cortes:[0,(36+(apoio[1]-.5)*w)/72,1], fases:[0,.5]};
     }
    }
-   patente(g, rank, species.id);
+   c.idVirada = auxiliar.arte;
+   if (rank) {
+    // O distintivo acompanha o flanco. Ele permanece uma única peça durante a virada.
+    c.corpo = document.createElement('canvas');
+    c.corpo.width = c.corpo.height = c.width;
+    c.corpo.apoios = c.apoios;
+    c.corpo.getContext('2d').drawImage(c,0,0);
+    c.distintivo = document.createElement('canvas');
+    c.distintivo.width = c.distintivo.height = c.width;
+    const insignia = c.distintivo.getContext('2d');
+    insignia.scale(2,2);
+    patente(insignia,rank,species.id);
+    patente(g,rank,species.id);
+   }
    return c;
   }
   const [base, shade, light] = species.colors ?? ['#82c9b6','#4f8f82','#d5efd6'];
@@ -167,7 +191,11 @@ const arenaArt = (() => {
  }
 
  function poseAuxiliar(id, tempo, movimento = 0, lado = 1, reduzir = false, locomocao = null) {
-  const pose = {side: locomocao?.lado ?? lado};
+  const pose = {side:locomocao?.ladoVisual ?? lado};
+  if (locomocao) {
+   pose.setor=locomocao.setorVisual;
+   pose.profundidade=locomocao.olharY;
+  }
   const passo = auxiliares[id]?.passo ?? 'apoio';
   if (reduzir && !locomocao) return pose;
   const avance = locomocao?.intensidade ?? Math.max(0,movimento);
@@ -207,9 +235,31 @@ const arenaArt = (() => {
   return pose;
  }
 
- function desenharPes(g,image,size,pose) {
-  const {joelho,cortes,fases} = image.apoios;
-  const l=pose.apoios, amplitude=size*(pose.reduzido ? .036 : .091)*l.intensidade;
+ // Cada célula tem o mesmo apoio e a orientação do mundo. O desenho local
+ // compensa o espelho para que patas e distintivo ainda sigam o flanco certo.
+ const vistas=new Map();
+ function vistaDirecional(imagem,setor,lado) {
+  const fonte=imagem.corpo ?? imagem;
+  if (!vistasProntas || setor==null || !imagem.idVirada || setor===0 || setor===12) return fonte;
+  let cache=vistas.get(imagem.idVirada);
+  if (!cache) {cache=new Map();vistas.set(imagem.idVirada,cache);}
+  const chave=2*setor+Number(lado<0);
+  if (cache.has(chave)) return cache.get(chave);
+  const linha=idsVirada.indexOf(imagem.idVirada);
+  if (linha<0) return fonte;
+  const tela=document.createElement('canvas');
+  const celula=80;
+  tela.width=tela.height=celula;
+  const g=tela.getContext('2d');
+  if (lado<0) {g.translate(tela.width,0);g.scale(-1,1);}
+  g.drawImage(folhaViradas,(setor%12)*celula,(2*linha+Math.floor(setor/12))*celula,celula,celula,
+   0,0,tela.width,tela.height);
+  cache.set(chave,tela);
+  return tela;
+ }
+
+ function desenharPes(g,image,size,pose,{joelho,cortes,fases}) {
+  const l=pose.apoios, amplitude=size*(pose.reduzido ? .036 : .091)*(pose.forcaApoios ?? l.intensidade);
   const x=-size/2, y=-size;
   const largura=image.width, altura=image.height;
   g.drawImage(image,0,0,largura,altura*joelho,x,y,size,size*joelho);
@@ -242,27 +292,32 @@ const arenaArt = (() => {
   g.scale(pose.side ?? 1, 1);
   g.translate((pose.shift ?? 0) * radius, 0);
   g.rotate(pose.angle ?? 0);
-  g.scale(pose.sx ?? 1, pose.sy ?? 1);
+  g.scale(pose.sx ?? 1,(pose.sy ?? 1)*(1+.045*(pose.profundidade ?? 0)));
 
   // O terço central põe o peso nos pés. As laterais giram ao redor da união com o
   // centro: uma asa pode bater ou uma barbatana pode ondular enquanto a mira fica firme.
   const left = pose.left ?? 0, right = pose.right ?? 0;
+  const vista = vistaDirecional(image,pose.setor,pose.side);
   if (pose.apoios && image.apoios) {
-   desenharPes(g,image,size,pose);
+   desenharPes(g,vista,size,pose,image.apoios);
   } else if (Math.abs(left) + Math.abs(right) < .002) {
-   g.drawImage(image, -size / 2, -size, size, size);
+   g.drawImage(vista, -size / 2, -size, size, size);
   } else {
-   const width = size / 3, sourceWidth = image.width / 3;
+   const width = size / 3, sourceWidth = vista.width / 3;
    for (let i = 0; i < 3; i++) {
     const slope = i === 0 ? -3 * left : i === 2 ? 3 * right : 0;
     const start = -size / 2 + width * i;
     g.save();
     g.translate(start, i === 0 ? left * size : 0);
     g.transform(1, slope, 0, 1, 0, 0);
-    g.drawImage(image, i * sourceWidth, 0, sourceWidth, image.height,
+    g.drawImage(vista, i * sourceWidth, 0, sourceWidth, vista.height,
      0, -size, width, size);
     g.restore();
    }
+  }
+  if (image.distintivo) {
+   const volta=Math.abs(pose.profundidade ?? 0)*size*.20;
+   g.drawImage(image.distintivo, -size/2+volta,-size,size,size);
   }
   g.restore();
   if (pose.flash) {
@@ -276,6 +331,52 @@ const arenaArt = (() => {
    g.strokeStyle = '#ffe3a2'; g.lineWidth = 1.7; g.stroke();
    g.restore();
   }
+ }
+
+ const estudos = new Map();
+ function desenharEstudo(g,id,x,y,tamanho,{tempo=0,preparo=0,soltura=0,locomocao=null,reduzido=false}={}) {
+  const esferico=id==='02-3';
+  let pintura=estudos.get(id);
+  if (!pintura) {
+   pintura=document.createElement('canvas');
+   pintura.width=pintura.height=128;
+   const ctx=pintura.getContext('2d');
+   if (!globalThis.AtlasElenco?.desenhar(ctx,id,64,64,128,128)) return;
+   pintura.idVirada=id;
+   estudos.set(id,pintura);
+  }
+  const lado=locomocao?.ladoVisual ?? 1, profundidade=locomocao?.olharY ?? 0;
+  const carga=reduzido ? 0 : locomocao?.intensidade ?? 0;
+  const ciclo=Math.sin((locomocao?.fase ?? 0)*turn), repouso=reduzido?0:Math.sin(tempo*3)*.016*(1-carga);
+  const salto=(esferico?Math.max(0,ciclo)*.085:(.5+.5*ciclo)*.044)*carga;
+  const estocada=esferico||reduzido?0:(soltura*.12-preparo*.065)*tamanho;
+  const impulso=(esferico?Math.max(0,-ciclo)*.09:ciclo*.08)*carga;
+  const acao=reduzido?0:soltura*.15-preparo*.1;
+  g.save();
+  g.translate(x+estocada*(locomocao?.olharX ?? 1),y+estocada*profundidade-salto*tamanho);
+  g.scale(lado,1);
+  g.rotate((reduzido?0:profundidade*.06)+(ciclo*.07*carga-preparo*(reduzido?0:.12)));
+  g.scale(1+acao+impulso,1-acao*.65-impulso+repouso);
+  const vista=vistaDirecional(pintura,locomocao?.setorVisual,lado);
+  g.drawImage(vista,-tamanho/2,-tamanho/2,tamanho,tamanho);
+  // O brilho na parte ativa também informa o contato com movimento reduzido.
+  // Cada luz apaga antes da segunda estocada, que ocorre 180 ms depois.
+  const contato=Math.max(0,1-(1-soltura)*3.2);
+  const brilho=Math.max(preparo*.3,contato*.9);
+  if (brilho>0) {
+   g.save();
+   g.beginPath();
+   if (esferico) {
+    g.arc(0,0,tamanho*.55,0,turn);
+    g.arc(0,0,tamanho*.36,0,turn,true);
+   } else g.rect(-tamanho/2,-tamanho/2,tamanho,tamanho*.41);
+   g.clip();
+   g.globalCompositeOperation='screen';
+   g.globalAlpha=brilho;
+   g.drawImage(vista,-tamanho/2,-tamanho/2,tamanho,tamanho);
+   g.restore();
+  }
+  g.restore();
  }
 
  function drawFragment(g, orb, reducedMotion) {
@@ -462,7 +563,7 @@ const arenaArt = (() => {
   }
   if(variation?.cooldownFactor)oval(g,0,19,13,3,null,variation.color,1.7);
   g.save();
-  if(ilustrado){g.translate(-7,3.2);g.scale(.61,.57);}
+  if(ilustrado){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(.61,.57);}
   if(segmented)segmentedNucleocapsid(g,segmented,core);
   else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
   g.restore();
@@ -520,5 +621,5 @@ const arenaArt = (() => {
   g.fillStyle='#fff4d9';g.fillText(title,area.x,area.y+28);g.restore();
  }
 
- return {creature, auxiliares, poseAuxiliar, drawActor, drawFragment, drawVirus, marker};
+ return {creature, auxiliares, poseAuxiliar, drawActor, desenharEstudo, viradasProntas, drawFragment, drawVirus, marker};
 })();

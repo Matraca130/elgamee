@@ -65,3 +65,19 @@ test('disparo e golpe da armadilha respeitam as marcas durante o novo desenho', 
   assert.equal(outra.struck, true);
   assert.equal(duracaoAcaoRancho('05-9','shoot'), CLIPS.trapHit.count / CLIPS.trapHit.fps);
 });
+
+test('a base deixa a articulação no mesmo apoio quando a mira atravessa a armadilha', t => {
+  t.after(() => { delete globalThis.AtlasElenco; });
+  globalThis.AtlasElenco = {obter:() => ({imagem:'tabua',x:0,y:0,w:231,h:234})};
+  const {ctx,pinturas}=pincel(),escalas=[], dobradica=[];
+  ctx.scale=(x,y)=>escalas.push([x,y]);
+  ctx.transform=(...m)=>dobradica.push(m);
+  function pintar(lado,tempo,acao) {
+    escalas.length=pinturas.length=dobradica.length=0;
+    desenharAtorRancho(ctx,{id:'05-9',x:85,y:40,lado,acao,tempo,
+      locomocao:{setorVisual:lado===1?0:12,ladoVisual:lado,intensidade:0,fase:.23}});
+    return JSON.stringify([escalas,pinturas,dobradica]);
+  }
+  assert.equal(pintar(-1,.4,'idle'),pintar(1,.8,'idle'));
+  assert.notEqual(pintar(1,0,'shoot'),pintar(1,.25,'shoot'));
+});
