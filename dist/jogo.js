@@ -1,9 +1,11 @@
 import { carregarInfluenza, poseInfluenza } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
-import { toxocaraChapter, evolucoesToxocara } from './toxocara.js?v=oocisto';
+import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
+import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
+import { pesosRaridade, sortearCartas } from './sorteios.js';
 import { modeloToxocara, desenharCompanheiro } from './arte-toxocara.js?v=oocisto-animacao';
 import { oocistoAtlas, modeloOocisto, poseSolturaOocisto, duracaoMutacao, desenharMudaOocisto,
- desenharTrilhaOocisto, desenharDisparoOocisto, desenharImpactoOocisto } from './arte-oocisto.js?v=animacao';
+ desenharTrilhaOocisto, desenharDisparoOocisto, desenharImpactoOocisto, desenharPreviaToxo } from './arte-oocisto.js';
 import { criarDisparoOocisto, avancarDisparoOocisto } from './combate-oocisto.js';
 import { formasOocisto, proximaFormaOocisto, perguntasCrescente, sortearPergunta } from './morfologia-oocisto.js';
 
@@ -16,24 +18,24 @@ const chapters={
  influenza:{
   id:'influenza',title:'Influenza',short:'Influenza',topic:'Influenza',
   lead:'Monte seu vírus e passe por quatro arenas do aparelho respiratório.',
-  stages:respiratory.stages,bosses:respiratory.bosses,review:respiratory.review,practice:respiratory.review.epidemiology,
+  stages:respiratory.stages,bosses:respiratory.bosses,review:respiratory.review,practice:respiratory.practice,
+  mucusQuestions:respiratory.mucusQuestions,
   win:'Você passou pela traqueia e venceu o macrófago alveolar. +25 moedas.'
  },
  vsr:vsrChapter,
+ toxoplasmose:toxoplasmoseChapter,
  toxocara:toxocaraChapter
 };
+const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmoseChapter;
 const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 let selectedChapter=chapters.influenza;
 const courseButtons=new Map();
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU=Math.PI*2, FRAME_MS=1000/30;
+const BOSS_WINDUP_SECONDS=.85;
 const SHOT_ANIMATION_SPEED=1.4;
 const SHOT_REACH=175;
-const keys=new Set();
-const moveStick={id:null,ox:0,oy:0,x:0,y:0};
-const aimStick={id:null,ox:0,oy:0,x:0,y:0,mouse:false};
-let touchLayout=window.matchMedia('(pointer: coarse)').matches||(window.navigator?.maxTouchPoints??0)>0;
 const startingMorph={...viralMorphology.defaults};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -48,8 +50,8 @@ const SLOTS=[
  ['status','Status']
 ];
 const RARITIES={
- common:{label:'Comum',weight:3},rare:{label:'Super-rara',weight:1},
- epic:{label:'Épica',weight:.55},legendary:{label:'Lendária',weight:.22},
+ common:{label:'Comum'},rare:{label:'Super-rara'},
+ epic:{label:'Épica'},legendary:{label:'Lendária'},
  special:{label:'Especial'}
 };
 const UPGRADE_RARITIES={common:['common','rare','epic'],rare:['rare','epic','legendary']};
@@ -60,6 +62,8 @@ const TRAITS={
   study:'A hemaglutinina (HA) é uma proteína do envoltório. Ela ajuda o influenza a se ligar à célula. Anticorpos contra HA podem neutralizar o vírus.'},
  crescente:{slot:'ataque',name:'Crescente dourado',icon:'☾',color:'#a57831',rarity:'rare',kicker:'Ataque',
   desc:'Equipa uma peça dourada e acrescenta 4 pontos de dano ao disparo.'},
+ pulsoDourado:{slot:'pulso',name:'Pulso dourado',icon:'✹',color:'#b47b27',rarity:'legendary',kicker:'Pulso',maxRank:1,
+  desc:'Acrescenta uma crista dourada e solta um pulso mais forte a cada três disparos em qualquer arena.'},
  na:{slot:'pulso',name:'Neuraminidase',icon:'◎',color:'#26797b',rarity:'common',
   desc:'Desenha ramos na membrana e solta um pulso em área a cada três ataques.',
   study:'A neuraminidase (NA) também fica no envoltório. Ela ajuda a liberar as novas partículas virais. Anticorpos contra NA podem contribuir para a proteção e reduzir a gravidade.'},
@@ -86,14 +90,22 @@ const FUSIONS={
 };
 const SLOT_NAMES=Object.fromEntries(SLOTS);
 const OPTIONAL=['shell','veil','magnet','core','dash','reserve'];
+const TOXO_TRAITS={
+ shell:{kicker:'Defesa',desc:'Uma borda azul absorve 14% do dano por nível.'},
+ veil:{kicker:'Defesa',desc:'Marcas violetas acrescentam 12 de integridade máxima e recuperam até 18.'},
+ magnet:{kicker:'Apoio',desc:'Um anel âmbar atrai os fragmentos de mais longe.'},
+ core:{kicker:'Núcleo',desc:'Um cristal violeta acrescenta 4 de dano ao disparo por nível.'},
+ dash:{kicker:'Movimento',desc:'Duas aletas azuis encurtam a recarga da esquiva em 0,42 s.'},
+ reserve:{kicker:'Status',desc:'Três pontos verdes marcam a recuperação gradual de integridade.'}
+};
 const defenseArt={
- cell:{look:'box',colors:['#efb084','#bd6679','#ffe5c3']},
- patrol:{look:'tuft',colors:['#85bbdd','#485b96','#d1eff0']},
- watch:{look:'shell',colors:['#9bd9c5','#458787','#e4f5c6']},
- airway:{look:'spark',colors:['#79b2d6','#4d5d98','#deefff']},
- lungs:{look:'scallop',colors:['#bb7ec2','#663b87','#f8cae8']},
- vsrWatch:{look:'shell',colors:['#8bb4cf','#486184','#e0fbeb']},
- vsrBronchi:{look:'spark',colors:['#7fcbb4','#3e727f','#e6ffd9']}
+ cell:{model:'cell',colors:['#e2a15a','#8e5050','#ffe4a0']},
+ patrol:{model:'patrol',colors:['#73b5d0','#42587b','#cbefed']},
+ watch:{model:'watch',colors:['#79bba2','#416f70','#d7edb5']},
+ airway:{model:'airway',colors:['#80b7d3','#506392','#dbf0ec']},
+ lungs:{model:'lungs',colors:['#c582b0','#784875','#ffcdcc']},
+ vsrWatch:{model:'watch',colors:['#83b9cd','#4a6886','#d6f4e4']},
+ vsrBronchi:{model:'airway',colors:['#87c5a9','#477c81','#e7f4bd']}
 };
 const companionLook={morph:{...viralMorphology.defaults,face:'calm'}};
 const bodyCache=new Map();
@@ -107,13 +119,28 @@ const oocistoRig=new Personagem2D(modeloOocisto);
 const pendingPortraits=new Map();
 let W=1,H=1,dpr=1,scale=1,ox=0,oy=0,lastFrame=0,lastHud='';
 let toastUntil=0;
+const controls=atlasControls.create(cv,{
+ isActive:()=>S?.phase==='play'&&!crew.isOpen(),
+ controlMode:()=>S?.control??startingMorph.control,
+ screenPosition:()=>({x:ox+S.p.x*scale,y:oy+S.p.y*scale}),
+ onDash:dash,
+ onPause:()=>{
+  if(crew.isOpen())return false;
+  if(S?.phase==='play')pauseGame();
+  else if(S?.phase==='pause')resume();
+  else return false;
+  return true;
+ },
+ onAimTap:()=>{S.tapUntil=S.clock+atlasControls.TAP_SECONDS;},
+ onClear:()=>{if(S)S.tapUntil=-1;}
+});
 
-function sprite(type,rank=0) {
- const key=type+'-'+rank;
- if(!bodyCache.has(key)) {
-  bodyCache.set(key,arenaArt.creature(defenseArt[type],rank,true));
+function sprite(type) {
+ if(!bodyCache.has(type)){
+  const {model,colors}=defenseArt[type];
+  bodyCache.set(type,defenseIllustration.render(model,colors));
  }
- return bodyCache.get(key);
+ return bodyCache.get(type);
 }
 
 function traitRank(id) {
@@ -122,8 +149,8 @@ function traitRank(id) {
 }
 
 function canEquip(id) {
- const held=S.slots[TRAITS[id].slot];
- return !held||(held.id===id&&held.rank<3);
+ const trait=TRAITS[id],held=S.slots[trait.slot];
+ return !held||(held.id===id&&held.rank<(trait.maxRank??3));
 }
 
 function equip(id) {
@@ -149,9 +176,13 @@ function equipFusion(id) {
  return true;
 }
 
+function traitRarity(trait,level) {
+ return UPGRADE_RARITIES[trait.rarity]?.[level-1]??trait.rarity;
+}
+
 function traitCard(id) {
  const trait=TRAITS[id], level=traitRank(id)+1;
- return {...trait,id,kind:'trait',rarity:UPGRADE_RARITIES[trait.rarity][level-1],level};
+ return {...trait,id,kind:'trait',rarity:traitRarity(trait,level),level};
 }
 
 function fusionCard(id) {
@@ -160,14 +191,7 @@ function fusionCard(id) {
 
 function chooseTraits(ids, count) {
  const pool=ids.filter(canEquip).map(traitCard);
- const cards=[];
- while(pool.length&&cards.length<count) {
-  const total=pool.reduce((sum,card)=>sum+RARITIES[card.rarity].weight,0);
-  let roll=Math.random()*total;
-  const index=pool.findIndex(card=>(roll-=RARITIES[card.rarity].weight)<0);
-  cards.push(pool.splice(index,1)[0]);
- }
- return cards;
+ return sortearCartas(pool,count,card=>pesosRaridade[card.rarity]);
 }
 
 function encounterCards(ids,preferred=[]) {
@@ -211,9 +235,9 @@ function createState() {
   p:{...first.spawn,r:15,hp:stats.hp,max:stats.hp,fx:0,fy:1,facing:1,walk:0,stride:0,dash:0,dashAt:-1,
    cooldown:0,hitAt:-2,castAt:-1,shot:null},
   slots:{movimento:{id:'dash',rank:1}},fusions:new Set(),enemies:[],orbs:[],effects:[],projectiles:[],
-  parasite:chapter===toxocaraChapter?{
+  parasite:isParasiteChapter(chapter)?{
    adaptacao:null,companheiro:null,shield:false,casts:0,
-   oocisto:$('parasiteEvolution').value==='oocisto',morfologia:null,mudanca:null,crescenteAt:-1
+   oocisto:chapter===toxoplasmoseChapter,morfologia:null,mudanca:null,crescenteAt:-1
   }:null,
   segmented:null,variation:null,pathogenesisOffered:false,superState:'empty',
   replication:arenaReplication.create(morph.replication),pressure:null,studySeen:false,
@@ -234,8 +258,7 @@ function announce(message) {
 }
 
 function clearInput() {
- moveStick.id=null;aimStick.id=null;aimStick.mouse=false;keys.clear();
- if(S)S.tapUntil=-1;
+ controls.clear();
 }
 
 function dash() {
@@ -260,14 +283,7 @@ function pressureAtPlayer() {
 
 function move(dt) {
  const p=S.p;
- let x=0,y=0;
- if(moveStick.id!==null) {
-  const dx=moveStick.x-moveStick.ox,dy=moveStick.y-moveStick.oy,length=Math.hypot(dx,dy);
-  if(length>5){const power=Math.min(1,length/38);x=dx/length*power;y=dy/length*power;}
- }
- x+=Number(keys.has('arrowright')||keys.has('d'))-Number(keys.has('arrowleft')||keys.has('a'));
- y+=Number(keys.has('arrowdown')||keys.has('s'))-Number(keys.has('arrowup')||keys.has('w'));
- const length=Math.max(1,Math.hypot(x,y));x/=length;y/=length;
+ const {x,y}=controls.movement();
  p.walk=Math.hypot(x,y);
  if(p.walk>.1){p.fx=x/p.walk;p.fy=y/p.walk;}
  if(Math.abs(x)>.08)p.facing=Math.sign(x);
@@ -320,15 +336,6 @@ function unit(x,y,min=0) {
  return {x:x/length,y:y/length};
 }
 
-function aimDirection() {
- if(aimStick.id===null)return null;
- if(aimStick.mouse){
-  const p=S.p;
-  return unit(aimStick.x-(ox+p.x*scale),aimStick.y-(oy+p.y*scale),2);
- }
- return unit(aimStick.x-aimStick.ox,aimStick.y-aimStick.oy,7);
-}
-
 function aimedAt(enemy,p,aim,reach,width) {
  const x=enemy.x-p.x,y=enemy.y-p.y;
  const along=x*aim.x+y*aim.y;
@@ -375,14 +382,14 @@ function attackTargets(p,reach) {
 }
 
 function oocistoAimPoint(p,ray,reach) {
- const length=aimStick.id!==null&&aimStick.mouse?
-  Math.max(40,Math.hypot(aimStick.x-(ox+p.x*scale),aimStick.y-(oy+p.y*scale))/scale):reach;
+ const mouseDistance=controls.mouseAimDistance();
+ const length=mouseDistance===null?reach:Math.max(40,mouseDistance/scale);
  return {x:p.x+ray.x*length,y:p.y+ray.y*length};
 }
 
 function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
  const p=S.p,{reach,ha,na,core}=shot;
- const aim=shot.manual?(aimDirection()??shot.ray):null;
+ const aim=shot.manual?(controls.aim()??shot.ray):null;
  const primary=nearby[0];
  const ray=aim??(primary&&unit(primary.x-p.x,primary.y-p.y))??shot.ray;
  if(Math.abs(ray.x)>.08)shot.side=Math.sign(ray.x);
@@ -420,10 +427,11 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
    for(const enemy of S.enemies)if(aimedAt(enemy,p,ray,length,24))hit(enemy,17+na*3);
   }
  }
- if(room().escapePulse&&++S.parasite.casts%3===0){
-  const r=112;
-  addEffect({type:'pulse',x:p.x,y:p.y,r,color:'#ffe7a7',life:.34});
-  for(const enemy of nearby)if(distance(enemy,p)<r+enemy.r)hit(enemy,11);
+ const pulsoDourado=traitRank('pulsoDourado');
+ if((room().escapePulse||pulsoDourado)&&++S.parasite.casts%3===0){
+  const r=pulsoDourado?140:112;
+  addEffect({type:'pulse',x:p.x,y:p.y,r,color:pulsoDourado?'#ffcc63':'#ffe7a7',life:.34});
+  for(const enemy of nearby)if(distance(enemy,p)<r+enemy.r)hit(enemy,pulsoDourado?18:11);
  }
  if(!S.parasite)assistShots(nearby,ray);
 }
@@ -442,8 +450,8 @@ function attack(dt) {
  if(S.nextAttack>0||p.shot)return;
  const rig=activePlayerRig();
  if(rig===oocistoRig&&(p.dash>0||S.clock-p.hitAt<rig.modelo.clipes.hurt.duracao))return;
- const aim=S.control==='manual'?aimDirection():null;
- const auto=S.control==='auto'||keys.has('j')||S.tapUntil>=S.clock;
+ const aim=controls.aim();
+ const auto=S.control==='auto'||controls.isAttackHeld()||S.tapUntil>=S.clock;
  if(!aim&&!auto)return;
  const ha=traitRank('ha'),reach=SHOT_REACH+ha*14;
  const nearby=attackTargets(p,reach);
@@ -517,7 +525,7 @@ function moveDefenses(dt) {
   }
   if(boss&&d<boss.wave+90) {
    enemy.charge-=dt;
-   if(enemy.charge<=0){enemy.windup=.85;continue;}
+   if(enemy.charge<=0){enemy.windup=BOSS_WINDUP_SECONDS;continue;}
   }
   if(d>.01) {
    enemy.x+=(p.x-enemy.x)/d*enemy.speed*dt;
@@ -556,6 +564,26 @@ function levelAfterArena() {
  }
 }
 
+function parasiteCard(id) {
+ const {kind,description,...choice}=evolucoesToxocara[id];
+ const desc=S.parasite.oocisto&&id==='farejo'?'Um companheiro que atrai fragmentos de mais longe.':description;
+ return {...choice,id,kind:'parasite',kicker:kind,desc,rarity:'common'};
+}
+
+function showToxoDevelopments(area) {
+ const cards=[...OPTIONAL,'pulsoDourado'].filter(canEquip)
+  .map(id=>({...traitCard(id),...TOXO_TRAITS[id]}));
+ for(const id of Object.keys(evolucoesToxocara)){
+  const card=parasiteCard(id);
+  if(!S.parasite[card.slot])cards.push(card);
+ }
+ const nextForm=proximaFormaOocisto(S.parasite.morfologia);
+ if(nextForm)cards.push(nextForm);
+ showDraft(sortearDesenvolvimentosToxo(cards),'Escolha um desenvolvimento',area.name+' · arena concluída',
+  'Escolha uma das ofertas do sorteio e acerte a pergunta para equipá-la.',null,
+  card=>sortearPergunta(card.questions??perguntasToxo[card.id==='pulsoDourado'?'tecidos':area.banco],S.history));
+}
+
 function arenaReward() {
  const area=room(), reward=area.reward;
  S.roomCleared=true;
@@ -568,14 +596,12 @@ function arenaReward() {
  if(reward)equip(reward);
  levelAfterArena();
  if(S.parasite){
-  openQuiz(area.question,'cycle',correct=>{
+  const question=S.parasite.oocisto?sortearPergunta(perguntasToxo[area.banco],S.history):area.question;
+  openQuiz(question,'cycle',correct=>{
    if(correct)S.p.hp=Math.min(S.p.max,S.p.hp+12);
-   if(area.choices){
-    const cards=area.choices.map(id=>{
-     const {kind,description,...choice}=evolucoesToxocara[id];
-     return {...choice,id,kind:'parasite',kicker:kind,desc:description,rarity:'common'};
-    });
-    showDraft(cards,'Escolha uma evolução',area.name+' · arena concluída',
+   if(S.parasite.oocisto&&area.exit)showToxoDevelopments(area);
+   else if(area.choices){
+    showDraft(area.choices.map(parasiteCard),'Escolha uma evolução',area.name+' · arena concluída',
      'A escolha acompanha o personagem nas próximas arenas.');
    }else{
     S.round=null;
@@ -592,8 +618,8 @@ function arenaReward() {
  const note=reward?TRAITS[reward].study:'As habilidades evoluem no próprio espaço.';
  const draft={cards,title,label:area.name+' · arena concluída',note,topic:reward};
  if(S.step===0&&S.chapter.id==='influenza')showLayoutChoices(draft);
- else if(area.unlock)showChallenge(fusionCard(area.unlock),'Desafio do sincício',
-  'Associe a proteína do VSR ao efeito observado nas células.',()=>resumeDraft(draft));
+ else if(area.unlock)showChallenge(fusionCard(area.unlock),'Desafio da lâmina',
+  'Interprete o que aconteceu às células para conquistar Confluência.',()=>resumeDraft(draft));
  else resumeDraft(draft);
 }
 
@@ -615,7 +641,7 @@ function enterArena(step) {
  if(S.parasite){
   S.parasite.shield=Boolean(evolucoesToxocara[S.parasite.companheiro]?.shield);
   S.parasite.casts=0;
-  if(room().escapePulse)S.p.hp=Math.min(S.p.max,S.p.hp+15);
+  if(room().escapePulse&&!S.parasite.oocisto)S.p.hp=Math.min(S.p.max,S.p.hp+15);
  }else arenaReplication.update(S.replication,S.p,S.clock,1,false);
  S.mucus=-1;S.mucusTime=0;S.mucusAnswered=false;S.nextPatrol=4.8;S.nextAttack=S.stats.delay;
  addTargets();makeRoom();
@@ -632,7 +658,7 @@ function travel(dt) {
  enterArena(S.step+1);
  S.wind=null;S.arrivedAt=S.clock;S.phase='play';
  setPanel('play');lastHud='';cv.focus({preventScroll:true});
- const cue=room().escapePulse?' · Bônus do ciclo canino: até 15 de integridade.':'';
+ const cue=room().escapePulse&&!S.parasite?.oocisto?' · Bônus do ciclo canino: até 15 de integridade.':'';
  announce(S.variation?room().name+' · '+S.variation.name+'. '+S.variation.desc+'.':room().name+cue);
 }
 
@@ -654,11 +680,7 @@ function mucusCheck(dt) {
  S.mucusTime+=dt;
  if(S.mucusTime<.36)return false;
  S.mucusAnswered=true;
- const pool=S.chapter.id==='influenza'&&S.step===1?
-  [respiratory.questions[index],...respiratory.influenzaBank]:[respiratory.questions[2]];
- const unseen=pool.filter(question=>!S.history.some(item=>item.question===question.q));
- const options=unseen.length?unseen:pool;
- openQuiz(options[Math.floor(Math.random()*options.length)],'mucus');
+ openQuiz(atlasQuiz.nextQuestion(S.chapter.mucusQuestions,S.history),'mucus');
  return true;
 }
 
@@ -681,7 +703,7 @@ function studyCheckpoint() {
   return true;
  }
  const pool=post.questions??respiratory.prophylaxis;
- const question=pool[Math.floor(Math.random()*pool.length)];
+ const question=atlasQuiz.nextQuestion(pool,S.history);
  openQuiz(question,'study',correct=>{
   if(correct)arenaReplication.studyReward(S.replication,S.p,S.clock);
   S.round=null;
@@ -724,13 +746,19 @@ function rarityBadge(rarity) {
  return badge;
 }
 
-function buttonCard(card, onChoose) {
+function buttonCard(card, onChoose, renderForm=false) {
  const button=document.createElement('button');
  button.type='button';button.className='build-card';
  button.dataset.rarity=card.rarity;button.dataset.choice=card.id;
  button.style.setProperty('--ability-color',card.color);
  const icon=document.createElement('span');
  icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.textContent=card.icon;
+ if(renderForm){
+  const portrait=document.createElement('canvas');
+  portrait.width=portrait.height=96;
+  paintPortrait(portrait,appearance(card));
+  icon.replaceChildren(portrait);
+ }
  const content=document.createElement('span');content.className='build-copy';
  const meta=document.createElement('span');meta.className='build-meta';
  const location=document.createElement('span');location.className='build-kicker';
@@ -751,7 +779,7 @@ function setPanel(phase) {
  $('hud').hidden=phase==='intro';
  $('arenaActions').hidden=phase!=='play';
  $('travelNote').hidden=phase!=='travel';
- $('touchLegend').hidden=phase!=='play'||!touchLayout;
+ $('touchLegend').hidden=phase!=='play'||!controls.hasTouch();
  $('bossBar').hidden=true;
  $('crewHud').disabled=phase==='level'||phase==='travel';
  $('pauseBtn').disabled=phase!=='play'&&phase!=='pause';
@@ -808,24 +836,29 @@ function setupCourses(){
 
 function renderChapter(){
  const chapter=selectedChapter, influenza=chapter.id==='influenza';
- const parasite=chapter===toxocaraChapter;
+ const parasite=isParasiteChapter(chapter),oocisto=chapter===toxoplasmoseChapter;
  $('chapterTitle').textContent=chapter.title;
  $('chapterLead').textContent=chapter.lead;
- $('chapterGroup').textContent=parasite?'Atlas Viral · Toxocara canis':'Atlas Viral · Fase respiratória';
+ $('chapterGroup').textContent=parasite?'Atlas Viral · '+(oocisto?'Toxoplasma gondii':'Toxocara canis'):'Atlas Viral · Fase respiratória';
  $('integrityLabel').textContent=parasite?'Integridade':'Integridade viral';
  $('genomeOption').hidden=parasite||Boolean(chapter.fixedGenome);
- $('parasiteEvolutionOption').hidden=!parasite;
  for(const id of ['bodySelect','faceSelect','surfaceSelect','replicationSelect'])$(id).closest('label').hidden=parasite;
  for(const id of ['virusSlots','virusFusions','virusGenome','virusGuide','arenaTerrain'])$(id).hidden=parasite;
- $('parasiteHelp').hidden=!parasite;
+ $('parasiteHelp').hidden=chapter!==toxocaraChapter;
+ $('toxoplasmoseHelp').hidden=!oocisto;
+ $('toxoplasmoseForms').hidden=!oocisto;
+ $('toxoplasmoseFormsLink').hidden=!oocisto;
  $('parasiteTerrain').hidden=!parasite;
+ $('parasiteTerrain').setAttribute('aria-label',oocisto?
+  'Solo sombreado, quintal do felino e passagem intestinal':'Solo sombreado, terra do jardim e passagem intestinal');
  $('routeCaption').textContent=parasite?'Mapa do percurso zoonótico':'Mapa das vias respiratórias';
  $('influenzaDefenses').hidden=!influenza;
  $('influenzaPathogenesis').hidden=!influenza;
  $('influenzaCoreHelp').hidden=!influenza;
  $('influenzaLink').hidden=!influenza;
  $('vsrHelp').hidden=chapter.id!=='vsr';
- $('practiceBtn').textContent='Revisar · '+chapter.practice.topic;
+ $('startBtn').textContent=oocisto?'Jogar com Oocisto':'Começar fase';
+ $('practiceBtn').textContent=oocisto?'Treinar diagnóstico':parasite?'Revisar · '+chapter.practice[0].topic:'Treinar perguntas';
  stage.setAttribute('aria-label','Arena · '+chapter.short);
  cv.setAttribute('aria-label','Arena do Atlas Viral, com '+chapter.stages.length+' regiões');
  $('campaignRoute').replaceChildren();
@@ -888,33 +921,54 @@ function startRun() {
 function setupChoice(title,label,note) {
  S.p.shot=null;
  S.phase='level';clearInput();setPanel('level');syncArena();
+ $('lv').dataset.kind=S.round.kind;
  $('qText').textContent=title;$('lvTag').textContent=label;
  $('draftHint').hidden=!note;$('draftHint').textContent=note;
  $('opts').replaceChildren();
- $('ups').replaceChildren();$('ups').hidden=true;
+ $('ups').replaceChildren();$('ups').classList.remove('toxo-offers');$('ups').hidden=true;
  $('contBtn').textContent='Continuar';$('contBtn').classList.remove('ghost');
+ $('leavePractice').hidden=true;
  $('fb').hidden=true;$('contBtn').hidden=true;$('reviewBtn').hidden=true;$('evolutionPreview').hidden=true;
 }
 
-function showDraft(cards,title,label,note,topic=null) {
- S.round={kind:'draft',cards,title,label,note,topic};
+function equipDraftCard(card) {
+ if(card.kind==='trait')return equip(card.id);
+ if(card.kind==='parasite-form'){
+  const previous=formasOocisto[S.parasite.morfologia]?.level??0;
+  S.parasite.mudanca={de:previous,at:S.clock};
+  S.parasite.morfologia=card.id;
+  return true;
+ }
+ if(card.kind==='parasite'){
+  S.parasite[card.slot]=card.id;
+  if(card.hp){S.p.max+=card.hp;S.p.hp+=card.hp;}
+  return true;
+ }
+ return equipFusion(card.id);
+}
+
+function showDraft(cards,title,label,note,topic=null,questionFor=null) {
+ const draft={kind:'draft',cards,title,label,note,topic};
+ S.round=draft;
  setupChoice(title,label,note);
  $('reviewBtn').hidden=!topic;
  $('evolutionPreview').hidden=false;
  previewEvolution();
  if(!cards.length){$('contBtn').hidden=false;$('contBtn').focus();return;}
  const panel=$('ups');panel.hidden=false;
+ if(questionFor)panel.classList.add('toxo-offers');
  for(const card of cards){
   const button=buttonCard(card,()=>{
-   if(S?.phase!=='level'||S.round?.kind!=='draft')return;
-   if(card.kind==='trait'){
-    if(!equip(card.id))return;
-   }else if(card.kind==='parasite'){
-    S.parasite[card.slot]=card.id;
-    if(card.hp){S.p.max+=card.hp;S.p.hp+=card.hp;}
-   }else if(!equipFusion(card.id))return;
-   continueRun();
-  });
+   if(S?.phase!=='level'||S.round!==draft)return;
+   if(questionFor){
+    openQuiz(questionFor(card),'development',correct=>{
+     if(correct)equipDraftCard(card);
+     resumeAfterChallenge();
+    },'Acerte para equipar '+card.name+'.');
+    $('evolutionPreview').hidden=false;
+    previewEvolution(card);
+   }else if(equipDraftCard(card))continueRun();
+  },Boolean(questionFor));
   panel.append(button);
  }
  panel.firstElementChild?.focus({preventScroll:true});
@@ -1021,49 +1075,76 @@ function showChallenge(card,title,note,onContinue,{
 }
 
 function openQuiz(question,mode,returnTo=null,hint='') {
- S.round={kind:'quiz',mode,returnTo,answered:false};
+ const round={kind:'quiz',mode,question,returnTo,answered:false};
+ S.round=round;
  const note=mode==='mucus'?'Uma resposta certa protege sua integridade. Um erro custa 26 pontos.':hint;
  const source=question.guide?' · Taller 14, questão '+question.guide:'';
  setupChoice(question.q,question.level+' · '+question.topic+source,note);
- if(mode==='practice')$('hud').hidden=true;
- const order=[0,1,2];
- for(let i=order.length-1;i>0;i--) {
-  const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];
+ if(mode==='practice'){
+  $('hud').hidden=true;
+  $('leavePractice').hidden=false;
  }
- for(const index of order){
+ const options=$('opts');
+ if(question.fields){
+  const form=atlasQuiz.writtenForm(question,marks=>answerQuiz(round,marks.every(Boolean),marks));
+  options.append(form);
+  form.querySelector('input').focus({preventScroll:true});
+  return;
+ }
+ const buttons=question.answers.map((answer,index)=>{
   const option=document.createElement('button');
-  option.type='button';option.className='opt';option.textContent=question.answers[index];
-  option.dataset.correct=String(index===0);
-  option.addEventListener('click',()=>answerQuiz(index,question,option));
-  $('opts').append(option);
- }
- $('opts').firstElementChild?.focus({preventScroll:true});
+  option.type='button';option.className='opt';option.textContent=answer;
+  option.addEventListener('click',()=>{
+   if(S?.round!==round||round.answered)return;
+   for(const button of buttons)button.disabled=true;
+   buttons[0].classList.add('ok');
+   if(index!==0)option.classList.add('no');
+   answerQuiz(round,index===0);
+  });
+  return option;
+ });
+ options.append(...atlasQuiz.shuffled(buttons));
+ options.firstElementChild.focus({preventScroll:true});
 }
 
-function answerQuiz(index,question,option) {
- if(S?.phase!=='level'||S.round?.kind!=='quiz'||S.round.answered)return;
- const correct=index===0,mucus=S.round.mode==='mucus';
- S.round.answered=true;S.round.correct=correct;
+function answerQuiz(round,correct,marks) {
+ if(S?.phase!=='level'||S.round!==round||round.answered)return;
+ const {question,mode}=round;
+ round.answered=true;round.correct=correct;
  S.history.push({question:question.q,correct});
- saveCourseProgress();
- if(mucus) {
+ if(mode!=='practice')saveCourseProgress();
+ if(mode==='mucus') {
   if(correct)crew.rewardAnswer();
   else S.p.hp=Math.max(0,S.p.hp-26);
  }
- for(const button of $('opts').children) {
-  button.disabled=true;
-  if(button.dataset.correct==='true')button.classList.add('ok');
- }
- if(!correct)option.classList.add('no');
  const feedback=$('fb');
  feedback.className='fb '+(correct?'good':'bad');
  const headline=document.createElement('p');
  headline.className='fbh';
- headline.textContent=mucus?(correct?'Integridade preservada':'Você perdeu 26 pontos de integridade'):
+ headline.textContent=mode==='mucus'?(correct?'Integridade preservada':'Você perdeu 26 pontos de integridade'):
   (correct?'Resposta certa':'Confira a resposta');
+ if(marks?.length>1)headline.append(' · '+marks.filter(Boolean).length+' de '+marks.length+' campos corretos');
+ feedback.replaceChildren(headline);
+ if(question.fields&&!correct){
+  const key=document.createElement('p');
+  key.textContent=atlasQuiz.solution(question);
+  feedback.append(key);
+ }
  const explanation=document.createElement('p');explanation.textContent=question.note;
- feedback.replaceChildren(headline,explanation);feedback.hidden=false;
- $('contBtn').hidden=false;$('contBtn').focus({preventScroll:true});hud();
+ feedback.append(explanation);feedback.hidden=false;
+ const next=$('contBtn');
+ if(mode==='practice'){
+  const remaining=S.practiceDeck.length;
+  next.textContent='Próxima pergunta';
+  next.hidden=!remaining;
+  if(!remaining){
+   const score=document.createElement('p');
+   score.textContent='Treino concluído · '+S.history.filter(answer=>answer.correct).length+' de '+S.history.length+' acertos';
+   feedback.append(score);
+  }
+ }else next.hidden=false;
+ (next.hidden?$('leavePractice'):next).focus({preventScroll:true});
+ hud();
 }
 
 function reviewTrait() {
@@ -1071,9 +1152,22 @@ function reviewTrait() {
  if(draft?.kind==='draft'&&draft.topic)openQuiz(S.chapter.review[draft.topic],'review',draft);
 }
 
+function nextPractice() {
+ const deck=S.practiceDeck;
+ const number=S.chapter.practice.length-deck.length+1;
+ openQuiz(deck.pop(),'practice',null,'Treino · '+number+' de '+S.chapter.practice.length);
+}
+
 function practice() {
  S=createState();lastHud='';
- openQuiz(S.chapter.practice,'practice',{kind:'intro'});
+ S.practiceDeck=atlasQuiz.shuffled(S.chapter.practice);
+ nextPractice();
+}
+
+function leavePractice() {
+ if(S?.round?.mode!=='practice')return;
+ showIntro();
+ $('practiceBtn').focus({preventScroll:true});
 }
 
 function saveCourseProgress(){
@@ -1084,25 +1178,15 @@ function continueRun() {
  if(S?.phase!=='level')return;
  const round=S.round;
  if(round?.kind==='quiz'&&!round.answered)return;
- const destination=round?.returnTo;
- if(typeof destination==='function'){destination(round.correct);return;}
- if(destination?.kind==='intro'){showIntro();$('practiceBtn').focus();return;}
- if(destination?.kind==='draft'){
-  showDraft(destination.cards,destination.title,destination.label,destination.note);
+ if(round?.mode==='practice'){
+  if(S.practiceDeck.length)nextPractice();
   return;
  }
- if(round?.kind==='draft'&&S.roomCleared&&S.parasite?.oocisto){
-  const form=proximaFormaOocisto(S.parasite.morfologia);
-  if(form){
-   showChallenge(form,form.name,'Acerte para equipar a próxima forma da casca.',resumeAfterChallenge,{
-    question:sortearPergunta(form.questions,S.history),unlock:()=>{
-     const previous=formasOocisto[S.parasite.morfologia]?.level??0;
-     S.parasite.mudanca={de:previous,at:S.clock};
-     S.parasite.morfologia=form.id;
-    }
-   });
-   return;
-  }
+ const destination=round?.returnTo;
+ if(typeof destination==='function'){destination(round.correct);return;}
+ if(destination?.kind==='draft'){
+  resumeDraft(destination);
+  return;
  }
  if(round?.kind==='draft'&&S.step>0&&room().exit&&!S.pathogenesisOffered&&canFuse('eco')){
   showPathogenesis();
@@ -1123,7 +1207,8 @@ function describeBuild(list) {
  list.replaceChildren();
  if(S.parasite){
   const skills=['adaptacao','companheiro'].map(slot=>evolucoesToxocara[S.parasite[slot]]?.name);
-  const notes=[parasiteFormName(),traitRank('crescente')?TRAITS.crescente.name:null,'Impulso 1',...skills].filter(Boolean);
+  const equipped=Object.values(S.slots).map(({id,rank})=>TRAITS[id].name+(rank>1||id==='dash'?' '+rank:''));
+  const notes=[parasiteFormName(),...equipped,...skills].filter(Boolean);
   for(const note of notes){
    const item=document.createElement('li');item.textContent=note;list.append(item);
   }
@@ -1133,7 +1218,7 @@ function describeBuild(list) {
   const item=document.createElement('li');item.className='none';
   const held=S.slots[key];
   item.textContent=label+' · '+(held?TRAITS[held.id].name+' '+held.rank:'Livre');
-  if(held)item.append(' ',rarityBadge(UPGRADE_RARITIES[TRAITS[held.id].rarity][held.rank-1]));
+  if(held)item.append(' ',rarityBadge(traitRarity(TRAITS[held.id],held.rank)));
   list.append(item);
  }
  const replication=document.createElement('li');replication.className='none';
@@ -1180,7 +1265,7 @@ function finish(won) {
  const oocisto=S.parasite?.oocisto;
  $('endH').textContent=won?(oocisto?'Oocisto · caminho concluído':S.chapter.short+' · capítulo concluído'):
   S.parasite?'A rota foi interrompida':'A defesa respiratória conteve o vírus';
- $('endP').textContent=won?(oocisto?'Você chegou ao marco da migração com o Oocisto. +25 moedas.':S.chapter.win):
+ $('endP').textContent=won?S.chapter.win:
   'Tente outra combinação e use o dash para sair dos anéis de defesa.';
  $('sInf').textContent=S.cells;$('sBoss').textContent=S.regions+'/'+S.chapter.stages.length;
  $('sDefensesLabel').textContent=S.parasite?'defesas superadas':'células enfrentadas';
@@ -1202,7 +1287,7 @@ function hud() {
  const underPressure=Boolean(pressureAtPlayer());
  const hp=Math.ceil(p.hp),dashSeconds=Math.ceil(p.cooldown);
  const key=[hp,p.max,S.step,S.level,S.xp,S.impact,S.mucus,boss?.type,boss?.hp,dashSeconds,
-  S.roomCleared,S.phase,S.control,touchLayout,S.segmented?.segments,S.segmented?.profile,S.segmented?.signature,
+  S.roomCleared,S.phase,S.control,controls.hasTouch(),S.segmented?.segments,S.segmented?.profile,S.segmented?.signature,
   S.fusions.has('eco'),S.superState,charge,allies.length,underPressure,S.studySeen,S.parasite?.shield,S.parasite?.morfologia].join('|');
  if(key===lastHud)return;
  lastHud=key;
@@ -1248,7 +1333,7 @@ function hud() {
  superButton.disabled=S.superState!=='ready';
  superButton.dataset.state=S.superState;
  $('superStatus').textContent=SUPER_STATES[S.superState];
- $('touchLegend').hidden=S.phase!=='play'||!touchLayout;
+ $('touchLegend').hidden=S.phase!=='play'||!controls.hasTouch();
  $('aimLegend').textContent=S.control==='auto'?'Ataque automático':'Mirar e atacar';
  const bossBar=$('bossBar');bossBar.hidden=!boss||S.phase!=='play';
  if(boss){
@@ -1291,8 +1376,11 @@ function resize() {
  const box=stage.getBoundingClientRect();
  if(!ctx||!box.width||!box.height)return false;
  W=box.width;H=box.height;
- dpr=Math.min(1.8,window.devicePixelRatio||1,Math.sqrt(700000/(W*H)));
- cv.width=Math.max(1,Math.floor(W*dpr));cv.height=Math.max(1,Math.floor(H*dpr));
+ dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1800000/(W*H)));
+ const width=Math.max(1,Math.round(W*dpr)),height=Math.max(1,Math.round(H*dpr));
+ if(cv.width!==width)cv.width=width;
+ if(cv.height!==height)cv.height=height;
+ ctx.imageSmoothingQuality='high';
  scale=Math.max(.57,Math.min(1.16,W/470,H/560));
  return true;
 }
@@ -1323,18 +1411,18 @@ function drawAntibodies(x,y,radius) {
 
 function drawDefense(e) {
  const boss=S.chapter.bosses[e.type];
+ const anticipation=e.windup>0?1-e.windup/BOSS_WINDUP_SECONDS:0;
  if(boss&&e.windup>0){
-  const progress=1-e.windup/.85;
   const pressure=Boolean(pressurePattern(e)),antibody=e.type==='lungs'&&!pressure;
   const fill=pressure?'rgba(255,181,93,.23)':antibody?'rgba(207,149,251,.21)':'rgba(252,92,117,.17)';
   const edge=pressure?'#ffe194':antibody?'#edc9ff':'#ffcab7';
   oval(ctx,e.x,e.y,boss.wave,boss.wave,fill,edge);
-  ctx.beginPath();ctx.arc(e.x,e.y,boss.wave,-Math.PI/2,-Math.PI/2+TAU*progress);
+  ctx.beginPath();ctx.arc(e.x,e.y,boss.wave,-Math.PI/2,-Math.PI/2+TAU*anticipation);
   ctx.strokeStyle='#fff1d0';ctx.lineWidth=4;ctx.stroke();
   if(antibody)drawAntibodies(e.x,e.y,boss.wave);
  }
  const motion=reduce?0:Math.sin(S.clock*8+e.phase)*e.r*.095;
- arenaArt.drawActor(ctx,sprite(e.type,boss?.rank),e.x,e.y,e.r,motion,S.clock-e.hitAt<.13);
+ arenaArt.drawActor(ctx,sprite(e.type),e.x,e.y,e.r,motion,S.clock-e.hitAt<.13,reduce?0:anticipation);
  if(e.spottedAt!==null&&S.clock-e.spottedAt<.8){
   ctx.font='900 18px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;
   ctx.strokeStyle='#44253c';ctx.fillStyle='#ffdda8';
@@ -1347,13 +1435,15 @@ function drawDefense(e) {
 }
 
 function appearance(card=null) {
+ const rank=id=>card?.kind==='trait'&&card.id===id?card.level:traitRank(id);
  if(S.parasite){
   const {adaptacao,companheiro,oocisto}=S.parasite;
   const form=card?.kind==='parasite-form'?card:formasOocisto[S.parasite.morfologia];
   return {parasite:true,fase:S.step,adaptacao,companheiro,oocisto,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
-   nivelMorfologia:form?.level??0,crescente:card?.id==='crescente'||Boolean(traitRank('crescente'))};
+   nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),
+   defesa:rank('shell')?'shell':rank('veil')?'veil':null,
+   magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
  }
- const rank=id=>card?.kind==='trait'&&card.id===id?card.level:traitRank(id);
  return {
   morph:S.morph,ha:rank('ha'),na:rank('na'),core:rank('core'),
   defense:Boolean(rank('shell')||rank('veil')),magnet:Boolean(rank('magnet')),reserve:Boolean(rank('reserve')),
@@ -1381,7 +1471,7 @@ function activePlayerRig() {
 }
 
 function playerPosition(rig,x,y,r,side) {
- return rig===influenzaRig?influenzaPosition(x,y,r,side):{x,y:y-3,escala:r/27,lado:side};
+ return rig===influenzaRig?influenzaPosition(x,y,r,side):{x,y:y-3,escala:r/(rig===oocistoRig?24:27),lado:side};
 }
 
 function playerPose(rig,pose,body) {
@@ -1549,21 +1639,11 @@ function drawEffects() {
  ctx.globalAlpha=1;
 }
 
-function paintStick(stick,x,y,color) {
- if(stick.id!==null){
-  x=stick.ox;y=stick.oy;
- }
- const vector=stick.id===null?null:unit(stick.x-x,stick.y-y,1);
- const radius=Math.min(33,Math.hypot(stick.x-x,stick.y-y));
- oval(ctx,x,y,35,35,'rgba(51,32,57,.39)',color);
- oval(ctx,x+(vector?.x??0)*radius,y+(vector?.y??0)*radius,13,13,color,null);
-}
-
 function drawControls() {
- if(!touchLayout||S.phase!=='play')return;
+ ctx.save();
  ctx.setTransform(dpr,0,0,dpr,0,0);
- paintStick(moveStick,clamp(W*.2,44,116),H-72,'rgba(213,237,243,.77)');
- if(S.control==='manual'&&!aimStick.mouse)paintStick(aimStick,W-clamp(W*.2,44,116),H-72,'rgba(255,210,211,.79)');
+ atlasControls.drawSticks(ctx,controls,W,H);
+ ctx.restore();
 }
 
 function drawWind() {
@@ -1599,33 +1679,30 @@ function draw() {
   oval(ctx,field.x,field.y,field.r*.91,field.r*.91,null,'rgba(255,225,156,.65)');
  }
  if(S.roomCleared&&area.exit&&S.phase==='play'){
-  respiratory.marker(ctx,{...area.exit,tone:'#c7f8f7'},S.parasite?'Passagem':'Corrente de ar',true,S.clock,reduce);
+  arenaArt.marker(ctx,{...area.exit,tone:'#c7f8f7'},S.parasite?'Passagem':'Corrente de ar',true,S.clock,reduce,
+   S.parasite?'checkpoint':'wind');
  }else if(!S.roomCleared&&!currentBoss()){
-  respiratory.marker(ctx,area,area.label,S.enemies.every(e=>!e.required),S.clock,reduce);
+  arenaArt.marker(ctx,area,area.label,S.enemies.every(e=>!e.required),S.clock,reduce);
  }
  const post=studyPost();
  if(post&&!S.studySeen&&!S.roomCleared){
-  respiratory.marker(ctx,{...post,tone:post.tone??'#f8d68d'},post.label,true,S.clock,reduce);
+  arenaArt.marker(ctx,{...post,tone:post.tone??'#f8d68d'},post.label,true,S.clock,reduce,'study');
  }
  for(const orb of S.orbs)arenaArt.drawFragment(ctx,orb,reduce);
  for(const enemy of S.enemies)drawDefense(enemy);
  crew.drawEscort();
  drawReplicas();
- const aim=S.control==='manual'&&S.phase==='play'&&!S.roomCleared?aimDirection():null;
+ const aim=S.phase==='play'&&!S.roomCleared?controls.aim():null;
  if(aim){
   const p=S.p;
-  let x=p.x+aim.x*24,y=p.y+aim.y*24,dx=aim.x,dy=aim.y;
   if(S.parasite?.oocisto){
-   const side=Math.abs(dx)>.08?Math.sign(dx):p.facing;
+   const side=Math.abs(aim.x)>.08?Math.sign(aim.x):p.facing;
    const pose=playerPose(oocistoRig,poseSolturaOocisto);
    const origin=oocistoRig.ponto('disparo',playerPosition(oocistoRig,p.x,p.y,24,side),pose);
    const target=oocistoAimPoint(p,aim,SHOT_REACH);
    const ray=unit(target.x-origin.x,target.y-origin.y)??aim;
-   x=origin.x;y=origin.y;dx=ray.x;dy=ray.y;
-  }
-  ctx.beginPath();ctx.moveTo(x,y);
-  ctx.lineTo(x+dx*130,y+dy*130);
-  ctx.setLineDash([7,5]);ctx.strokeStyle='rgba(255,249,215,.79)';ctx.lineWidth=2.1;ctx.stroke();ctx.setLineDash([]);
+   atlasControls.drawAim(ctx,origin,ray,0);
+  }else atlasControls.drawAim(ctx,p,aim);
  }
  drawEffects();
  for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce);
@@ -1720,7 +1797,7 @@ const species = [
     ]
   },
   {
-    id:'flu', group:'Respiratórios', label:'Influenza', code:'FLU', name:'Brisa', look:'spark', affinity:'correio',
+    id:'flu', writtenQuiz:[respiratory.review.ha,respiratory.review.epidemiology,respiratory.review.na], group:'Respiratórios', label:'Influenza', code:'FLU', name:'Brisa', look:'spark', affinity:'correio',
     colors:['#efa8c4','#bd7095','#ffe7e3','#f8e1eb'], source:[CDC+'flu/about/viruses-types.html','CDC'],
     note:'Influenza A e B causam epidemias sazonais. Em nomes como H3N2, as letras identificam duas proteínas de superfície de influenza A.',
     quiz:[
@@ -1730,7 +1807,7 @@ const species = [
     ]
   },
   {
-    id:'rsv', group:'Respiratórios', label:'Vírus sincicial respiratório', code:'VSR', name:'Nimbo', look:'twins', affinity:'casos',
+    id:'rsv', writtenQuiz:vsrChapter.practice, group:'Respiratórios', label:'Vírus sincicial respiratório', code:'VSR', name:'Nimbo', look:'twins', affinity:'casos',
     colors:['#aaafe9','#767ab5','#e0e8ff','#eae8f8'], source:[CDC+'rsv/about/index.html','CDC'],
     note:'O VSR pode causar sintomas de resfriado. Em lactentes, é uma causa importante de bronquiolite e pneumonia.',
     quiz:[
@@ -2018,20 +2095,32 @@ function board(){
 }
 function assignment(){
   const s=byId[focusId],a=state.actors[focusId],j=a.job,m=missions[j.kind],ready=isReady(j);
-  const [question,answers,explanation]=s.quiz[j.question], answered=Number.isInteger(j.answer),correct=j.answer===0;
-  const quizOptions=j.order.map(n=>{
-    const mark=answered?(n===0?' ✓':n===j.answer?' ×':''):'';
-    const cl=answered?(n===0?' correct':n===j.answer?' wrong':''):'';
-    return action(html(answers[n])+mark,'answer',s.id,String(n),'quiz-option'+cl,answered,j.ticket);
-  }).join('');
+  const written=j.format==='short' ? s.writtenQuiz[j.question] : null;
+  const answered=Number.isInteger(j.answer),correct=j.answer===0;
+  let prompt,answerKey,explanation,controls;
+  if(written){
+    prompt=written.q;
+    answerKey=atlasQuiz.solution(written);
+    explanation=written.note;
+    controls=answered?'':'<div id="missionAnswer"></div>';
+  }else{
+    const [question,answers,note]=s.quiz[j.question];
+    prompt=question;answerKey=answers[0];explanation=note;
+    const options=j.order.map(n=>{
+      const mark=answered?(n===0?' ✓':n===j.answer?' ×':''):'';
+      const cl=answered?(n===0?' correct':n===j.answer?' wrong':''):'';
+      return action(html(answers[n])+mark,'answer',s.id,String(n),'quiz-option'+cl,answered,j.ticket);
+    });
+    controls='<div class="quiz-options">'+options.join('')+'</div>';
+  }
   const coins=j.coins+(correct?8:0),xp=j.xp+(correct?6:0);
   return back('Quadro de missões','missions')+heading(m.name,`${html(a.name)} · ${s.label}`)+`<div class="crew-detail-grid">${passport(s,a)}
     <section class="sheet-panel"><h3>${ready?'Seu auxiliar voltou!':'Missão em andamento'}</h3>
     <div class="route-card"><div class="reward-line"><b>${ready?'Entrega concluída':'Tempo até o retorno'}</b><span class="job-deadline" data-countdown="${s.id}">${fmtTime(left(j))}</span></div>
     <div class="time-track"><i data-progress="${s.id}"></i></div><p class="crew-small">${ready?'Receba a recompensa para liberar o auxiliar.':(storageOK||pageStorageOK?'O relógio continua rodando enquanto você joga ou fecha a página.':'O relógio continua rodando enquanto a página está aberta.')}</p></div>
     ${rewards(coins,xp)}${ready?action('Receber recompensa','collect',s.id,'','c-primary',false,j.ticket):action('Voltar ao quadro','missions','','','c-secondary')}
-    <div class="sheet-segment"><h3>Pergunta bônus</h3><p class="crew-small">Um acerto antes do resgate vale +8 moedas e +6 XP.</p><p><b>${question}</b></p>
-    <div class="quiz-options">${quizOptions}</div>${answered?`<div class="quiz-review"><b>${correct?'Acertou! Bônus incluído.':html(answers[0])+'.'}</b> ${html(explanation)}</div>`:''}</div></section></div>`;
+    <div class="sheet-segment"><h3>Pergunta bônus</h3><p class="crew-small">Um acerto antes do resgate vale +8 moedas e +6 XP.</p><p><b>${html(prompt)}</b></p>
+    ${controls}${answered?`<div class="quiz-review"><b>${correct?'Acertou! Bônus incluído.':html(answerKey)}</b> ${html(explanation)}</div>`:''}</div></section></div>`;
 }
 
 function currentReady(){
@@ -2076,7 +2165,22 @@ function render(){
   noteStorage();
   $('crewReturnLabel').textContent={intro:'Ir para a arena',play:'Voltar à partida',pause:'Voltar à pausa',end:'Ver resultado'}[origin]||'Ir para a arena';
   $('crewReturnShort').textContent={intro:'Arena',play:'Voltar',pause:'Voltar',end:'Resultado'}[origin]||'Arena';
+  const previousForm=content.querySelector('#missionAnswer form');
+  const previousFocus=document.activeElement;
   content.innerHTML=({catalog,team,missions:board,create:recruit,agent:profile,job:assignment})[screen]();
+  const slot=$('missionAnswer');
+  if(slot){
+    const id=focusId,job=state.actors[id].job;
+    if(previousForm?.dataset.ticket===job.ticket){
+      slot.append(previousForm);
+      if(previousForm.contains(previousFocus))previousFocus.focus({preventScroll:true});
+    }else{
+      const question=byId[id].writtenQuiz[job.question];
+      const form=atlasQuiz.writtenForm(question,marks=>recordAnswer(id,job.ticket,marks.every(Boolean)?0:1));
+      form.dataset.ticket=job.ticket;
+      slot.append(form);
+    }
+  }
   syncBadges();refreshClocks();
   readyMark=currentReady();
 }
@@ -2115,7 +2219,7 @@ function close(){
   if(hub.hidden)return;
   hub.hidden=true;$('app').hidden=false;
   if(S?.phase==='base')S.phase='play';
-  keys.clear();syncArena();
+  clearInput();syncArena();
   if(origin==='intro')renderIntroduction();
   const target=origin==='intro'?$('startBtn'):(earlierFocus?.isConnected?earlierFocus:$('crewHud'));
   target?.focus();
@@ -2129,18 +2233,21 @@ function dispatch(id,key){
   transact(data=>{
     const a=data.actors[id], m=missions[key];
     if(!a||a.job||!m||a.level<m.level)return {error:'Esse auxiliar já está ocupado ou ainda precisa subir de nível.'};
-    const q=quote(id,a,key),now=Date.now(),pool=byId[id].quiz;
-    const order=[0,1,2];
-    for(let i=order.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[order[k],order[i]]=[order[i],order[k]];}
-    a.job={ticket:makeTicket(),kind:key,started:now,ends:now+q.seconds*1000,coins:q.coins,xp:q.xp,question:a.nextQuestion,order,answer:null};
-    a.nextQuestion=(a.nextQuestion+1)%pool.length;
+    const q=quote(id,a,key),now=Date.now(),species=byId[id];
+    const pool=species.writtenQuiz??species.quiz;
+    const question=a.nextQuestion%pool.length;
+    a.job={ticket:makeTicket(),kind:key,started:now,ends:now+q.seconds*1000,coins:q.coins,xp:q.xp,question,answer:null};
+    if(species.writtenQuiz)a.job.format='short';
+    else a.job.order=atlasQuiz.shuffled(pool[question][1].keys());
+    a.nextQuestion=(question+1)%pool.length;
     return {next:'job',id};
   });
 }
 function recordAnswer(id,ticket,index){
   transact(data=>{
     const j=data.actors[id]?.job;
-    if(!j||j.ticket!==ticket||j.answer!==null||!j.order.includes(index))return {error:'Essa pergunta já foi encerrada.'};
+    if(!j||j.ticket!==ticket||j.answer!==null)return {error:'Essa pergunta já foi encerrada.'};
+    if(!(j.format==='short'?[0,1]:j.order).includes(index))return {error:'Resposta inválida.'};
     j.answer=index;
     return {message:index===0?'Resposta certa! O bônus já faz parte da recompensa.':'Você registrou sua resposta. Confira o comentário da ficha.'};
   });
@@ -2164,7 +2271,7 @@ function newActor(){
     if(data.actors[id])return {next:'agent',id,message:'Esse auxiliar já faz parte da equipe.'};
     if(data.coins<price)return {error:`Você precisa de ${price} moedas para recrutar.`};
     const skills={agility:0,memory:0,trade:0};skills[t]=1;
-    data.actors[id]={name,level:1,xp:0,talents:skills,completed:0,nextQuestion:Math.floor(Math.random()*byId[id].quiz.length),job:null};
+    data.actors[id]={name,level:1,xp:0,talents:skills,completed:0,nextQuestion:Math.floor(Math.random()*(byId[id].writtenQuiz??byId[id].quiz).length),job:null};
     data.coins-=price;
     if(!data.escort)data.escort=id;
     return {next:'agent',id,message:`${name} entrou na equipe com 1 ponto em ${talents[t].name.toLowerCase()}.`};
@@ -2266,58 +2373,11 @@ return {open,isOpen:()=>!hub.hidden,drawEscort,extraReach:()=>{const a=escort();
   rewardCoins:amount=>transact(data=>{data.coins+=amount;})};
 })();
 
-function relative(event) {
- const rect=cv.getBoundingClientRect();
- return [event.clientX-rect.left,event.clientY-rect.top];
-}
-cv.addEventListener('pointerdown',event=>{
- if(S?.phase!=='play')return;
- const [x,y]=relative(event), mouse=event.pointerType==='mouse';
- if(mouse&&event.button!==0)return;
- if(!mouse)touchLayout=true;
- const useAim=S.control==='manual'&&(mouse||x>=W/2);
- if(mouse&&!useAim)return;
- const stick=useAim?aimStick:moveStick;
- if(stick.id!==null)return;
- Object.assign(stick,{id:event.pointerId,ox:x,oy:y,x,y,mouse});
- try{cv.setPointerCapture(event.pointerId);}catch{}
- cv.focus({preventScroll:true});
- event.preventDefault();
-});
-cv.addEventListener('pointermove',event=>{
- for(const stick of [moveStick,aimStick]){
-  if(event.pointerId===stick.id)[stick.x,stick.y]=relative(event);
- }
-});
-for(const name of ['pointerup','pointercancel','lostpointercapture']){
- cv.addEventListener(name,event=>{
-  if(event.pointerId===moveStick.id)moveStick.id=null;
-  if(event.pointerId!==aimStick.id)return;
-  if(name==='pointerup'&&!aimStick.mouse&&S?.phase==='play'&&!aimDirection())S.tapUntil=S.clock+.34;
-  aimStick.id=null;aimStick.mouse=false;
- });
-}
-
-const directionKeys=['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'];
 window.addEventListener('keydown',event=>{
- if(crew.isOpen())return;
- const key=event.key?.toLowerCase();
- if(S?.phase==='play'&&(directionKeys.includes(key)||key==='j')){
-  keys.add(key);event.preventDefault();
- }
- if(S?.phase==='play'&&event.code==='Space'&&document.activeElement?.tagName!=='BUTTON'){
-  event.preventDefault();if(!event.repeat)dash();
- }
- if(S?.phase==='play'&&key==='e'&&S.fusions.has('eco')){
+ if(!crew.isOpen()&&S?.phase==='play'&&event.key?.toLowerCase()==='e'&&S.fusions.has('eco')){
   event.preventDefault();if(!event.repeat)armSuper();
  }
- if(key==='escape'||key==='p'){
-  if(S?.phase==='play')pauseGame();
-  else if(S?.phase==='pause')resume();
- }
 });
-window.addEventListener('keyup',event=>keys.delete(event.key?.toLowerCase()));
-window.addEventListener('blur',clearInput);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(S?.phase==='travel')stopFrames();else pauseGame();}
  else if(S?.phase==='travel')syncArena();
@@ -2327,6 +2387,7 @@ $('againBtn').addEventListener('click',showIntro);
 $('contBtn').addEventListener('click',continueRun);
 $('reviewBtn').addEventListener('click',reviewTrait);
 $('practiceBtn').addEventListener('click',practice);
+$('leavePractice').addEventListener('click',leavePractice);
 $('resumeBtn').addEventListener('click',resume);
 $('restartBtn').addEventListener('click',showIntro);
 $('pauseBtn').addEventListener('click',()=>{if(S?.phase==='pause')resume();else pauseGame();});
@@ -2407,24 +2468,27 @@ function fillSelect(select,choices) {
 }
 
 function updateKit() {
- const morph=chapterMorph(),stats=chapterStats(selectedChapter,morph),parasite=selectedChapter===toxocaraChapter;
- const oocisto=parasite&&$('parasiteEvolution').value==='oocisto';
+ const morph=chapterMorph(),stats=chapterStats(selectedChapter,morph),parasite=isParasiteChapter(selectedChapter);
+ const oocisto=selectedChapter===toxoplasmoseChapter;
  const armor=stats.damageTaken<1?' · recebe 6% menos dano':'';
  $('morphStats').textContent=(stats.note?stats.note+' ':'')+stats.hp+' de integridade · '+stats.attack+
   ' de dano · velocidade '+stats.speed+' · recarga do dash '+stats.cooldown.toLocaleString('pt-BR')+' s'+armor;
  const profile=arenaReplication.profiles[startingMorph.replication];
  const count=profile.capacity===1?'1 eco por '+profile.duration+' s':
   'Até '+profile.capacity+' ecos por '+profile.duration+' s cada';
- const parasiteHint=oocisto?'Acerte as perguntas de morfologia após as duas arenas de solo.':
+ const parasiteHint=oocisto?'Após cada arena de solo, escolha entre cinco desenvolvimentos sorteados.':
   'Ovo no ambiente · evolua ao concluir cada arena.';
  $('replicationNote').textContent=parasite?parasiteHint:count+'. Um aliado a cada '+arenaReplication.cost+' fragmentos.';
- $('controlsHelp').textContent=startingMorph.control==='manual'?
-  'Arraste à esquerda para andar e à direita para mirar e atacar. No computador, use WASD ou setas e segure o mouse ou J para atacar. Espaço ou Dash desvia.':
-  'Arraste ou use WASD e setas para andar. O ataque mira no alvo mais próximo. Use Espaço ou Dash para desviar.';
+ $('controlsHelp').textContent=atlasControls.instructions(startingMorph.control);
  paintPortrait($('virusPortrait'),parasite?{parasite:true,fase:0,oocisto}:{morph,vsr:selectedChapter.id==='vsr'});
+ if(oocisto){
+  for(const canvas of $('toxoplasmoseForms').querySelectorAll('canvas')){
+   desenharPreviaToxo(canvas,Number(canvas.dataset.form));
+  }
+ }
 }
 
-const MORPH_SAVE='atlas-viral-morfologia-v1';
+const MORPH_SAVE=atlasControls.MORPH_SAVE;
 function saveMorphology() {
  try{localStorage.setItem(MORPH_SAVE,JSON.stringify(startingMorph));}catch{}
 }
@@ -2438,7 +2502,6 @@ function setupMorphology() {
   ['replication','replicationSelect',arenaReplication.profiles],
   ['control','controlSelect',viralMorphology.controls]
  ];
- $('parasiteEvolution').addEventListener('change',updateKit);
  for(const [key,id,choices] of fields){
   const control=$(id);fillSelect(control,choices);
   if(saved&&Object.hasOwn(choices,saved[key]))startingMorph[key]=saved[key];

@@ -23,7 +23,6 @@ export const rotaToxocara = [
     targets: [[-143,281],[152,329],[-108,436],[122,458]],
     mucus: [{x:-118,y:343,rx:68,ry:37},{x:133,y:412,rx:56,ry:32}],
     surface: { speedFactor:.62, label:'Lama · movimento mais lento' },
-    postoCrescente: {x:109,y:225, label:'Crescente dourado', hint:'Marco de ataque · à direita da entrada'},
     question: {
       topic: 'Transmissão',
       title: 'Nesta rota, como a infecção pelo Toxocara chega ao ser humano?',
@@ -81,9 +80,9 @@ const stages=rotaToxocara.map((stage,art)=>({
 }));
 
 export const toxocaraChapter={
-  id:'toxocara',title:'Parasitos zoonóticos',short:'Toxocara',
+  id:'toxocara',title:'Toxocaríase',short:'Toxocara',
   lead:'Acompanhe Toxocara canis em duas arenas no solo e na passagem intestinal.',
   stats:{hp:100,speed:171,attack:19,interval:.61,delay:.55,dash:.19,cooldown:2.1,damageTaken:1},
-  stages,bosses:{},review:{},practice:stages[0].question,
+  stages,bosses:{},review:{},practice:[stages[0].question],
   win:'O ovo cruzou o ambiente e a larva chegou ao marco da migração. +25 moedas.'
 };

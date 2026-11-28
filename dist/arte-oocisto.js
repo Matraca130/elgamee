@@ -1,7 +1,7 @@
 import { desenharAdaptacao } from './arte-toxocara.js?v=oocisto-animacao';
 
 export const oocistoAtlas = new Image();
-oocistoAtlas.src = new URL('./oocisto-personagem.webp', import.meta.url).href;
+oocistoAtlas.src = new URL('./toxoplasmose-formas.webp', import.meta.url).href;
 
 const neutra = { x: 0, y: 0, giro: 0, sx: 1, sy: 1, guarda: 0, luz: 0, piscar: 0 };
 const quadroPose = (tempo, pose = {}) => ({ ...neutra, ...pose, tempo });
@@ -17,8 +17,8 @@ export const duracaoMutacao = .64;
 
 function quadro(ctx, index, x, y, size) {
   if (!oocistoAtlas.complete || !oocistoAtlas.naturalWidth) return false;
-  const tile = oocistoAtlas.naturalWidth / 2;
-  ctx.drawImage(oocistoAtlas, index % 2 * tile, Math.floor(index / 2) * tile,
+  const tile = oocistoAtlas.naturalWidth / 3;
+  ctx.drawImage(oocistoAtlas, index % 3 * tile, Math.floor(index / 3) * tile,
     tile, tile, x - size / 2, y - size / 2, size, size);
   return true;
 }
@@ -65,6 +65,81 @@ function lamina(ctx, tamanho) {
   ctx.fill();
 }
 
+export function desenharPreviaToxo(canvas, forma) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const { width, height } = canvas;
+  ctx.clearRect(0, 0, width, height);
+  if (forma === 3) {
+    const escala = Math.min(width * .78, height) / 59;
+    ctx.save();
+    ctx.translate(width * .44, height * .5);
+    ctx.scale(escala, escala);
+    corpo(ctx, neutra, 2);
+    crescente(ctx, neutra);
+    ctx.restore();
+  } else {
+    quadro(ctx, forma, width / 2, height / 2, Math.min(width, height));
+  }
+}
+
+function desenharTracos(ctx, { defesa, magnet, core, dash, reserve, pulso }) {
+  if (defesa === 'shell') {
+    ctx.beginPath();
+    ctx.ellipse(-4, 1, 24, 21, -.42, 1.62, 4.29);
+    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#83c5ee';
+    ctx.stroke();
+  }
+  if (defesa === 'veil') {
+    elipse(ctx, -18, -4, 4.4, 2.5, '#b89bd5', -.55);
+    elipse(ctx, -14, -9, 3.2, 1.9, '#e6ceee', -.55);
+  }
+  if (magnet) {
+    ctx.beginPath();
+    ctx.ellipse(-13, 12, 6.5, 3.4, -.55, 0, Math.PI * 2);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#f2b45c';
+    ctx.stroke();
+  }
+  if (core) {
+    ctx.beginPath();
+    ctx.moveTo(4, 8);
+    ctx.lineTo(10, 14);
+    ctx.lineTo(4, 19);
+    ctx.lineTo(-2, 14);
+    ctx.closePath();
+    ctx.fillStyle = '#cdb4f7';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#4c3a6b';
+    ctx.stroke();
+  }
+  if (dash) {
+    elipse(ctx, -20, 11, 6, 2.5, '#80c4e0', -.55);
+    elipse(ctx, -17, 17, 5, 2.1, '#5588ae', -.66);
+  }
+  if (reserve) {
+    for (const [x, y] of [[-4, -12], [-7, -9], [-9, -5]]) {
+      elipse(ctx, x, y, 1.7, 1.7, '#d2f995');
+    }
+  }
+  if (pulso) {
+    ctx.beginPath();
+    ctx.moveTo(-10, -19);
+    ctx.lineTo(-9, -28);
+    ctx.lineTo(-4, -24);
+    ctx.lineTo(2, -31);
+    ctx.lineTo(7, -22);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd373';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#55331e';
+    ctx.stroke();
+  }
+}
+
 export const modeloOocisto = {
   neutra,
   pontos: { disparo: [28, -4] },
@@ -101,7 +176,8 @@ export const modeloOocisto = {
       quadroPose(.26)
     ] }
   },
-  desenharCamadas(ctx, pose, { nivelMorfologia = 0, adaptacao, mudanca, flash = 0, crescente: equipado, encaixe = 0 }) {
+  desenharCamadas(ctx, pose, aparencia) {
+    const { nivelMorfologia = 0, adaptacao, mudanca, flash = 0, crescente: equipado, encaixe = 0 } = aparencia;
     if (mudanca) {
       corpo(ctx, pose, mudanca.de);
       ctx.save();
@@ -112,6 +188,7 @@ export const modeloOocisto = {
       corpo(ctx, pose, nivelMorfologia);
     }
     desenharAdaptacao(ctx, adaptacao);
+    desenharTracos(ctx, aparencia);
     if (pose.luz > 0 && !equipado) {
       elipse(ctx, 22, -4, 5 + pose.luz * 2, 3 + pose.luz * 1.5, 'rgba(218,255,217,' + pose.luz * .6 + ')');
     }
