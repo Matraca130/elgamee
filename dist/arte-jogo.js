@@ -106,7 +106,8 @@ const arenaArt = (() => {
   folhaViradas.onload=()=>{vistasProntas=true;resolve(true);};
   folhaViradas.onerror=()=>resolve(false);
   const script=globalThis.document?.currentScript?.src;
-  folhaViradas.src=script?new URL('figuras-viradas.webp',script).href:'figuras-viradas.webp';
+  const arquivo='figuras-viradas.webp?v=hd';
+  folhaViradas.src=script?new URL(arquivo,script).href:arquivo;
  });
  function patente(g, rank, id) {
   if (!rank) return;
@@ -270,11 +271,11 @@ const arenaArt = (() => {
   const linha=idsVirada.indexOf(imagem.idVirada);
   if (linha<0) return fonte;
   const tela=document.createElement('canvas');
-  const celula=80;
+  const celula=116;
   tela.width=tela.height=celula;
   const g=tela.getContext('2d');
   if (lado<0) {g.translate(tela.width,0);g.scale(-1,1);}
-  g.drawImage(folhaViradas,(setor%12)*celula,(2*linha+Math.floor(setor/12))*celula,celula,celula,
+  g.drawImage(folhaViradas,setor*celula,linha*celula,celula,celula,
    0,0,tela.width,tela.height);
   cache.set(chave,tela);
   return tela;

@@ -1,5 +1,5 @@
 const volta = 2 * Math.PI;
-// Pontas da lâmina nas 24 células de 80 pixels de figuras-viradas.webp.
+// Pontas da lâmina medidas nas 24 vistas em um referencial de 80 pixels.
 const pontas = {
   '02-4': [[63,1],[63,1],[63,1],[64,1],[53,2],[45,2],[40,1],[35,2],[26,2],[15,1],[16,1],[16,1],
     [16,1],[22,3],[28,3],[33,3],[37,2],[38,1],[40,1],[41,1],[42,2],[47,3],[51,3],[56,3]],

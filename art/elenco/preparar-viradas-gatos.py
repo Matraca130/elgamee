@@ -121,8 +121,7 @@ def misturar(a,b,ma,mb,t):
 
 
 def gerar():
-    cel=(80,58)
-    folha=Image.new('RGBA',(8*cel[0],28*cel[1]))
+    folha=Image.new('RGBA',(8*W,28*H))
     for forma,linhas in enumerate(vistas()):
         for sentido in range(2):
             for j,(_,i,k,t,espelho) in enumerate(PASSAGENS):
@@ -137,10 +136,9 @@ def gerar():
                         outro=linhas[b][f]
                         if espelho: outro=outro.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
                         im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t)
-                    im=im.resize(cel,Image.Resampling.LANCZOS)
-                    nitida=im.convert('RGB').filter(ImageFilter.UnsharpMask(radius=.8,percent=135,threshold=2))
+                    nitida=im.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1,percent=65,threshold=2))
                     nitida.putalpha(im.getchannel('A'))
-                    folha.paste(nitida,(f*cel[0],(forma*14+sentido*7+j)*cel[1]))
+                    folha.paste(nitida,(f*W,(forma*14+sentido*7+j)*H))
     folha.save(RAIZ/'dist/gato-virada.webp',quality=90,method=6)
 
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { olhosPintados } from '../dist/indice-olhos.js';
 
@@ -77,5 +78,30 @@ test('visão de costas do Gato conserva a pintura sem inventar uma segunda íris
     desenharPassadaGato(ctx, final, loc, modeloGato.neutra, { laser: true });
     assert.deepEqual(quadros.map(q => q.pintura), [[]]);
     assert.match(quadros[0].args[0].url, /gato-passada\.webp$/);
+  }
+});
+
+test('a virada usa o quadro inteiro em alta definição e mantém a saída do laser na íris', () => {
+  const atlas = readFileSync(new URL('../dist/gato-virada.webp', import.meta.url));
+  assert.equal(atlas.toString('ascii',12,16),'VP8X');
+  assert.equal(atlas.readUIntLE(24,3)+1,8*160);
+  assert.equal(atlas.readUIntLE(27,3)+1,28*116);
+  for (const reduzido of [false, true]) {
+    for (const final of [false, true]) {
+      const linha=final ? 2 : 16;
+      const loc={lado:1, olharX:Math.SQRT1_2, olharY:Math.SQRT1_2, vista:'frente',
+        setorVisual:3, acao:'shoot', faseAssinada:7/8, reduzido};
+      const {quadros,ctx}=gravar();
+      desenharPassadaGato(ctx,final,loc,modeloGato.neutra,{laser:true});
+      const [{pintura,args}]=quadros;
+      const passo=reduzido ? 4 : 7;
+      const [sx,sy,w,h, , ,fw,fh,cx,cy]=olhosPintados[`v${linha}-${passo}`];
+      assert.match(pintura[0].args[0].url,/gato-virada\.webp\?v=2$/);
+      assert.deepEqual(pintura[0].args.slice(1,5),[passo*160,linha*116,160,116]);
+      assert.deepEqual(pintura[1].args.slice(1,5),[sx,sy,w,h]);
+      const [,x,y,largura,altura]=args;
+      assert.deepEqual([largura,altura],[160*.45,116*.45]);
+      assert.deepEqual(pontoOlhoGato(modeloGato.neutra,loc,final),[x+cx*largura/fw,y+cy*altura/fh]);
+    }
   }
 });

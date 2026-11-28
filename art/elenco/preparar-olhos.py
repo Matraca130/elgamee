@@ -24,12 +24,13 @@ PASSADA = {
     0: [(129, 63, 11, 6)], 1: [(91, 70, 8, 5), (71, 70, 8, 5)],
     3: [(122, 56, 13, 7)], 4: [(92, 62, 8, 6), (71, 62, 9, 6)],
 }
-# A malha aproxima o olho principal nas viradas. Perto do eixo anotamos as
-# duas íris na própria pintura, pois o segundo olho emerge atrás da face.
+# A malha aproxima a posição da íris nas viradas. Estas regiões distinguem
+# a íris da crista dourada e incluem o segundo olho quando se torna visível.
 VIRADA_FRENTE = {
-    4: [(49, 34, 5, 4), (35, 34, 7, 4)], 5: [(50, 35, 5, 4), (31, 33, 6, 4)],
-    16: [(53, 31, 7, 5)], 17: [(53, 31, 5, 4)],
-    18: [(50, 30, 5, 4), (32, 30, 7, 4)], 19: [(52, 31, 5, 4), (30, 29, 7, 4)],
+    1: [(112, 67, 8, 7)], 2: [(106, 68, 8, 7)], 3: [(99, 69, 8, 7)],
+    4: [(98, 68, 10, 8), (70, 68, 14, 8)], 5: [(100, 70, 10, 8), (62, 66, 12, 8)],
+    6: [(66, 70, 8, 7)], 16: [(106, 62, 14, 10)], 17: [(102, 65, 8, 7)],
+    18: [(100, 60, 10, 8), (64, 60, 14, 8)], 19: [(104, 62, 10, 8), (60, 58, 14, 8)],
 }
 
 
@@ -60,12 +61,12 @@ def recortes():
                 x, y = marcos[i][0]
                 xx, yy = marcos[k][0]
                 if espelho:
-                    xx = 159 - xx
+                    xx = dados['W'] - 1 - xx
                 linha = forma * 14 + sentido * 7 + j
-                olho = ((x * (1 - mistura) + xx * mistura) / 2,
-                        (y * (1 - mistura) + yy * mistura) / 2, 6, 4)
+                olho = (x * (1 - mistura) + xx * mistura,
+                        y * (1 - mistura) + yy * mistura, 12, 8)
                 orientacoes[linha] = VIRADA_FRENTE.get(linha, [olho])
-    yield from quadros('gato-virada.webp', 'v', 80, 58, orientacoes)
+    yield from quadros('gato-virada.webp', 'v', dados['W'], dados['H'], orientacoes)
 
 
 def separar(imagem, olhos):

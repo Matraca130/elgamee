@@ -35,8 +35,9 @@ test('cada pintura abre sua própria frente e costas mantendo os 24 setores do e
   assert.equal(ordenados.length,22);
   const arquivo=readFileSync(new URL('../dist/figuras-viradas.webp',import.meta.url));
   assert.equal(arquivo.toString('ascii',12,16),'VP8X');
-  assert.equal(arquivo.readUIntLE(24,3)+1,12*80);
-  assert.equal(arquivo.readUIntLE(27,3)+1,ordenados.length*2*80);
+  const celula=116;
+  assert.equal(arquivo.readUIntLE(24,3)+1,24*celula);
+  assert.equal(arquivo.readUIntLE(27,3)+1,ordenados.length*celula);
   for (const [linha,f] of ordenados.entries()) {
     const imagem=f.pintura?null:f.papel==='defesa'?defesas.render(f.modelo):arena.creature({id:f.modelo});
     for (const setor of [6,18]) {
@@ -46,7 +47,7 @@ test('cada pintura abre sua própria frente e costas mantendo os 24 setores do e
         const pose=f.papel==='defesa'?defesas.pose(f.modelo,{locomocao:loc}):arena.poseAuxiliar(f.modelo,0,0,1,false,loc);
         arena.drawActor(g,imagem,0,0,18,pose);
       }
-      assert.deepEqual(celulas.at(-1),[(setor%12)*80,(2*linha+Math.floor(setor/12))*80],f.nome);
+      assert.deepEqual(celulas.at(-1),[setor*celula,linha*celula],f.nome);
     }
   }
 });

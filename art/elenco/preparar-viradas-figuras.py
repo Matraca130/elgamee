@@ -9,7 +9,8 @@ from PIL import Image
 PASTA = Path(__file__).resolve().parent
 DIST = PASTA.parents[1] / 'dist'
 MALHA = runpy.run_path(str(PASTA / 'preparar-viradas-gatos.py'))
-W, H, CEL = 160, 116, 80
+W, H = 160, 116
+SETORES = 24
 IDS = (['02-3','02-4','02-5'] + [f'06-{n}' for n in range(1,8)]
        + [f'{familia}-{n}' for familia in ['07','08'] for n in range(1,7)])
 
@@ -50,7 +51,7 @@ def gerar():
     atlas=Image.open(DIST/'elenco-sprites.webp').convert('RGBA')
     texto=(DIST/'elenco-sprites.js').read_text()
     recortes={k:[int(n) for n in v.split(',')] for k,v in re.findall(r"'([\d-]+)': \[([\d, ]+)\]",texto)}
-    saida=Image.new('RGBA',(12*CEL,len(IDS)*2*CEL))
+    saida=Image.new('RGBA',(SETORES*H,len(IDS)*H))
     for linha,id in enumerate(IDS):
         x,y,w,h=recortes[id]
         perfil=atlas.crop((x,y,x+w,y+h))
@@ -87,8 +88,8 @@ def gerar():
                 if t:
                     m1,m2=MALHA['mapas'](pontos[i],pontos[j],t)
                     arte=MALHA['misturar'](cores[i],cores[j],m1,m2,t)
-                arte=arte.crop(((W-H)//2,0,(W+H)//2,H)).resize((CEL,CEL),Image.Resampling.LANCZOS)
-                saida.paste(arte,(setor%12*CEL,(linha*2+setor//12)*CEL))
+                arte=arte.crop(((W-H)//2,0,(W+H)//2,H))
+                saida.paste(arte,(setor*H,linha*H))
     saida.save(DIST/'figuras-viradas.webp',quality=86,method=5)
 
 
