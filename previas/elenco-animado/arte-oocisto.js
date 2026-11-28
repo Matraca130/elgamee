@@ -1,3 +1,4 @@
+import { desenharPassadaGato, pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { desenharAdaptacao } from './arte-toxocara.js';
 
 export const oocistoAtlas = new Image();
@@ -209,6 +210,7 @@ function desenharTracos(ctx, { defesa, magnet, core, reserve, pulso, flash = 0, 
 
 export const modeloOocisto = {
   neutra,
+  inclinacao: loc => (loc?.olharY ?? 0)*.17,
   pontos: { disparo: [28, -4], olho0: detalhesFormas[0].olho, olho1: detalhesFormas[1].olho, olho2: detalhesFormas[2].olho },
   clipes: {
     idle: { duracao: 1.85, loop: true, quadros: [
@@ -217,10 +219,13 @@ export const modeloOocisto = {
       quadroPose(1.37, { piscar: 1 }), quadroPose(1.46), quadroPose(1.85)
     ] },
     move: { duracao: .46, loop: true, quadros: [
-      quadroPose(0, { y: 1.5, giro: .12, sx: 1.07, sy: .94, guarda: -.27 }),
-      quadroPose(.13, { x: 1, y: -2, giro: .15, sy: 1.035, guarda: -.4 }),
-      quadroPose(.28, { x: 1.6, y: -.8, giro: .035, sx: .985, sy: 1.035, guarda: .24 }),
-      quadroPose(.46, { y: 1.5, giro: .12, sx: 1.07, sy: .94, guarda: -.27 })
+      quadroPose(0, { y: .5, giro: .035, sx: 1.025, sy: .975, guarda: -.13 }),
+      quadroPose(.08, { x: -.6, y: 2.2, giro: -.14, sx: 1.075, sy: .91, guarda: -.45 }),
+      quadroPose(.16, { x: 1, y: -4.4, giro: .07, sx: .965, sy: 1.045, guarda: -.3 }),
+      quadroPose(.225, { x: 1.5, y: -6.7, giro: .205, sx: .985, sy: 1.02, guarda: .18 }),
+      quadroPose(.30, { x: 1.2, y: -3.2, giro: .265, guarda: .45 }),
+      quadroPose(.352, { x: .6, y: 2.3, giro: .17, sx: 1.079, sy: .908, guarda: .18 }),
+      quadroPose(.46, { y: .5, giro: .035, sx: 1.025, sy: .975, guarda: -.13 })
     ] },
     dash: { duracao: .24, quadros: [
       quadroPose(0, { x: -2.7, y: 2.7, giro: -.12, sx: .94, sy: .91, guarda: -.42 }),
@@ -367,6 +372,14 @@ export function desenharPatada(ctx, {x,y,angle}, t, reduzir = false) {
 // Os quatro desenhos partilham o mesmo chão no rig. O recorte mantém a proporção de cada pose.
 const gatoNeutro = { ...neutra, quadro: 0 };
 const poseGato = (tempo, valores = {}) => ({ ...gatoNeutro, tempo, ...valores });
+// Um golpe para o fundo da arena alonga o corpo na vertical da câmera.
+export function poseDirecionalGato(pose, loc) {
+  if (!loc || loc.vista === 'perfil' || (loc.acao !== 'shoot' && loc.acao !== 'dash')) return pose;
+  const sentido = loc.vista === 'frente' ? 1 : -1;
+  return {...pose, x:0, y:pose.y + pose.x * sentido * .72,
+    sx:1 + (pose.sy - 1) * .7, sy:1 + (pose.sx - 1) * .9, giro:0};
+}
+
 export const duracaoMetamorfose = 1.04;
 export const poseSolturaGato = poseGato(.19, { quadro: 2, guarda: 1, x: 4, y: -3, sx: 1.06, sy: .97, luz: .55 });
 
@@ -437,9 +450,9 @@ export const modeloGato = {
   clipes: {
     idle: { duracao: 1.5, loop: true, quadros: [poseGato(0), poseGato(.66,{ y:-.65, sy:1.022 }), poseGato(1.5)] },
     move: { duracao: .4, loop: true, quadros: [
-      poseGato(0,{ y:1, sy:.96 }), poseGato(.1,{ y:-2, giro:-.035, sx:1.045, guarda:.3 }),
-      poseGato(.21,{ y:.7, sy:.97 }), poseGato(.31,{ y:-1.25, giro:.03, sx:1.027, guarda:-.3 }),
-      poseGato(.4,{ y:1,sy:.96 })
+      poseGato(0,{ y:.18 }), poseGato(.1,{ y:-.28, guarda:.15 }),
+      poseGato(.2,{ y:.18 }), poseGato(.3,{ y:-.28, guarda:-.15 }),
+      poseGato(.4,{ y:.18 })
     ] },
     dash: { duracao: .26, quadros: [
       poseGato(0,{ quadro:1, x:-3, y:2.5, sy:.9, guarda:-.8 }),
@@ -460,19 +473,34 @@ export const modeloGato = {
   },
   desenharCamadas(ctx, pose, aparencia) {
     const final = aparencia.gato === 'final';
+    const loc = aparencia.locomocao;
+    const comPassada = typeof aparencia.metamorfose !== 'number' && usarPassadaGato(loc, aparencia);
+    const axial = comPassada && loc.vista !== 'perfil';
     let olho = modeloGato.pontos.olho;
-    if (aparencia.dash) asas(ctx, pose);
+    if (aparencia.dash && axial) {
+      for (const lado of [-1,1]) {
+        ctx.save();
+        ctx.translate(lado*4,-1);
+        ctx.scale(lado*.66,.76);
+        ctx.translate(14,2);
+        asas(ctx,pose);
+        ctx.restore();
+      }
+    } else if (aparencia.dash) asas(ctx, pose);
     if (typeof aparencia.metamorfose === 'number') {
       const t = aparencia.metamorfose, nivel = aparencia.nivelMorfologia ?? 2;
       mudarParaGato(ctx, t, final, nivel);
       const inicio = detalhesFormas[nivel].olho;
       olho = olho.map((fim,i) => inicio[i] + (fim - inicio[i]) * t);
+    } else if (comPassada) {
+      desenharPassadaGato(ctx, final, loc, pose, aparencia);
+      olho = pontoDirecionalGato('olho',loc,final);
     } else {
       mostrarGato(ctx, Math.round(pose.quadro), final);
     }
     desenharAdaptacao(ctx, aparencia.adaptacao);
     desenharTracos(ctx, aparencia, pose);
-    olhoEquipado(ctx, pose, aparencia, olho);
+    if (!(axial && loc.vista === 'costas')) olhoEquipado(ctx, pose, aparencia, olho);
     if (aparencia.crescente) crescente(ctx, pose);
   }
 };

@@ -376,9 +376,22 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
     neutra,
     clipes,
     pontos: { disparo: [45, 10] },
+    inclinacao(loc) {
+      if (!loc) return 0;
+      return loc.olharY*.24 + loc.direcaoY*loc.intensidade*(loc.reduzido ? .032 : .10);
+    },
     desenharCamadas(ctx, pose, aparencia) {
       const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash,
         crista = 'base' } = aparencia ?? {};
+      const voo = aparencia?.locomocao;
+      if (voo && (voo.acao === 'move' || voo.acao === 'idle')) {
+        const carga = voo.intensidade*(voo.reduzido ? .32 : 1);
+        const frente = voo.direcaoX*voo.lado;
+        const onda = Math.sin(voo.fase*2*Math.PI-.62);
+        // A raiz da crista acompanha a membrana. A ponta e a cauda cedem ao impulso.
+        pose = {...pose, hastes:pose.hastes+carga*(-frente*.44+onda*.18),
+          nadadeiras:pose.nadadeiras+carga*(voo.direcaoY*.32-onda*.15)};
+      }
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
       cauda(ctx,pose.nadadeiras);
       if (ha) pinos(ctx,ha,pose.hastes);

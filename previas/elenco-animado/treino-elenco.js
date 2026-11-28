@@ -128,20 +128,26 @@ function iniciar(){
     }
     if(broto&&s.escudo)circulo(j.x,j.y,23,'#c3f3b3','#a6edb321',2);
     if(companheiro)desenharCompanheiro(ctx,perfil.modelo,j.x,j.y,{
-      escala:1.65,lado:j.lado,tempo,movimento:j.movimento,guarda:Math.max(0,1-(s.tempo-s.impacto)/.4)
+      escala:1.65,lado:j.locomocao.lado,tempo,movimento:j.movimento,locomocao:j.locomocao,guarda:Math.max(0,1-(s.tempo-s.impacto)/.4)
     });
     else if(auxiliar){
-      const pose=arenaArt.poseAuxiliar(perfil.modelo,tempo,j.movimento,j.lado,reduzido.matches);
+      const pose=arenaArt.poseAuxiliar(perfil.modelo,tempo,j.movimento,j.lado,reduzido.matches,j.locomocao);
       arenaArt.drawActor(ctx,sprite,j.x,j.y+4,19,pose);
     }else if(boss||perfil.papel==='defesa'){
-      const pose=defenseIllustration.pose(perfil.modelo,{tempo,preparo:prep,soltura,lado:j.lado,reduzir:reduzido.matches});
+      const pose=defenseIllustration.pose(perfil.modelo,{tempo,preparo:prep,soltura,lado:j.lado,reduzir:reduzido.matches,locomocao:j.locomocao});
       arenaArt.drawActor(ctx,sprite,j.x,j.y+6,boss?.r??18,pose);
     }else{
-      const ciclo=Math.sin(tempo*(3+j.movimento*3));
-      ctx.save();ctx.translate(j.x,j.y);ctx.scale(j.lado,1);
+      const l=j.locomocao, peso=l.intensidade*(reduzido.matches ? .3 : 1);
+      const ciclo=Math.sin(l.fase*TAU), esferico=perfil.pintura==='02-3';
+      ctx.save();ctx.translate(j.x,j.y);
       ctx.fillStyle='#32243470';ctx.beginPath();ctx.ellipse(0,15,22,5,0,0,TAU);ctx.fill();
-      if(!reduzido.matches){ctx.translate(soltura*5,-Math.abs(ciclo)*2);ctx.rotate(ciclo*.07-prep*.16);
-        ctx.scale(1+soltura*.18-prep*.1,1+prep*.09-soltura*.09);}
+      ctx.scale(l.lado,1);
+      const arco=esferico ? Math.max(0,ciclo)*5 : (.5+.5*ciclo)*2.5;
+      ctx.translate(soltura*5,-arco*peso);
+      ctx.rotate(ciclo*.09*peso-prep*.16+l.direcaoY*peso*(esferico ? .09 : .58));
+      const comprime=(esferico?Math.max(0,-ciclo)*.09:ciclo*.08)*peso;
+      const respirar=reduzido.matches ? 0 : Math.sin(tempo*3)*.016*(1-peso);
+      ctx.scale(1+soltura*.18-prep*.1+comprime,1+prep*.09-soltura*.09-comprime+respirar);
       globalThis.AtlasElenco.desenhar(ctx,perfil.pintura,0,-2,60,48);ctx.restore();
     }
   }

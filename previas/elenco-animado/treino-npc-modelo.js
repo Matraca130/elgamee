@@ -1,3 +1,4 @@
+import { criarLocomocao, atualizarLocomocao } from './locomocao.js';
 // O treino dirige atores que na campanha respondem à IA ou aparecem apenas como estudos.
 const defesa = (nome, modelo, acao) => ({ nome, modelo, acao, papel:'defesa' });
 const estudo = (nome, pintura, acao) => ({ nome, pintura, acao, papel:'estudo' });
@@ -53,7 +54,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     }
   }
   function reiniciar(){
-    Object.assign(jogador,{x:0,y:0,lado:1,movimento:0,vetor:{x:1,y:0}});
+    Object.assign(jogador,{x:0,y:0,lado:1,movimento:0,vetor:{x:1,y:0},locomocao:criarLocomocao()});
     Object.assign(s,{tempo:0,total:0,ondas:0,escudo:!!companheiros.broto?.shield,recarga:0,cargaDash:0,dash:0,
       passo:null,efeitos:[],campos:[],fragmentos:[],projeteis:[],mensagem:'',avisoAte:0,soltura:-2,impacto:-2});
     s.alvos=alvosIniciais.map(([x,y],i)=>({x,y,origemX:x,origemY:y,indice:i,direcao:1,hp:60,acordar:0,impacto:-2,ultimoContato:-2,lento:false}));
@@ -129,16 +130,21 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     s.tempo+=dt;s.recarga=Math.max(0,s.recarga-dt);s.cargaDash=Math.max(0,s.cargaDash-dt);
     jogador.movimento=Math.min(1,Math.hypot(movimento.x,movimento.y));
     if(usarAcao)usar(mira);
-    if(s.dash>0){
+    const origemX=jogador.x, origemY=jogador.y;
+    const veloz=s.dash>0;
+    const velocidade=boss?.speed??(id==='patrulha'?52:132);
+    if(veloz){
       const t=Math.min(dt,s.dash);jogador.x+=jogador.vetor.x*365*t;jogador.y+=jogador.vetor.y*365*t;
       s.dash=Math.max(0,s.dash-dt);
     }else if(!s.passo){
-      const velocidade=boss?.speed??(id==='patrulha'?52:132);
       jogador.x+=movimento.x*velocidade*dt;jogador.y+=movimento.y*velocidade*dt;
       if(jogador.movimento>.02)jogador.vetor=mira??movimento;
       if(Math.abs((mira??movimento).x)>.1)jogador.lado=Math.sign((mira??movimento).x);
     }
     confinar(jogador,20);
+    atualizarLocomocao(jogador.locomocao,jogador.x-origemX,jogador.y-origemY,dt,{
+      comprimento:boss?46:37, velocidade, mira:s.passo?.vetor??mira, suspenso:veloz
+    });
     const passo=s.passo;
     if(passo){
       passo.idade+=dt;
