@@ -2,6 +2,8 @@
 
 Revisado em 28 de novembro de 2026.
 
+- **Treino livre de personagens.** O menu e o estúdio dão acesso a uma [página para experimentar o elenco](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html). Cada escolha abre uma arena controlável e permite experimentar os golpes antes de investir numa evolução. A [decisão de treino livre](../decisoes/teste-livre-de-personagens.md) explica como acrescentar outra forma.
+
 - **Elenco e animações.** O criador aprovou os desenhos da galeria. O Gato especial conserva sua primeira forma e ganha um perfil pontiagudo na evolução final. O [guia para reproduzir as animações](../decisoes/produzir-animacoes-do-elenco.md) liga as pranchas, os encaixes e o estúdio ao código de campanha. O desbloqueio e a duração usados na prévia são parâmetros de teste.
 
 - **Influenza** tem quatro arenas, evolução do núcleo, HA, NA e posto de profilaxia.
