@@ -2,6 +2,8 @@
 
 Abra a [galeria de comparação](https://matraca130.github.io/elgamee/previas/elenco/) para ver o desenho da revisão jogável ao lado da proposta e repetir a leitura a 50 px. As [regras de progressão e a ordem de implementação](../../decisoes/morfologia-combinavel-e-elenco.md) distinguem as decisões do criador das escolhas de arte que seguem em estudo.
 
+O criador aprovou as pranchas 01 a 09 e pediu orelhas, tufos e cauda mais pontiagudos apenas na última evolução do Gato. A [prancha 10](pranchas/10.webp) detalha guarda, preparo, salto e recuperação. O [guia de produção e animação](../../decisoes/produzir-animacoes-do-elenco.md) registra como repetir o trabalho.
+
 ## Referências do desenho
 
 A comparação usa os modelos e as poses da [prévia do ovo e das antenas, revisão 6aa5092](https://github.com/Matraca130/elgamee/tree/6aa5092505b594dc004a66749b69c412e874bd19). Os retratos em `atuais/` vêm das funções de desenho do jogo e das folhas de poses. Quando a próxima forma só existia como prévia, a galeria identifica essa origem. O Gato recebe o primeiro estudo desta série.

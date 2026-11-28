@@ -1,0 +1,478 @@
+import { desenharAdaptacao } from './arte-toxocara.js';
+
+export const oocistoAtlas = new Image();
+oocistoAtlas.src = new URL('./toxoplasmose-formas.webp', import.meta.url).href;
+
+const neutra = { x: 0, y: 0, giro: 0, sx: 1, sy: 1, guarda: 0, luz: 0, piscar: 0 };
+const quadroPose = (tempo, pose = {}) => ({ ...neutra, ...pose, tempo });
+const repouso = quadroPose(0);
+const detalhesFormas = [
+  { olho: [12.5, -4.1], casca: '#45685a' },
+  { olho: [15.2, -8.3], casca: '#6a7449' },
+  { olho: [13.8, -7.4], casca: '#6d7146' }
+];
+const soltura = .18;
+export const poseSolturaOocisto = quadroPose(soltura, { x: 4.6, y: -1.35, giro: .125, sx: 1.14, sy: .87, guarda: 1, luz: .68 });
+export const duracaoMutacao = .64;
+
+function quadro(ctx, index, x, y, size) {
+  if (!oocistoAtlas.complete || !oocistoAtlas.naturalWidth) return false;
+  const tile = oocistoAtlas.naturalWidth / 3;
+  ctx.drawImage(oocistoAtlas, index % 3 * tile, Math.floor(index / 3) * tile,
+    tile, tile, x - size / 2, y - size / 2, size, size);
+  return true;
+}
+
+function elipse(ctx, x, y, rx, ry, cor, giro = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, giro, 0, Math.PI * 2);
+  ctx.fillStyle = cor;
+  ctx.fill();
+}
+
+function corpo(ctx, pose, nivel) {
+  const { olho: [x, y], casca } = detalhesFormas[nivel];
+  const id = ['02-1', '01-1', '01-4'][nivel];
+  if (!globalThis.AtlasElenco?.desenhar(ctx, id, 0, 0, 47, 52) && !quadro(ctx, nivel, 0, 0, 59)) {
+    elipse(ctx, 0, 0, 24, 27, '#352d30', .55);
+    elipse(ctx, 0, 0, 20.5, 24, nivel ? '#b78b42' : casca, .55);
+    elipse(ctx, x, y, 4.8, 2.8, '#ffe586', .25);
+  }
+  if (pose.piscar > .15) {
+    elipse(ctx, x, y + 1, 4.7, pose.piscar * 2.8, casca, .24);
+  }
+}
+
+function crescente(ctx, pose) {
+  ctx.save();
+  const { guarda } = pose;
+  ctx.translate(24 + guarda * (guarda < 0 ? 8 : 4), -1 - 3 * Math.max(0, guarda));
+  ctx.rotate(-.22 + guarda * .46);
+  if (pose.luz > 0) {
+    elipse(ctx, 0, 0, 14, 12, 'rgba(255,214,118,' + pose.luz * .35 + ')');
+  }
+  lamina(ctx, 23);
+  ctx.restore();
+}
+
+function lamina(ctx, tamanho) {
+  if (quadro(ctx, 3, 0, 0, tamanho)) return;
+  const r = tamanho * .44;
+  ctx.beginPath();
+  ctx.moveTo(-r * .7, -r);
+  ctx.quadraticCurveTo(r * 2.6, -r * .25, -r * .7, r);
+  ctx.quadraticCurveTo(r * .9, 0, -r * .7, -r);
+  ctx.fillStyle = '#f5ba50';
+  ctx.fill();
+}
+
+export function desenharPreviaToxo(canvas, forma) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const { width, height } = canvas;
+  ctx.clearRect(0, 0, width, height);
+  if (forma === 6 || forma === 7) {
+    const escala = Math.min(width / 78, height / 58);
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(escala, escala);
+    modeloGato.desenharCamadas(ctx, modeloGato.neutra, { gato: forma === 7 ? 'final' : 'base' });
+    ctx.restore();
+  } else if (forma <= 3) {
+    const escala = Math.min(width * .78, height) / 59;
+    ctx.save();
+    ctx.translate(width * (forma === 3 ? .44 : .5), height * .5);
+    ctx.scale(escala, escala);
+    corpo(ctx, neutra, forma === 3 ? 2 : forma);
+    if (forma === 3) crescente(ctx, neutra);
+    ctx.restore();
+  } else {
+    if (!globalThis.AtlasElenco?.desenhar(ctx, forma === 4 ? '02-4' : '02-3', width / 2, height / 2, width * .84, height * .86)) {
+      quadro(ctx, forma, width / 2, height / 2, Math.min(width, height));
+    }
+  }
+}
+
+function poligono(ctx, vertices, cor, borda) {
+  ctx.beginPath();
+  ctx.moveTo(...vertices[0]);
+  for (const ponto of vertices.slice(1)) ctx.lineTo(...ponto);
+  ctx.closePath();
+  ctx.fillStyle = cor;
+  ctx.fill();
+  if (borda) {
+    ctx.lineWidth = 1.55;
+    ctx.strokeStyle = borda;
+    ctx.stroke();
+  }
+}
+
+function asas(ctx, pose, montagem = 1) {
+  ctx.save();
+  ctx.translate(-14, -2);
+  ctx.scale(montagem, montagem);
+  // A raiz fica presa à casca. Só a borda externa abre no impulso.
+  ctx.rotate(-.08 + pose.guarda * .27);
+  poligono(ctx, [[2,3],[-9,-9],[-28,-17],[-23,-5],[-10,6]], '#56bba5', '#142e38');
+  poligono(ctx, [[-28,-17],[-12,-11],[1,3],[-16,-6]], '#afe5ad');
+  poligono(ctx, [[2,4],[-13,4],[-28,12],[-12,16],[2,10]], '#298a85', '#142e38');
+  poligono(ctx, [[-27,12],[-12,5],[0,4],[-10,10]], '#80d8ba');
+  ctx.restore();
+}
+
+function manto(ctx, pose, flash, montagem = 1) {
+  const raio = (32 - 5 * flash + pose.y * .16) * montagem;
+  for (const angulo of [-1.62,.64,2.58]) {
+    ctx.save();
+    ctx.translate(Math.cos(angulo) * raio, Math.sin(angulo) * raio);
+    ctx.rotate(angulo + Math.PI / 2);
+    ctx.scale(montagem, montagem);
+    poligono(ctx, [[-7,2],[0,-5],[7,2],[0,7]], '#3db4a4', '#173942');
+    poligono(ctx, [[-6.4,2],[0,-4.8],[1.5,1]], '#c6efbe');
+    poligono(ctx, [[1.5,1],[6.1,2],[0,6.2]], '#248879');
+    ctx.restore();
+  }
+  ctx.lineWidth = 1.45;
+  ctx.strokeStyle = flash ? '#ffedaf' : '#c79748';
+  for (const angulo of [-1.3,.96,2.9]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, raio, angulo, angulo + .48);
+    ctx.stroke();
+  }
+}
+
+function olhoEquipado(ctx, pose, aparencia, ponto) {
+  if (!aparencia.laser && !aparencia.dash) return;
+  const [x,y] = ponto;
+  ctx.save();
+  ctx.translate(x,y);
+  if (aparencia.novoTraco === (aparencia.laser ? 'laser' : 'dash')) {
+    const progresso = aparencia.montagem ?? 1;
+    ctx.scale(progresso, progresso);
+  }
+  if (aparencia.laser) {
+    elipse(ctx, 0, 0, 2.9 + pose.luz, 4.0 * (1 - pose.piscar * .72), '#4d2b31');
+    elipse(ctx, .35, -.15, 1.05 + pose.luz, 2.8 * (1 - pose.piscar * .72), '#ff9070');
+    if (pose.luz > .18) elipse(ctx, 1, -.4, pose.luz * 3, 1.1, '#fff0b4');
+  } else {
+    poligono(ctx, [[-2.5,0],[0,-3.6],[2.4,0],[0,3.5]], '#66dec3', '#173239');
+  }
+  ctx.restore();
+}
+
+function desenharTracos(ctx, { defesa, magnet, core, reserve, pulso, flash = 0, novoTraco, montagem = 1 }, pose) {
+  if (defesa === 'shell') manto(ctx, pose, flash, novoTraco === 'shell' ? montagem : 1);
+  if (defesa === 'veil') {
+    elipse(ctx, -18, -4, 4.4, 2.5, '#b89bd5', -.55);
+    elipse(ctx, -14, -9, 3.2, 1.9, '#e6ceee', -.55);
+  }
+  if (magnet) {
+    ctx.beginPath();
+    ctx.ellipse(-13, 12, 6.5, 3.4, -.55, 0, Math.PI * 2);
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#f2b45c';
+    ctx.stroke();
+  }
+  if (core) {
+    ctx.beginPath();
+    ctx.moveTo(4, 8);
+    ctx.lineTo(10, 14);
+    ctx.lineTo(4, 19);
+    ctx.lineTo(-2, 14);
+    ctx.closePath();
+    ctx.fillStyle = '#cdb4f7';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#4c3a6b';
+    ctx.stroke();
+  }
+  if (reserve) {
+    for (const [x, y] of [[-4, -12], [-7, -9], [-9, -5]]) {
+      elipse(ctx, x, y, 1.7, 1.7, '#d2f995');
+    }
+  }
+  if (pulso) {
+    ctx.beginPath();
+    ctx.moveTo(-10, -19);
+    ctx.lineTo(-9, -28);
+    ctx.lineTo(-4, -24);
+    ctx.lineTo(2, -31);
+    ctx.lineTo(7, -22);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd373';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#55331e';
+    ctx.stroke();
+  }
+}
+
+export const modeloOocisto = {
+  neutra,
+  pontos: { disparo: [28, -4], olho0: detalhesFormas[0].olho, olho1: detalhesFormas[1].olho, olho2: detalhesFormas[2].olho },
+  clipes: {
+    idle: { duracao: 1.85, loop: true, quadros: [
+      repouso, quadroPose(.59, { y: -.9, sx: .99, sy: 1.025, guarda: -.16 }),
+      quadroPose(1.26, { y: .5, sx: 1.018, sy: .986 }),
+      quadroPose(1.37, { piscar: 1 }), quadroPose(1.46), quadroPose(1.85)
+    ] },
+    move: { duracao: .46, loop: true, quadros: [
+      quadroPose(0, { y: 1.5, giro: .12, sx: 1.07, sy: .94, guarda: -.27 }),
+      quadroPose(.13, { x: 1, y: -2, giro: .15, sy: 1.035, guarda: -.4 }),
+      quadroPose(.28, { x: 1.6, y: -.8, giro: .035, sx: .985, sy: 1.035, guarda: .24 }),
+      quadroPose(.46, { y: 1.5, giro: .12, sx: 1.07, sy: .94, guarda: -.27 })
+    ] },
+    dash: { duracao: .24, quadros: [
+      quadroPose(0, { x: -2.7, y: 2.7, giro: -.12, sx: .94, sy: .91, guarda: -.42 }),
+      quadroPose(.055, { x: 3.7, y: -1, giro: .31, sx: 1.27, sy: .77, guarda: -.67 }),
+      quadroPose(.145, { x: 3.1, y: 1, giro: .24, sx: 1.19, sy: .82, guarda: .25 }),
+      quadroPose(.24)
+    ] },
+    shoot: { duracao: .37, quadros: [
+      repouso,
+      quadroPose(.098, { x: -4, y: 1.9, giro: -.2, sx: .9, sy: 1.085, guarda: -.87, luz: .36 }),
+      quadroPose(.148, { x: -5, y: .5, giro: -.21, sx: .89, sy: 1.105, guarda: -.96, luz: 1 }),
+      poseSolturaOocisto,
+      quadroPose(.224, { x: -2.8, y: 1, giro: -.076, sx: .95, sy: 1.045, guarda: -.24 }),
+      quadroPose(.37)
+    ], eventos: [{ nome: 'disparo', tempo: soltura }] },
+    hurt: { duracao: .26, quadros: [
+      quadroPose(0, { x: -2, y: 1.4, giro: -.12, guarda: -.22, piscar: .86 }),
+      quadroPose(.051, { x: -5.1, y: 2, giro: -.28, sx: .89, sy: 1.1, guarda: -.82, piscar: 1 }),
+      quadroPose(.16, { x: 1.5, giro: .075, sx: 1.04, sy: .96, guarda: .24, piscar: .27 }),
+      quadroPose(.26)
+    ] }
+  },
+  desenharCamadas(ctx, pose, aparencia) {
+    const { nivelMorfologia = 0, adaptacao, mudanca, flash = 0, crescente: equipado, encaixe = 0 } = aparencia;
+    if (aparencia.dash) asas(ctx, pose, aparencia.novoTraco === 'dash' ? aparencia.montagem : 1);
+    if (mudanca) {
+      corpo(ctx, pose, mudanca.de);
+      ctx.save();
+      ctx.globalAlpha *= mudanca.t;
+      corpo(ctx, pose, nivelMorfologia);
+      ctx.restore();
+    } else {
+      corpo(ctx, pose, nivelMorfologia);
+    }
+    desenharAdaptacao(ctx, adaptacao);
+    desenharTracos(ctx, aparencia, pose);
+    olhoEquipado(ctx, pose, aparencia, detalhesFormas[nivelMorfologia].olho);
+    if (pose.luz > 0 && !equipado && !aparencia.laser) {
+      elipse(ctx, 22, -4, 5 + pose.luz * 2, 3 + pose.luz * 1.5, 'rgba(218,255,217,' + pose.luz * .6 + ')');
+    }
+    if (equipado) crescente(ctx, { ...pose, luz: Math.max(encaixe, pose.luz) });
+    if (flash > 0) {
+      elipse(ctx, -6, -13, 13, 2.4, 'rgba(255,218,185,' + flash * .6 + ')', -.68);
+    }
+  }
+};
+
+export function desenharMudaOocisto(ctx, x, y, t) {
+  const tamanho = 16 + t * 20;
+  ctx.save();
+  ctx.globalAlpha *= Math.sin(t * Math.PI) * .84;
+  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = '#ffdc8b';
+  ctx.beginPath();
+  ctx.ellipse(x, y, tamanho * .81, tamanho, .48, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.37 + .4 + t * .6;
+    elipse(ctx, x + Math.cos(a) * tamanho, y + Math.sin(a) * tamanho, 2.5, 1.7, '#fff2b5', a);
+  }
+  ctx.restore();
+}
+
+export function desenharTrilhaOocisto(ctx, x, y, fx, fy) {
+  ctx.save();
+  ctx.translate(x, y + 6);
+  ctx.rotate(Math.atan2(fy, fx));
+  elipse(ctx, -24, -6, 24, 2.6, 'rgba(205,245,228,.36)');
+  elipse(ctx, -31, 6, 20, 1.4, 'rgba(242,208,137,.64)');
+  ctx.restore();
+}
+
+export function desenharDisparoOocisto(ctx, tiro, reduzir) {
+  const { x, y, dx, dy, dourado } = tiro;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dy, dx));
+  if (!reduzir) {
+    const comprimento = Math.min(dourado ? 21 : 14, tiro.percorrido);
+    elipse(ctx, -comprimento / 2, 0, 4 + comprimento / 2, 2.9, dourado ? '#f9bf5770' : '#b8f4ca70');
+  }
+  if (dourado) {
+    lamina(ctx, 23);
+  } else {
+    elipse(ctx, 0, 0, 7, 4.2, '#294755');
+    elipse(ctx, .8, -.4, 5.4, 2.8, '#9fe7b6');
+    elipse(ctx, 1.5, -1.2, 2.5, .9, '#efffd5');
+  }
+  ctx.restore();
+}
+
+export function desenharImpactoOocisto(ctx, { x, y, dx, dy, dourado }, t, reduzir) {
+  const raio = (dourado ? 9 : 7) + (reduzir ? 0 : t * 14);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = dourado ? '#ffcf71' : '#c4f7ca';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, raio * .48, raio, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  elipse(ctx, 0, 0, 5.3 * (1 - t), 3.4 * (1 - t), '#fff4cb');
+  if (!reduzir) {
+    for (const lado of [-1, 1]) {
+      elipse(ctx, -raio * .5, lado * raio * .73, 3, 1.4, ctx.strokeStyle, lado * .54);
+      elipse(ctx, raio * .63, lado * raio * .44, 1.8, 1.2, '#fff1b7');
+    }
+  }
+  ctx.restore();
+}
+
+export function desenharLaserOcular(ctx, {x,y,x2,y2}, t, reduzir = false) {
+  ctx.save();
+  ctx.globalAlpha *= 1 - t;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x2,y2);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = reduzir ? 3 : 6 * (1 - t) + 1;
+  ctx.strokeStyle = '#f88268';
+  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#fff2c7';
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function desenharPatada(ctx, {x,y,angle}, t, reduzir = false) {
+  ctx.save();
+  ctx.globalAlpha *= 1 - t;
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = '#ffd07d';
+  ctx.lineWidth = 3.4;
+  const fim = reduzir ? .71 : -.27 + .98 * Math.min(1, t * 3.8);
+  for (const raio of [35,42]) {
+    ctx.beginPath();
+    ctx.arc(0,0,raio,-.77,fim);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Os quatro desenhos partilham o mesmo chão no rig. O recorte mantém a proporção de cada pose.
+const gatoNeutro = { ...neutra, quadro: 0 };
+const poseGato = (tempo, valores = {}) => ({ ...gatoNeutro, tempo, ...valores });
+export const duracaoMetamorfose = 1.04;
+export const poseSolturaGato = poseGato(.19, { quadro: 2, guarda: 1, x: 4, y: -3, sx: 1.06, sy: .97, luz: .55 });
+
+export function poseMetamorfoseGato(segundos) {
+  const t = Math.max(0, Math.min(1, segundos / duracaoMetamorfose));
+  const impulso = Math.sin(Math.PI * t);
+  return poseGato(segundos, { y: 2 * impulso, sx: 1 + .055 * impulso, sy: 1 - .08 * impulso });
+}
+
+function gatoReserva(ctx, final) {
+  const escuro = '#173c38';
+  ctx.strokeStyle = escuro;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-12, 6);
+  ctx.quadraticCurveTo(-34, 4, -30, -15);
+  ctx.stroke();
+  elipse(ctx,-5,6,16,9,'#568065',-.18);
+  poligono(ctx, [[4,-8],[4,-20],[13,-12],[22,-21],[23,-6],[28,-2],[16,5],[5,3]], escuro);
+  if (final) poligono(ctx,[[-19,4],[-24,-7],[-15,-4],[-19,-12],[-4,-5],[6,2]],'#43765e');
+  elipse(ctx,17,-6,3.5,1.6,'#ffd17c');
+  elipse(ctx,-8,13,7,2.8,'#c4a060');
+  elipse(ctx,13,12,6,2.4,'#d7b476');
+}
+
+function desenharQuadroGato(ctx, id, largura, altura) {
+  const arte = globalThis.AtlasElenco;
+  const recorte = arte?.obter(id);
+  if (!recorte) return false;
+  const escala = Math.min(largura / recorte.w, altura / recorte.h);
+  return arte.desenhar(ctx, id, 0, 19 - recorte.h * escala / 2, largura, altura);
+}
+
+const gatoBase = ['02-6','09-3','09-4','09-3'];
+const gatoFinal = ['10-1','10-2','10-3','10-4'];
+const alturasGato = [43,38,33,40];
+const largurasGato = [60,59,70,61];
+
+function mostrarGato(ctx, quadro, final) {
+  const id = (final ? gatoFinal : gatoBase)[quadro];
+  if (!desenharQuadroGato(ctx, id, largurasGato[quadro], alturasGato[quadro])) gatoReserva(ctx, final);
+}
+
+function mudarParaGato(ctx, t, final, nivel) {
+  const origem = ['02-1','01-1','09-1'][nivel];
+  const trechos = final
+    ? [origem,'09-2','09-3','10-2','10-1']
+    : [origem,'09-2','09-3','09-4','02-6'];
+  const posicao = Math.min(4, Math.max(0,t) * 4.25);
+  const atual = Math.floor(posicao);
+  const mistura = Math.max(0, (posicao - atual - .64) / .36);
+  const alturas = [37,40,38,final ? 38 : 33,43];
+  const larguras = [52,55,59,final ? 61 : 70,60];
+  if (!desenharQuadroGato(ctx, trechos[atual], larguras[atual], alturas[atual])) {
+    if (atual < 2) corpo(ctx, neutra, nivel); else gatoReserva(ctx, final);
+  }
+  if (mistura > 0 && atual < 4) {
+    ctx.save();
+    ctx.globalAlpha *= mistura;
+    desenharQuadroGato(ctx, trechos[atual + 1], larguras[atual + 1], alturas[atual + 1]);
+    ctx.restore();
+  }
+}
+
+export const modeloGato = {
+  neutra: gatoNeutro,
+  pontos: { disparo: [26, -3], olho: [16, -4], pata: [29, 1] },
+  clipes: {
+    idle: { duracao: 1.5, loop: true, quadros: [poseGato(0), poseGato(.66,{ y:-.65, sy:1.022 }), poseGato(1.5)] },
+    move: { duracao: .4, loop: true, quadros: [
+      poseGato(0,{ y:1, sy:.96 }), poseGato(.1,{ y:-2, giro:-.035, sx:1.045, guarda:.3 }),
+      poseGato(.21,{ y:.7, sy:.97 }), poseGato(.31,{ y:-1.25, giro:.03, sx:1.027, guarda:-.3 }),
+      poseGato(.4,{ y:1,sy:.96 })
+    ] },
+    dash: { duracao: .26, quadros: [
+      poseGato(0,{ quadro:1, x:-3, y:2.5, sy:.9, guarda:-.8 }),
+      poseGato(.067,{ quadro:2, x:3, y:-4.6, sx:1.12, guarda:1 }),
+      poseGato(.165,{ quadro:2, x:5, y:-2, sx:1.055, guarda:.6 }),
+      poseGato(.206,{ quadro:3, y:2.2, sy:.91 }), poseGato(.26,{ quadro:3 })
+    ], eventos: [{nome:'patada',tempo:.067}] },
+    shoot: { duracao: .43, quadros: [
+      poseGato(0), poseGato(.095,{ quadro:1, x:-2.6, y:2.7, sx:.94,sy:.92,guarda:-.85,luz:.28 }),
+      poseGato(.15,{ quadro:1, x:-3.7,y:3.1,guarda:-1,luz:.8 }),
+      poseSolturaGato, poseGato(.26,{ quadro:2,x:2.2,y:-1.5,guarda:.75 }),
+      poseGato(.334,{ quadro:3, y:1.45, sy:.94 }), poseGato(.43,{quadro:3})
+    ], eventos: [{nome:'disparo',tempo:poseSolturaGato.tempo}] },
+    hurt: { duracao: .28, quadros: [
+      poseGato(0,{quadro:3}),poseGato(.062,{ quadro:1, x:-4, giro:-.095, sx:.92, sy:1.04 }),
+      poseGato(.17,{ quadro:3, x:.7, sy:.98 }),poseGato(.28,{quadro:3})
+    ] }
+  },
+  desenharCamadas(ctx, pose, aparencia) {
+    const final = aparencia.gato === 'final';
+    let olho = modeloGato.pontos.olho;
+    if (aparencia.dash) asas(ctx, pose);
+    if (typeof aparencia.metamorfose === 'number') {
+      const t = aparencia.metamorfose, nivel = aparencia.nivelMorfologia ?? 2;
+      mudarParaGato(ctx, t, final, nivel);
+      const inicio = detalhesFormas[nivel].olho;
+      olho = olho.map((fim,i) => inicio[i] + (fim - inicio[i]) * t);
+    } else {
+      mostrarGato(ctx, Math.round(pose.quadro), final);
+    }
+    desenharAdaptacao(ctx, aparencia.adaptacao);
+    desenharTracos(ctx, aparencia, pose);
+    olhoEquipado(ctx, pose, aparencia, olho);
+    if (aparencia.crescente) crescente(ctx, pose);
+  }
+};
