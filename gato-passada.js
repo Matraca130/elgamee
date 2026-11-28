@@ -15,7 +15,7 @@ function carregar(nome) {
   return atlas;
 }
 const passada = carregar('./gato-passada.webp');
-const virada = carregar('./gato-virada.webp');
+const virada = carregar('./gato-virada.webp?v=2');
 export const passadaGatoPronta = Promise.all([passada.espera,virada.espera]).then(([ok])=>ok);
 
 export function olharGato(loc) {
@@ -46,7 +46,7 @@ const pontos = {
 
 export function pontoDirecionalGato(nome, loc, final = true) {
   if (nome === 'olho' && passada.pronto && loc) {
-    const [, , , , espelho, pintura] = amostra(loc, final);
+    const [, , espelho, pintura] = amostra(loc, final);
     const ponto = pontoOlhoPintado(pintura + quadroPassada(loc), esquerda, topo, largura*escala, altura*escala);
     if (ponto) {
       const [sx, sy, obliquo] = perspectiva(loc);
@@ -87,11 +87,11 @@ function amostra(loc, final) {
   if (a===0 || a===12 || a===6 || !virada.pronto) {
     const axial = virada.pronto ? a===6 : Math.abs(y)>Math.abs(x);
     const linha = (final?0:3)+(axial?(costas?2:1):0);
-    return [passada.imagem,linha,160,116,axial?1:(x<0?-1:1),`p${linha}-`];
+    return [passada.imagem,linha,axial?1:(x<0?-1:1),`p${linha}-`];
   }
   const vista = a <= 5 ? a-1 : a===7 ? 5 : a===8 ? 6 : 11-a;
   const linha = (final?0:14)+(costas?7:0)+vista;
-  return [virada.imagem,linha,80,58,a>=9?-1:1,`v${linha}-`];
+  return [virada.imagem,linha,a>=9?-1:1,`v${linha}-`];
 }
 
 function quadroPassada(loc) {
@@ -110,14 +110,14 @@ export function desenharPassadaGato(ctx, final, loc, pose, aparencia = {}) {
   if ((patada || loc.acao === 'dash') && pose.quadro >= 1) {
     quadro = pose.quadro > 2.6 ? 0 : pose.quadro >= 1.5 ? 2 : 6;
   }
-  const [imagem,linha,w,h,espelho,pintura] = amostra(loc,final);
+  const [imagem,linha,espelho,pintura] = amostra(loc,final);
   const [sx,sy,obliquo] = perspectiva(loc);
   ctx.save();
   ctx.translate(0,19);
   ctx.transform(sx,0,obliquo,sy,0,0);
   ctx.translate(0,-19);
   ctx.scale(espelho*(loc.lado??1),1);
-  desenharPinturaComOlhos(ctx,[imagem,quadro*w,linha*h,w,h],pintura+quadro,
+  desenharPinturaComOlhos(ctx,[imagem,quadro*largura,linha*altura,largura,altura],pintura+quadro,
     esquerda,topo,largura*escala,altura*escala,pose,aparencia);
   ctx.restore();
 }

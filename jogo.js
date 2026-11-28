@@ -1,5 +1,6 @@
 import { carregarInfluenza, criarTrocaCrista, cristasInfluenza, opcoesCrista, poseInfluenza, sobreporTiroAoVoo } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
+import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 import { modeloVsr } from './arte-vsr.js';
 import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
 import { pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
@@ -111,9 +112,10 @@ const TOXO_TRAITS={
 const companionLook={morph:{...viralMorphology.defaults,face:'calm'}};
 const bodyCache=new Map();
 const mapCache=document.createElement('canvas');
-mapCache.width=mapCache.height=respiratory.size;
+mapCache.width=mapCache.height=1;
+let mapDirty=true;
 
-let S=null, ctx=null, frameId=null, observer=null;
+let S=null, ctx=null, frameId=null, stopObservingSize=null;
 let influenzaRig=null;
 const vsrRig=new Personagem2D(modeloVsr);
 const toxocaraRig=new Personagem2D(modeloToxocara);
@@ -1661,14 +1663,30 @@ function hud() {
 }
 
 function makeRoom() {
- const g=mapCache.getContext('2d');
- if(!g)return;
- g.setTransform(1,0,0,1,respiratory.size/2,0);
- respiratory.paintRoom(g,S.parasite?parasiteAtlas:roomAtlas,room());
- if(S.chapter.id==='vsr'){
-  g.fillStyle='rgba(35,131,122,.13)';
-  g.fillRect(-respiratory.size/2,0,respiratory.size,respiratory.size);
+ mapDirty=true;
+}
+
+function drawRoom() {
+ const size=respiratory.size;
+ const pixels=Math.max(1,Math.round(size*dpr*scale));
+ if(mapCache.width!==pixels){
+  mapCache.width=mapCache.height=pixels;
+  mapDirty=true;
  }
+ if(mapDirty){
+  const g=mapCache.getContext('2d');
+  if(!g)return;
+  g.imageSmoothingQuality='high';
+  g.setTransform(pixels/size,0,0,pixels/size,pixels/2,0);
+  respiratory.paintRoom(g,S.parasite?parasiteAtlas:roomAtlas,room());
+  if(S.chapter.id==='vsr'){
+   g.fillStyle='rgba(35,131,122,.13)';
+   g.fillRect(-size/2,0,size,size);
+  }
+  mapDirty=false;
+ }
+ // Copia os pixels já renderizados na densidade da tela sem reescalar o terreno.
+ ctx.drawImage(mapCache,Math.round((ox-size*scale/2)*dpr),Math.round(oy*dpr));
 }
 
 function makeRoutePreview() {
@@ -1691,14 +1709,9 @@ function makeParasitePreview() {
 }
 
 function resize() {
- const box=stage.getBoundingClientRect();
- if(!ctx||!box.width||!box.height)return false;
- W=box.width;H=box.height;
- dpr=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1800000/(W*H)));
- const width=Math.max(1,Math.round(W*dpr)),height=Math.max(1,Math.round(H*dpr));
- if(cv.width!==width)cv.width=width;
- if(cv.height!==height)cv.height=height;
- ctx.imageSmoothingQuality='high';
+ const viewport=ctx&&fitArenaCanvas(cv,ctx,stage.getBoundingClientRect());
+ if(!viewport)return false;
+ ({width:W,height:H,ratio:dpr}=viewport);
  scale=treino?Math.max(.78,Math.min(1.5,W/345,H/345)):Math.max(.57,Math.min(1.16,W/470,H/560));
  return true;
 }
@@ -2133,8 +2146,8 @@ function drawWind() {
 function draw() {
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
  setCamera();
+ drawRoom();
  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
- ctx.drawImage(mapCache,-respiratory.size/2,0);
  const area=room();
  if(!treino)respiratory.drawMucus(ctx,area,S.clock,S.mucus,reduce);
  const golpe=S.treino?.golpe;
@@ -2928,8 +2941,9 @@ $('superBtn').addEventListener('click',()=>{
 
 function stopFrames() {
  if(frameId!==null){cancelAnimationFrame(frameId);frameId=null;}
- if(observer){observer.disconnect();observer=null;}
+ if(stopObservingSize){stopObservingSize();stopObservingSize=null;}
  if(cv.width>1||cv.height>1){cv.width=1;cv.height=1;}
+ if((!S||document.hidden)&&mapCache.width>1){mapCache.width=mapCache.height=1;mapDirty=true;}
 }
 
 function syncArena() {
@@ -2949,10 +2963,9 @@ function syncArena() {
   $('arenaNotice').hidden=false;
   return;
  }
- if(!observer&&typeof ResizeObserver==='function'){
-  observer=new ResizeObserver(()=>{if(resize())draw();});
-  observer.observe(stage);
- }
+ if(!stopObservingSize)stopObservingSize=observeArenaSize(stage,()=>{
+  if(S&&animatedPhase(S.phase)&&resize())draw();
+ });
  lastHud='';
  if(frameId===null){
   lastFrame=performance.now();
@@ -2976,14 +2989,11 @@ function frame(time) {
  }
  if(frameId===null)frameId=requestAnimationFrame(frame);
 }
-window.addEventListener('resize',()=>{
- if(S&&animatedPhase(S.phase)&&!observer&&resize())draw();
-});
 terrain.addEventListener('load',makeRoutePreview);
 roomAtlas.addEventListener('load',()=>{
  if(!S)return;
  makeRoom();
- if(ctx&&animatedPhase(S.phase))draw();
+ if(frameId!==null)draw();
 });
 parasiteAtlas.addEventListener('load',()=>{
  makeParasitePreview();

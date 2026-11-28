@@ -1,5 +1,6 @@
 import { CELL, COLUMNS, CLIPS } from './rancho-quadros.js';
 import { formasRancho, pinturasRancho, desenharAtorRancho, desenharChinelo, viradasRanchoProntas } from './rancho-animacao.js';
+import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 import {
   WIDTH, HEIGHT, EXIT, EVOLUTIONS, TRAP_RADIUS, newRun, newTrainingRun, nightBonus,
   beginDash, beginAttack, closestAttackTarget, chooseEvolution, lampBeam, stepRun
@@ -573,10 +574,7 @@ function draw(state) {
 }
 
 function fit() {
-  const rect = field.getBoundingClientRect();
-  const dpr = Math.min(devicePixelRatio, 2);
-  field.width = Math.max(1, Math.round(rect.width * dpr));
-  field.height = Math.max(1, Math.round(rect.height * dpr));
+  fitArenaCanvas(field, ctx);
 }
 
 let clock = 0;
@@ -614,7 +612,7 @@ dialog.showModal();
 Promise.all([loadImage('./rancho-arena.webp'), loadImage('./rancho-poses.webp'), globalThis.AtlasElenco?.pronto, viradasRanchoProntas])
   .then(([terrain, poses]) => {
     art = { terrain, poses };
-    new ResizeObserver(fit).observe(field);
+    observeArenaSize(field, fit);
     fit();
     if (trainingForm) startTraining(); else startScreen();
     requestAnimationFrame(frame);

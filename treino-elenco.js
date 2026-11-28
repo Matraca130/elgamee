@@ -2,6 +2,7 @@ import { criarTreinoNpc, figurasTreino } from './treino-npc-modelo.js';
 import { alturaEstudoTreino, poseEstudo, tamanhoEstudoTreino } from './estudo-animacao.js';
 import { desenharCompanheiro } from './arte-toxocara.js';
 import { evolucoesToxocara } from './toxocara.js';
+import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 
 const opcoes = new URLSearchParams(location.search);
 const id = opcoes.get('treino') || 'vigia';
@@ -13,7 +14,7 @@ const numeroPatente = Number(opcoes.get('patente'));
 const patente = [0,1,2,3].includes(numeroPatente) ? numeroPatente : 0;
 const automatico = opcoes.get('mira')==='auto';
 const nomesPatentes = ['Recruta','Explorador','Especialista','Veterano'];
-let largura=1, altura=1, escala=1, dpr=1;
+let largura=1, altura=1, escala=1;
 let pausa=false, anterior=null, sprite=null;
 
 function iniciar(){
@@ -68,14 +69,13 @@ function iniciar(){
   ui.usar.onclick=()=>{if(!pausa)modelo.usar(controles.aim());devolverFoco();};
   ui.esquivar.onclick=dash;
   function dimensionar(){
-    const caixa=canvas.getBoundingClientRect();
-    largura=Math.max(1,caixa.width);altura=Math.max(1,caixa.height);
+    const tamanho=fitArenaCanvas(canvas,ctx);
+    if(!tamanho || (largura===tamanho.width && altura===tamanho.height))return;
+    largura=tamanho.width;altura=tamanho.height;
     escala=Math.max(.56,Math.min(1.7,largura/530,altura/300));
-    dpr=Math.min(2,devicePixelRatio||1);
-    canvas.width=Math.round(largura*dpr);canvas.height=Math.round(altura*dpr);
     modelo.dimensionar(largura/escala,altura/escala);
   }
-  new ResizeObserver(dimensionar).observe(canvas);dimensionar();
+  observeArenaSize(canvas,dimensionar);dimensionar();
 
   function atualizarHud(){
     const texto=coletor?s.total+' fragmentos':broto?(s.escudo?'Escudo pronto':'Escudo usado'):s.total+' acertos';
@@ -93,10 +93,15 @@ function iniciar(){
     if(borda){ctx.lineWidth=linha;ctx.strokeStyle=borda;ctx.stroke();}
   }
   function chao(){
-    ctx.fillStyle=solo?'#493b32':'#382539';ctx.fillRect(0,0,largura,altura);
-    if(!arteChao.complete||!arteChao.naturalWidth)return;
+    if(!arteChao.complete||!arteChao.naturalWidth){
+      ctx.fillStyle=solo?'#493b32':'#382539';ctx.fillRect(0,0,largura,altura);
+      return;
+    }
     const tile=arteChao.naturalWidth/2, sx=(piso%2)*tile,sy=Math.floor(piso/2)*tile;
-    ctx.drawImage(arteChao,sx+3,sy+3,tile-6,tile-6,0,0,largura,altura);
+    // Recorta a pintura pelo centro para preencher a arena sem esticar o terreno.
+    const proporcao=largura/altura, miolo=tile-6;
+    const origemW=miolo*Math.min(1,proporcao), origemH=miolo/Math.max(1,proporcao);
+    ctx.drawImage(arteChao,sx+(tile-origemW)/2,sy+(tile-origemH)/2,origemW,origemH,0,0,largura,altura);
     ctx.fillStyle=solo?'rgba(37,28,30,.27)':'rgba(36,27,52,.36)';ctx.fillRect(0,0,largura,altura);
   }
   function desenharAlvo(a){
@@ -151,7 +156,7 @@ function iniciar(){
     }
   }
   function desenhar(){
-    ctx.setTransform(dpr,0,0,dpr,0,0);chao();ctx.save();
+    ctx.setTransform(canvas.width/largura,0,0,canvas.height/altura,0,0);chao();ctx.save();
     ctx.translate(largura/2,altura/2);ctx.scale(escala,escala);
     for(const c of s.campos){
       circulo(c.x,c.y,c.r,'#ffcf77','#ffbf493d',2.5);
