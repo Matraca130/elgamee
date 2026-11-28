@@ -87,3 +87,79 @@ test('a origem do disparo acompanha o mesmo giro da ilustração ao mirar na ver
   perto(ponto.x,16);
   perto(ponto.y,23);
 });
+
+test('a mira inverte no primeiro quadro e o desenho cruza os setores intermediários', () => {
+  const l = criarLocomocao(), visitados = new Set([l.setorVisual]);
+  const mira = {x:-1,y:0}, dt = 1/60;
+  atualizarLocomocao(l, 1, 0, dt, {mira});
+  assert.equal(l.alvoOlharX, -1);
+  assert.equal(l.lado, -1);
+  assert.equal(l.ladoVisual, 1);
+  assert(l.olharX > 0 && l.giro > 0);
+  assert(l.recuando);
+  visitados.add(l.setorVisual);
+  const apoio = l.faseAssinada;
+  for (let i = 0; i < 30; i++) {
+    atualizarLocomocao(l, 0, 0, dt);
+    visitados.add(l.setorVisual);
+  }
+  const setores = [...visitados];
+  assert.equal(setores.length, 13);
+  assert.equal(setores.at(-1), 12);
+  assert(setores.every((valor,i) => i === 0 || valor > setores[i-1] && valor-setores[i-1] === 1));
+  assert.equal(l.ladoVisual, -1);
+  perto(l.olharX, -1);
+  perto(l.faseAssinada, apoio);
+  assert(l.giro < .0001);
+});
+
+test('giro de 180 graus tem a mesma orientação com intervalos regulares ou variáveis', () => {
+  function percurso(deltas) {
+    const l = criarLocomocao();
+    for (const dt of deltas) atualizarLocomocao(l, 90*dt, 0, dt, {mira:{x:-1,y:0}});
+    return l;
+  }
+  // Compara dentro do trecho de freio, quando a virada ainda está acontecendo.
+  const a = percurso(Array(12).fill(1/60));
+  for (const deltas of [Array(6).fill(1/30), [.011,.045,.017,.022,.054,12/60-.149]]) {
+    const b = percurso(deltas);
+    for (const campo of ['olharX','olharY','giro','fase','faseAssinada']) perto(a[campo],b[campo]);
+    assert.equal(a.setorVisual, b.setorVisual);
+  }
+});
+
+test('uma nova direção no meio da virada parte da pose corrente e o ruído de mira preserva a vista', () => {
+  const l = criarLocomocao();
+  atualizarLocomocao(l, 0, 0, .05, {mira:{x:-1,y:0}});
+  assert.equal(l.setorVisual, 3);
+  const anterior = Math.atan2(l.olharY,l.olharX);
+  atualizarLocomocao(l, 0, 0, 1/60, {mira:{x:1,y:0}});
+  const atual = Math.atan2(l.olharY,l.olharX);
+  assert(atual < anterior && atual > 0);
+  assert(anterior-atual < Math.PI/8);
+  assert.equal(l.alvoOlharX, 1);
+  function olhar(graus) {
+    const angulo = graus*Math.PI/180;
+    atualizarLocomocao(l, 0, 0, .5, {mira:{x:Math.cos(angulo),y:Math.sin(angulo)}});
+  }
+  olhar(0);
+  for (const angulo of [7,8,7.5,8.5]) {
+    olhar(angulo);
+    assert.equal(l.setorVisual,0);
+  }
+  olhar(10);
+  assert.equal(l.setorVisual,1);
+  olhar(7);
+  assert.equal(l.setorVisual,1);
+});
+
+test('movimento reduzido conserva a direção pedida e a fase enquanto elimina o giro secundário', () => {
+  const l = criarLocomocao();
+  atualizarLocomocao(l, 4, 0, 1/60, {mira:{x:-1,y:-1}, reduzido:true});
+  perto(l.olharX,-Math.SQRT1_2);
+  perto(l.olharY,-Math.SQRT1_2);
+  assert.equal(l.ladoVisual,-1);
+  assert.equal(l.setorVisual,15);
+  perto(l.giro,0);
+  perto(l.fase,4/56);
+});

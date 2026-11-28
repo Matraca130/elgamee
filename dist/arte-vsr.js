@@ -116,10 +116,11 @@ export const modeloVsr = {
   inclinacao: loc => (loc?.olharY ?? 0)*.48,
   desenharCamadas(ctx,pose,aparencia={}) {
     const voo=aparencia.locomocao;
-    if(voo&&(voo.acao==='move'||voo.acao==='idle')){
+    if(voo&&(voo.acao==='move'||voo.acao==='idle'||voo.acao==='shoot')){
       const carga=voo.intensidade*(voo.reduzido ? .3 : 1);
       const cauda=Math.sin(2*Math.PI*voo.fase-.75);
-      pose={...pose,vela:pose.vela+carga*(voo.direcaoY*.25+cauda*.14)};
+      const arrastoY=voo.rastroY ?? voo.direcaoY;
+      pose={...pose,vela:pose.vela+carga*(arrastoY*.25+cauda*.14)};
     }
     const visual={...aparencia,morph:{...viralMorphology.defaults,...aparencia.morph},vsr:true};
     arenaArt.drawVirus(ctx,0,0,24,visual,{

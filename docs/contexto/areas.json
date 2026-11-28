@@ -31,9 +31,9 @@
   },
   {
     "tema": "personagens",
-    "busca": ["personagem", "personaje", "personajes", "treino livre", "testar personagens", "testar habilidades", "jogar com o gato", "andar", "passada", "locomoção", "caminhar", "patas", "recuo", "criação de personagens", "crear personajes", "animação", "animación", "arte articulada", "estúdio"],
+    "busca": ["personagem", "personaje", "personajes", "treino livre", "testar personagens", "testar habilidades", "jogar com o gato", "andar", "passada", "locomoção", "caminhar", "patas", "recuo", "virada", "giro do tronco", "olho laser", "encaixe de habilidades", "habilidades combinadas", "criação de personagens", "crear personajes", "animação", "animación", "arte articulada", "estúdio"],
     "resumo": "Escolha livre de personagem e habilidade para conferir os controles e os golpes na arena, além das poses no estúdio.",
-    "arquivos": ["docs/decisoes/teste-livre-de-personagens.md", "docs/decisoes/produzir-animacoes-do-elenco.md", "dist/locomocao.js", "dist/testar-personagem.js", "dist/elenco-personagens.js", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/decisoes/criacao-de-personagens.md", "docs/prototipo-influenza.md", "dist/personagem-2d.js", "dist/influenza-2d.js", "dist/arte-toxocara.js"]
+    "arquivos": ["docs/decisoes/teste-livre-de-personagens.md", "docs/decisoes/produzir-animacoes-do-elenco.md", "dist/locomocao.js", "dist/gato-passada.js", "dist/arte-oocisto.js", "dist/testar-personagem.js", "dist/elenco-personagens.js", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/decisoes/criacao-de-personagens.md", "docs/prototipo-influenza.md", "dist/personagem-2d.js", "dist/influenza-2d.js", "dist/arte-toxocara.js"]
   },
   {
     "tema": "parasitos",

@@ -1,4 +1,4 @@
-import { desenharPassadaGato, pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
+import { desenharPassadaGato, olharGato, pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { desenharAdaptacao } from './arte-toxocara.js';
 
 export const oocistoAtlas = new Image();
@@ -152,9 +152,16 @@ function olhoEquipado(ctx, pose, aparencia, ponto) {
     ctx.scale(progresso, progresso);
   }
   if (aparencia.laser) {
-    elipse(ctx, 0, 0, 2.9 + pose.luz, 4.0 * (1 - pose.piscar * .72), '#4d2b31');
-    elipse(ctx, .35, -.15, 1.05 + pose.luz, 2.8 * (1 - pose.piscar * .72), '#ff9070');
-    if (pose.luz > .18) elipse(ctx, 1, -.4, pose.luz * 3, 1.1, '#fff0b4');
+    const foco = pose.luz;
+    const soltura = pose.emissaoOcular ?? Math.max(0,pose.guarda)*foco;
+    const abertura = 1 - pose.piscar*.72;
+    elipse(ctx, 0, 0, 2.9 + foco, 4 * abertura, '#4d2b31');
+    elipse(ctx, .35, -.15, 1.05 + foco, 2.8 * abertura, '#ff9070');
+    if (foco > .02) {
+      // A luz se concentra dentro da lente e abre uma única vez na soltura.
+      ctx.globalAlpha *= Math.min(1,foco*1.45);
+      elipse(ctx, .35, -.15, 1.15 + soltura*3.2, .8 + foco*.65, '#fff4c6');
+    }
   } else {
     poligono(ctx, [[-2.5,0],[0,-3.6],[2.4,0],[0,3.5]], '#66dec3', '#173239');
   }
@@ -212,6 +219,19 @@ export const modeloOocisto = {
   neutra,
   inclinacao: loc => (loc?.olharY ?? 0)*.17,
   pontos: { disparo: [28, -4], olho0: detalhesFormas[0].olho, olho1: detalhesFormas[1].olho, olho2: detalhesFormas[2].olho },
+  poseLaser(pose, loc, passo = neutra) {
+    const carga = Math.max(0,-pose.guarda), emissao = Math.max(0,pose.guarda);
+    if (loc?.reduzido) return {...neutra, luz:pose.luz*.72, emissaoOcular:emissao*.5};
+    const frente = Math.abs(loc?.olharX ?? 1), vertical = loc?.olharY ?? 0;
+    // A lente se firma na preparação e o corpo recua no instante do feixe.
+    // A passada continua por baixo do gesto, inclusive na aterrissagem.
+    const recuo = 2.15*carga - 4.2*emissao;
+    const esticar = (.095*emissao - .045*carga)*(frente*frente - vertical*vertical);
+    return {...pose, x:passo.x + recuo*frente, y:passo.y + recuo*vertical + carga*.65,
+      giro:passo.giro + (.09*carga - .11*emissao)*frente,
+      sx:passo.sx*(1+esticar), sy:passo.sy*(1-esticar*.82),
+      guarda:passo.guarda + pose.guarda*.64, emissaoOcular:emissao};
+  },
   clipes: {
     idle: { duracao: 1.85, loop: true, quadros: [
       repouso, quadroPose(.59, { y: -.9, sx: .99, sy: 1.025, guarda: -.16 }),
@@ -374,10 +394,11 @@ const gatoNeutro = { ...neutra, quadro: 0 };
 const poseGato = (tempo, valores = {}) => ({ ...gatoNeutro, tempo, ...valores });
 // Um golpe para o fundo da arena alonga o corpo na vertical da câmera.
 export function poseDirecionalGato(pose, loc) {
-  if (!loc || loc.vista === 'perfil' || (loc.acao !== 'shoot' && loc.acao !== 'dash')) return pose;
-  const sentido = loc.vista === 'frente' ? 1 : -1;
-  return {...pose, x:0, y:pose.y + pose.x * sentido * .72,
-    sx:1 + (pose.sy - 1) * .7, sy:1 + (pose.sx - 1) * .9, giro:0};
+  if (!loc || (loc.acao !== 'shoot' && loc.acao !== 'dash')) return pose;
+  const [x,y] = olharGato(loc), axial = Math.abs(y);
+  return {...pose, x:pose.x*x*(loc.lado??1), y:pose.y+pose.x*y*.72,
+    sx:pose.sx + (1+(pose.sy-1)*.7-pose.sx)*axial,
+    sy:pose.sy + (1+(pose.sx-1)*.9-pose.sy)*axial, giro:pose.giro*(1-axial)};
 }
 
 export const duracaoMetamorfose = 1.04;
@@ -475,13 +496,20 @@ export const modeloGato = {
     const final = aparencia.gato === 'final';
     const loc = aparencia.locomocao;
     const comPassada = typeof aparencia.metamorfose !== 'number' && usarPassadaGato(loc, aparencia);
-    const axial = comPassada && loc.vista !== 'perfil';
+    const [olharX,olharY] = olharGato(loc);
     let olho = modeloGato.pontos.olho;
-    if (aparencia.dash && axial) {
+    if (aparencia.dash && comPassada) {
+      // Cada raiz fica no mesmo ombro do mundo. A asa distante emerge aos
+      // poucos de trás das costas, inclusive quando a cabeça cruza a vertical.
       for (const lado of [-1,1]) {
+        const projecao = -lado*olharX;
+        const abertura = projecao > 0 ? .66+.34*projecao : .66*(1+projecao);
+        if (abertura < .025) continue;
         ctx.save();
-        ctx.translate(lado*4,-1);
-        ctx.scale(lado*.66,.76);
+        ctx.scale(loc.lado??1,1);
+        const raiz = lado*(4+10*Math.max(0,projecao));
+        ctx.translate(raiz,-1-Math.abs(olharX));
+        ctx.scale(-lado*abertura,.76+.24*Math.max(0,projecao));
         ctx.translate(14,2);
         asas(ctx,pose);
         ctx.restore();
@@ -500,7 +528,13 @@ export const modeloGato = {
     }
     desenharAdaptacao(ctx, aparencia.adaptacao);
     desenharTracos(ctx, aparencia, pose);
-    if (!(axial && loc.vista === 'costas')) olhoEquipado(ctx, pose, aparencia, olho);
+    const visibilidade = comPassada ? Math.min(1,Math.max(0,(olharY+.91)/.54)) : 1;
+    if (visibilidade > .01) {
+      ctx.save();
+      ctx.globalAlpha *= visibilidade;
+      olhoEquipado(ctx, pose, aparencia, olho);
+      ctx.restore();
+    }
     if (aparencia.crescente) crescente(ctx, pose);
   }
 };

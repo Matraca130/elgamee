@@ -54,7 +54,7 @@
 
 ## Onde acrescentar conteúdo
 
-- Para animar uma nova forma, defina o apoio ou o modo de flutuação e teste como ela parte, vira, recua mirando e para no limite da arena. Preserve a fase entre direções. Consulte o [procedimento de locomoção](docs/decisoes/produzir-animacoes-do-elenco.md#como-fazer-o-personagem-andar) e o [controlador em uso](dist/locomocao.js).
+- Para animar uma nova forma, defina o apoio ou o modo de flutuação e teste como ela parte, vira, recua mirando e para no limite da arena. Preserve o apoio durante a virada. Na montagem de uma habilidade, confira o ponto no corpo que produz o efeito durante a marcha, a virada e o disparo. Compare cada peça com o conjunto no [Gato final equipado](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato). Consulte o [procedimento de locomoção](docs/decisoes/produzir-animacoes-do-elenco.md#como-fazer-o-personagem-andar) e o [controlador em uso](dist/locomocao.js).
 
 - Ao incluir uma forma ou habilidade, acrescente-a ao [teste de personagens](dist/testar-personagem.html). O criador deve conseguir escolhê-la e controlar movimento, mira, ataque e esquiva sem desbloqueá-la na campanha. Reutilize o controlador e a marca de impacto do jogo. Identifique ações experimentais de figuras que só atuam como NPCs. A [decisão de treino livre](docs/decisoes/teste-livre-de-personagens.md) registra como conferir essa entrada.
 

@@ -327,7 +327,7 @@ function move(dt) {
  p.y+=(dashing?p.fy*speed*2.85:y*speed)*dt;
  respiratory.confine(p,room());
  atualizarLocomocao(p.locomocao,p.x-anteriorX,p.y-anteriorY,dt,{
-  comprimento:comprimentoDoJogador(),velocidade:S.stats.speed,mira:olharDoJogador(),suspenso:dashing
+  comprimento:comprimentoDoJogador(),velocidade:S.stats.speed,mira:olharDoJogador(),suspenso:dashing,reduzido:reduce
  });
  p.dash=Math.max(0,p.dash-dt);
  p.cooldown=Math.max(0,p.cooldown-dt);
@@ -438,10 +438,11 @@ function pontoAtaque(rig,local,pose) {
  if(S.parasite?.oocisto&&traitRank('laser')){
   nome=S.parasite.gato?'olho':'olho'+(formasOocisto[S.parasite.morfologia]?.level??0);
  }else if(S.parasite?.gato&&!traitRank('crescente'))nome='pata';
- const loc={...S.p.locomocao,lado:local.lado,acao:'shoot',reduzido:reduce};
- const direcional=rig===gatoRig&&usarPassadaGato(loc,{laser:traitRank('laser'),crescente:traitRank('crescente')});
+ const loc={...S.p.locomocao,lado:local.lado,acao:'shoot',laser:Boolean(traitRank('laser')),reduzido:reduce};
+ const direcional=rig===gatoRig&&usarPassadaGato(loc,{laser:loc.laser,crescente:traitRank('crescente')});
  const ponto=direcional?pontoDirecionalGato(nome,loc,S.parasite.gato==='final'):undefined;
- return rig.ponto(nome,local,playerPose(rig,pose,S.morph.body,direcional?loc:null),ponto,loc);
+ const corpo=playerPose(rig,pose,S.morph.body,rig===oocistoRig||direcional?loc:null);
+ return rig.ponto(nome,local,corpo,ponto,loc);
 }
 
 function alcanceAtaque() {
@@ -462,7 +463,7 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
  if(Math.abs(ray.x)>.08)shot.side=Math.sign(ray.x);
  const targets=aim?nearby.filter(enemy=>aimedAt(enemy,p,aim,reach,14)):nearby;
  const rig=shot.rig;
- const origin=releasePose?pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,shot.side),releasePose):p;
+ const origin=releasePose?pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,p.locomocao.ladoVisual),releasePose):p;
  S.casts++;
  p.castAt=S.clock;
  if(p.walk<.18)p.facing=shot.side;
@@ -562,7 +563,7 @@ function moveDefenses(dt) {
   const x=enemy.x,y=enemy.y;
   moverUmaDefesa(enemy,p,patrolRange,dt);
   atualizarLocomocao(enemy.locomocao,enemy.x-x,enemy.y-y,dt,{
-   comprimento:36,velocidade:enemy.speed
+   comprimento:36,velocidade:enemy.speed,reduzido:reduce
   });
  }
 }
@@ -872,6 +873,12 @@ function rarityBadge(rarity) {
  return badge;
 }
 
+function mostraMontagem(card) {
+ if(!card)return false;
+ if(S.parasite?.oocisto||card.kind==='parasite'||card.kind==='fusion'||card.segmented)return true;
+ return S.chapter.id==='influenza'&&['ha','na','shell','veil','magnet','reserve'].includes(card.id);
+}
+
 function buttonCard(card, onChoose, renderForm=false) {
  const button=document.createElement('button');
  button.type='button';button.className='build-card';
@@ -880,7 +887,7 @@ function buttonCard(card, onChoose, renderForm=false) {
  button.style.setProperty('--ability-color',card.color);
  const icon=document.createElement('span');
  icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.textContent=card.icon;
- if(renderForm||card.kind==='parasite'||card.id==='confluencia'){
+ if(renderForm||mostraMontagem(card)){
   const portrait=document.createElement('canvas');
   portrait.width=portrait.height=96;
   paintPortrait(portrait,appearance(card));
@@ -1780,6 +1787,9 @@ function playerPosition(rig,x,y,r,side) {
 
 function playerPose(rig,pose,body,loc) {
  if(rig===gatoRig&&loc)return poseDirecionalGato(reduce?rig.modelo.neutra:pose,loc);
+ if(rig===oocistoRig&&loc?.acao==='shoot'&&loc.laser){
+  return rig.modelo.poseLaser(pose,loc,reduce?rig.modelo.neutra:poseDeDeslocamento(rig,loc));
+ }
  if(rig===vsrRig&&body==='filament'){
   const base=reduce?rig.modelo.neutra:pose;
   return {...base,sx:base.sx*1.13,sy:base.sy*.82};
@@ -1789,8 +1799,10 @@ function playerPose(rig,pose,body,loc) {
 
 function drawParasite(g,local,look,pose,rig) {
  const {x,y,escala,lado}=local;
+ const loc=rig!==gatoRig||usarPassadaGato(look.locomocao,look)?look.locomocao:null;
+ const corpo=playerPose(rig,pose,undefined,loc);
  const casca=rig===eggRig||rig===toxocaraRig||rig===oocistoRig;
- const lift=casca&&!reduce?Math.max(0,-pose.y):0;
+ const lift=casca&&!reduce?Math.max(0,-corpo.y):0;
  const spread=Math.max(.62,1-lift*.023);
  oval(g,x,y+escala*23,escala*21*spread,escala*5.5*spread,'rgba(37,29,53,'+Math.max(.12,.34-lift*.018)+')');
  if(look.companheiro){
@@ -1799,8 +1811,7 @@ function drawParasite(g,local,look,pose,rig) {
    escala,lado,tempo:look.clock??0,movimento:look.passo??0,guarda:look.guarda??0,locomocao:look.locomocao
   });
  }
- const loc=rig===gatoRig&&usarPassadaGato(look.locomocao,look)?look.locomocao:null;
- rig.desenhar(g,local,playerPose(rig,pose,undefined,loc),look);
+ rig.desenhar(g,local,corpo,look);
 }
 
 function influenzaLook(look) {
@@ -1848,7 +1859,7 @@ function paintPortrait(canvas,look) {
 
 function previewEvolution(card=null) {
  const antenas=S.round?.kind==='crest';
- const compare=antenas||Boolean(card&&(S.parasite?.oocisto||card.kind==='parasite'||card.id==='confluencia'));
+ const compare=antenas||mostraMontagem(card);
  $('evolutionPreview').toggleAttribute('data-compare',compare);
  $('evolutionBefore').hidden=!compare;
  if(compare){
@@ -1860,13 +1871,15 @@ function previewEvolution(card=null) {
 }
 
 function drawAnimatedPlayer(p,look,rig) {
+ const andar=p.locomocao;
+ const lado=andar.ladoVisual;
  if(rig===influenzaRig&&S.trocaCrista){
-  drawInfluenza(ctx,influenzaPosition(p.x,p.y,24,p.facing),look,S.trocaCrista.animation.pose());
+  drawInfluenza(ctx,influenzaPosition(p.x,p.y,24,lado),{...look,locomocao:andar},S.trocaCrista.animation.pose());
   return;
  }
  if(rig===gatoRig&&S.parasite.metamorfose!=null){
   const tempo=S.clock-S.parasite.metamorfose;
-  drawParasite(ctx,playerPosition(rig,p.x,p.y,24,p.facing),
+  drawParasite(ctx,playerPosition(rig,p.x,p.y,24,lado),
    {...look,metamorfose:Math.min(1,tempo/duracaoMetamorfose)},poseMetamorfoseGato(tempo),rig);
   return;
  }
@@ -1876,16 +1889,14 @@ function drawAnimatedPlayer(p,look,rig) {
  const dashing=S.phase==='travel'||dashTime<rig.modelo.clipes.dash.duracao;
  const hurtTime=S.clock-p.hitAt;
  const shooting=shot&&(oocisto||!dashing&&hurtTime>=rig.modelo.clipes.hurt.duracao||shot.animation.tempo<.29);
- const andar=p.locomocao;
  const hurting=hurtTime<rig.modelo.clipes.hurt.duracao;
  const acao=shooting?'shoot':dashing?'dash':hurting?'hurt':andar.andando?'move':'idle';
- const lado=shooting?shot.side:andar.lado;
  const local=playerPosition(rig,p.x,p.y,24,lado);
  const dashPose=dashing?rig.pose(S.phase==='travel'?.18:dashTime,'dash'):null;
  const detail=look.parasite?{...look,flash:oocisto?Math.max(0,1-hurtTime/.13):0}:
   {...look,temper:Math.min(2,viralMorphology.faces[S.morph.face].intensity+Number(S.cells>=5)),
   flash:hurtTime<.18,antennaLit:S.superState!=='empty'};
- detail.locomocao={...andar,acao,lado,reduzido:reduce};
+ detail.locomocao={...andar,acao,lado,laser:Boolean(look.laser),reduzido:reduce};
  if(!reduce){
   detail.clock=S.clock;
   if(look.parasite){
@@ -1914,7 +1925,7 @@ function drawAnimatedPlayer(p,look,rig) {
  if(dashPose&&!reduce){
   ctx.save();
   ctx.globalAlpha=.26;
-  const trail=playerPosition(rig,p.x-p.fx*18,p.y-p.fy*24,21,p.facing);
+  const trail=playerPosition(rig,p.x-p.fx*18,p.y-p.fy*24,21,lado);
   rig.desenhar(ctx,trail,playerPose(rig,dashPose,S.morph.body,detail.locomocao),look.parasite?detail:influenzaLook(detail));
   ctx.restore();
  }
@@ -2100,7 +2111,7 @@ function draw() {
  if(aim){
   const p=S.p;
   if(S.parasite?.oocisto){
-   const side=Math.abs(aim.x)>.08?Math.sign(aim.x):p.facing;
+   const side=p.locomocao.ladoVisual;
    const rig=activePlayerRig();
    const pose=rig===gatoRig?poseSolturaGato:poseSolturaOocisto;
    const origin=pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,side),pose);
