@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { criarTreinoNpc, figurasTreino, tempoGolpeEstudo } from '../dist/treino-npc-modelo.js';
+import { alturaEstudoTreino, pontoEstudo, poseEstudo, tamanhoEstudoTreino } from '../dist/estudo-animacao.js';
 
 function abrirArte() {
   const celulas=[], luzes=[];
@@ -40,7 +41,7 @@ test('cada pintura abre sua própria frente e costas mantendo os 24 setores do e
     const imagem=f.pintura?null:f.papel==='defesa'?defesas.render(f.modelo):arena.creature({id:f.modelo});
     for (const setor of [6,18]) {
       const loc={setorVisual:setor,ladoVisual:1,olharY:setor===6?1:-1,intensidade:0};
-      if (f.pintura) arena.desenharEstudo(g,f.pintura,0,0,48,{locomocao:loc});
+      if (f.pintura) arena.desenharEstudo(g,f.pintura,48,poseEstudo(f.pintura,0,0,48,{locomocao:loc}));
       else {
         const pose=f.papel==='defesa'?defesas.pose(f.modelo,{locomocao:loc}):arena.poseAuxiliar(f.modelo,0,0,1,false,loc);
         arena.drawActor(g,imagem,0,0,18,pose);
@@ -63,7 +64,8 @@ test('no modo reduzido o olhar vai direto ao lado pedido e cada contato dos estu
       m.avancar(dt,{reduzido:true});
       const soltura=Math.max(0,1-(m.s.tempo-m.s.soltura)/.32);
       const n=luzes.length;
-      arena.desenharEstudo(contexto(),f.pintura,0,0,48,{reduzido:true,soltura});
+      const pose=poseEstudo(f.pintura,0,0,48,{reduzido:true,soltura});
+      arena.desenharEstudo(contexto(),f.pintura,48,pose,0,soltura);
       const acendeu=luzes.length>n;
       if (acendeu&&!aceso) inicios.push((i+1)*dt);
       aceso=acendeu;
@@ -71,5 +73,30 @@ test('no modo reduzido o olhar vai direto ao lado pedido e cada contato dos estu
     const esperado=[marcas.preparo,marcas.segunda].filter(marca=>marca!==null);
     assert.equal(inicios.length,esperado.length,id);
     for (const [i,marca] of esperado.entries()) assert.ok(Math.abs(inicios[i]-marca)<=dt,id);
+  }
+});
+
+test('as estocadas e o pulso conservam o recuo e soltam o efeito da pintura em arena', () => {
+  const dt=1/120, mira={x:1,y:0}, movimento={x:-1,y:0};
+  for (const [id,f] of Object.entries(figurasTreino).filter(([,f])=>f.pintura)) {
+    for (const reduzido of [false,true]) {
+      const m=criarTreinoNpc(id), j=m.s.jogador;
+      m.usar(mira);
+      for(let i=0;i<40&&m.s.soltura<0;i++) m.avancar(dt,{mira,movimento,reduzido});
+      assert.ok(j.x<-18 && j.locomocao.recuando && j.locomocao.andando,id);
+      const pose=poseEstudo(f.pintura,j.x,j.y+alturaEstudoTreino,tamanhoEstudoTreino,{
+        tempo:m.s.tempo,soltura:1,locomocao:j.locomocao,reduzido
+      });
+      const origem=pontoEstudo(f.pintura,tamanhoEstudoTreino,pose);
+      const efeito=m.s.efeitos.find(e=>e.tipo==='estocada'||e.tipo==='onda');
+      assert.deepEqual({x:efeito.x,y:efeito.y},origem,id);
+      for(let i=0;i<90;i++) m.avancar(dt,{mira,movimento,reduzido});
+      m.dimensionar(270,220);
+      for(let i=0;i<80;i++) m.avancar(dt,{mira,movimento,reduzido});
+      const fase=j.locomocao.fase;
+      m.usar(mira);
+      for(let i=0;i<20;i++) m.avancar(dt,{mira,movimento,reduzido});
+      assert.equal(j.locomocao.fase,fase,id);
+    }
   }
 });

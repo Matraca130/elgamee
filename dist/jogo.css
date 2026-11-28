@@ -613,3 +613,14 @@ body #stage[data-phase=play]{height:auto;min-height:0}
 #lobulo-game[data-treino] .bars .row{justify-content:flex-start;flex-wrap:wrap;gap:2px 12px;font-variant-numeric:tabular-nums}
 #lobulo-game[data-treino] .arena-roster{padding:0}
 #lobulo-game[data-treino] #stage[data-phase=play]{background:#39192f}
+
+html[data-tela-cheia-ativa] #lobulo-game,
+html[data-tela-cheia-ativa] #crewHub{min-height:var(--altura-tela-cheia)}
+html[data-tela-cheia-ativa] #app:has(#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest])){
+ height:var(--altura-tela-cheia)
+}
+@media(max-width:480px){
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])){grid-template-columns:auto minmax(0,1fr)}
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])) .bars{grid-row:2;grid-column:1/-1}
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])) .arena-tools{justify-self:end}
+}

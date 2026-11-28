@@ -14,6 +14,24 @@ Esta frente cobre as 51 opções do [treino de personagens](https://lobulo-hepat
 
 ## Resultado da revisão
 
+### Integração de tela cheia e movimento em combate
+
+A atualização parte do mesmo código que alimentava o Site v23. As 51 opções continuam acessíveis pelo seletor do treino, incluindo as ações experimentais e as variantes com equipamento. A campanha, o treino e o Rancho têm um controle de tela cheia com expansão dentro da página quando necessário.
+
+| Família | Mudanças na versão integrada | Roteiro de verificação |
+| --- | --- | --- |
+| Oocisto e Gatos | O laser e a esquiva usam a íris visível na pose ativa. As três cascas e os dois Gatos conservam a pintura e o equipamento ao virar ou mudar de forma. | No treino, alterne entre costas, diagonal e perfil com a lente equipada. Use as duas [rotas completas de campanha](revisao-campanha-oocisto-gato.md) para chegar à Forma Felina equipada. |
+| Estudos de Toxoplasmose | Os Taquizoítos conservam a passada durante a preparação e soltam a estocada na ponta pintada. O Cisto mantém o recuo e dá leitura própria ao pulso da casca. | Abra cada forma, recue soltando o golpe para o lado oposto e repita junto à borda. No Taquizoíto II, confira os dois contatos. |
+| Toxocaríase | O ataque acompanha o salto do ovo e a onda da larva. Farejador e Broto têm deslocamento próprio e sinalizam coleta e proteção. | Siga as duas combinações de adaptação e companheiro. Compare o salto, a eclosão e o [comportamento na escolta](capturas/toxocara-movimento-integrado.webp). |
+| Influenza e VSR | O ataque acompanha a curva e a sustentação do corpo. As quatro cristas de Influenza soltam o golpe pela boca pintada. VSR e Confluência conservam a soltura na vela. | Mire em um alvo enquanto faz curva e observe a soltura. Em movimento reduzido, confira a indicação visual no mesmo ponto. |
+| Rancho | Cada forma jogável tem passada e pulso próprios. A Senhora prepara e solta o chinelo nos dois lados. A armadilha indica o contato e abre a dobradiça no rearme. | Confira as [sete formas em escala de arena](capturas/revisao-rancho.webp) e use o treino para passar da curva para o ataque. |
+| Defesas e chefes | Escudo, avanço, mergulho e apoios acompanham as vistas pintadas. Ondas violetas e campos dourados têm avisos e posturas distintos. | Ataque e esquive em cada figura do treino. No Macrófago e na Defesa bronquiolar, alterne onda e campo com movimento reduzido. |
+| Auxiliares | Marcha, salto e flutuação conservam o próprio ritmo em escolta. A coleta tem sinal no primeiro fragmento atraído pelo bônus. As quatro patentes acompanham as viradas. | Teste as 12 espécies em quatro patentes. Na campanha, ande enquanto mira de volta e acompanhe a rota do auxiliar. |
+
+Os ensaios anteriores da [Toxoplasmose no treino](revisao-estudos-toxoplasmose.md), [Influenza e VSR](revisao-influenza-vsr.md) e da [campanha de Toxocaríase](revisao-toxocara-campanha.md) registram as revisões que expuseram os problemas corrigidos nesta integração.
+
+### Revisão publicada na v23
+
 As 51 opções foram exercitadas pela entrada jogável de cada família, com o movimento normal e com o movimento reduzido. O ensaio cobriu a curva da direita para a frente e a parada. A [tabela por personagem](evidencias-movimento.tsv) registra o resultado de cada entrada. O teste da armadilha também a manteve fixa, acionou o estalo e conferiu sua marca de contato. As 51 opções incluem duas configurações de arma do Oocisto. A lista do estúdio reúne 49 entradas.
 
 Nos ovos de Toxocara, os olhos acompanham a virada e a sombra marca o apoio. Na larva, o corpo gira no plano e a boca conduz o disparo durante a eclosão. Na Influenza, as marcas do núcleo foram contadas na frente, nas costas e nos dois perfis. No VSR, o rosto, o núcleo e os ecos conservam seus lugares na curva.

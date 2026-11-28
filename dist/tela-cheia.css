@@ -1,0 +1,49 @@
+[data-tela-cheia] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+[data-tela-cheia][hidden] { display: none; }
+[data-tela-cheia]::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  --traco: linear-gradient(currentColor, currentColor);
+  background:
+    var(--traco) top left / 6px 2px,
+    var(--traco) top right / 6px 2px,
+    var(--traco) bottom left / 6px 2px,
+    var(--traco) bottom right / 6px 2px,
+    var(--traco) top left / 2px 6px,
+    var(--traco) top right / 2px 6px,
+    var(--traco) bottom left / 2px 6px,
+    var(--traco) bottom right / 2px 6px;
+  background-repeat: no-repeat;
+}
+[data-tela-cheia][aria-pressed="true"]::before {
+  background-position:
+    left top 4px, right top 4px, left bottom 4px, right bottom 4px,
+    left 4px top, right 4px top, left 4px bottom, right 4px bottom;
+}
+
+[data-tela-cheia-ativa] {
+  --altura-tela-cheia: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  --altura-tela-cheia: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+html[data-tela-cheia-ativa] body,
+[data-tela-cheia-container][data-tela-cheia-ativa] {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+[data-tela-cheia-container][data-tela-cheia-expandida] {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+html:has([data-tela-cheia-container][data-tela-cheia-expandida]) { overflow: hidden; }

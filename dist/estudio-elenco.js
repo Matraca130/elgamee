@@ -1,11 +1,12 @@
 import { registros } from './elenco-personagens.js';
 import { tempoGolpeEstudo } from './treino-npc-modelo.js';
+import { poseEstudo } from './estudo-animacao.js';
 import { Personagem2D } from './personagem-2d.js';
 import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
 import { passadaGatoPronta, usarPassadaGato } from './gato-passada.js';
 import {
   modeloGato, modeloOocisto, duracaoMetamorfose, duracaoMutacao, poseMetamorfoseGato, poseDirecionalGato,
-  desenharMudaOocisto, desenharLaserOcular, desenharPatada
+  desenharMudaOocisto, desenharLaserOcular, desenharPatada, pontoOlhoGato
 } from './arte-oocisto.js';
 import { modeloToxocara, modeloOvoToxocara, modeloLarvaToxocara, desenharCompanheiro, duracaoTransicaoToxocara } from './arte-toxocara.js';
 import { carregarInfluenza, criarTrocaCrista } from './influenza-2d.js';
@@ -33,6 +34,7 @@ const acoes = {
   dash: ['Esquiva', ['Apoio','Preparação','Impulso','Retorno']],
   hurt: ['Reação ao impacto', ['Contato','Recuo','Retorno','Apoio']],
   patrulhar: ['Acompanhar', ['Apoio','Passada','Avanço','Retorno']],
+  coletar: ['Apoiar na coleta', ['Repouso','Aproximação','Coleta','Retorno']],
   guardar: ['Fechar a guarda', ['Repouso','Fechar','Proteger','Abrir']],
   antecipar: ['Preparar o golpe', ['Repouso','Aviso','Impacto','Retorno']],
   postura: ['Estudo da postura', ['Apoio','Inclinação','Extensão','Repouso']]
@@ -47,7 +49,7 @@ function acoesDo(ator) {
     case 'ovo': return ator.id === 'ovo-larvado' ? [...listaPadrao,'maturar'] : listaPadrao;
     case 'larva': return [...listaPadrao,'eclodir'];
     case 'companheiro': return ator.id === 'broto' ? ['guardar','patrulhar','idle'] : ['patrulhar','idle'];
-    case 'auxiliar': return ['patrulhar','idle'];
+    case 'auxiliar': return ['patrulhar','idle','coletar'];
     case 'defesa': return ['antecipar','idle','move','hurt'];
     case 'rancho': return ator.id === 'armadilha' ? ['shoot','idle'] : ator.id === 'senhora' ? ['shoot','idle','move'] : listaPadrao;
     default: return listaPadrao;
@@ -125,6 +127,7 @@ const rumos = { leste:[1,0],oeste:[-1,0],sul:[0,1],norte:[0,-1],sudeste:[1,1],su
 let prePassada, passadaEmReproducao = null;
 function emDeslocamento() { return acao === 'move' || acao === 'patrulhar'; }
 function comprimentoDoPasso() {
+  if (ator.tipo === 'auxiliar') return arenaArt.auxiliares[ator.aparencia.especie].passada;
   return comprimentosPassada[ator.tipo] ?? (['vsr','influenza'].includes(ator.tipo) ? comprimentosPassada.flutuante : 56);
 }
 function velocidadeDoPasso() { return 160*Number(ui['velocidade-passo'].value); }
@@ -203,10 +206,10 @@ function desenharRig(ctx, t, tamanho, anterior, locomocao) {
     ctx.scale(escala,escala);
     if (acao === 'shoot' && look.laser && delta < .16) {
       const ocular = ator.tipo === 'gato' ? 'olho' : 'olho'+look.nivelMorfologia;
-      const disparo = modelo.pose(evento.tempo,acao);
-      const soltura = ator.tipo === 'oocisto' ? modeloOocisto.poseLaser(disparo,locomocao) : disparo;
-      const origem = modelo.ponto(ocular,{x:0,y:0,escala:1,lado:1},soltura);
-      desenharLaserOcular(ctx,{...origem,x2:origem.x+54,y2:origem.y},delta/.16,movimentoReduzido.matches);
+      const lado = locomocao?.lado ?? 1;
+      const ponto = ator.tipo === 'gato' ? pontoOlhoGato(pose,locomocao,look.gato === 'final') : undefined;
+      const origem = modelo.ponto(ocular,{x:0,y:0,escala:1,lado},pose,ponto,locomocao);
+      desenharLaserOcular(ctx,{...origem,x2:origem.x+54*lado,y2:origem.y},delta/.16,movimentoReduzido.matches);
     } else if (ator.tipo === 'gato' && !look.laser && !look.crescente && delta < .21) {
       desenharPatada(ctx,{x:0,y:0,angle:0},delta/.21,movimentoReduzido.matches);
     }
@@ -242,12 +245,14 @@ function desenharOutros(ctx,t,tamanho,locomocao) {
       const marco=golpe.segunda != null && tempo>=golpe.segunda ? golpe.segunda : golpe.preparo;
       soltura=Math.max(0,1-(tempo-marco)/.32);
     }
-    arenaArt.desenharEstudo(ctx,aparencia.celula,0,0,tamanho,{tempo,locomocao,preparo,soltura,reduzido:movimentoReduzido.matches});
+    const pose=poseEstudo(aparencia.celula,0,0,tamanho,{tempo,locomocao,preparo,soltura,reduzido:movimentoReduzido.matches});
+    arenaArt.desenharEstudo(ctx,aparencia.celula,tamanho,pose,preparo,soltura);
     return;
   }
   if (tipo === 'auxiliar') {
     const sprite = figuraEmCache(ator.id+patente,() => arenaArt.creature({id:aparencia.especie},patente));
-    const pose = arenaArt.poseAuxiliar(aparencia.especie,tempo,locomocao?.intensidade ?? 0,lado,movimentoReduzido.matches,locomocao);
+    const coleta = acao==='coletar' && t>=.5 ? arenaArt.intensidadeColeta(tempo,duracao*.5) : 0;
+    const pose = arenaArt.poseAuxiliar(aparencia.especie,tempo,locomocao?.intensidade ?? 0,lado,movimentoReduzido.matches,locomocao,{coleta});
     arenaArt.drawActor(ctx,sprite,0,tamanho*.1,tamanho/2.4,pose);
     return;
   }
@@ -256,7 +261,8 @@ function desenharOutros(ctx,t,tamanho,locomocao) {
   const preparo = acao === 'antecipar' && t < .6 ? t/.6 : 0;
   const soltura = acao === 'antecipar' && t >= .6 ? Math.max(0,1-(t-.6)/.4) : 0;
   const impacto = acao === 'hurt' ? Math.max(0,1-t/.35)**2 : 0;
-  const pose = defenseIllustration.pose(defesa,{tempo,preparo,soltura,impacto,lado,reduzir:movimentoReduzido.matches,locomocao,movimento:locomocao?.intensidade ?? 0});
+  const golpe = acao === 'antecipar' ? 'pulso' : null;
+  const pose = defenseIllustration.pose(defesa,{tempo,preparo,soltura,golpe,impacto,lado,reduzir:movimentoReduzido.matches,locomocao});
   arenaArt.drawActor(ctx,sprite,0,tamanho*.1,tamanho/2.4,pose);
 }
 
@@ -381,6 +387,7 @@ function configurarSequencia() {
   if (emDeslocamento()) duracao = comprimentoDoPasso()/velocidadeDoPasso();
   const evento = clip?.eventos?.find(e => e.nome === 'disparo' || e.nome === 'patada');
   let soltura = evento?.tempo;
+  if (acao === 'coletar') soltura = duracao*.5;
   if (acao === 'shoot' && ator.tipo === 'estudo') soltura=tempoGolpeEstudo(ator.id).preparo;
   if (acao === 'crista') soltura = trocaCrista.clipe.eventos[0].tempo;
   if (ator.tipo === 'rancho' && acao === 'shoot') {

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { desenharAtorRancho, desenharChinelo, duracaoAcaoRancho } from '../dist/rancho-animacao.js';
+import { comprimentoPassoRancho, desenharAtorRancho, desenharChinelo, dobradicaArmadilha,
+  duracaoAcaoRancho, pinturasRancho, pontoPulsoRancho } from '../dist/rancho-animacao.js';
 import { CLIPS } from '../dist/rancho-quadros.js';
-import { beginAttack, newRun, stepRun } from '../dist/rancho-modelo.js';
+import { beginAttack, newRun, newTrainingRun, stepRun } from '../dist/rancho-modelo.js';
 
 function pincel() {
   const pinturas = [];
@@ -12,6 +13,48 @@ function pincel() {
     drawImage(...args) { pinturas.push(args); } };
   return { ctx, pinturas };
 }
+
+test('cada forma do jogador conserva seu ciclo enquanto prepara e solta o pulso pintado', () => {
+  const ids = ['chagasico','amastigota','tripomastigota','epimastigota','barbeiro'];
+  const marca = CLIPS.playerAttack.event / CLIPS.playerAttack.fps;
+  const dt = 1/120;
+  const cores = new Set();
+  for (const reduzido of [false,true]) {
+    for (const id of ids) {
+      const run = newTrainingRun(id);
+      const { hero } = run;
+      assert.ok(beginAttack(run, {x:hero.x+160,y:hero.y-80}));
+      for (let i=1;i<Math.round(marca/dt);i++) stepRun(run,{x:-1,y:0,reduzido},dt);
+      assert.equal(run.projectiles.length,0);
+      assert.equal(hero.locomocao.recuando,true);
+      assert.ok(Math.abs(hero.locomocao.fase - 262*(marca-dt)/comprimentoPassoRancho(pinturasRancho[id])) < 1e-9);
+      stepRun(run,{x:-1,y:0,reduzido},dt+1e-9);
+      const painted = pontoPulsoRancho(hero,reduzido);
+      const shot = run.projectiles[0];
+      assert.equal(shot.kind,'pulse');
+      assert.ok(Math.abs(shot.x - shot.dx*580*shot.age + shot.saidaX - painted.x) < 1e-9);
+      assert.ok(Math.abs(shot.y - shot.dy*580*shot.age - 13 + shot.saidaY - painted.y) < 1e-9);
+      cores.add(shot.cor);
+    }
+  }
+  assert.equal(cores.size,ids.length);
+});
+
+test('a dobradiça volta à posição aberta durante o rearme de cada alvo', () => {
+  const run = newTrainingRun('armadilha');
+  const trap = run.traps[0];
+  trap.phase = 'spent';
+  trap.age = 2.14;
+  stepRun(run,{x:0,y:0},.02);
+  assert.equal(trap.phase,'armed');
+  assert.equal(trap.rearming,true);
+  for (const reduzido of [false,true]) {
+    const fechado = dobradicaArmadilha('spent',0,reduzido);
+    assert.equal(dobradicaArmadilha('rearm',trap.age,reduzido),fechado);
+    assert.ok(dobradicaArmadilha('rearm',.10,reduzido) < fechado);
+    assert.equal(dobradicaArmadilha('rearm',.20,reduzido),0);
+  }
+});
 
 test('senhora troca para o quadro sem chinelo na marca usada pelo projétil', t => {
   t.after(() => { delete globalThis.AtlasElenco; });

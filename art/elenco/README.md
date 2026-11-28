@@ -39,8 +39,16 @@ O [preparo das viradas](preparar-viradas-gatos.py) lê a prancha diagonal e a fo
 
 O atlas guarda oito fases de passada para cada orientação intermediária. A triangulação e a interpolação do contorno acontecem durante o preparo. O jogo desenha um único recorte por Gato e acomoda as asas pela direção do ombro. Uma volta inteira fornece 24 direções a cada 15°. A frente e as costas conservam a orientação da cauda ao cruzar o eixo vertical. Na arena, gire pelos dois lados com a lente e as asas ativas, inverta a direção a meio da curva e confira o apoio das patas em 30 e 60 Hz.
 
+### Olhos equipáveis
+
+Depois de atualizar a folha do elenco ou as passadas e viradas do Gato, execute `python3 -B art/elenco/preparar-olhos.py`. As variantes de laser e impulso usam a área da íris de cada pintura. O jogo mistura a cor na mesma íris antes de redimensionar e espelhar o corpo. Para acrescentar uma vista com olho visível, marque a íris, confira se os realces da testa e o desenho do medalhão ficaram fora da máscara e confira a posição do feixe no quadro de soltura. Quando a cabeça oculta o olho, mantenha o quadro sem uma máscara de íris.
+
 ## Preparar as vistas do Rancho e das figuras de treino
 
 Para mudar as viradas da Senhora ou do Barbeiro, abra `rancho-vistas.webp` e `rancho-diagonais.webp` nesta pasta. Confira os pés na linha de apoio e marque os dedos da Senhora na pose de mão aberta. Rode `python3 -B art/elenco/preparar-viradas-rancho.py` a partir da raiz. O script atualiza a folha de viradas e as coordenadas da mão usadas na soltura do chinelo. Verifique a mesma orientação no estúdio e no Rancho.
 
 Os três estudos de Toxoplasmose, sete defesas e doze auxiliares usam `figuras-vistas.webp` para as vistas de frente e de costas. O perfil vem da folha principal do elenco. Rode `python3 -B art/elenco/preparar-viradas-figuras.py` para produzir `dist/figuras-viradas.webp`. Na curva, siga uma marca que identifique o personagem, como o escudo, o olho ou as nadadeiras. Confira também a [bancada e os exemplos jogáveis](../../docs/contexto/revisao-da-animacao.md).
+
+## Reproduzir a troca de olhos
+
+Depois de mudar as cascas, os Gatos ou suas folhas de movimento, rode `python3 -B art/elenco/preparar-olhos.py` a partir da raiz. O script gera a folha de cores e os pontos de soltura a partir das áreas pintadas. Abra o olho laser em perfil, diagonal e costas. O feixe deve partir da íris visível, e a transição conserva a pupila e o contorno da pintura.

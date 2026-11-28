@@ -1,6 +1,7 @@
 import { Personagem2D, pintarVolume } from './personagem-2d.js';
 
 const tinta = '#18313b';
+const pontoDisparo = [28, 11.5];
 const neutra = {
   x: 0, y: 0, giro: 0, sx: 1, sy: 1,
   hastes: 0, nadadeiras: 0, olhos: 0, foco: .15, boca: 0, pulso: 0,
@@ -188,10 +189,20 @@ function haste(ctx, encaixe, curva, { tipo, escala, recolhimento, luz }) {
   ctx.restore();
 }
 
-function rosto(ctx, { olhos, boca, foco }, temper = 1, perfil = 1, vertical = 0) {
+function vistaDaMembrana(loc) {
+  const lado = loc?.ladoVisual ?? loc?.lado ?? 1;
+  return [(loc?.olharX ?? lado) * lado, loc?.olharY ?? 0];
+}
+
+function pontoNaFace([x, y], perfil, vertical) {
+  return [x * perfil, y + vertical * 5];
+}
+
+function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertical = 0) {
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0,Math.min(1,1+vertical*1.24));
   ctx.save();
   ctx.translate(-13*(1-perfil),vertical*5);
-  ctx.globalAlpha *= Math.max(0,Math.min(1,1+vertical*1.24));
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
   for (const [x, y, rx, ry, lado] of [[1, -8, 11.1, 10.6, 1], [26, -8, 8.7, 10.2, -1]]) {
     const abertura = ry * (1 - olhos * .91);
@@ -218,14 +229,16 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1, perfil = 1, vertical = 0)
     ctx.stroke();
   }
 
-  ctx.translate(-14*(1-perfil),0);
+  ctx.restore();
+  ctx.translate(...pontoNaFace(pontoDisparo, perfil, vertical));
   if (boca > .13) {
-    elipse(ctx, 28, 11.5, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
-    elipse(ctx, 28.5, 14, 1.6 + boca * 2.5, 1.4, '#df9469');
+    elipse(ctx, 0, 0, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
+    elipse(ctx, .5, 2.5, 1.6 + boca * 2.5, 1.4, '#df9469');
+    if (pulso > .72) elipse(ctx, 0, 0, 2.9 * pulso, 2 * pulso, '#ffe5a5');
   } else {
     ctx.beginPath();
-    ctx.moveTo(19, 11);
-    ctx.quadraticCurveTo(25, 17 - foco * 10.5, 32, 9.5 + foco * 3);
+    ctx.moveTo(-9, -.5);
+    ctx.quadraticCurveTo(-3, 5.5 - foco * 10.5, 4, -2 + foco * 3);
     ctx.strokeStyle = tinta;
     ctx.lineWidth = 2.9;
     ctx.stroke();
@@ -277,9 +290,10 @@ function desenharCrista(ctx, crista, pose, loc) {
   const indices = tipo === 'coral' ? [0, 2]
     : crista === 'expansao' ? [0, 1, 2, 3, 4]
     : [0, 1, 2];
+  const lado = loc?.ladoVisual ?? loc?.lado ?? 1;
+  const [perfil, vertical] = vistaDaMembrana(loc);
   for (const i of indices) {
     const [x,y,a,h] = hastes[i];
-    const lado=loc?.ladoVisual??loc?.lado??1, perfil=(loc?.olharX??1)*lado, vertical=loc?.olharY??0;
     const fundo=[-18,0,18,14,-14][i];
     const encaixe=[x*perfil+fundo*vertical*lado,y+x*vertical*.18, a*perfil+fundo*vertical*lado/48,h];
     const escala = tipo === 'coral' ? (i === 0 ? 1.18 : .8)
@@ -292,6 +306,23 @@ function desenharCrista(ctx, crista, pose, loc) {
 
 export function poseInfluenza(pose, corpo) {
   if (corpo === 'filament') return { ...pose, sx: pose.sx * .72, sy: pose.sy * 1.14 };
+  return pose;
+}
+
+export function sobreporTiroAoVoo(voo, tiro, reduzido) {
+  if (reduzido) {
+    const aviso = { ...voo, pulso: tiro.pulso };
+    if ('boca' in tiro) aviso.boca = tiro.boca;
+    return aviso;
+  }
+  const pose = {
+    ...tiro,
+    x: voo.x + tiro.x, y: voo.y + tiro.y, giro: voo.giro + tiro.giro,
+    sx: voo.sx * tiro.sx, sy: voo.sy * tiro.sy
+  };
+  for (const parte of ['hastes', 'nadadeiras', 'vela']) {
+    if (parte in tiro) pose[parte] += voo[parte];
+  }
   return pose;
 }
 
@@ -384,10 +415,9 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
   return {
     neutra,
     clipes,
-    pontos: { disparo: [45, 10] },
-    pontoOrientado([x,y],loc) {
-      const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1);
-      return [x*perfil,y+x*(loc?.olharY??0)*.49];
+    pontos: { disparo: pontoDisparo },
+    pontoOrientado(ponto, loc) {
+      return pontoNaFace(ponto, ...vistaDaMembrana(loc));
     },
     inclinacao(loc) {
       if (!loc) return 0;
@@ -408,7 +438,7 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
           nadadeiras:pose.nadadeiras+carga*(arrastoY*.32-onda*.15)};
       }
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
-      const lado=voo?.ladoVisual??voo?.lado??1, perfil=(voo?.olharX??1)*lado, vertical=voo?.olharY??0;
+      const [perfil, vertical] = vistaDaMembrana(voo);
       ctx.save();ctx.translate(-46*perfil,3-vertical*25);
       ctx.rotate(Math.atan2(vertical*.67,perfil));ctx.translate(46,-3);
       cauda(ctx,pose.nadadeiras);ctx.restore();

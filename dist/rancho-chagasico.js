@@ -1,7 +1,7 @@
 import { CELL, COLUMNS, CLIPS } from './rancho-quadros.js';
-import { formasRancho, desenharAtorRancho, desenharChinelo, viradasRanchoProntas } from './rancho-animacao.js';
+import { formasRancho, pinturasRancho, desenharAtorRancho, desenharChinelo, viradasRanchoProntas } from './rancho-animacao.js';
 import {
-  WIDTH, HEIGHT, EXIT, EVOLUTIONS, newRun, newTrainingRun, nightBonus,
+  WIDTH, HEIGHT, EXIT, EVOLUTIONS, TRAP_RADIUS, newRun, newTrainingRun, nightBonus,
   beginDash, beginAttack, closestAttackTarget, chooseEvolution, lampBeam, stepRun
 } from './rancho-modelo.js';
 
@@ -16,11 +16,7 @@ const ui = Object.fromEntries(
 );
 const params = new URL(location.href).searchParams;
 const trainingId = params.get('treino');
-const trainingForms = {
-  chagasico: '05-1', amastigota: '05-2', tripomastigota: '05-3', epimastigota: '05-4',
-  barbeiro: '05-5', senhora: '05-7', armadilha: '05-9'
-};
-const trainingForm = Object.hasOwn(trainingForms, trainingId) ? trainingForms[trainingId] : null;
+const trainingForm = Object.hasOwn(pinturasRancho, trainingId) ? pinturasRancho[trainingId] : null;
 const trainingAction = trainingId === 'senhora' ? 'Arremessar' : trainingId === 'armadilha' ? 'Estalar' : 'Disparar';
 const trainingAttack = byId('training-attack');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -217,6 +213,7 @@ function resume() {
     transicaoForma = { anterior: formaEmJogo, inicio: run.time };
     formaEmJogo = formaEscolhida;
   }
+  run.hero.forma = formaEmJogo;
   amostraForma = null;
   mode = 'play';
   dialog.close();
@@ -439,6 +436,7 @@ function drawGround(state) {
   }
   const guard = state.guard;
   const windup = CLIPS.ladyAttack.event / CLIPS.ladyAttack.fps;
+  const spring = CLIPS.trapHit.event / CLIPS.trapHit.fps;
   if (guard.action === 'attack' && !guard.released && guard.aim) {
     groundWarning(guard.aim.x, guard.aim.y, 41, Math.min(1, guard.age / windup));
   }
@@ -447,7 +445,7 @@ function drawGround(state) {
     groundWarning(to.x, to.y, 41, Math.min(1, age / windup));
   }
   if (state.training?.actor === 'armadilha' && state.hero.attack && !state.hero.attack.released) {
-    groundWarning(state.hero.x, state.hero.y, 65, Math.min(1, state.hero.attack.age / .25));
+    groundWarning(state.hero.x, state.hero.y, TRAP_RADIUS, Math.min(1, state.hero.attack.age / spring));
   }
   for (const trap of state.traps) {
     if (state.training && trap.phase !== 'spent') {
@@ -455,7 +453,7 @@ function drawGround(state) {
       groundLabel('Alvo', trap.x, trap.y+33, '#fff0bf');
     }
     if (trap.phase === 'spring' && !trap.struck) {
-      groundWarning(trap.x, trap.y, 61, Math.min(1, trap.age / .25));
+      groundWarning(trap.x, trap.y, TRAP_RADIUS, Math.min(1, trap.age / spring));
     }
   }
 }
@@ -504,8 +502,9 @@ function drawActors(state) {
         ctx.save();
         if (trap.phase === 'spent') ctx.globalAlpha = .57;
         const striking = trap.phase === 'spring';
+        const rearming = trap.phase === 'armed' && trap.rearming;
         const desenhada = desenharAtorRancho(ctx, {
-          id:'05-9', acao:striking ? 'shoot' : trap.phase, tempo:trap.age,
+          id:'05-9', acao:striking ? 'shoot' : rearming ? 'rearm' : trap.phase, tempo:trap.age,
           x:trap.x, y:trap.y, lado:trap.facing, reduzido:reducedMotion
         });
         if (!desenhada) sprite(striking ? 'trapHit' : 'trapIdle', trap.age, trap.x, trap.y, 147,
@@ -527,8 +526,12 @@ function drawEffects(state) {
         sprite('sandal', 0, projectile.x, projectile.y - projectile.z, 113, { spin });
       }
     } else {
-      ellipse(projectile.x, projectile.y - 13, 11, 8, '#baffd3', '#3f7265', 3);
-      ellipse(projectile.x, projectile.y - 13, 5, 4, '#fffee0');
+      // O brilho sai do ponto pintado e logo se alinha à trajetória no chão.
+      const saida = 1 - Math.min(1,projectile.age/.065);
+      const x = projectile.x + projectile.saidaX*saida;
+      const y = projectile.y - 13 + projectile.saidaY*saida;
+      ellipse(x, y, 11, 8, projectile.cor, '#3f5855', 3);
+      ellipse(x, y, 5, 4, '#fffee0');
     }
   }
   for (const effect of state.effects) {

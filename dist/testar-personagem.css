@@ -72,3 +72,22 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,if
 }
 @media(max-height: 540px) and (orientation:landscape) { #arena { min-height: 280px; } }
 #arena { touch-action: none; }
+
+.jogavel[data-tela-cheia-ativa] {
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--ameixa);
+}
+.jogavel[data-tela-cheia-ativa] #arena {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.jogavel[data-tela-cheia-ativa] .identidade { min-height: 0; padding-block: 4px; border-radius: 0; }
+.jogavel[data-tela-cheia-ativa] :is(#retrato,#habilidade,.controles,.atalhos) { display: none; }
+body:has(.jogavel[data-tela-cheia-expandida]) :is(.marca,h1,.selecao,.equipamento) { visibility: hidden; }

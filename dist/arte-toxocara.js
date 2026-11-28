@@ -4,6 +4,15 @@ const ink = '#352230';
 export const duracaoTransicaoToxocara = .63;
 const frenteLarva = Math.atan2(-15,19);
 const neutra = { x: 0, y: 0, giro: 0, sx: 1, sy: 1, curva: 0, olhos: 0 };
+
+export function poseAtaqueToxocara(passada, ataque) {
+  return {
+    x: passada.x + ataque.x, y: passada.y + ataque.y, giro: passada.giro + ataque.giro,
+    sx: passada.sx * ataque.sx, sy: passada.sy * ataque.sy,
+    curva: passada.curva + ataque.curva, olhos: Math.max(passada.olhos, ataque.olhos)
+  };
+}
+
 const q = (tempo, ajustes = {}) => ({ ...neutra, ...ajustes, tempo });
 const idle = q(0);
 const clipes = {
@@ -268,11 +277,15 @@ function larvaPintada(ctx,pose,adaptacao,locomocao) {
   const topo = -altura/2, esquerda = -largura/2;
   let caudaX = 0;
   if (locomocao) {
-    // Cada faixa começa onde a anterior termina, da cabeça apoiada à cauda livre.
-    const fase = locomocao.fase * Math.PI * 2, peso = locomocao.intensidade;
+    // A onda parte do pescoço, conservando a cabeça e a saída do disparo juntas.
+    const fase = (locomocao.faseAssinada ?? locomocao.fase) * Math.PI * 2, peso = locomocao.intensidade;
     const amplitude = (locomocao.reduzido ? 2.8 : 8.6) * peso;
     const contracao = locomocao.acao === 'shoot' && !locomocao.reduzido ? pose.curva*4.2 : 0;
-    const onda = t => amplitude*t*Math.sin(fase-1.6*Math.PI*t) + contracao*t*t;
+    const curva = locomocao.reduzido ? 0 : locomocao.giro*5.6*peso;
+    const onda = t => {
+      const cauda = Math.max(0,(t-.25)/.75);
+      return amplitude*cauda*Math.sin(fase-1.6*Math.PI*cauda) + (contracao+curva)*cauda*cauda;
+    };
     const faixas = 8;
     let anterior = 0, desvio = 0;
     for (let i=1; i<=faixas; i++) {
@@ -327,7 +340,12 @@ function eclodir(ctx,pose,ovo,progresso) {
 
 export const modeloToxocara = {
   neutra, clipes, pontos: { disparo: [18, -2] },
-  inclinacao: loc => (loc?.olharY ?? 0)*.14,
+  inclinacao: loc => (loc?.olharY ?? 0)*.14*(loc?.ladoVisual ?? 1),
+  pontoOrientado([x,y],loc) {
+    if (!loc) return [x,y];
+    const lado = loc.ladoVisual ?? loc.lado ?? 1;
+    return [x*(loc.olharX ?? lado)*lado,y+(loc.olharY ?? 0)*14];
+  },
   desenharCamadas(ctx, pose, { fase = 0, adaptacao, ovo = 'a', transicaoFase = 1, locomocao } = {}) {
     const t = Math.max(0,Math.min(1,transicaoFase));
     const gesto = locomocao && (locomocao.acao === 'move' || locomocao.acao === 'idle' || locomocao.acao === 'shoot') ? locomocao : null;
@@ -391,8 +409,8 @@ function pintarBroto(g,r,loc,ciclo,peso,guarda) {
     if(folha) {
       const atraso=loc?.reduzido ? 0 : Math.sin((loc?.fase??0)*2*Math.PI-.9)*peso*.14;
       g.translate(apoioX,apoioY);
-      g.rotate(-(1-horizontal)*1.24+vertical*.09+atraso);
-      g.scale(1-.22*vertical*vertical,1);
+      g.rotate(-(1-horizontal)*1.24+vertical*.09+atraso-guarda*.55);
+      g.scale(1-.22*vertical*vertical,1-guarda*.17);
       g.translate(-apoioX,-apoioY);
     }
     g.beginPath();
@@ -462,7 +480,9 @@ export function desenharCompanheiro(ctx,nome,x,y,{escala=1,lado=1,tempo=0,movime
   const repouso=locomocao?.reduzido?0:Math.sin(tempo*(fareja?5.4:3.4));
   const ciclo=locomocao?passada*peso+repouso*(1-peso):repouso;
   const recorte=globalThis.AtlasElenco?.obter(fareja?'03-5':'03-6');
-  ctx.save();ctx.translate(x,y-Math.abs(ciclo)*peso*1.25*escala);
+  ctx.save();ctx.translate(x,y);
+  oval(ctx,0,(fareja?12:10)*escala,escala*(fareja?13:8),3*escala,'#251d3580',null);
+  ctx.translate(0,-Math.abs(ciclo)*peso*1.25*escala);
   ctx.scale(escala*(fareja?ladoVisual:1),escala);
   if(!recorte)companheiroReserva(ctx,nome,0,0);
   else if(fareja) {
