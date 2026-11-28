@@ -6,6 +6,8 @@ Use este índice para saber por que o Atlas Viral funciona do jeito atual. As re
 | --- | --- | --- |
 | [Salvar o progresso por conta e por curso](progresso-por-conta.md) | Aceita | Login e armazenamento |
 | [Separar os capítulos respiratórios](capitulos-respiratorios.md) | Aceita | Jogo e conteúdo |
+| [Corrigir respostas curtas no navegador](respostas-curtas.md) | Aceita | Perguntas e treino |
+| [Usar poses articuladas na arena de Chagasico](arena-rancho-chagasico.md) | Aceita | Jogo e animação |
 | [Animar a influenza com peças articuladas](animacao-influenza.md) | Aceita | Arte e combate |
 | [Versionar a memória com o código](memoria-no-repositorio.md) | Aceita | Colaboração |
 | [Manter um endereço fixo para a prévia jogável](previa-github-pages.md) | Aceita | Publicação |

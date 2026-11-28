@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atlas Viral · Cursos respiratórios</title>
+ <title>Atlas Viral · Meus cursos</title>
 <link rel="stylesheet" href="./jogo.css?v=rotas">
 </head>
 <body>
@@ -54,11 +54,12 @@
      <a href="/signin-with-chatgpt?return_to=%2F" id="courseSignIn" target="_top" hidden>Entrar com ChatGPT</a>
     </div>
     <div id="courseChoices" class="course-choices" role="group" aria-label="Escolher curso"></div>
+    <a class="arena-button ghost ranch-entry" href="./rancho-chagasico.html">Chagasico · Rancho ao entardecer</a>
    </section>
    <div class="campaign-layout">
     <div class="campaign-copy">
      <div class="arena-intro">
-      <div class="hero-portrait"><canvas id="virusPortrait" width="112" height="112" aria-hidden="true"></canvas></div>
+      <div class="hero-portrait"><canvas id="virusPortrait" width="224" height="224" aria-hidden="true"></canvas></div>
       <div><p class="hero-name" id="chapterGroup">Atlas Viral · Fase respiratória</p><h1 id="chapterTitle">Influenza</h1></div>
      </div>
      <p class="lead" id="chapterLead">Monte seu vírus e passe por quatro arenas do aparelho respiratório.</p>
@@ -70,18 +71,12 @@
       <label>Superfície<select id="surfaceSelect"></select></label>
       <label>Replicação<select id="replicationSelect" aria-describedby="replicationNote"></select></label>
       <label>Controle de ataque<select id="controlSelect"></select></label>
-      <label id="parasiteEvolutionOption" hidden>Caminho de evolução
-       <select id="parasiteEvolution" aria-describedby="replicationNote">
-        <option value="curso">Forma do curso</option>
-        <option value="oocisto">Caminho A · Oocisto</option>
-       </select>
-      </label>
       <p id="morphStats" aria-live="polite"></p>
       <p id="replicationNote" aria-live="polite"></p>
      </fieldset>
      <p class="mut" id="controlsHelp">Arraste à esquerda para andar e à direita para mirar e atacar. No teclado, use WASD ou setas para andar e segure o mouse para atacar. Espaço ou Dash desvia.</p>
      <p class="areanotice" id="arenaNotice" role="status" hidden></p>
-     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
+     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
      <ol class="campaign-route" id="campaignRoute" aria-label="Objetivos da fase"></ol>
     </div>
     <figure class="route-preview">
@@ -90,6 +85,20 @@
      <figcaption id="routeCaption">Mapa das vias respiratórias</figcaption>
     </figure>
    </div>
+   <section id="toxoplasmoseForms" class="toxoplasmose-forms" aria-labelledby="toxoplasmoseFormsTitle" tabindex="-1" hidden>
+    <h2 id="toxoplasmoseFormsTitle">Formas do Oocisto</h2>
+    <div class="toxoplasmose-forms-grid">
+     <figure><canvas width="168" height="128" data-form="0" aria-hidden="true"></canvas><figcaption>Corpo-base</figcaption></figure>
+     <figure><canvas width="168" height="128" data-form="1" aria-hidden="true"></canvas><figcaption>Oocisto I</figcaption></figure>
+     <figure><canvas width="168" height="128" data-form="2" aria-hidden="true"></canvas><figcaption>Oocisto II</figcaption></figure>
+     <figure><canvas width="168" height="128" data-form="3" aria-hidden="true"></canvas><figcaption>Crescente dourado</figcaption></figure>
+    </div>
+    <h2>Prévias de arte</h2>
+    <div class="toxoplasmose-forms-grid toxoplasmose-form-previews">
+     <figure><canvas width="168" height="128" data-form="4" aria-hidden="true"></canvas><figcaption>Taquizoíto</figcaption></figure>
+     <figure><canvas width="168" height="128" data-form="5" aria-hidden="true"></canvas><figcaption>Cisto tecidual</figcaption></figure>
+    </div>
+   </section>
    <details class="arena-help" id="virusSlots">
     <summary>Espaços e raridades</summary>
     <p>O envoltório tem espaços de ataque, pulso, defesa e apoio. Morfologia interna, reforço do nucleocapsídeo, acessório de movimento, status e patogenia também têm seus espaços. As ofertas aparecem depois de vencer a arena.</p>
@@ -122,7 +131,7 @@
     <p>O vírus sincicial respiratório pertence ao gênero <i>Orthopneumovirus</i>, família <i>Pneumoviridae</i>. Tem envoltório e RNA de fita simples negativa, não segmentado. Pode apresentar partículas arredondadas e filamentosas.</p>
     <p>A proteína G participa da ligação à célula. A proteína F promove fusão de membranas e pode fazer células se fundirem, formando um sincício com vários núcleos.</p>
     <p>O VSR pode causar sintomas de resfriado e também bronquiolite. Lactentes e idosos estão entre os grupos com maior risco de doença grave. As fichas da fase trazem um caso de bronquiolite e uma situação de prevenção para a equipe de saúde.</p>
-    <p class="study-source"><a href="https://ictv.global/report/chapter/pneumoviridae/pneumoviridae" target="_blank" rel="noopener noreferrer">Família Pneumoviridae · ICTV</a> · <a href="https://www.who.int/news-room/fact-sheets/detail/respiratory-syncytial-virus-%28RSV%29" target="_blank" rel="noopener noreferrer">Quadro clínico do VSR · OMS</a></p>
+    <p class="study-source"><a href="https://ictv.global/report/chapter/pneumoviridae/pneumoviridae" target="_blank" rel="noopener noreferrer">Família Pneumoviridae · ICTV</a> · <a href="https://www.who.int/news-room/fact-sheets/detail/respiratory-syncytial-virus-%28RSV%29" target="_blank" rel="noopener noreferrer">Quadro clínico do VSR · OMS</a> · <a href="https://www.cdc.gov/clean-hands/hcp/clinical-safety/index.html" target="_blank" rel="noopener noreferrer">Higiene das mãos · CDC</a></p>
    </details>
    <details class="arena-help" id="virusGenome">
     <summary>Genoma, capsídeo e envoltório</summary>
@@ -136,14 +145,18 @@
     <summary>Ciclo de <i>Toxocara canis</i></summary>
     <p>O cão é hospedeiro definitivo. Nesta rota, o humano é hospedeiro acidental e ingere um ovo infectante. As larvas podem migrar para diferentes tecidos e ficam na fase larval. O ciclo dispensa vetor.</p>
     <p>As arenas comprimem o tempo do ciclo. O mascote, os disparos e as adaptações são recursos de jogo.</p>
-    <p>O <strong>Caminho A · Oocisto</strong> oferece duas evoluções da casca nos fins das arenas de solo. A forma é inspirada no oocisto de <i>Toxoplasma gondii</i> e é uma adaptação ficcional do personagem. Na segunda arena, o marco do Crescente dourado oferece uma pergunta para equipar um ataque à parte.</p>
-    <p class="study-source"><a href="https://www.cdc.gov/dpdx/toxocariasis/index.html" target="_blank" rel="noopener noreferrer">Ciclo de Toxocara · CDC</a> · <a href="https://www.cdc.gov/dpdx/toxoplasmosis/" target="_blank" rel="noopener noreferrer">Ciclo do oocisto · CDC</a></p>
+    <p class="study-source"><a href="https://www.cdc.gov/dpdx/toxocariasis/index.html" target="_blank" rel="noopener noreferrer">Ciclo de Toxocara · CDC</a></p>
+   </details>
+   <details class="arena-help" id="toxoplasmoseHelp" hidden>
+    <summary>Evoluções da toxoplasmose</summary>
+    <p>Oocisto I e II avançam na mesma vaga. O sorteio favorece a próxima casca. <span class="rarity-badge" data-rarity="legendary">Lendária</span> é a oferta mais rara do sorteio. Cada desenvolvimento é equipado após um acerto.</p>
+    <p>O Crescente dourado tem um desafio próprio no Quintal do felino. Use Treinar diagnóstico para revisar gestante, feto e recém-nascido.</p>
+    <p class="study-source"><a href="https://www.cdc.gov/dpdx/toxoplasmosis/index.html" target="_blank" rel="noopener noreferrer">Ciclo · CDC</a> · <a href="https://www.cdc.gov/toxoplasmosis/hcp/clinical-overview/index.html" target="_blank" rel="noopener noreferrer">Diagnóstico · CDC</a></p>
    </details>
    <details class="arena-help">
     <summary>Revisão da fase</summary>
-    <p>As perguntas trazem o tema e a dificuldade. Os poderes e as fusões fazem parte da ficção do jogo.</p>
-    <button class="arena-button ghost" id="practiceBtn" type="button">Questão fácil de epidemiologia</button>
-    <p class="study-source" id="influenzaLink"><a href="https://www.cdc.gov/flu/php/viruses/antigenic.html" target="_blank" rel="noopener noreferrer">Antígenos da influenza · CDC</a></p>
+    <p>Confira a explicação após cada resposta. Nas perguntas digitadas, escreva o termo ou a porcentagem pedida. Os poderes e as fusões fazem parte da ficção do jogo.</p>
+    <p class="study-source" id="influenzaLink"><a href="https://www.cdc.gov/flu/php/viruses/antigenic.html" target="_blank" rel="noopener noreferrer">Antígenos da influenza · CDC</a> · <a href="https://www.cdc.gov/flu/hcp/testing-methods/index.html" target="_blank" rel="noopener noreferrer">Interpretação de testes · CDC</a></p>
    </details>
    <details class="arena-help study-guide" id="virusGuide">
     <summary>43 perguntas do Taller 14</summary>
@@ -160,12 +173,12 @@
    <p class="mut" id="draftHint" hidden></p>
    <div id="opts"></div><div class="fb" id="fb" role="status" hidden></div>
    <figure id="evolutionPreview" class="evolution-preview" hidden>
-    <canvas id="evolutionPortrait" width="116" height="116" aria-hidden="true"></canvas>
+    <canvas id="evolutionPortrait" width="232" height="232" aria-hidden="true"></canvas>
     <figcaption id="evolutionCaption"></figcaption>
    </figure>
    <div id="ups" class="build-choices" hidden></div>
    <button class="arena-button ghost arena-lesson" id="reviewBtn" type="button" hidden>Revisar esta característica</button>
-   <div class="btns stick"><button class="arena-button" id="contBtn" hidden>Continuar</button></div>
+   <div class="btns stick"><button class="arena-button" id="contBtn" hidden>Continuar</button><button class="arena-button ghost" id="leavePractice" type="button" hidden>Voltar ao curso</button></div>
   </div>
  </div>
  <div class="ov dim" id="pause" hidden>
@@ -220,11 +233,14 @@
 <script defer src="./morfologia.js"></script>
 <script defer src="./replicacao.js"></script>
 <script defer src="./nucleo-influenza.js"></script>
+<script defer src="./arte-defesas.js"></script>
 <script defer src="./arte-jogo.js"></script>
 <script defer src="./fase-influenza.js"></script>
 <script defer src="./capitulo-vsr.js"></script>
 <script defer src="./guia-respiratoria.js"></script>
 <script defer src="./progresso.js?v=rotas"></script>
-<script type="module" src="./jogo.js?v=oocisto-animacao"></script>
+<script defer src="./perguntas.js"></script>
+<script defer src="./controles-arena.js"></script>
+<script type="module" src="./jogo.js"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ O crescente dourado da prancha é um ataque separado. Ele pode equipar a vaga de
 
 ## Primeiro teste jogável
 
-O seletor de evolução da rota **Parasitos zoonóticos** aceita o Caminho A. No fim de cada arena de solo, depois da recompensa do curso, o jogador pode responder a uma pergunta sorteada sobre o oocisto. Um acerto equipa a Forma I ou avança a I para a II. O marco do Crescente dourado aparece à direita da entrada da segunda arena e tem sua própria pergunta para o espaço de ataque.
+A primeira versão jogável ofereceu o Caminho A no seletor da rota **Parasitos zoonóticos**. A pergunta sorteada no fim das duas arenas de solo permitia equipar a Forma I ou avançar a I para a II. O Crescente dourado tinha seu próprio marco à direita da entrada da segunda arena.
 
 Fonte de estudo. *Parásitos zoonóticos*, StudyOrimed, 2025, páginas impressas 9–10, folhas 10–11 do PDF. [Ciclo de Toxoplasma · CDC](https://www.cdc.gov/dpdx/toxoplasmosis/)
 
@@ -30,8 +30,20 @@ Cada projétil sai da peça animada, percorre o trajeto indicado e aplica dano �
 
 Na partida de verificação, o jogador percorreu as três arenas com teclado e testou o disparo manual com mouse na Terra do jardim. A conclusão mostrou **Oocisto II**, **Crescente dourado**, **3/3 arenas** e **6 acertos**.
 
+## Curso próprio e sorteio de desenvolvimentos
+
+**Aceita · 28 de novembro de 2026**
+
+Em **Meus cursos**, Toxoplasmose tem uma entrada própria. Oocisto é o personagem dessa rota. A tela mostra o corpo-base, a casca oliva I, a casca dourada II e a lâmina equipada. A arte foi refinada a partir de *Two evolution paths for one arena creature* e *Oocysto 2×2 Modular Sprite Atlas*. A nova prancha de seis peças está em [toxoplasmose-formas.webp](../../dist/toxoplasmose-formas.webp).
+
+O motor reaproveita a geometria das três arenas. Cada pergunta da rota sorteia um enunciado do tema ativo e evita repetir enunciados da mesma partida enquanto houver alternativas. O treino de diagnóstico cobre gestante, feto, recém-nascido e quadro ocular. [Diagnóstico · CDC](https://www.cdc.gov/toxoplasmosis/hcp/clinical-overview/index.html) · [Ciclo e sorologia · CDC DPDx](https://www.cdc.gov/dpdx/toxoplasmosis/index.html)
+
+Após as duas arenas de solo, até cinco cartas diferentes são sorteadas com os pesos Comum 3, Super-rara 1, Épica 0,55 e Lendária 0,22. A próxima casca recebe peso extra e pode ficar fora da oferta. Um acerto na pergunta da carta equipa o desenvolvimento. A cor, a peça ou o companheiro mudam no personagem. O Crescente continua no seu próprio marco no Quintal do felino. O **Pulso dourado** é uma oferta Lendária e usa a vaga de pulso.
+
+O avanço em Toxoplasmose usa o próprio registro de curso. As decisões sobre a rota felina completa, o modo Especial e a convergência das arenas seguem em discussão no [registro de progressão dos parasitos](https://github.com/Matraca130/elgamee/pull/10).
+
 ## Próxima etapa
 
-O **caminho B, Taquizoíto**, fica reservado para desenvolvimento posterior. A referência é a segunda linha da mesma prancha. O mesmo corpo-base ganha uma ponta curva na Forma I e uma meia-lua mais alongada na Forma II. Quando for desenvolvido, B será uma alternativa à forma de oocisto na mesma vaga.
+O **caminho B, Taquizoíto**, e o **cisto tecidual** aparecem como prévias de arte. B segue reservado para desenvolvimento jogável e será uma alternativa ao oocisto na mesma vaga. A referência para B é a segunda linha da prancha, com uma ponta curva na Forma I e uma meia-lua mais alongada na Forma II.
 
 [Decisão sobre o limite por vaga](https://github.com/Matraca130/elgamee/pull/6)
