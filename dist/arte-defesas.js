@@ -1,6 +1,16 @@
 // Silhuetas originais em uma prancheta de 96 unidades. Cada sprite é pintado uma vez.
 const defenseIllustration = (() => {
   const ink = '#302438';
+  // O id é a posição da pintura na prancha aprovada; o modelo vetorial cobre o carregamento.
+  const defesas = {
+    cell: { id:'06-1', modelo:'cell', cores:['#e2a15a','#8e5050','#ffe4a0'] },
+    patrol: { id:'06-2', modelo:'patrol', cores:['#73b5d0','#42587b','#cbefed'] },
+    watch: { id:'06-3', modelo:'watch', cores:['#79bba2','#416f70','#d7edb5'] },
+    airway: { id:'06-4', modelo:'airway', cores:['#80b7d3','#506392','#dbf0ec'] },
+    lungs: { id:'06-5', modelo:'lungs', cores:['#c582b0','#784875','#ffcdcc'] },
+    vsrWatch: { id:'06-6', modelo:'watch', cores:['#83b9cd','#4a6886','#d6f4e4'] },
+    vsrBronchi: { id:'06-7', modelo:'airway', cores:['#87c5a9','#477c81','#e7f4bd'] }
+  };
   const models = {
     cell: {
       eyes: [50, 48, .92],
@@ -87,13 +97,23 @@ const defenseIllustration = (() => {
     }
   };
 
-  function render(model, colors) {
-    const {eyes, layers} = models[model];
-    const [base, shade, light] = colors;
+  function render(type, colors, variant = type) {
+    const defesa = defesas[variant];
+    const {eyes, layers} = models[defesa.modelo];
+    const [base, shade, light] = colors ?? defesa.cores;
     const palette = {base, shade, light, metal:'#ffc66d'};
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 192;
     const g = canvas.getContext('2d');
+    const quadro = globalThis.AtlasElenco?.obter(defesa.id);
+    if (quadro) {
+      const altura = Math.min(153, 156 * quadro.h / quadro.w);
+      const largura = altura * quadro.w / quadro.h;
+      // Encoste o pé na sombra também nos corpos largos, como o macrófago e a pinça.
+      g.drawImage(quadro.imagem, quadro.x, quadro.y, quadro.w, quadro.h,
+        96 - largura / 2, 169 - altura, largura, altura);
+      return canvas;
+    }
     g.scale(2, 2);
     g.lineJoin = g.lineCap = 'round';
     for (const [color, drawing, width = 2.8] of layers) {
@@ -122,5 +142,54 @@ const defenseIllustration = (() => {
     return canvas;
   }
 
-  return {render};
+  function pose(type, {tempo = 0, preparo = 0, soltura = 0, impacto = 0, lado = 1, reduzir = false} = {}) {
+    const p = {side: type === 'vsrWatch' ? -lado : type === 'patrol' || type === 'watch' ? lado : 1, flash: impacto > 0};
+    if (reduzir) return p;
+    const breath = Math.sin(tempo * 3.1);
+    const beat = Math.sin(tempo * 7);
+    const wind = preparo * preparo * (3 - 2 * preparo);
+    switch (type) {
+      case 'cell':
+        p.sy = 1 + breath * .016;
+        break;
+      case 'patrol':
+        p.lift = .11 + beat * .08;
+        p.angle = .035 + breath * .06;
+        p.left = -.05 + beat * .055;
+        break;
+      case 'watch':
+        p.shift = -.16 * wind + .26 * soltura;
+        p.angle = -.17 * wind + .15 * soltura;
+        p.right = -.11 * wind + .06 * soltura;
+        p.sy = 1 - .1 * wind;
+        break;
+      case 'airway':
+        p.sy = 1 + .03 * breath + .19 * wind - .2 * soltura;
+        p.sx = 1 - .09 * wind + .15 * soltura;
+        p.left = p.right = -.07 * wind;
+        break;
+      case 'lungs':
+        p.sy = 1 - .12 * wind + .1 * soltura;
+        p.sx = 1 + breath * .03 + .19 * wind - .08 * soltura;
+        p.left = .045 * beat - .14 * wind + .09 * soltura;
+        p.right = -.05 * beat - .1 * wind + .09 * soltura;
+        break;
+      case 'vsrWatch':
+        p.lift = .12 + .09 * breath;
+        p.angle = .07 * breath - .1 * wind;
+        p.right = .1 * beat + .09 * wind;
+        p.sx = 1 - .12 * wind + .15 * soltura;
+        break;
+      case 'vsrBronchi':
+        p.sx = 1 + .22 * wind - .24 * soltura;
+        p.sy = 1 - .12 * wind + .17 * soltura;
+        p.left = p.right = .09 * wind - .08 * soltura;
+        break;
+    }
+    p.shift = (p.shift ?? 0) - impacto * .1;
+    p.angle = (p.angle ?? 0) - impacto * .09;
+    return p;
+  }
+
+  return {render, pose};
 })();

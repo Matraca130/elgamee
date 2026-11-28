@@ -6,6 +6,8 @@ Duas pessoas podem chegar ao Oocisto II e jogar com criaturas diferentes. Uma po
 
 A referência jogável desta revisão é o [PR #14, commit 6aa5092](https://github.com/Matraca130/elgamee/tree/6aa5092505b594dc004a66749b69c412e874bd19). O novo material serve para escolher desenhos e testar combinações. As [pranchas anteriores](https://github.com/Matraca130/elgamee/pull/13) documentam o ovo de **Toxocara** e a crista da **Influenza**. O oocisto pertence ao curso de **Toxoplasmose** e tem sua própria casca, olho e sequência de formas.
 
+**Atualização após a revisão das imagens.** O criador aprovou as oito pranchas e o estudo de transformação. Na última evolução do Gato pediu formas mais pontiagudas. A [nova prancha](../arte/elenco/pranchas/10.webp) e o [guia de implementação](produzir-animacoes-do-elenco.md) registram essa revisão.
+
 ## O que uma escolha pode mudar
 
 | Escolha | Exemplo na arte | Efeito na partida |

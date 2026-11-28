@@ -68,7 +68,8 @@ const locais = [
   { name: 'Quintal do felino', task: 'Vença as defesas do quintal e alcance a passagem.', label: 'Marco do quintal', banco: 'felinos',
     postoCrescente: { x: 109, y: 225, label: 'Crescente dourado', hint: 'Desafio de ataque · à direita da entrada' } },
   { name: 'Passagem intestinal', task: 'Abra caminho para os tecidos. Cada terceiro disparo libera um pulso.',
-    label: 'Marco dos tecidos', banco: 'tecidos' }
+    label: 'Marco dos tecidos', banco: 'tecidos',
+    postoFelino: { x: 104, y: 224, label: 'Marca do Gato', hint: 'Avatar opcional · à direita da entrada' } }
 ];
 
 const stages = toxocaraChapter.stages.map(({ question, choices, ...arena }, index) => ({

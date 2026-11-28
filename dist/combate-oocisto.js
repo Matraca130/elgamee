@@ -41,3 +41,24 @@ export function avancarDisparoOocisto(tiro, dt, inimigos, acertar) {
   if (primeiro) acertar(primeiro, tiro);
   return !primeiro && tiro.restante > 0;
 }
+
+export const alcancePatada = 74;
+
+export function atingirComPatada(origem, direcao, inimigos, dano, acertar) {
+  for (const inimigo of inimigos) {
+    if (inimigo.hp <= 0) continue;
+    const x = inimigo.x - origem.x, y = inimigo.y - origem.y;
+    const distancia = Math.hypot(x,y);
+    const frente = x * direcao.x + y * direcao.y;
+    if (distancia <= alcancePatada + inimigo.r && frente >= distancia * .5 - inimigo.r) {
+      acertar(inimigo, dano);
+    }
+  }
+}
+
+export function dispararLaserOocisto(origem, jogador, alvo, direcao, alcance, dano, inimigos, acertar) {
+  const raio = criarDisparoOocisto(origem, jogador, alvo, direcao, { alcance, dano, dourado:false });
+  raio.raio = 3;
+  avancarDisparoOocisto(raio, raio.restante / raio.velocidade, inimigos, (inimigo, contato) => acertar(inimigo, contato.dano));
+  return { x: origem.x, y: origem.y, x2: raio.x, y2: raio.y };
+}

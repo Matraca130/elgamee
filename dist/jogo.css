@@ -313,9 +313,21 @@ label.talent-item{cursor:pointer}
 .hero-name{margin:0 0 .2rem;color:var(--ink);font-weight:850}
 .arena-intro .lead{margin:0}
 @media(prefers-reduced-motion:no-preference){
-  .hero-portrait canvas,.profile-art .crew-sprite{animation:idle-portrait 3s ease-in-out infinite}
-  .dex-card:is(:hover,:focus-visible) .crew-sprite{animation:idle-portrait 1.9s ease-in-out infinite}
+  .hero-portrait canvas{animation:idle-portrait 3s ease-in-out infinite}
+  .crew-sprite[data-movimento=voo]{--passo:auxiliar-voo;--ritmo:1.3s}
+  .crew-sprite[data-movimento=deslize]{--passo:auxiliar-deslize;--ritmo:1.9s}
+  .crew-sprite[data-movimento=salto]{--passo:auxiliar-salto;--ritmo:1.7s}
+  .crew-sprite[data-movimento=balanco]{--passo:auxiliar-balanco;--ritmo:2.1s}
+  .profile-art .crew-sprite,.dex-card:is(:hover,:focus-visible) .crew-sprite{
+    transform-origin:50% 78%;
+    animation:var(--passo,auxiliar-apoio) var(--ritmo,2.5s) ease-in-out infinite;
+  }
 }
+@keyframes auxiliar-apoio{50%{transform:scale(1.015,.977)}}
+@keyframes auxiliar-voo{50%{transform:translateY(-5%) rotate(-3deg)}}
+@keyframes auxiliar-deslize{50%{transform:translate(3%,-2%) rotate(3deg)}}
+@keyframes auxiliar-balanco{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes auxiliar-salto{26%{transform:scale(1.05,.93)}55%{transform:translateY(-6%) scale(.99,1.03)}80%{transform:scale(1.04,.96)}}
 @keyframes idle-portrait{
   0%,100%{transform:translateY(1px)}
   50%{transform:translateY(-3px)}

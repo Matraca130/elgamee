@@ -1,0 +1,40 @@
+# Produzir e verificar as animações do elenco
+
+**Direção visual aprovada pelo criador · 28 de novembro de 2026**
+
+O criador aprovou os desenhos dos protagonistas, defesas e auxiliares da [galeria do elenco](../arte/elenco/README.md) e a transformação ilustrada do Gato. Pediu que apenas a última evolução do felino tivesse um perfil mais agressivo, com ângulos agudos. O primeiro Gato conserva os contornos da prancha 09. A [prancha 10](../arte/elenco/pranchas/10.webp) usa orelhas varridas para trás, tufos em ponta, cabeça mais baixa e uma quina na cauda. A direção das formas vem do pedido do criador. Os parâmetros de desbloqueio e combate são decisões de protótipo.
+
+## O Gato na partida de teste
+
+Em **Toxoplasmose**, as duas primeiras arenas podem oferecer as cascas I e II dentre as cartas sorteadas. Na terceira, aproxime-se da **Marca do Gato** e acerte a pergunta. O corpo-base e a casca I liberam o Gato comum. Quem chegou com a casca II atravessa a forma comum e recebe a evolução de contorno anguloso. Ele acompanha o jogador até o fim da partida. O salto com patada entra na esquiva, e a arma já equipada conserva sua vaga. A [sequência gravada com o controlador da campanha](../arte/elenco/gato-final-em-movimento.mp4) mostra a transformação, o ataque e a esquiva. O [estúdio](https://matraca130.github.io/elgamee/previas/elenco-animado/estudio-elenco.html#gato) permite examinar esses movimentos sem depender do sorteio.
+
+## Como retomar o trabalho
+
+Leia a [regra de morfologia combinável](morfologia-combinavel-e-elenco.md) e rode `npm run contexto -- retomar elenco`. Para buscar por significado, use `npm run contexto -- semantica "Como reproduzir a animação da evolução final do Gato e preservar os traços do Oocisto?"`. Abra a [campanha](https://matraca130.github.io/elgamee/previas/elenco-animado/) e o [estúdio de movimento](https://matraca130.github.io/elgamee/previas/elenco-animado/estudio-elenco.html#gato). O menu, a carta e a arena são entradas distintas do mesmo personagem. No estúdio, escolha uma das 49 formas e personagens. Para conferir o contato da patada, selecione o Gato final e o salto, pause a reprodução e avance por quadro. As velocidades de ½ e ¼ permitem ver a transferência de peso.
+
+Antes de desenhar, anote o personagem, a forma, o estágio, os traços equipados, a ação e a imagem exata que o criador escolheu. As posições das pranchas são lidas da esquerda para a direita, de cima para baixo. Por exemplo, `01-2` é o Oocisto I com asas, `01-5` conserva as asas na casca II e `10-3` é a soltura da patada final. Se existir uma mudança de regra, registre como ela afeta escolhas anteriores e leve o conflito ao criador.
+
+## Da prancha até a arena
+
+1. **Escolher o que identifica o personagem.** Desenhe em tamanho grande e confira a silhueta a cerca de 50 px na escala de jogo. O Oocisto mantém o olho dourado e o corpo oval. O Gato herda o olhar, a marca clara na testa e o ouro da casca. Cada chefe tem um volume e um gesto de ataque reconhecíveis. Nos auxiliares, acompanhe a silhueta do mesmo mascote no retrato e na escolta.
+2. **Produzir poses que expressem a ação.** Fixe direção da luz, lado da mira, cores e marcas do personagem. Desenhe repouso, preparação, soltura e recuperação com articulações e distribuição de peso diferentes. Para o Gato, comprima o quadril, estenda a pata dianteira, plante-a e recupere o equilíbrio. Confira cada quadro espelhado. Deixe espaço nas bordas para cauda, asa ou projétil. Uma peça que muda por escolha do jogador deve poder ser desenhada separadamente do corpo.
+3. **Preparar a folha de sprites.** Use as [pranchas e os recortes de origem](../arte/elenco/) e execute, da raiz, `python3 art/elenco/recortar.py` com as dependências indicadas no [script](../../art/elenco/recortar.py). Revise transparência sobre fundo claro e escuro, pontas, contornos, placas soltas e mãos. Confira se a sombra do chão acompanha o salto e se o objeto lançado foi separado da mão. Mantenha o recorte de origem na revisão para outra IA poder gerar os mesmos quadros.
+4. **Montar o movimento no controlador da família.** O [atlas em tempo de execução](../../dist/elenco-sprites.js) fornece cada imagem por identificador. Use `obter(id)` para obter seu retângulo e articular partes, ou `desenhar(ctx, id, cx, cy, largura, altura)` para um quadro completo. Prenda cada parte a um ponto estável do corpo. Ao alternar quadros de proporções diferentes, conserve o apoio no chão ou o centro da flutuação. O [Personagem2D](../../dist/personagem-2d.js) interpola poses e emite eventos. O [rancho](../../dist/rancho-chagasico.js) tem uma linha do tempo própria com marcas de soltura e impacto.
+5. **Ligar a animação ao estado da partida.** Preparar um golpe arma sua intenção, a marca de soltura cria o projétil ou resolve a patada e a recuperação devolve o corpo ao movimento. Um impacto que interrompe a preparação precisa cancelar o ataque pendente. Uma troca de forma mostra a silhueta de saída, o encaixe e a nova postura. Resolva a aplicação do efeito uma vez, inclusive quando um quadro lento ultrapassa a marca. No modo de movimento reduzido, conserve o resultado de combate e a informação de qual peça foi equipada.
+6. **Conferir uma combinação de verdade.** Para uma evolução de I para II, use o equipamento existente dos dois lados da prévia. Teste uma partida com asas, outra com lente e manto, e outra com Crescente. A pergunta da carta determina quando aplicar a mudança. Erro ou cancelamento conservam a configuração anterior. Desenhe separadamente as peças de olho, movimento e defesa para que uma futura escolha possa reaproveitá-las.
+7. **Verificar as entradas e registrar a entrega.** Teste retrato, carta, estúdio e uma partida desde o menu. Confira as duas direções de mira, corrida, esquiva, impacto, interrupção, retorno ao repouso, troca de arena e movimento reduzido. Use teclado/mouse e dois toques. Para auxiliares, abra um registro existente e confira aparência, patente e escolta. Execute `npm test` e `npm run build`. Registre quais caminhos foram percorridos, a revisão de origem e a URL que o criador pode abrir.
+
+## Onde ajustar cada família
+
+| Família | Fonte e ponto de integração | Detalhe a conferir |
+| --- | --- | --- |
+| Toxoplasmose e Gato | Pranchas 01, 02, 09, 10. [Camadas e poses do Oocisto](../../dist/arte-oocisto.js), [combate](../../dist/combate-oocisto.js) e [fluxo da campanha](../../dist/jogo.js) | Identidade na troca I–II, raiz da asa, origem do feixe, direção e alcance da patada. |
+| Toxocara e companheiros | Prancha 03. [Ovo, larva e companhia](../../dist/arte-toxocara.js) | Apoio, impulso, giro e pouso do ovo. O Farejador baixa o focinho e o Broto fecha as folhas. |
+| Influenza e VSR | Prancha 04. [Rig da Influenza](../../dist/influenza-2d.js) e [rig do VSR](../../dist/arte-vsr.js) | As cristas deixam espaço para os traços equipados. O VSR tem um perfil horizontal e ecos com espaço à volta. |
+| Rancho | Prancha 05. [Modelo do rancho](../../dist/rancho-modelo.js) e [animação](../../dist/rancho-animacao.js) | A mão prepara o chinelo e o projétil parte na soltura. A armadilha antecipa o golpe. |
+| Defesas e chefes | Prancha 06. [Arte das defesas](../../dist/arte-defesas.js) | Vigias se distinguem por escudo ou perfil alongado. A pose de aviso e o efeito no solo precisam indicar a mesma ameaça. |
+| Doze auxiliares | Pranchas 07 e 08. [Retratos e escoltas](../../dist/arte-jogo.js) e [catálogo](../../dist/jogo.js) | A silhueta individual acompanha as patentes. Preserve os identificadores usados nas partidas salvas. |
+
+## Roteiro curto para a próxima IA
+
+> Consulte o MemPalace e abra a revisão jogável. Identifique a célula da prancha aprovada, a regra da vaga e o controlador que já desenha o personagem. Mostre a configuração atual e a nova em poses equivalentes. Reaproveite as peças compatíveis, anime preparação, soltura e recuperação e ligue o golpe à sua marca. Verifique carta, retrato, estúdio e campanha. Registre a fonte da arte, os testes que executou e as hipóteses ainda em avaliação.

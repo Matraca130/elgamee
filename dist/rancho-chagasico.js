@@ -1,4 +1,5 @@
 import { CELL, COLUMNS, CLIPS } from './rancho-quadros.js';
+import { formasRancho, desenharAtorRancho, desenharChinelo } from './rancho-animacao.js';
 import {
   WIDTH, HEIGHT, EXIT, EVOLUTIONS, newRun, nightBonus,
   beginDash, beginAttack, closestAttackTarget, chooseEvolution, lampBeam, stepRun
@@ -21,6 +22,10 @@ let art = null;
 let noticeUntil = 0;
 let tapUntil = -1;
 let controlMode = 'manual';
+let formaEscolhida = formasRancho[0].id;
+let formaEmJogo = formaEscolhida;
+let transicaoForma = null;
+let amostraForma = null;
 try {
   if (JSON.parse(localStorage.getItem(atlasControls.MORPH_SAVE))?.control === 'auto') controlMode = 'auto';
 } catch {}
@@ -72,6 +77,7 @@ function backLink() {
 }
 
 function openPanel(nextMode, label, title, description) {
+  amostraForma = null;
   mode = nextMode;
   controls.clear();
   const heading = make(nextMode === 'intro' ? 'h1' : 'h2', '', title);
@@ -82,6 +88,67 @@ function openPanel(nextMode, label, title, description) {
   syncHud();
 }
 
+function seletorForma() {
+  const details = make('details', 'ranch-forms');
+  const summary = make('summary', '', 'Experimentar formas');
+  const label = make('label', '', 'Aparência nesta partida ');
+  const select = make('select');
+  for (const forma of formasRancho) {
+    const option = make('option', '', forma.nome);
+    option.value = forma.id;
+    select.append(option);
+  }
+  select.value = formaEscolhida;
+  const canvas = make('canvas', 'form-sample');
+  canvas.width = 420;
+  canvas.height = 110;
+  canvas.setAttribute('role', 'img');
+  const sample = { canvas, anterior: formaEscolhida, inicio: -1 };
+  amostraForma = sample;
+  const descricao = () => canvas.setAttribute('aria-label',
+    'Prévia animada de ' + select.selectedOptions[0].textContent);
+  descricao();
+  select.addEventListener('change', () => {
+    sample.anterior = formaEscolhida;
+    sample.inicio = performance.now() / 1000;
+    formaEscolhida = select.value;
+    descricao();
+  });
+  label.append(select);
+  details.append(summary, label, canvas,
+    make('small', '', 'Teste de aparência. As regras da partida são as mesmas para cada forma.'));
+  return details;
+}
+
+function desenharTroca(g, opcoes, id, anterior, idade) {
+  const duracao = .38;
+  if (!anterior || idade >= duracao || reducedMotion) return desenharAtorRancho(g, { ...opcoes, id });
+  // Comprime a forma anterior e abre a próxima no mesmo ponto dos pés.
+  // O corte acontece na pose mais estreita, sem dois corpos sobrepostos.
+  const t = Math.max(0, idade / duracao);
+  const abre = t >= .42;
+  const peso = abre ? Math.min(1, (t - .42) / .58) : 1 - t / .42;
+  const ajuste = peso * peso * (3 - 2 * peso);
+  g.save();
+  g.translate(opcoes.x, opcoes.y);
+  g.scale(.48 + .52 * ajuste, .78 + .22 * ajuste);
+  const ok = desenharAtorRancho(g, { ...opcoes, x: 0, y: 0, id: abre ? id : anterior });
+  g.restore();
+  return ok;
+}
+
+function desenharAmostra(agora) {
+  if (!amostraForma || !amostraForma.canvas.closest('details').open) return;
+  const g = amostraForma.canvas.getContext('2d');
+  g.clearRect(0, 0, 420, 110);
+  g.fillStyle = '#53332e';
+  g.beginPath();
+  g.ellipse(210, 84, 48, 8, 0, 0, Math.PI * 2);
+  g.fill();
+  desenharTroca(g, { x:210, y:81, escala:1.85, acao:'move', tempo:agora, reduzido:reducedMotion },
+    formaEscolhida, amostraForma.anterior, agora - amostraForma.inicio);
+}
+
 function startScreen() {
   openPanel(
     'intro', 'Chagasico · Protótipo jogável', 'Rancho ao entardecer',
@@ -89,6 +156,7 @@ function startScreen() {
   );
   const footer = make('div', 'screen-footer');
   footer.append(button('Jogar', quizScreen, 'primary'), backLink());
+  if (globalThis.AtlasElenco?.obter('05-1')) panel.append(seletorForma());
   panel.append(footer);
   footer.firstChild.focus();
 }
@@ -120,6 +188,8 @@ function quizScreen() {
         : 'A resposta é rancho chagásico. As frestas oferecem abrigo à vinchuca.';
       const enter = button('Entrar no rancho', () => {
         run = newRun(option.correct);
+        formaEmJogo = formaEscolhida;
+        transicaoForma = null;
         resume();
       }, 'primary');
       panel.append(enter);
@@ -132,6 +202,11 @@ function quizScreen() {
 }
 
 function resume() {
+  if (formaEmJogo !== formaEscolhida) {
+    transicaoForma = { anterior: formaEmJogo, inicio: run.time };
+    formaEmJogo = formaEscolhida;
+  }
+  amostraForma = null;
   mode = 'play';
   dialog.close();
   field.focus({ preventScroll: true });
@@ -191,7 +266,9 @@ function pause() {
   label.append(select);
   const footer = make('div', 'screen-footer');
   footer.append(button('Continuar', resume, 'primary'), backLink());
-  panel.append(label, footer);
+  panel.append(label);
+  if (globalThis.AtlasElenco?.obter('05-1')) panel.append(seletorForma());
+  panel.append(footer);
   footer.firstChild.focus();
 }
 
@@ -329,24 +406,32 @@ function drawActors(state) {
   const { hero, guard } = state;
   const hurtAge = state.time - hero.hitTime;
   const dashClip = CLIPS.playerDash;
-  const animation = hero.dash > 0 ? ['playerDash', dashClip.count / dashClip.fps - hero.dash, false]
-    : hurtAge < CLIPS.playerHit.count / CLIPS.playerHit.fps ? ['playerHit', hurtAge, false]
-    : hero.attack ? ['playerAttack', hero.attack.age, false]
-    : hero.moving ? ['playerMove', state.time, true] : ['playerIdle', state.time, true];
+  const [acao, clipe, tempo, loop] = hero.dash > 0
+    ? ['dash', 'playerDash', dashClip.count / dashClip.fps - hero.dash, false]
+    : hurtAge < CLIPS.playerHit.count / CLIPS.playerHit.fps ? ['hurt', 'playerHit', hurtAge, false]
+    : hero.attack ? ['shoot', 'playerAttack', hero.attack.age, false]
+    : hero.moving ? ['move', 'playerMove', state.time, true] : ['idle', 'playerIdle', state.time, true];
   const actors = [
     {
       y: hero.y, draw() {
         ellipse(hero.x, hero.y, 22, 9, '#43263974');
         if (hero.dash > 0) ellipse(hero.x, hero.y - 3, 27, 15, null, '#f4ffd089', 3);
-        sprite(animation[0], animation[1], hero.x, hero.y - 6, 128,
-          { side: hero.side, anchor: .53, loop: animation[2] });
+        const desenhado = desenharTroca(ctx, {
+          x:hero.x, y:hero.y, lado:hero.side, acao, tempo, reduzido:reducedMotion
+        }, formaEmJogo, transicaoForma?.anterior, state.time - (transicaoForma?.inicio ?? 0));
+        if (!desenhado) sprite(clipe, tempo, hero.x, hero.y - 6, 128,
+          { side: hero.side, anchor: .53, loop });
       }
     },
     {
       y: guard.y, draw() {
         ellipse(guard.x, guard.y, 24, 8, '#38213388');
         const attacking = guard.action === 'attack';
-        sprite(attacking ? 'ladyAttack' : 'ladyIdle', guard.age, guard.x, guard.y, 153,
+        const desenhada = desenharAtorRancho(ctx, {
+          id:'05-7', acao:attacking ? 'shoot' : 'idle', tempo:guard.age,
+          x:guard.x, y:guard.y, lado:guard.side, reduzido:reducedMotion
+        });
+        if (!desenhada) sprite(attacking ? 'ladyAttack' : 'ladyIdle', guard.age, guard.x, guard.y, 153,
           { side: guard.side, anchor: .75, loop: !attacking });
       }
     }
@@ -358,7 +443,11 @@ function drawActors(state) {
         ctx.save();
         if (trap.phase === 'spent') ctx.globalAlpha = .57;
         const striking = trap.phase === 'spring';
-        sprite(striking ? 'trapHit' : 'trapIdle', trap.age, trap.x, trap.y, 147,
+        const desenhada = desenharAtorRancho(ctx, {
+          id:'05-9', acao:striking ? 'shoot' : trap.phase, tempo:trap.age,
+          x:trap.x, y:trap.y, lado:trap.facing, reduzido:reducedMotion
+        });
+        if (!desenhada) sprite(striking ? 'trapHit' : 'trapIdle', trap.age, trap.x, trap.y, 147,
           { side: trap.facing, anchor: .72, loop: !striking });
         ctx.restore();
       }
@@ -372,7 +461,10 @@ function drawEffects(state) {
   for (const projectile of state.projectiles) {
     if (projectile.kind === 'sandal') {
       ellipse(projectile.x, projectile.y, 16, 6, '#43263964');
-      sprite('sandal', 0, projectile.x, projectile.y - projectile.z, 113, { spin: projectile.age * 18 });
+      const spin = reducedMotion ? 0 : projectile.age * 18;
+      if (!desenharChinelo(ctx, projectile.x, projectile.y - projectile.z, spin)) {
+        sprite('sandal', 0, projectile.x, projectile.y - projectile.z, 113, { spin });
+      }
     } else {
       ellipse(projectile.x, projectile.y - 13, 11, 8, '#baffd3', '#3f7265', 3);
       ellipse(projectile.x, projectile.y - 13, 5, 4, '#fffee0');
@@ -450,11 +542,12 @@ function frame(now) {
     syncHud();
   } else accumulator = 0;
   draw(run ?? preview);
+  desenharAmostra(now / 1000);
   requestAnimationFrame(frame);
 }
 
 dialog.showModal();
-Promise.all([loadImage('./rancho-arena.webp'), loadImage('./rancho-poses.webp')])
+Promise.all([loadImage('./rancho-arena.webp'), loadImage('./rancho-poses.webp'), globalThis.AtlasElenco?.pronto])
   .then(([terrain, poses]) => {
     art = { terrain, poses };
     new ResizeObserver(fit).observe(field);

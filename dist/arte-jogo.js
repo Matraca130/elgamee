@@ -77,14 +77,49 @@ const arenaArt = (() => {
   }
  }
 
+ const auxiliares = {
+  hbv:  {arte:'07-1', passo:'apoio', look:'orbit'},
+  hmpv: {arte:'07-2', passo:'deslize', look:'tuft'},
+  hiv:  {arte:'07-3', passo:'apoio', look:'gem'},
+  denv: {arte:'07-4', passo:'voo', look:'wing'},
+  hav:  {arte:'07-5', passo:'salto', look:'drop'},
+  hcv:  {arte:'07-6', passo:'apoio', look:'scallop'},
+  hdv:  {arte:'08-1', passo:'apoio', look:'shell'},
+  hev:  {arte:'08-2', passo:'balanco', look:'reed'},
+  flu:  {arte:'08-3', passo:'deslize', look:'spark'},
+  rsv:  {arte:'08-4', passo:'balanco', look:'twins'},
+  adeno:{arte:'08-5', passo:'apoio', look:'box'},
+  cov:  {arte:'08-6', passo:'salto', look:'crown'}
+ };
+
+ function patente(g, rank, id) {
+  if (!rank) return;
+  // O broche acompanha o flanco até nos corpos mais estreitos e nos que flutuam.
+  const encaixes = {denv:[7,-8], hav:[6,-1], hev:[15,-2], flu:[8,-5], rsv:[3,-4]};
+  const [dx,dy] = encaixes[id] ?? [2,0];
+  g.save();
+  g.translate(dx,dy);
+  polygon(g, [[13,48],[21,45],[26,48],[22,57],[19,54],[14,58]],
+   '#70c3a3', ink, 1.8);
+  if (rank >= 2) polygon(g, [[18,49],[21,45],[25,48],[22,52]], '#ffdc86', ink, 1.4);
+  if (rank >= 3) polygon(g, [[13,46],[11,40],[16,42],[19,37],[22,42],[27,40],[24,46]],
+   '#f7bd59', ink, 1.5);
+  g.restore();
+ }
+
  function creature(species, rank = 0) {
   const c = document.createElement('canvas');
   c.width = c.height = 144;
   const g = c.getContext('2d');
   g.scale(2, 2);
   g.lineJoin = g.lineCap = 'round';
-  const [base, shade, light] = species.colors;
-  const {look} = species;
+  const auxiliar = auxiliares[species.id];
+  if (auxiliar && globalThis.AtlasElenco?.desenhar(g, auxiliar.arte, 36, 35, 63, 58)) {
+   patente(g, rank, species.id);
+   return c;
+  }
+  const [base, shade, light] = species.colors ?? ['#82c9b6','#4f8f82','#d5efd6'];
+  const look = species.look ?? auxiliar.look;
 
   for (const x of [25, 47]) oval(g, x, 55, 9, 5, shade, ink, 2.5);
   for (const [x,y,r] of crests[look]) {
@@ -116,13 +151,81 @@ const arenaArt = (() => {
   return c;
  }
 
- function drawActor(g, image, x, y, radius, lift, flash = false, anticipation = 0) {
+ function poseAuxiliar(id, tempo, movimento = 0, lado = 1, reduzir = false) {
+  const pose = {side: lado};
+  if (reduzir) return pose;
+  const passo = auxiliares[id]?.passo ?? 'apoio';
+  const ritmo = Math.sin(tempo * (3.7 + movimento * 3));
+  const avance = Math.max(0, movimento);
+  if (passo === 'voo') {
+   pose.lift = .22 + .16 * ritmo;
+   pose.left = pose.right = .14 * Math.sin(tempo * 10);
+   pose.angle = .06 * avance;
+  } else if (passo === 'deslize') {
+   pose.lift = .1 + .1 * ritmo;
+   pose.left = .07 * ritmo;
+   pose.angle = .12 * avance + .03 * ritmo;
+  } else if (passo === 'salto') {
+   const salto = Math.max(0, ritmo);
+   pose.lift = salto * (.06 + .27 * avance);
+   pose.sx = 1 + Math.max(0, -ritmo) * .07;
+   pose.sy = 1 + ritmo * .07;
+  } else if (passo === 'balanco') {
+   pose.angle = .055 * ritmo;
+   pose.left = -.07 * ritmo;
+   pose.right = .06 * ritmo;
+  } else {
+   pose.angle = .055 * ritmo * avance;
+   pose.sy = 1 + ritmo * .025;
+  }
+  return pose;
+ }
+
+ function drawActor(g, image, x, y, radius, pose = {}, flash = false, anticipation = 0) {
+  if (typeof pose === 'number') {
+   pose = {lift:pose / radius, flash, sx:1 + .16 * anticipation, sy:1 - .18 * anticipation};
+  }
   const size = radius * 3.15;
-  const width = size * (1 + .16 * anticipation);
-  const height = size * (1 - .18 * anticipation);
-  oval(g, x, y + radius * .6, radius * 1.04, radius * .34,
-   flash ? 'rgba(255,230,184,.50)' : 'rgba(66,24,51,.31)');
-  g.drawImage(image, x - width / 2, y + size * .42 - lift - height, width, height);
+  const lift = pose.lift ?? 0;
+  oval(g, x, y + radius * .63, radius * (1.01 - lift * .22), radius * .29,
+   pose.flash ? 'rgba(255,230,184,.62)' : 'rgba(66,24,51,.31)');
+  g.save();
+  g.translate(x, y + size * .32 - radius * lift);
+  g.scale(pose.side ?? 1, 1);
+  g.translate((pose.shift ?? 0) * radius, 0);
+  g.rotate(pose.angle ?? 0);
+  g.scale(pose.sx ?? 1, pose.sy ?? 1);
+
+  // O terço central põe o peso nos pés. As laterais giram ao redor da união com o
+  // centro: uma asa pode bater ou uma barbatana pode ondular enquanto a mira fica firme.
+  const left = pose.left ?? 0, right = pose.right ?? 0;
+  if (Math.abs(left) + Math.abs(right) < .002) {
+   g.drawImage(image, -size / 2, -size, size, size);
+  } else {
+   const width = size / 3, sourceWidth = image.width / 3;
+   for (let i = 0; i < 3; i++) {
+    const slope = i === 0 ? -3 * left : i === 2 ? 3 * right : 0;
+    const start = -size / 2 + width * i;
+    g.save();
+    g.translate(start, i === 0 ? left * size : 0);
+    g.transform(1, slope, 0, 1, 0, 0);
+    g.drawImage(image, i * sourceWidth, 0, sourceWidth, image.height,
+     0, -size, width, size);
+    g.restore();
+   }
+  }
+  g.restore();
+  if (pose.flash) {
+   g.save();
+   g.translate(x + radius * .8, y - radius * .55);
+   g.lineCap = 'round';
+   g.beginPath();
+   g.moveTo(0, -radius * .18); g.lineTo(radius * .13, -radius * .43);
+   g.moveTo(radius * .12, 0); g.lineTo(radius * .35, -radius * .12);
+   g.strokeStyle = '#4e3348'; g.lineWidth = 3.4; g.stroke();
+   g.strokeStyle = '#ffe3a2'; g.lineWidth = 1.7; g.stroke();
+   g.restore();
+  }
  }
 
  function drawFragment(g, orb, reducedMotion) {
@@ -267,7 +370,7 @@ const arenaArt = (() => {
   const {clock=0,stride=0,lift=0,facing=1,streak=0,flash=false,antennaLit=false,temper=viralMorphology.faces[morph.face].intensity}=pose;
   const unit=r/24;
   g.save();g.translate(x,y);g.scale(unit,unit);g.lineCap=g.lineJoin='round';
-  oval(g,0,19,23,7,flash?'rgba(255,219,172,.60)':'rgba(38,19,43,.32)');
+  if(!pose.corpoVsr)oval(g,0,19,23,7,flash?'rgba(255,219,172,.60)':'rgba(38,19,43,.32)');
   if(fused){
    const aura=g.createRadialGradient(0,4,10,0,4,35);
    aura.addColorStop(0,'rgba(154,62,197,.12)');aura.addColorStop(.62,'rgba(189,87,224,.42)');
@@ -275,7 +378,7 @@ const arenaArt = (() => {
    oval(g,0,1,36,32,aura);
    oval(g,0,18,27,8,null,'#e8b9ff',1.6);
   }
-  const hover=4+Math.sin(clock*2.7)*1.5;
+  const hover=pose.corpoVsr?0:4+Math.sin(clock*2.7)*1.5;
   g.translate(0,-lift-hover);g.scale(facing*(1+streak),1-streak*.55);g.rotate(stride*.022);
   if(morph.surface&&morph.surface!=='float'){
    surfaceFibers(g,morph.body,morph.surface==='long',clock,vsr?'#bdf7d6':'#c2eef1');
@@ -283,29 +386,40 @@ const arenaArt = (() => {
   if(na)neuraminidase(g,clock,na,fused);
   if(ha)hemagglutinin(g,ha);
   if(antenna)spiralAntenna(g,clock,antennaLit);
-  const coat=g.createLinearGradient(-14,-22,12,23);
-  coat.addColorStop(0,vsr?'#dbf9e7':fused?'#8973b8':'#d1f6fb');
-  coat.addColorStop(.47,vsr?'#6cc9b8':fused?'rgba(91,66,146,.88)':'rgba(100,202,230,.84)');
-  coat.addColorStop(1,vsr?'#3b7985':fused?'#533f87':'#407ea7');
-  outlineBody(g,morph.body,coat,fused?'#302044':'#232d4d');
-  if(defense){
-   g.save();g.scale(.86,.86);g.lineWidth=2.4;g.strokeStyle='#e0fff2';g.stroke(shells[morph.body]);g.restore();
+  const ilustrado=Boolean(vsr&&pose.corpoVsr?.(g));
+  if(ilustrado){
+   if(defense||flash){
+    g.beginPath();g.ellipse(0,0,26,18,-.12,.48,2.75);
+    g.strokeStyle=flash?'#ffe3ac':'#e0fff2';g.lineWidth=1.7;g.stroke();
+   }
+  }else{
+   const coat=g.createLinearGradient(-14,-22,12,23);
+   coat.addColorStop(0,vsr?'#dbf9e7':fused?'#8973b8':'#d1f6fb');
+   coat.addColorStop(.47,vsr?'#6cc9b8':fused?'rgba(91,66,146,.88)':'rgba(100,202,230,.84)');
+   coat.addColorStop(1,vsr?'#3b7985':fused?'#533f87':'#407ea7');
+   outlineBody(g,morph.body,coat,fused?'#302044':'#232d4d');
+   if(defense){
+    g.save();g.scale(.86,.86);g.lineWidth=2.4;g.strokeStyle='#e0fff2';g.stroke(shells[morph.body]);g.restore();
+   }
+   oval(g,-14,-12,3.2,1.5,'#effff8',null,0,-.62);
+   oval(g,14,2,2.8,1.6,'rgba(44,70,104,.38)',null,0,-.54);
+   oval(g,16,-1,1.1,1.2,'#d6faf0');
   }
-  oval(g,-14,-12,3.2,1.5,'#effff8',null,0,-.62);
-  oval(g,14,2,2.8,1.6,'rgba(44,70,104,.38)',null,0,-.54);
-  oval(g,16,-1,1.1,1.2,'#d6faf0');
   if(variation?.attackOffset){
    for(const side of [-1,1]){
     polygon(g,[[side*17,-14],[side*22,-20],[side*24,-14],[side*20,-10]],variation.color,ink,1.4);
    }
   }
   if(variation?.cooldownFactor)oval(g,0,19,13,3,null,variation.color,1.7);
+  g.save();
+  if(ilustrado){g.translate(-7,3.2);g.scale(.61,.57);}
   if(segmented)segmentedNucleocapsid(g,segmented,core);
   else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
-  expression(g,temper,.4);
+  g.restore();
+  if(!ilustrado)expression(g,temper,.4);
   if(magnet)oval(g,-17,9,3.2,3.2,'#ffda94',ink,1.3);
   if(reserve)oval(g,17,9,3.2,3.2,'#ffadc8',ink,1.3);
-  if(confluence){
+  if(confluence&&!ilustrado){
    oval(g,-13,13,4.5,3.4,'#b9f7e2',ink,1.2);
    oval(g,-8,15,4.5,3.4,'#e1b8f6',ink,1.2);
   }
@@ -356,5 +470,5 @@ const arenaArt = (() => {
   g.fillStyle='#fff4d9';g.fillText(title,area.x,area.y+28);g.restore();
  }
 
- return {creature, drawActor, drawFragment, drawVirus, marker};
+ return {creature, auxiliares, poseAuxiliar, drawActor, drawFragment, drawVirus, marker};
 })();
