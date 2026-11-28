@@ -1,10 +1,12 @@
 import { registros } from './elenco-personagens.js';
 import { Personagem2D } from './personagem-2d.js';
+import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
+import { passadaGatoPronta, usarPassadaGato } from './gato-passada.js';
 import {
-  modeloGato, modeloOocisto, duracaoMetamorfose, duracaoMutacao, poseMetamorfoseGato,
+  modeloGato, modeloOocisto, duracaoMetamorfose, duracaoMutacao, poseMetamorfoseGato, poseDirecionalGato,
   desenharMudaOocisto, desenharLaserOcular, desenharPatada
 } from './arte-oocisto.js';
-import { modeloOvoToxocara, modeloToxocara, desenharCompanheiro } from './arte-toxocara.js';
+import { modeloToxocara, modeloOvoToxocara, modeloLarvaToxocara, desenharCompanheiro } from './arte-toxocara.js';
 import { carregarInfluenza, criarTrocaCrista } from './influenza-2d.js';
 import { modeloVsr } from './arte-vsr.js';
 import { desenharAtorRancho, duracaoAcaoRancho } from './rancho-animacao.js';
@@ -13,7 +15,8 @@ import { CLIPS } from './rancho-quadros.js';
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id, el]));
 const rig = {
   oocisto: new Personagem2D(modeloOocisto), gato: new Personagem2D(modeloGato),
-  ovo: new Personagem2D(modeloOvoToxocara), larva: new Personagem2D(modeloToxocara),
+  ovo: new Personagem2D(modeloOvoToxocara), ovoOriginal: new Personagem2D(modeloToxocara),
+  larva: new Personagem2D(modeloLarvaToxocara),
   vsr: new Personagem2D(modeloVsr)
 };
 const acoes = {
@@ -40,8 +43,8 @@ function acoesDo(ator) {
     case 'estudo': return ['postura'];
     case 'companheiro': return ator.id === 'broto' ? ['guardar','patrulhar','idle'] : ['patrulhar','idle'];
     case 'auxiliar': return ['patrulhar','idle'];
-    case 'defesa': return ['antecipar','idle','hurt'];
-    case 'rancho': return ['senhora','armadilha'].includes(ator.id) ? ['shoot','idle'] : listaPadrao;
+    case 'defesa': return ['antecipar','idle','move','hurt'];
+    case 'rancho': return ator.id === 'armadilha' ? ['shoot','idle'] : ator.id === 'senhora' ? ['shoot','idle','move'] : listaPadrao;
     default: return listaPadrao;
   }
 }
@@ -104,9 +107,35 @@ function caixa(canvas) {
 }
 const unidades = { oocisto:55, gato:61, ovo:51, larva:67, vsr:57, influenza:105 };
 function rigDo(ator) {
-  return ator.aparencia.ovo === 'a' ? rig.larva : rig[ator.tipo];
+  if (ator.tipo === 'ovo' && ator.aparencia.ovo === 'a' && acao !== 'move') return rig.ovoOriginal;
+  return rig[ator.tipo];
 }
-function desenharRig(ctx, t, tamanho, anterior) {
+const rumos = { leste:[1,0],oeste:[-1,0],sul:[0,1],norte:[0,-1],sudeste:[1,1],sudoeste:[-1,1],nordeste:[1,-1],noroeste:[-1,-1] };
+let prePassada;
+function emDeslocamento() { return acao === 'move' || acao === 'patrulhar'; }
+function comprimentoDoPasso() {
+  return comprimentosPassada[ator.tipo] ?? (['vsr','influenza'].includes(ator.tipo) ? comprimentosPassada.flutuante : 56);
+}
+function velocidadeDoPasso() { return 160*Number(ui['velocidade-passo'].value); }
+function passadaNoQuadro(t) {
+  if (!emDeslocamento()) return null;
+  const [x,y] = rumos[ui.rumo.value];
+  const modulo = Math.hypot(x,y), vel = velocidadeDoPasso();
+  const opcoes = {comprimento:comprimentoDoPasso(),velocidade:160,
+    mira:ator.tipo === 'gato' && ui['mira-passo'].checked ? {x:1,y:0} : null};
+  const chave=[ator.id,x,y,vel,Boolean(opcoes.mira)].join('/');
+  if (prePassada?.chave !== chave) {
+    // A comparação começa com o corpo já voltado para o rumo escolhido.
+    const estado=criarLocomocao();
+    for (let i=0;i<16;i++) atualizarLocomocao(estado,x*vel/modulo/30,y*vel/modulo/30,1/30,opcoes);
+    prePassada={chave,estado:{...estado,fase:0,faseAssinada:0}};
+  }
+  const estado={...prePassada.estado};
+  const tempo=t*duracao;
+  if (tempo>0) atualizarLocomocao(estado,x*vel/modulo*tempo,y*vel/modulo*tempo,tempo,opcoes);
+  return {...estado,acao:'move',reduzido:movimentoReduzido.matches};
+}
+function desenharRig(ctx, t, tamanho, anterior, locomocao) {
   let qual = acao;
   const modelo = rigDo(ator);
   const look = {...ator.aparencia, clock:t*duracao};
@@ -133,9 +162,13 @@ function desenharRig(ctx, t, tamanho, anterior) {
   let animador = modelo;
   if (qual === 'crista') animador = trocaCrista;
   else if (qual === 'evoluir' || qual === 'transformar' || qual === 'encaixar') qual = 'idle';
-  const pose = acao === 'transformar' ? poseMetamorfoseGato(t*duracao) : animador.pose(t*duracao,qual);
+  if (locomocao) { look.locomocao=locomocao; look.passo=locomocao.intensidade; }
+  const segundos = locomocao ? locomocao.fase*modelo.modelo.clipes.move.duracao : t*duracao;
+  let pose = acao === 'transformar' ? poseMetamorfoseGato(t*duracao) : animador.pose(segundos,qual);
+  if (locomocao?.reduzido) pose=modelo.modelo.neutra;
+  if (ator.tipo === 'gato' && usarPassadaGato(locomocao,look)) pose=poseDirecionalGato(pose,locomocao);
   const escala = tamanho/unidades[ator.tipo];
-  animador.desenhar(ctx,{ x:0, y:0, lado:1, escala }, pose,look);
+  animador.desenhar(ctx,{ x:0, y:0, lado:locomocao?.lado ?? 1, escala }, pose,look);
   if (acao === 'evoluir' && t > 0 && t < 1 && !anterior) {
     ctx.save();
     ctx.scale(escala,escala);
@@ -161,18 +194,19 @@ function figuraEmCache(chave,criar) {
   if (!primitivas.has(chave)) primitivas.set(chave,criar());
   return primitivas.get(chave);
 }
-function desenharOutros(ctx,t,tamanho) {
+function desenharOutros(ctx,t,tamanho,locomocao) {
   const tempo = t*duracao;
   const { tipo, aparencia } = ator;
+  const lado=locomocao?.lado ?? 1;
   const seno = Math.sin(Math.PI*t);
   if (tipo === 'rancho') {
     const corpo = ['senhora','armadilha'].includes(ator.id) ? 82 : 66;
-    desenharAtorRancho(ctx,{id:aparencia.celula,acao,tempo,x:0,y:tamanho*.32,escala:tamanho/corpo,lado:1,reduzido:false});
+    desenharAtorRancho(ctx,{id:aparencia.celula,acao,tempo,x:0,y:tamanho*.32,escala:tamanho/corpo,lado,reduzido:movimentoReduzido.matches,locomocao});
     return;
   }
   if (tipo === 'companheiro') {
     desenharCompanheiro(ctx,aparencia.nome,0,0,{
-      tempo, lado:1, escala:tamanho/29, movimento:acao === 'patrulhar' ? 1 : 0, guarda:acao === 'guardar' ? seno : 0
+      tempo, lado, escala:tamanho/29, movimento:locomocao?.intensidade ?? 0, guarda:acao === 'guardar' ? seno : 0, locomocao
     });
     return;
   }
@@ -185,7 +219,7 @@ function desenharOutros(ctx,t,tamanho) {
   }
   if (tipo === 'auxiliar') {
     const sprite = figuraEmCache(ator.id+patente,() => arenaArt.creature({id:aparencia.especie},patente));
-    const pose = arenaArt.poseAuxiliar(aparencia.especie,tempo,acao === 'patrulhar' ? 1 : 0,1,false);
+    const pose = arenaArt.poseAuxiliar(aparencia.especie,tempo,locomocao?.intensidade ?? 0,lado,movimentoReduzido.matches,locomocao);
     arenaArt.drawActor(ctx,sprite,0,tamanho*.1,tamanho/2.4,pose);
     return;
   }
@@ -194,10 +228,30 @@ function desenharOutros(ctx,t,tamanho) {
   const preparo = acao === 'antecipar' && t < .6 ? t/.6 : 0;
   const soltura = acao === 'antecipar' && t >= .6 ? Math.max(0,1-(t-.6)/.4) : 0;
   const impacto = acao === 'hurt' ? Math.max(0,1-t/.35)**2 : 0;
-  const pose = defenseIllustration.pose(defesa,{tempo,preparo,soltura,impacto,lado:1,reduzir:false});
+  const pose = defenseIllustration.pose(defesa,{tempo,preparo,soltura,impacto,lado,reduzir:movimentoReduzido.matches,locomocao,movimento:locomocao?.intensidade ?? 0});
   arenaArt.drawActor(ctx,sprite,0,tamanho*.1,tamanho/2.4,pose);
 }
 
+function piso(ctx,width,height,area,t) {
+  const escalaArena = ator.tipo === 'influenza' ? 24/54 : ['gato','ovo','larva'].includes(ator.tipo) ? 24/27 : 1;
+  const escala=area/(unidades[ator.tipo] ?? 60)/escalaArena;
+  const passo=comprimentoDoPasso()*escala;
+  const [x,y]=rumos[ui.rumo.value], norma=Math.hypot(x,y);
+  const dx=passo*x/norma*t, dy=passo*y/norma*t;
+  ctx.save();
+  ctx.strokeStyle='#edc7a533'; ctx.lineWidth=1.25;
+  // Marcas discretas dão uma referência de solo para observar o apoio na própria escala.
+  const espaco=passo*(x && y ? Math.SQRT1_2 : 1)/2;
+  const inicioX=Math.ceil((-width/2+dx)/espaco)*espaco-dx;
+  const inicioY=Math.ceil((-height/2+dy)/espaco)*espaco-dy;
+  ctx.beginPath();
+  for(let sx=inicioX;sx<width/2;sx+=espaco)
+    for(let sy=inicioY;sy<height/2;sy+=espaco) {
+      ctx.moveTo(sx-4,sy);ctx.lineTo(sx+4,sy);
+      ctx.moveTo(sx,sy-2);ctx.lineTo(sx,sy+2);
+    }
+  ctx.stroke();ctx.restore();
+}
 function pintar(canvas,progresso,uso,anterior=false) {
   const quadro = caixa(canvas);
   if (!quadro) return;
@@ -205,16 +259,22 @@ function pintar(canvas,progresso,uso,anterior=false) {
   const area = uso === 'palco' ? Math.min(width*.54,height*.76) : uso === 'mini' ? Math.min(50,width*.8) : Math.min(38,width*.65);
   ctx.save();
   ctx.translate(width/2,height*(uso === 'palco' ? .49 : .50));
+  const locomocao=passadaNoQuadro(progresso);
+  if (uso === 'palco' && locomocao) piso(ctx,width,height,area,progresso);
   if (uso === 'palco' && !['auxiliar','defesa'].includes(ator.tipo)) {
     const chao = ator.tipo === 'gato' || ator.tipo === 'rancho' ? .32 : .47;
     ctx.fillStyle = '#190f1d70';
     ctx.beginPath();
-    ctx.ellipse(0,area*chao,area*.42,area*.042,0,0,Math.PI*2);
+    const rigSombra = rigDo(ator);
+    const alturaSalto = locomocao && !locomocao.reduzido && ['ovo','oocisto'].includes(ator.tipo) ?
+      Math.max(0,-rigSombra.pose(locomocao.fase*rigSombra.modelo.clipes.move.duracao,'move').y) : 0;
+    const sombra = Math.max(.68,1-alturaSalto*.025);
+    ctx.ellipse(0,area*chao,area*.42*sombra,area*.042*sombra,0,0,Math.PI*2);
     ctx.fill();
   }
   if (uso === 'mini' && ['transformar','evoluir','crista','encaixar'].includes(acao)) progresso = 1;
-  if (rig[ator.tipo]) desenharRig(ctx,progresso,area,anterior);
-  else desenharOutros(ctx,progresso,area);
+  if (rig[ator.tipo]) desenharRig(ctx,progresso,area,anterior,locomocao);
+  else desenharOutros(ctx,progresso,area,locomocao);
   ctx.restore();
 }
 function pintarQuadro() {
@@ -252,7 +312,8 @@ function reproduzir() {
   inicio = performance.now() - frame/total*duracaoReal;
   ui.tocar.textContent = 'Pausar';
   function rodar(agora) {
-    const f = Math.min(total,Math.round((agora-inicio)*total/duracaoReal));
+    const posicao = Math.max(0,(agora-inicio)/duracaoReal);
+    const f = emDeslocamento() ? Math.floor((posicao%1)*total) : Math.min(total,Math.round(posicao*total));
     if (f !== frame) { frame = f; pintarQuadro(); }
     if (f >= total) parar();
     else raf = requestAnimationFrame(rodar);
@@ -270,6 +331,9 @@ function configurarSequencia() {
   if (acao === 'transformar') duracao = duracaoMetamorfose;
   if (acao === 'crista') duracao = trocaCrista.clipe.duracao;
   if (ator.tipo === 'rancho') duracao = duracaoAcaoRancho(ator.aparencia.celula,acao);
+  ui['opcoes-passada'].hidden = !emDeslocamento();
+  ui['campo-mira'].hidden = ator.tipo !== 'gato';
+  if (emDeslocamento()) duracao = comprimentoDoPasso()/velocidadeDoPasso();
   const evento = clip?.eventos?.find(e => e.nome === 'disparo' || e.nome === 'patada');
   let soltura = evento?.tempo;
   if (acao === 'crista') soltura = trocaCrista.clipe.eventos[0].tempo;
@@ -277,19 +341,20 @@ function configurarSequencia() {
     const quadro = ator.id === 'senhora' ? CLIPS.ladyAttack : ator.id === 'armadilha' ? CLIPS.trapHit : CLIPS.playerAttack;
     soltura = quadro.event/quadro.fps;
   }
-  const fases = [...marcaTempo];
+  const fases = emDeslocamento() ? [0,.25,.5,.75] : [...marcaTempo];
   if (soltura !== undefined) {
     fases[2] = soltura/duracao;
     fases[1] = fases[2]*.70;
   }
   if (acao === 'antecipar') fases[2]=.61;
   if (acao === 'transformar') { fases[1]=.35; fases[2]=.68; }
-  total = Math.max(6,Math.ceil(duracao*30));
+  total = emDeslocamento() ? 32 : Math.max(6,Math.ceil(duracao*30));
   marcas = fases.map((t,i) => i === 2 && soltura !== undefined ? Math.ceil(t*total) : Math.round(t*total));
   frame = ator.tipo === 'gato' && acao === 'transformar' ? total : 0;
   ui.cursor.max = total;
   ui['titulo-sequencia'].textContent=nomeDaAcao(acao);
-  botoesP=acoes[acao][1].map((nome,i) => {
+  const nomes=acao==='move'&&ator.tipo==='gato'? ['Primeiro apoio','Passagem','Apoio oposto','Passagem oposta'] : acoes[acao][1];
+  botoesP=nomes.map((nome,i) => {
     const botao=document.createElement('button');
     botao.type='button';
     const tela=document.createElement('canvas'), rotulo=document.createElement('span');
@@ -347,7 +412,7 @@ function selecionar(id,atualizarUrl=true) {
 }
 
 async function iniciar() {
-  const [sprites, influenza] = await Promise.all([globalThis.AtlasElenco.pronto,carregarInfluenza()]);
+  const [sprites, influenza] = await Promise.all([globalThis.AtlasElenco.pronto,carregarInfluenza(),passadaGatoPronta]);
   if (!sprites) throw Error('As ilustrações do elenco estão indisponíveis.');
   rig.influenza=new Personagem2D(influenza);
   trocaCrista=criarTrocaCrista(influenza);
@@ -356,9 +421,26 @@ async function iniciar() {
   ui.aviso.hidden=true;
   pronto=true;
   selecionar(location.hash.slice(1),false);
+  if (new URLSearchParams(location.search).get('acao') === 'move') {
+    const modo = acoesDo(ator).find(id=>id==='move'||id==='patrulhar');
+    if (modo) {
+      ui.sequencia.value=modo;
+      configurarSequencia();
+      if (!movimentoReduzido.matches && !document.hidden) reproduzir();
+    }
+  }
   ui.familia.addEventListener('change',() => selecionar([...registros.values()].find(p => p.familia === ui.familia.value).id));
   ui.personagem.addEventListener('change',() => selecionar(ui.personagem.value));
   ui.sequencia.addEventListener('change',configurarSequencia);
+  ui.rumo.addEventListener('change',pintarTudo);
+  ui['mira-passo'].addEventListener('change',pintarTudo);
+  ui['velocidade-passo'].addEventListener('change',() => {
+    const estavaTocando=inicio!==null;
+    if (estavaTocando) parar();
+    duracao=comprimentoDoPasso()/velocidadeDoPasso();
+    pintarTudo();
+    if (estavaTocando) reproduzir();
+  });
   for (const input of ui.tracos.querySelectorAll('input')) input.addEventListener('change',() => {
     tracos[input.value] = input.checked;
     atualizarLinkDoTreino();
@@ -380,8 +462,9 @@ async function iniciar() {
       e.preventDefault(); ir(frame+(e.code === 'ArrowLeft' ? -1 : 1));
     }
   });
-  movimentoReduzido.addEventListener('change',() => { if (movimentoReduzido.matches) parar(); });
+  movimentoReduzido.addEventListener('change',() => { if (movimentoReduzido.matches) parar(); pintarTudo(); });
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); });
+  window.addEventListener('pagehide',parar);
   window.addEventListener('hashchange',() => selecionar(location.hash.slice(1),false));
   new ResizeObserver(pintarTudo).observe(ui.lupa);
 }

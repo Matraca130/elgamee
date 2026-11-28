@@ -1,4 +1,5 @@
 import { CLIPS } from './rancho-quadros.js';
+import { criarLocomocao, atualizarLocomocao } from './locomocao.js';
 
 export const WIDTH = 1200;
 export const HEIGHT = 800;
@@ -49,7 +50,7 @@ export function newRun(quizCorrect, random = Math.random) {
     guard: { x: 250, y: 735, side: 1, age: 0, action: 'idle', next: .5, aim: null, released: false },
     hero: {
       x: 598, y: 572, hp: 100, maxHp: 100, radius: 13, side: 1, dx: 1, dy: 0,
-      moving: false, dash: 0, dashReady: 0, attack: null, attackReady: 0,
+      moving: false, locomocao: criarLocomocao(), dash: 0, dashReady: 0, attack: null, attackReady: 0,
       safeUntil: 0, hitTime: -5
     },
     projectiles: [], effects: [], notices: []
@@ -156,6 +157,7 @@ function damage(run, amount, notice) {
 
 function moveHero(run, input, dt) {
   const p = run.hero;
+  const origemX = p.x, origemY = p.y;
   const length = Math.hypot(input.x, input.y);
   p.moving = length > .045;
   const dashed = p.dash > 0;
@@ -172,6 +174,10 @@ function moveHero(run, input, dt) {
     moveAxis(p, 'x', strength * p.dx * speed * dt, WIDTH);
     moveAxis(p, 'y', strength * p.dy * speed * dt, HEIGHT);
   }
+  atualizarLocomocao(p.locomocao,p.x-origemX,p.y-origemY,dt,{
+    comprimento:run.training?.actor === 'senhora' ? 70 : 59, velocidade:262,
+    mira:p.attack ? {x:p.attack.dx, y:p.attack.dy} : null, suspenso:dashed
+  });
   p.dash = p.dash > dt + 1e-9 ? p.dash - dt : 0;
 }
 

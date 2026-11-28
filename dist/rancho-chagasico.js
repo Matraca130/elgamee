@@ -468,14 +468,15 @@ function drawActors(state) {
     ? ['dash', 'playerDash', dashClip.count / dashClip.fps - hero.dash, false]
     : hurtAge < CLIPS.playerHit.count / CLIPS.playerHit.fps ? ['hurt', 'playerHit', hurtAge, false]
     : hero.attack ? ['shoot', 'playerAttack', hero.attack.age, false]
-    : hero.moving ? ['move', 'playerMove', state.time, true] : ['idle', 'playerIdle', state.time, true];
+    : hero.locomocao.intensidade > .02 ? ['move', 'playerMove', hero.locomocao.fase * .46, true] : ['idle', 'playerIdle', state.time, true];
   const actors = [
     {
       y: hero.y, draw() {
         ellipse(hero.x, hero.y, 22, 9, '#43263974');
         if (hero.dash > 0) ellipse(hero.x, hero.y - 3, 27, 15, null, '#f4ffd089', 3);
         const desenhado = desenharTroca(ctx, {
-          x:hero.x, y:hero.y, lado:hero.side, acao, tempo, reduzido:reducedMotion
+          x:hero.x, y:hero.y, lado:acao==='move'?hero.locomocao.lado:hero.side, acao, tempo,
+          reduzido:reducedMotion, locomocao:hero.locomocao
         }, formaEmJogo, transicaoForma?.anterior, state.time - (transicaoForma?.inicio ?? 0));
         if (!desenhado) sprite(clipe, tempo, hero.x, hero.y - 6, 128,
           { side: hero.side, anchor: .53, loop });

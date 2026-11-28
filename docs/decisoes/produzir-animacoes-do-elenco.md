@@ -24,6 +24,19 @@ Antes de desenhar, anote o personagem, a forma, o estágio, os traços equipados
 6. **Conferir uma combinação de verdade.** Para uma evolução de I para II, use o equipamento existente dos dois lados da prévia. Teste uma partida com asas, outra com lente e manto, e outra com Crescente. A pergunta da carta determina quando aplicar a mudança. Erro ou cancelamento conservam a configuração anterior. Desenhe separadamente as peças de olho, movimento e defesa para que uma futura escolha possa reaproveitá-las.
 7. **Verificar as entradas e registrar a entrega.** Teste retrato, carta, estúdio e uma partida desde o menu. Confira as duas direções de mira, corrida, esquiva, impacto, interrupção, retorno ao repouso, troca de arena e movimento reduzido. Use teclado/mouse e dois toques. Para auxiliares, abra um registro existente e confira aparência, patente e escolta. Execute `npm test` e `npm run build`. Registre quais caminhos foram percorridos, a revisão de origem e a URL que o criador pode abrir.
 
+## Como fazer o personagem andar
+
+O criador quer enxergar o esforço do corpo ao sair do lugar, mudar de lado e parar. O Gato é a referência para personagens com patas. O ovo dá pequenos impulsos, a larva ondula e os personagens suspensos inclinam o corpo no deslocamento.
+
+A [folha dos dois Gatos](../../art/elenco/gatos-vistas.webp) tem quatro poses pintadas por vista. O [script de montagem](../../art/elenco/preparar-passada-gatos.py) intercala quatro quadros em que as patas avançam entre os apoios. A [folha usada na arena](../../dist/gato-passada.webp) reúne as 48 células dos dois Gatos. Compare o resultado com a pintura anterior no [vídeo da passada](../arte/elenco/gato-locomocao.mp4) ou mude a direção no [estúdio de movimento](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/estudio-elenco.html?acao=move#gato).
+
+1. **Escolha o apoio.** No Gato, marque chão e quadril em todas as poses. Desenhe as patas em contato, passando sob o tronco e trocando o peso. Compare frente, costas e perfil no tamanho real da arena. A cabeça, o medalhão e a raiz da cauda precisam manter o tamanho quando as patas mudam de posição.
+2. **Dirija o ciclo pela distância percorrida.** Leia a posição antes e depois do deslocamento e das colisões. Passe a diferença ao [controlador de locomoção](../../dist/locomocao.js). Uma volta de fase representa uma passada completa. Ao encostar na parede, a fase deixa de avançar. Ao sair devagar no controle de toque, a próxima passada demora mais. Posicione o personagem no mapa a cada atualização do motor e use a fase para escolher a pose.
+3. **Separe marcha e mira.** Com a mira livre, o personagem olha na direção em que anda. Ao manter a mira, a orientação do olhar acompanha o alvo e o deslocamento pode ser lateral ou de recuo. Ao trocar a vista, continue a fase de apoio já em curso. O golpe, o salto e o impacto conservam suas marcas de combate. Confira de onde o laser sai nas três vistas.
+4. **Teste no contexto de uso.** Faça um oito ao redor de dois alvos, ande contra o limite, troque de direção e pare de costas. Repita com o olho laser mirando num ponto fixo enquanto recua, com dois toques e com a preferência de movimento reduzido. Compare a leitura das patas na arena com a versão ampliada no estúdio. No ovo, confira se a sombra fica no chão. Nos flutuantes e na larva, siga as extremidades durante a virada.
+
+O controle da passada pela distância e a continuidade da fase na troca de animação adaptam duas técnicas documentadas em motores de jogos ao Canvas 2D do Atlas. [Distance Matching da Epic Games](https://dev.epicgames.com/documentation/en-us/unreal-engine/distance-matching-in-unreal-engine) · [Animação direcional e modo Discrete Carry no Godot](https://docs.godotengine.org/en/stable/classes/class_animationnodeblendspace2d.html)
+
 ## Onde ajustar cada família
 
 | Família | Fonte e ponto de integração | Detalhe a conferir |

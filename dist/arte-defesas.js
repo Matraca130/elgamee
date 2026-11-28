@@ -97,6 +97,14 @@ const defenseIllustration = (() => {
     }
   };
 
+  // As divisões seguem espaços transparentes entre os apoios. Escudo e leque
+  // ocupam regiões fixas para não se dobrarem com o tornozelo do vigia.
+  const apoios = {
+    cell:{joelho:.84,cortes:[0,.365,.704,1],fases:[0,null,.5]},
+    watch:{joelho:.83,cortes:[0,.29,.485,1],fases:[0,.5,null]},
+    vsrBronchi:{joelho:.70,cortes:[0,.5,1],fases:[0,.5]}
+  };
+
   function render(type, colors, variant = type) {
     const defesa = defesas[variant];
     const {eyes, layers} = models[defesa.modelo];
@@ -109,6 +117,11 @@ const defenseIllustration = (() => {
     if (quadro) {
       const altura = Math.min(153, 156 * quadro.h / quadro.w);
       const largura = altura * quadro.w / quadro.h;
+      if (apoios[variant]) {
+        const {joelho,cortes,fases}=apoios[variant];
+        canvas.apoios = {joelho:(169-(1-joelho)*altura)/192,
+          cortes:cortes.map((u,i)=>i===0?0:i===cortes.length-1?1:(96+(u-.5)*largura)/192),fases};
+      }
       // Encoste o pé na sombra também nos corpos largos, como o macrófago e a pinça.
       g.drawImage(quadro.imagem, quadro.x, quadro.y, quadro.w, quadro.h,
         96 - largura / 2, 169 - altura, largura, altura);
@@ -142,8 +155,13 @@ const defenseIllustration = (() => {
     return canvas;
   }
 
-  function pose(type, {tempo = 0, preparo = 0, soltura = 0, impacto = 0, lado = 1, reduzir = false} = {}) {
+  function pose(type, {tempo = 0, preparo = 0, soltura = 0, impacto = 0, lado = 1, reduzir = false, locomocao = null} = {}) {
     const p = {side: type === 'vsrWatch' ? -lado : type === 'patrol' || type === 'watch' ? lado : 1, flash: impacto > 0};
+    const deslocando = locomocao && locomocao.intensidade > .015 && preparo < .01 && soltura < .02;
+    if (deslocando && apoios[type]) {
+      p.apoios=locomocao;
+      p.reduzido=reduzir;
+    }
     if (reduzir) return p;
     const breath = Math.sin(tempo * 3.1);
     const beat = Math.sin(tempo * 7);
@@ -185,6 +203,24 @@ const defenseIllustration = (() => {
         p.sy = 1 - .12 * wind + .17 * soltura;
         p.left = p.right = .09 * wind - .08 * soltura;
         break;
+    }
+    if (deslocando) {
+      const peso=locomocao.intensidade;
+      const fase=locomocao.fase*2*Math.PI;
+      const sobe=Math.sin(fase);
+      if (p.apoios) {
+        p.lift=Math.abs(sobe)*.07*peso;
+        p.angle=(p.angle ?? 0) + sobe*.033*peso;
+      } else if (type==='lungs'||type==='airway') {
+        p.sx=(p.sx ?? 1) + sobe*.075*peso;
+        p.sy=(p.sy ?? 1) - sobe*.06*peso;
+        p.left=(p.left ?? 0) + Math.cos(fase)*.045*peso;
+        p.right=(p.right ?? 0) - Math.cos(fase)*.045*peso;
+      } else {
+        p.lift=(p.lift ?? 0) + (.12+.06*sobe)*peso;
+        p.right=(p.right ?? 0) - Math.cos(fase)*.075*peso;
+      }
+      p.angle=(p.angle ?? 0) + locomocao.direcaoY * (p.apoios ? .07 : .17)*peso;
     }
     p.shift = (p.shift ?? 0) - impacto * .1;
     p.angle = (p.angle ?? 0) - impacto * .09;

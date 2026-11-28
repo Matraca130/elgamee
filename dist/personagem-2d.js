@@ -41,21 +41,26 @@ export class Personagem2D {
     return !loop && proximo >= duracao;
   }
 
-  ponto(nome, { x, y, escala, lado }, pose = this.pose()) {
-    const [px, py] = this.modelo.pontos[nome];
-    const c = Math.cos(pose.giro);
-    const s = Math.sin(pose.giro);
+  ponto(nome, { x, y, escala, lado }, pose = this.pose(), pontoLocal = this.modelo.pontos[nome], locomocao) {
+    const [px, py] = pontoLocal;
+    const giro = this.giro(pose, locomocao);
+    const c = Math.cos(giro);
+    const s = Math.sin(giro);
     return {
       x: x + (pose.x + px * pose.sx * c - py * pose.sy * s) * escala * lado,
       y: y + (pose.y + px * pose.sx * s + py * pose.sy * c) * escala
     };
   }
 
+  giro(pose, locomocao) {
+    return pose.giro + (this.modelo.inclinacao?.(locomocao) ?? 0);
+  }
+
   desenhar(ctx, { x, y, escala, lado }, pose = this.pose(), aparencia) {
     ctx.save();
     ctx.translate(x + pose.x * escala * lado, y + pose.y * escala);
     ctx.scale(lado * escala, escala);
-    ctx.rotate(pose.giro);
+    ctx.rotate(this.giro(pose, aparencia?.locomocao));
     ctx.scale(pose.sx, pose.sy);
     ctx.lineCap = ctx.lineJoin = 'round';
     this.modelo.desenharCamadas(ctx, pose, aparencia);

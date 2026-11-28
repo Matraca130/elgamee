@@ -27,6 +27,18 @@
         <div class="campo"><label for="familia">Família</label><select id="familia"></select></div>
         <div class="campo"><label for="personagem">Personagem</label><select id="personagem"></select></div>
         <div class="campo"><label for="sequencia">Movimento</label><select id="sequencia"></select></div>
+        <div class="passada" id="opcoes-passada" hidden>
+          <div class="campo"><label for="rumo">Direção</label><select id="rumo">
+            <option value="leste">Direita</option><option value="oeste">Esquerda</option>
+            <option value="sul">Em direção à câmera</option><option value="norte">De costas para a câmera</option>
+            <option value="sudeste">Diagonal para baixo e direita</option><option value="sudoeste">Diagonal para baixo e esquerda</option>
+            <option value="nordeste">Diagonal para cima e direita</option><option value="noroeste">Diagonal para cima e esquerda</option>
+          </select></div>
+          <div class="campo"><label for="velocidade-passo">Velocidade do personagem</label><select id="velocidade-passo">
+            <option value="1">Normal</option><option value=".5">Metade</option><option value=".25">Um quarto</option>
+          </select></div>
+          <label class="mira-passo" id="campo-mira"><input type="checkbox" id="mira-passo">Manter a mira à direita</label>
+        </div>
         <div class="campo" id="campo-patente" hidden>
           <label for="patente">Patente</label>
           <select id="patente"><option value="0">Recruta</option><option value="1">Explorador</option><option value="2">Especialista</option><option value="3">Veterano</option></select>

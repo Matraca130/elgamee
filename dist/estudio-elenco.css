@@ -30,6 +30,10 @@ h1 { margin: 25px 0 23px; font: 500 clamp(2.45rem, 5vw, 4.15rem)/1 Georgia, seri
 .mesa { display: grid; grid-template-columns: minmax(178px, 230px) minmax(0,1fr); gap: clamp(20px, 3.2vw, 40px); padding-bottom: 30px; }
 aside { min-width: 0; padding: 3px 0; }
 .campo + .campo { margin-top: 15px; }
+.passada { margin-top: 14px; padding: 12px; background: #eee5d6; border-radius: 5px; }
+.passada .campo + .campo { margin-top: 9px; }
+.mira-passo { min-height: 36px; display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: .84rem; }
+.mira-passo input { width: 17px; height: 17px; accent-color: var(--verde); }
 .campo > label, legend, .escala h2 { display: block; margin-bottom: 7px; font-size: .76rem; font-weight: 750; letter-spacing: .055em; text-transform: uppercase; }
 select { width: 100%; min-height: 44px; padding: 8px 7px; border: 1px solid #beae97; border-radius: 5px; background: #fffaf0; color: var(--tinta); }
 fieldset { margin: 20px 0 0; padding: 0; border: 0; }
@@ -74,6 +78,9 @@ button:disabled { opacity: .45; cursor: default; }
   .mesa { display: flex; flex-direction: column; gap: 13px; }
   aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
   .campo + .campo { margin: 0; }
+  .passada { grid-column: 1/-1; margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .passada .campo + .campo { margin: 0; }
+  .mira-passo { grid-column: 1/-1; min-height: 30px; }
   .campo:nth-child(3) { align-self: start; }
   .campo > label, legend, .escala h2 { margin-bottom: 3px; font-size: .66rem; }
   fieldset { grid-column: 1/-1; grid-row: 3; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; }

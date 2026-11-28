@@ -79,7 +79,7 @@ const arenaArt = (() => {
 
  const auxiliares = {
   hbv:  {arte:'07-1', passo:'apoio', look:'orbit'},
-  hmpv: {arte:'07-2', passo:'deslize', look:'tuft'},
+  hmpv: {arte:'07-2', passo:'apoio', look:'tuft'},
   hiv:  {arte:'07-3', passo:'apoio', look:'gem'},
   denv: {arte:'07-4', passo:'voo', look:'wing'},
   hav:  {arte:'07-5', passo:'salto', look:'drop'},
@@ -92,6 +92,11 @@ const arenaArt = (() => {
   cov:  {arte:'08-6', passo:'salto', look:'crown'}
  };
 
+ // Altura das articulações e intervalo entre os pés na pintura da espécie.
+ const pesAuxiliares = {
+  hbv:[.85,.54], hmpv:[.80,.49], hiv:[.86,.54], hcv:[.85,.53],
+  hdv:[.85,.53], rsv:[.82,.51], adeno:[.8,.52]
+ };
  function patente(g, rank, id) {
   if (!rank) return;
   // O broche acompanha o flanco até nos corpos mais estreitos e nos que flutuam.
@@ -115,6 +120,16 @@ const arenaArt = (() => {
   g.lineJoin = g.lineCap = 'round';
   const auxiliar = auxiliares[species.id];
   if (auxiliar && globalThis.AtlasElenco?.desenhar(g, auxiliar.arte, 36, 35, 63, 58)) {
+   const apoio = pesAuxiliares[species.id];
+   if (apoio) {
+    const quadro = globalThis.AtlasElenco.obter(auxiliar.arte);
+    if (quadro) {
+     const escala = Math.min(63/quadro.w,58/quadro.h);
+     const h = quadro.h*escala, w = quadro.w*escala;
+     c.apoios = {joelho:(35+(apoio[0]-.5)*h)/72,
+      cortes:[0,(36+(apoio[1]-.5)*w)/72,1], fases:[0,.5]};
+    }
+   }
    patente(g, rank, species.id);
    return c;
   }
@@ -151,12 +166,15 @@ const arenaArt = (() => {
   return c;
  }
 
- function poseAuxiliar(id, tempo, movimento = 0, lado = 1, reduzir = false) {
-  const pose = {side: lado};
-  if (reduzir) return pose;
+ function poseAuxiliar(id, tempo, movimento = 0, lado = 1, reduzir = false, locomocao = null) {
+  const pose = {side: locomocao?.lado ?? lado};
   const passo = auxiliares[id]?.passo ?? 'apoio';
-  const ritmo = Math.sin(tempo * (3.7 + movimento * 3));
-  const avance = Math.max(0, movimento);
+  if (reduzir && !locomocao) return pose;
+  const avance = locomocao?.intensidade ?? Math.max(0,movimento);
+  const andando = locomocao && avance>.015;
+  const ritmo = andando ? Math.sin(locomocao.fase*2*Math.PI) : Math.sin(tempo*(3.7+movimento*3));
+  if (andando && pesAuxiliares[id]) pose.apoios = locomocao;
+  if (reduzir) {pose.reduzido=true;return pose;}
   if (passo === 'voo') {
    pose.lift = .22 + .16 * ritmo;
    pose.left = pose.right = .14 * Math.sin(tempo * 10);
@@ -178,7 +196,37 @@ const arenaArt = (() => {
    pose.angle = .055 * ritmo * avance;
    pose.sy = 1 + ritmo * .025;
   }
+  if (andando) {
+   const inclina = passo === 'voo' || passo === 'deslize' ? .14 : .055;
+   pose.angle = (pose.angle ?? 0) + (locomocao.direcaoY*inclina + locomocao.direcaoX*pose.side*.035)*avance;
+   if (pose.apoios) {
+    pose.lift = Math.abs(ritmo)*.055*avance;
+    pose.sy = 1-Math.sin(2*Math.PI*locomocao.fase)**2*.022*avance;
+   }
+  }
   return pose;
+ }
+
+ function desenharPes(g,image,size,pose) {
+  const {joelho,cortes,fases} = image.apoios;
+  const l=pose.apoios, amplitude=size*(pose.reduzido ? .036 : .091)*l.intensidade;
+  const x=-size/2, y=-size;
+  const largura=image.width, altura=image.height;
+  g.drawImage(image,0,0,largura,altura*joelho,x,y,size,size*joelho);
+  const perna=size*(1-joelho);
+  for(let i=0;i<fases.length;i++){
+   const u=cortes[i], w=cortes[i+1]-u;
+   const fase=(l.fase+(fases[i] ?? 0))*2*Math.PI;
+   const impulso=fases[i]===null ? 0 : amplitude;
+   const apoio=Math.cos(fase)*impulso;
+   const levantar=Math.max(0,-Math.sin(fase))*impulso*.54;
+   const sinal=pose.side??1;
+   g.save();
+   g.translate(x+u*size,y+joelho*size);
+   g.transform(1,0,apoio*l.direcaoX*sinal/perna,1+(apoio*l.direcaoY*.45-levantar)/perna,0,0);
+   g.drawImage(image,u*largura,joelho*altura,w*largura,(1-joelho)*altura,0,0,w*size,perna);
+   g.restore();
+  }
  }
 
  function drawActor(g, image, x, y, radius, pose = {}, flash = false, anticipation = 0) {
@@ -199,7 +247,9 @@ const arenaArt = (() => {
   // O terço central põe o peso nos pés. As laterais giram ao redor da união com o
   // centro: uma asa pode bater ou uma barbatana pode ondular enquanto a mira fica firme.
   const left = pose.left ?? 0, right = pose.right ?? 0;
-  if (Math.abs(left) + Math.abs(right) < .002) {
+  if (pose.apoios && image.apoios) {
+   desenharPes(g,image,size,pose);
+  } else if (Math.abs(left) + Math.abs(right) < .002) {
    g.drawImage(image, -size / 2, -size, size, size);
   } else {
    const width = size / 3, sourceWidth = image.width / 3;
