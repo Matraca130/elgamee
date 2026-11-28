@@ -15,3 +15,26 @@ O script lê os desenhos versionados, remove o fundo e a sombra de chão e atual
 Para acrescentar outra folha, confira separadamente as ilhas de cor. Uma placa flutuante e um projétil podem estar afastados do corpo. Inspecione as bordas num terreno claro e num escuro, a cerca de 50 px e no tamanho ampliado. A área vazia entre patas, asas e equipamento precisa deixar ver o cenário.
 
 Na página de jogo, carregue `elenco-sprites.js` antes de usar as pinturas. `AtlasElenco.pronto` resolve quando o navegador consegue decodificar a folha. `AtlasElenco.obter(id)` dá o retângulo fonte para animar uma peça. `AtlasElenco.desenhar(ctx, id, cx, cy, largura, altura)` encaixa o quadro na caixa pelo centro e informa se desenhou. O rig do personagem continua responsável por pivôs, direção, pose e marca de soltura.
+
+### Passada dos dois Gatos
+
+A [pintura das seis vistas](gatos-vistas.webp) tem quatro momentos de uma passada por linha. As três primeiras linhas pertencem ao Gato final e as três últimas ao Gato comum. Em cada grupo, a ordem é perfil, frente e costas. A arte de referência das duas formas vem das células `10-1` e `02-6` do elenco.
+
+Execute `python3 art/elenco/preparar-passada-gatos.py` da raiz para reproduzir `dist/gato-passada.webp` com as dependências de recorte já usadas neste diretório. O script mantém escala e chão fixos. Entre dois desenhos, desloca os pixels das canelas e patas em direção às coordenadas do próximo apoio. Isso produz oito quadros, incluindo a passagem do fim para o começo do ciclo. Para outra pintura, identifique as patas correspondentes em cada pose e ajuste a tabela de pontos.
+
+Na arena, o [desenho da passada](../../dist/gato-passada.js) lê a direção e a fase que o movimento do jogador produziu. O perfil pode ser espelhado. A frente mostra olhos e medalhão, as costas mostram as orelhas e o dorso. A lente acompanha o olho que a câmera vê. Revise a 50 px nos dois sentidos, no recuo e durante o laser. Ao parar de costas, confira se o personagem continua mostrando o dorso.
+
+### Virada dos dois Gatos
+
+A [prancha das diagonais](gatos-obliquos.webp) contém quatro poses por linha. As linhas 1 e 2 mostram o Gato final em três quartos de frente e de costas, olhando para a direita. As linhas 3 e 4 repetem essas vistas para o Gato comum. A prancha foi criada usando a pintura das seis vistas acima como referência de cor, silhueta, olho e medalhão.
+
+Com Python 3, Pillow, NumPy e SciPy, execute os comandos nesta ordem na raiz do projeto.
+
+```sh
+python3 art/elenco/preparar-passada-gatos.py
+python3 art/elenco/preparar-viradas-gatos.py
+```
+
+O [preparo das viradas](preparar-viradas-gatos.py) lê a prancha diagonal e a folha de passada, mantém o mesmo chão nas duas e grava `dist/gato-virada.webp`. Em cada pintura diagonal, `APOIOS` indica os pés que passam de um contato ao seguinte. `MARCOS` e `DOBRAS` relacionam olho, focinho, ombro, quadril, apoios e cauda entre as cinco vistas de cada forma. Ao substituir uma pintura, revise esses pontos no quadro de referência de 160 × 116 px. O chão está em y = 105. Confira também a posição da lente em `gato-passada.js`.
+
+O atlas guarda oito fases de passada para cada orientação intermediária. A triangulação e a interpolação do contorno acontecem durante o preparo. O jogo desenha um único recorte por Gato e acomoda as asas pela direção do ombro. Uma volta inteira fornece 24 direções a cada 15°. A frente e as costas conservam a orientação da cauda ao cruzar o eixo vertical. Na arena, gire pelos dois lados com a lente e as asas ativas, inverta a direção a meio da curva e confira o apoio das patas em 30 e 60 Hz.

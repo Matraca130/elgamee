@@ -79,29 +79,34 @@ function ondular(frame, largura, altura, curva, invertido) {
   }
 }
 
-function patasBarbeiro(frame, w, h, acao, tempo, forca) {
-  const { ctx } = frame;
-  const joelho = .76;
-  const topo = -h*.68;
-  copiar(frame, [-w/2,topo,w,h*joelho+.08], 0,0,1,joelho);
-  // Os três grupos de pés recebem fases alternadas. A deformação começa
-  // no joelho para manter o abdome e o rosto estáveis na escala da arena.
-  const passos = acao === 'move' ? Math.sin(tempo * tau/.46) * .40
-    : acao === 'dash' ? -.28 : acao === 'shoot' ? .20 * pulso(tempo/clipes.shoot.duracao)
-    : .04 * Math.sin(tempo * tau/1.3);
-  const cortes = [0,.343,.673,1];
-  for (let i = 0; i < cortes.length-1; i++) {
-    const u = cortes[i];
-    const largura = cortes[i+1]-u;
+// A faixa superior contém quadris e tronco. Cada perna mantém a união no
+// joelho enquanto o pé viaja para trás no apoio e ganha altura na recuperação.
+const segmentosInseto = [0,.344,.50,.633,.707,.858,1];
+const alternanciaInseto = [0,.5,0,.5,0,null]; // A última faixa é a ponta do rostro.
+const segmentosSenhora = [0,.646,1];
+const alternanciaSenhora = [0,.5];
+function articularApoios(frame, destino, joelho, cortes, fases, l, amplitude) {
+  const {ctx} = frame;
+  const [x,y,w,h] = destino;
+  const alturaPerna = (1-joelho)*h;
+  copiar(frame,[x,y,w,h*joelho],0,0,1,joelho);
+  for (let i=0;i<fases.length;i++) {
+    const u=cortes[i], trecho=cortes[i+1]-u;
+    const fase = (l.fase + (fases[i] ?? 0))*tau;
+    const peso = fases[i] === null ? 0 : amplitude;
+    const apoio = Math.cos(fase)*peso;
+    const lift = Math.max(0,-Math.sin(fase))*peso;
+    const horizontal = apoio*l.direcaoX*l.lado;
+    const vertical = apoio*l.direcaoY*.48 - lift*.58;
     ctx.save();
-    ctx.translate((u-.5)*w, topo+joelho*h);
-    ctx.transform(1,0,passos*forca*(i===1 ? -1 : 1),1,0,0);
-    copiar(frame, [0,0,w*largura,h*(1-joelho)], u,joelho,largura,1-joelho);
+    ctx.translate(x+w*u,y+h*joelho);
+    ctx.transform(1,0,horizontal/alturaPerna,1+vertical/alturaPerna,0,0);
+    copiar(frame,[0,0,w*trecho,alturaPerna],u,joelho,trecho,1-joelho);
     ctx.restore();
   }
 }
 
-function desenharForma(ctx, id, acao, tempo, reduzido) {
+function desenharForma(ctx, id, acao, tempo, reduzido, l) {
   let pintura = id;
   if (id === '05-1' && acao === 'dash' && tempo > .025 && tempo < .155 && !reduzido) pintura = '05-6';
   const frame = fonte(ctx, pintura);
@@ -110,12 +115,25 @@ function desenharForma(ctx, id, acao, tempo, reduzido) {
   const w = ({ '05-1': 65, '05-2': 42, '05-3': 72, '05-4': 70, '05-5': 56 })[id] ?? 65;
   const h = w * frame.rect.h / frame.rect.w;
   const invertido = id === '05-3';
-  const forca = reduzido ? .18 : 1;
-  ctx.translate(pose.x * forca, -7 + pose.y * forca);
-  ctx.rotate(pose.giro * forca);
-  ctx.scale(misturar(1, pose.sx, forca) * (invertido ? -1 : 1), misturar(1, pose.sy, forca));
-  if (id === '05-5') patasBarbeiro(frame, w, h, acao, tempo, forca);
-  else ondular(frame, w, h, pose.curva * forca, invertido);
+  const forca = reduzido ? .35 : 1;
+  const marcha = acao === 'move' && l;
+  const peso = marcha ? l.intensidade*forca : 0;
+  const fase = marcha ? l.fase*tau : 0;
+  const vertical = marcha ? l.direcaoY*peso : 0;
+  const inseto = id === '05-5', redondo = id === '05-2';
+  const salto = redondo ? Math.max(0,Math.sin(fase))*4.7*peso : 0;
+  ctx.translate(pose.x * forca, -7 + (inseto && marcha ? -Math.abs(Math.sin(fase))*.6*peso : pose.y*forca) - salto);
+  ctx.rotate(pose.giro*forca + vertical*(inseto ? .28 : redondo ? .08 : .64));
+  const largura = (1-Math.abs(vertical)*(inseto ? .17 : .12))*misturar(1,pose.sx,forca);
+  ctx.scale(largura*(invertido?-1:1),misturar(1,pose.sy,forca));
+  if (inseto) {
+    const destino=[-w*.5,-h*.68,w,h];
+    if (marcha) articularApoios(frame,destino,.785,segmentosInseto,alternanciaInseto,l,7.6*peso);
+    else copiar(frame,destino);
+  } else {
+    const onda = marcha && !redondo ? 3.4*Math.sin(fase)*peso : 0;
+    ondular(frame,w,h,pose.curva*forca+onda,invertido);
+  }
   return true;
 }
 
@@ -142,10 +160,19 @@ function parte(frame, destino, contorno, fora = false) {
   ctx.restore();
 }
 
-function senhora(ctx, acao, tempo, reduzido) {
+function senhora(ctx, acao, tempo, reduzido, l) {
   const armada = fonte(ctx, '05-7');
   const solta = fonte(ctx, '05-8');
   if (!armada || !solta) return false;
+  if (acao === 'move' && l) {
+    const h=80, w=h*armada.rect.w/armada.rect.h;
+    const peso=l.intensidade*(reduzido ? .42 : 1);
+    const onda=Math.sin(tau*l.fase);
+    ctx.translate(onda*.7*peso,-Math.abs(onda)*1.1*peso);
+    ctx.transform(1,0,-l.direcaoX*l.lado*.028*peso,1,0,0);
+    articularApoios(armada,[-w*.52,-h,w,h],.85,segmentosSenhora,alternanciaSenhora,l,9.2*peso);
+    return true;
+  }
   const ataca = acao === 'shoot' || acao === 'anticipate';
   const soltar = marca('ladyAttack');
   const trocaDeApoio = .88;
@@ -189,13 +216,17 @@ function senhora(ctx, acao, tempo, reduzido) {
   return true;
 }
 
-function armadilha(ctx, acao, tempo, reduzido) {
+function armadilha(ctx, acao, tempo, reduzido, l) {
   const frame = fonte(ctx, '05-9');
   if (!frame) return false;
   const h = 53, w = h * frame.rect.w / frame.rect.h;
   const destino = [-w*.51,-h,w,h];
   const golpe = marca('trapHit');
   let dobro = 0;
+  if (acao === 'move' && l && !reduzido) {
+    // O tabuleiro é arrastado pelo chão. Só a peça presa à dobradiça vibra.
+    dobro = (.035+.045*Math.sin(l.fase*tau))*l.intensidade;
+  }
   if (acao === 'spent') dobro = .88;
   if (acao === 'shoot' || acao === 'anticipate') {
     if (tempo < golpe - .065) dobro = -.09 * pulso(tempo / (golpe - .065));
@@ -223,14 +254,18 @@ export function desenharChinelo(ctx, x, y, giro) {
 }
 
 /** A origem x/y é o ponto no chão e a frente do ator local mira para a direita. */
-export function desenharAtorRancho(ctx, { id, acao = 'idle', tempo = 0, x, y, escala = 1, lado = 1, reduzido = false }) {
+export function desenharAtorRancho(ctx, { id, acao = 'idle', tempo = 0, x, y, escala = 1, lado = 1, reduzido = false, locomocao = null }) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(lado * escala, escala);
+  // A amostra isolada da forma também pode ser tocada sem um ator no mapa.
+  if (!locomocao && acao === 'move') locomocao = {
+    fase: (tempo / clipes.move.duracao) % 1, intensidade:1, lado, direcaoX:lado, direcaoY:0
+  };
   let pintado;
-  if (id === '05-7' || id === '05-8') pintado = senhora(ctx,acao,tempo,reduzido);
-  else if (id === '05-9') pintado = armadilha(ctx,acao,tempo,reduzido);
-  else pintado = desenharForma(ctx,id,clipes[acao] ? acao : 'idle',tempo,reduzido);
+  if (id === '05-7' || id === '05-8') pintado = senhora(ctx,acao,tempo,reduzido,locomocao);
+  else if (id === '05-9') pintado = armadilha(ctx,acao,tempo,reduzido,locomocao);
+  else pintado = desenharForma(ctx,id,clipes[acao] ? acao : 'idle',tempo,reduzido,locomocao);
   ctx.restore();
   return pintado;
 }
