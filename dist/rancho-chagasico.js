@@ -1,7 +1,7 @@
 import { CELL, COLUMNS, CLIPS } from './rancho-quadros.js';
 import { formasRancho, desenharAtorRancho, desenharChinelo } from './rancho-animacao.js';
 import {
-  WIDTH, HEIGHT, EXIT, EVOLUTIONS, newRun, nightBonus,
+  WIDTH, HEIGHT, EXIT, EVOLUTIONS, newRun, newTrainingRun, nightBonus,
   beginDash, beginAttack, closestAttackTarget, chooseEvolution, lampBeam, stepRun
 } from './rancho-modelo.js';
 
@@ -14,6 +14,15 @@ const ui = Object.fromEntries(
   ['pause', 'health', 'health-text', 'objective', 'houses', 'controls-help', 'dash', 'charge', 'notice']
     .map(id => [id, byId(id)])
 );
+const params = new URL(location.href).searchParams;
+const trainingId = params.get('treino');
+const trainingForms = {
+  chagasico: '05-1', amastigota: '05-2', tripomastigota: '05-3', epimastigota: '05-4',
+  barbeiro: '05-5', senhora: '05-7', armadilha: '05-9'
+};
+const trainingForm = Object.hasOwn(trainingForms, trainingId) ? trainingForms[trainingId] : null;
+const trainingAction = trainingId === 'senhora' ? 'Arremessar' : trainingId === 'armadilha' ? 'Estalar' : 'Disparar';
+const trainingAttack = byId('training-attack');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const preview = newRun(false);
 let run = null;
@@ -21,14 +30,16 @@ let mode = 'loading';
 let art = null;
 let noticeUntil = 0;
 let tapUntil = -1;
-let controlMode = 'manual';
-let formaEscolhida = formasRancho[0].id;
+let controlMode = trainingForm && params.get('mira') === 'auto' ? 'auto' : 'manual';
+let formaEscolhida = trainingForm ?? formasRancho[0].id;
 let formaEmJogo = formaEscolhida;
 let transicaoForma = null;
 let amostraForma = null;
-try {
-  if (JSON.parse(localStorage.getItem(atlasControls.MORPH_SAVE))?.control === 'auto') controlMode = 'auto';
-} catch {}
+if (!trainingForm) {
+  try {
+    if (JSON.parse(localStorage.getItem(atlasControls.MORPH_SAVE))?.control === 'auto') controlMode = 'auto';
+  } catch {}
+}
 const controls = atlasControls.create(field, {
   isActive: () => mode === 'play' && run?.phase === 'play',
   controlMode: () => controlMode,
@@ -245,7 +256,7 @@ function finishScreen() {
 
 function pause() {
   if (mode !== 'play' || run?.phase !== 'play') return;
-  openPanel('pause', 'Rancho ao entardecer', 'Partida pausada');
+  openPanel('pause', 'Rancho ao entardecer', trainingForm ? 'Treino pausado' : 'Partida pausada');
   const label = make('label', '', 'Controle de ataque ');
   const select = document.createElement('select');
   for (const [value, name] of [['manual', 'Mira manual'], ['auto', 'Ataque automático']]) {
@@ -256,20 +267,37 @@ function pause() {
   select.value = controlMode;
   select.addEventListener('change', () => {
     controlMode = select.value;
-    try {
-      const saved = JSON.parse(localStorage.getItem(atlasControls.MORPH_SAVE));
-      localStorage.setItem(atlasControls.MORPH_SAVE, JSON.stringify({ ...saved, control: controlMode }));
-    } catch {}
+    if (!trainingForm) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(atlasControls.MORPH_SAVE));
+        localStorage.setItem(atlasControls.MORPH_SAVE, JSON.stringify({ ...saved, control: controlMode }));
+      } catch {}
+    }
     controls.clear();
     syncHud();
   });
   label.append(select);
   const footer = make('div', 'screen-footer');
-  footer.append(button('Continuar', resume, 'primary'), backLink());
+  footer.append(button('Continuar', resume, 'primary'));
+  footer.append(trainingForm ? button('Recomeçar o teste', startTraining) : backLink());
   panel.append(label);
-  if (globalThis.AtlasElenco?.obter('05-1')) panel.append(seletorForma());
+  if (!trainingForm && globalThis.AtlasElenco?.obter('05-1')) panel.append(seletorForma());
   panel.append(footer);
   footer.firstChild.focus();
+}
+
+function startTraining() {
+  controls.clear();
+  run = newTrainingRun(trainingId, (params.get('habilidades') ?? '').split(','));
+  formaEscolhida = formaEmJogo = trainingForm;
+  transicaoForma = null;
+  accumulator = 0;
+  document.body.classList.add('ranch-training');
+  byId('visits-label').textContent = 'Acertos';
+  trainingAttack.hidden = false;
+  trainingAttack.textContent = trainingAction;
+  trainingAttack.parentElement.append(ui.pause);
+  resume();
 }
 
 function dashNow() {
@@ -286,9 +314,20 @@ function dashNow() {
 
 function attackFromControls() {
   const aim = controls.aim();
-  const assisted = controlMode === 'auto' || controls.isAttackHeld() || tapUntil >= run.time;
-  const target = aim ? { x: run.hero.x + aim.x, y: run.hero.y + aim.y } : assisted ? closestAttackTarget(run) : null;
-  if (target && beginAttack(run, target)) tapUntil = -1;
+  const pressed = controls.isAttackHeld() || tapUntil >= run.time;
+  const assisted = controlMode === 'auto' || pressed;
+  let target = null;
+  if (aim) {
+    let reach = 1;
+    if (trainingId === 'senhora') {
+      const mouseDistance = controls.mouseAimDistance?.();
+      const closest = closestAttackTarget(run);
+      reach = mouseDistance != null ? mouseDistance * WIDTH / field.getBoundingClientRect().width
+        : closest ? Math.hypot(closest.x-run.hero.x, closest.y-run.hero.y) : 280;
+    }
+    target = { x: run.hero.x + aim.x * reach, y: run.hero.y + aim.y * reach };
+  } else if (assisted) target = closestAttackTarget(run);
+  if ((target || (trainingForm && pressed)) && beginAttack(run, target)) tapUntil = -1;
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -301,6 +340,11 @@ ui.dash.addEventListener('click', () => {
   if (mode === 'play') field.focus({ preventScroll: true });
 });
 ui.pause.addEventListener('click', pause);
+trainingAttack.addEventListener('click', () => {
+  if (mode !== 'play') return;
+  beginAttack(run, closestAttackTarget(run));
+  field.focus({ preventScroll: true });
+});
 
 function setText(node, value) {
   if (node.textContent !== value) node.textContent = value;
@@ -315,10 +359,12 @@ function syncHud() {
   ui.health.max = hero.maxHp;
   ui.health.value = hero.hp;
   setText(ui['health-text'], `${hero.hp} / ${hero.maxHp}`);
-  setText(ui.houses, `${visited} / 2`);
-  setText(ui.objective, state.rewards.size === 2 ? 'Siga para a saída ao norte' : 'Visite as duas casas');
+  setText(ui.houses, trainingForm ? String(state.training?.hits ?? 0) : `${visited} / 2`);
+  const practiceGoal = trainingId === 'armadilha' ? 'Aproxime-se e acione o estalo' : 'Acerte os alvos marcados';
+  setText(ui.objective, trainingForm ? practiceGoal : state.rewards.size === 2 ? 'Siga para a saída ao norte' : 'Visite as duas casas');
   setText(ui['controls-help'], atlasControls.instructions(controlMode));
   setText(ui.charge, charge ? `${charge.toFixed(1)}s` : '');
+  if (trainingForm) trainingAttack.disabled = !playing || hero.dash > 0 || state.time < hero.attackReady;
   ui.pause.disabled = !playing;
   ui.dash.disabled = !playing || charge > 0;
 }
@@ -380,12 +426,13 @@ function drawGround(state) {
     light.addColorStop(1, '#ffd36e13');
     ctx.fillStyle = light;
     ctx.fill();
+    if (state.training) continue;
     const pulse = reducedMotion ? 0 : Math.sin(state.time * 4.2 + index) * 2;
     ellipse(house.x, house.y, 26 + pulse, 17 + pulse, house.visited ? '#34302530' : '#7de87040',
       house.visited ? '#eae0a157' : '#d0ff94', 2.5);
     if (!house.visited) groundLabel('Cura', house.x, house.y + 42, '#e8ffc7');
   }
-  if (state.rewards.size === 2) {
+  if (!state.training && state.rewards.size === 2) {
     ellipse(EXIT.x, EXIT.y, 37, 25, '#753d9080', '#f0cbff', 4);
     ellipse(EXIT.x, EXIT.y, 25, 17, null, '#c68bf1', 3);
     groundLabel('Saída', EXIT.x, EXIT.y - 34, '#f6dcff');
@@ -395,7 +442,18 @@ function drawGround(state) {
   if (guard.action === 'attack' && !guard.released && guard.aim) {
     groundWarning(guard.aim.x, guard.aim.y, 41, Math.min(1, guard.age / windup));
   }
+  if (state.training?.actor === 'senhora' && state.hero.attack && !state.hero.attack.released) {
+    const { to, age } = state.hero.attack;
+    groundWarning(to.x, to.y, 41, Math.min(1, age / windup));
+  }
+  if (state.training?.actor === 'armadilha' && state.hero.attack && !state.hero.attack.released) {
+    groundWarning(state.hero.x, state.hero.y, 65, Math.min(1, state.hero.attack.age / .25));
+  }
   for (const trap of state.traps) {
+    if (state.training && trap.phase !== 'spent') {
+      ellipse(trap.x, trap.y, 32, 16, '#32252e65', '#ffe599', 3);
+      groundLabel('Alvo', trap.x, trap.y+33, '#fff0bf');
+    }
     if (trap.phase === 'spring' && !trap.struck) {
       groundWarning(trap.x, trap.y, 61, Math.min(1, trap.age / .25));
     }
@@ -422,8 +480,10 @@ function drawActors(state) {
         if (!desenhado) sprite(clipe, tempo, hero.x, hero.y - 6, 128,
           { side: hero.side, anchor: .53, loop });
       }
-    },
-    {
+    }
+  ];
+  if (!state.training?.opponent) {
+    actors.push({
       y: guard.y, draw() {
         ellipse(guard.x, guard.y, 24, 8, '#38213388');
         const attacking = guard.action === 'attack';
@@ -434,8 +494,8 @@ function drawActors(state) {
         if (!desenhada) sprite(attacking ? 'ladyAttack' : 'ladyIdle', guard.age, guard.x, guard.y, 153,
           { side: guard.side, anchor: .75, loop: !attacking });
       }
-    }
-  ];
+    });
+  }
   for (const trap of state.traps) {
     actors.push({
       y: trap.y, draw() {
@@ -552,7 +612,7 @@ Promise.all([loadImage('./rancho-arena.webp'), loadImage('./rancho-poses.webp'),
     art = { terrain, poses };
     new ResizeObserver(fit).observe(field);
     fit();
-    startScreen();
+    if (trainingForm) startTraining(); else startScreen();
     requestAnimationFrame(frame);
   })
   .catch(() => {

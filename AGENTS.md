@@ -54,6 +54,8 @@
 
 ## Onde acrescentar conteúdo
 
+- Ao incluir uma forma ou habilidade, acrescente-a ao [teste de personagens](dist/testar-personagem.html). O criador deve conseguir escolhê-la e controlar movimento, mira, ataque e esquiva sem desbloqueá-la na campanha. Reutilize o controlador e a marca de impacto do jogo. Identifique ações experimentais de figuras que só atuam como NPCs. A [decisão de treino livre](docs/decisoes/teste-livre-de-personagens.md) registra como conferir essa entrada.
+
 - Defina as arenas, os pontos de saída, os chefes e as perguntas em `dist/fase-influenza.js`.
 - Ajuste o rancho de Chagasico em `dist/rancho-modelo.js` e `dist/rancho-chagasico.js`. As poses vêm de `art/rancho/montar-rig.py`.
 - Ajuste entradas compartilhadas de movimento, mira e dash em `dist/controles-arena.js` e confira o comportamento nas duas arenas com `tests/controles-arena.test.mjs`.

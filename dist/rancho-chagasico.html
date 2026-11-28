@@ -21,7 +21,7 @@
         <strong id="health-text">100 / 100</strong>
       </div>
       <div class="objective" id="objective">Visite as duas casas</div>
-      <div class="visits"><span>Casas</span> <strong id="houses">0 / 2</strong></div>
+      <div class="visits"><span id="visits-label">Casas</span> <strong id="houses">0 / 2</strong></div>
     </section>
     <div class="arena">
       <canvas id="field" width="1200" height="800" tabindex="0" aria-label="Arena de Chagasico" aria-describedby="controls-help"></canvas>
@@ -30,6 +30,7 @@
     <div class="controls">
       <p id="controls-help"></p>
       <div class="actions" aria-label="Controles de combate">
+        <button type="button" id="training-attack" class="primary" hidden>Atacar</button>
         <button type="button" id="dash" class="primary" disabled>Dash <span id="charge"></span></button>
       </div>
     </div>

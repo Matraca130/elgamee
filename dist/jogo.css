@@ -604,3 +604,12 @@ body #stage[data-phase=play]{height:auto;min-height:0}
  .written-answer:has(label+label){grid-template-columns:repeat(2,minmax(0,1fr))}
  .written-actions{grid-column:1/-1}
 }
+
+/* O treino usa o mesmo canvas e os mesmos controles, com a pontuação local da sala. */
+#lobulo-game[data-treino] :is(#crewHud,#crewPause,#regionTrack,#studyHint,#coreHud,#echoStatus){display:none}
+#lobulo-game[data-treino] .bars>.bar{display:none}
+#lobulo-game[data-treino] .bars>.row:first-child{font-size:.72rem}
+#lobulo-game[data-treino] .day small{font-size:.7rem}
+#lobulo-game[data-treino] .bars .row{justify-content:flex-start;flex-wrap:wrap;gap:2px 12px;font-variant-numeric:tabular-nums}
+#lobulo-game[data-treino] .arena-roster{padding:0}
+#lobulo-game[data-treino] #stage[data-phase=play]{background:#39192f}

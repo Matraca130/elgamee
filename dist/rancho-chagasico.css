@@ -162,3 +162,17 @@ h2 { font-size: clamp(1.6rem, 5vw, 2rem); }
   object-fit: contain;
   background: #251920;
 }
+
+.ranch-training { min-height: auto; }
+.ranch-training .topbar { display: none; }
+.ranch-training .game { width: min(100%, max(280px, calc((100svh - 110px)*1.5))); }
+.ranch-training .arena { border-radius: 6px; }
+.ranch-training .hud { min-height: 34px; padding: .25rem .5rem; margin-bottom: 0; }
+.ranch-training .controls { min-height: 44px; justify-content: center; padding: .3rem; }
+.ranch-training .controls p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ranch-training .actions { width: 100%; justify-content: center; }
+.ranch-training .actions button { padding: .35rem .65rem; min-width: 0; }
+@media (max-width:680px) {
+  .ranch-training .hud { display: flex; gap: .4rem; flex-wrap: wrap; }
+  .ranch-training .objective { display: none; }
+}

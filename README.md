@@ -8,6 +8,8 @@ Com Node.js instalado, execute `npm run dev` e abra a URL exibida. Na prévia lo
 
 O [estúdio de personagens e animações](https://matraca130.github.io/elgamee/previas/elenco-animado/estudio-elenco.html) permite rever as poses e transições do elenco. Para acrescentar uma família ao jogo, siga o [guia de produção](docs/decisoes/produzir-animacoes-do-elenco.md).
 
+Em **Testar personagens e habilidades**, escolha uma forma e entre direto na arena com o equipamento que deseja experimentar. Os alvos reaparecem e o treino tem estado próprio. [Abrir o treino de personagens](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html)
+
 Abra `/estudio-influenza.html` na prévia para testar a versão articulada da influenza. O [guia de animação](docs/prototipo-influenza.md) explica como adaptar as peças e os movimentos para outro personagem.
 
 Em **Meus cursos**, abra **Toxoplasmose** ou use `/?curso=toxoplasmose`. A entrada mostra as formas do Oocisto e as prévias de arte. Após cada arena de solo, o jogo sorteia até cinco desenvolvimentos. Escolha uma oferta e acerte a pergunta para equipá-la.

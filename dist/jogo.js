@@ -1,6 +1,7 @@
 import { carregarInfluenza, criarTrocaCrista, cristasInfluenza, opcoesCrista, poseInfluenza } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
 import { modeloVsr } from './arte-vsr.js';
+import { lerTreinoCampanha, criarAlvosTreino, reporAlvosTreino, desenharAlvoTreino } from './treino-campanha.js';
 import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
 import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
 import { pesosRaridade, sortearCartas } from './sorteios.js';
@@ -31,6 +32,7 @@ const chapters={
 const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmoseChapter;
 const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
+const treino=lerTreinoCampanha(new URLSearchParams(globalThis.location?.search));
 let selectedChapter=chapters.influenza;
 let eggLook='b';
 const courseButtons=new Map();
@@ -328,6 +330,16 @@ function addEffect(effect) {
 function hit(enemy,damage) {
  if(enemy.hp<=0)return;
  enemy.hp-=damage;enemy.hitAt=S.clock;
+ if(S.treino){
+  S.treino.acertos++;
+  S.treino.dano=damage;
+  if(enemy.hp<=0){
+   S.treino.alvos++;enemy.retornaEm=S.clock+.9;
+   if(S.orbs.length<24)S.orbs.push({x:enemy.x,y:enemy.y,t:enemy.phase});
+  }
+  addEffect({type:'dano-treino',x:enemy.x,y:enemy.y-20,damage,life:.65});
+  return;
+ }
  if(enemy.type==='patrol')enemy.spottedAt??=S.clock;
  if(enemy.hp>0)return;
  const total=enemy.required?3:2;
@@ -364,6 +376,7 @@ function fireEcho(p,aim,nearby,reach,damage,origin) {
   if(rays.some(ray=>aimedAt(enemy,p,ray,reach,14)))hit(enemy,bonusDamage);
  }
  S.superState='empty';
+ if(treino?.eco)S.treino.recargaSuperEm=S.clock+1;
 }
 
 function assistShots(nearby,aim) {
@@ -485,8 +498,8 @@ function attack(dt) {
  const ha=traitRank('ha'),reach=alcanceAtaque();
  const nearby=attackTargets(p,reach);
  const primary=nearby[0];
- if(!aim&&!primary)return;
- const ray=aim??unit(primary.x-p.x,primary.y-p.y)??{x:p.fx,y:p.fy};
+ if(!aim&&!primary&&!(treino&&(controls.isAttackHeld()||S.tapUntil>=S.clock)))return;
+ const ray=aim??(primary&&unit(primary.x-p.x,primary.y-p.y))??{x:p.fx,y:p.fy};
  const shot={manual:Boolean(aim),ray,side:Math.abs(ray.x)>.08?Math.sign(ray.x):p.facing,
   reach,ha,na:traitRank('na'),core:traitRank('core')};
  S.nextAttack=S.stats.interval-ha*.025;
@@ -729,6 +742,7 @@ function mucusCheck(dt) {
 }
 
 function studyPost() {
+ if(treino)return null;
  const area=room();
  if(S.parasite?.oocisto)return area.postoFelino??(!S.slots.ataque?area.postoCrescente:null);
  return area.study;
@@ -784,14 +798,17 @@ function update(dt) {
   }))S.p.saltoGato=null;
  }
  collect(dt);
- if(!S.parasite)arenaReplication.update(S.replication,S.p,S.clock,dt,!S.roomCleared);
+ if(!S.parasite){
+  arenaReplication.update(S.replication,S.p,S.clock,dt,!S.roomCleared);
+  if(treino?.confluencia&&!S.replication.allies.length)arenaReplication.studyReward(S.replication,S.p,S.clock);
+ }
  if(S.roomCleared){
   if(room().exit&&distance(room().exit,S.p)<45)leaveArena();
   return;
  }
- if(mucusCheck(dt)||studyCheckpoint())return;
+ if(!treino&&(mucusCheck(dt)||studyCheckpoint()))return;
  attack(dt);
- moveDefenses(dt);
+ if(!treino)moveDefenses(dt);
  if(S.projectiles.length){
   S.projectiles=S.projectiles.filter(shot=>avancarDisparoOocisto(shot,dt,S.enemies,(enemy,impact)=>{
    hit(enemy,impact.dano);
@@ -801,6 +818,12 @@ function update(dt) {
  const regeneration=traitRank('reserve')*.76;
  S.p.hp=Math.min(S.p.max,S.p.hp+dt*regeneration);
  S.effects=S.effects.filter(effect=>S.clock-effect.born<effect.life);
+ if(treino){
+  atualizarDefesaTreino();
+  reporAlvosTreino(S.enemies,S.clock);
+  if(treino.eco&&S.superState==='empty'&&S.clock>=S.treino.recargaSuperEm)S.superState='ready';
+  return;
+ }
  S.enemies=S.enemies.filter(enemy=>enemy.hp>0);
  if(S.p.hp<=0){finish(false);return;}
  checkpoint();
@@ -858,6 +881,7 @@ function setPanel(phase) {
 }
 
 function showIntro() {
+ if(treino){iniciarTreino();return;}
  S=null;lastHud='';clearInput();
  setPanel('intro');syncArena();
  $('arenaNotice').hidden=true;
@@ -988,6 +1012,71 @@ function renderGuideQuestions(){
 function startRun() {
  S=createState();lastHud='';clearInput();enterArena(0);
  setPanel('play');syncArena();
+ if(S)cv.focus({preventScroll:true});
+}
+
+function pedirGolpeTreino() {
+ if(S?.phase!=='play'||S.treino.golpe)return;
+ const {x,y}=S.p;
+ S.treino.golpe={x,y,r:58,impacto:S.clock+.8,restauro:S.clock+3,atingiu:false};
+ $('btnGolpeTreino').disabled=true;
+ cv.focus({preventScroll:true});
+}
+
+function atualizarDefesaTreino() {
+ const golpe=S.treino.golpe;
+ if(!golpe)return;
+ if(!golpe.atingiu&&S.clock>=golpe.impacto){
+  golpe.atingiu=true;
+  addEffect({type:'pulse',x:golpe.x,y:golpe.y,r:golpe.r,color:'#ffb69d',life:.32});
+  const antes=S.p.hp,protegido=S.parasite?.shield;
+  if(distance(S.p,golpe)<golpe.r+S.p.r)harm(20);
+  if(S.p.hp<antes){
+   const dano=(antes-S.p.hp).toLocaleString('pt-BR',{maximumFractionDigits:1});
+   announce('Impacto recebido · '+dano+' de dano.');
+  }else if(!protegido||S.parasite.shield)announce('Impacto evitado.');
+ }
+ if(S.clock>=golpe.restauro){
+  S.p.hp=S.p.max;
+  if(S.parasite?.companheiro==='broto')S.parasite.shield=true;
+  S.treino.golpe=null;$('btnGolpeTreino').disabled=false;
+ }
+}
+
+function iniciarTreino() {
+ selectedChapter=chapters[treino.capitulo];
+ S=createState();clearInput();lastHud='';
+ S.treino={acertos:0,dano:0,alvos:0,golpe:null,recargaSuperEm:0};
+ $('btnGolpeTreino').disabled=false;
+ S.control=treino.mira;
+ S.step=treino.fase??0;
+ Object.assign(S.p,{x:0,y:380,fx:1,fy:0});
+ S.nextAttack=0;
+ if(S.parasite){
+  Object.assign(S.parasite,{ovo:treino.ovo??'b',gato:treino.gato??null,
+   morfologia:treino.forma??null,adaptacao:treino.adaptacao??null,companheiro:treino.companheiro??null,
+   shield:Boolean(evolucoesToxocara[treino.companheiro]?.shield)});
+  if(treino.arma==='laser'||treino.arma==='crescente')equip(treino.arma);
+  if(treino.asas)equip('dash');
+  if(treino.manto)equip('shell');
+  if(treino.pulso)equip('pulsoDourado');
+  const hp=evolucoesToxocara[treino.adaptacao]?.hp??0;
+  S.p.max+=hp;S.p.hp+=hp;
+ }else{
+  S.crista=treino.crista??'base';
+  if(treino.ha)equip('ha');
+  if(treino.na)equip('na');
+  if(treino.ressonancia)S.fusions.add('resonancia');
+  if(treino.eco){equip('shell');equip('dash');S.fusions.add('eco');S.superState='ready';}
+  if(treino.confluencia){
+   S.fusions.add('confluencia');
+   arenaReplication.studyReward(S.replication,S.p,S.clock);
+  }
+ }
+ S.enemies=criarAlvosTreino(actor);
+ stage.setAttribute('aria-label','Arena de teste · '+treino.nome);
+ cv.setAttribute('aria-label','Controlar '+treino.nome+' na arena de teste');
+ makeRoom();setPanel('play');syncArena();
  if(S)cv.focus({preventScroll:true});
 }
 
@@ -1432,8 +1521,9 @@ function hud() {
  const key=[hp,p.max,S.step,S.level,S.xp,S.impact,S.mucus,boss?.type,boss?.hp,dashSeconds,
   S.roomCleared,S.phase,S.control,controls.hasTouch(),S.segmented?.segments,S.segmented?.profile,S.segmented?.signature,
   S.fusions.has('eco'),S.superState,charge,allies.length,underPressure,S.studySeen,S.parasite?.shield,S.parasite?.morfologia,S.parasite?.gato].join('|');
- if(key===lastHud)return;
- lastHud=key;
+ const hudKey=treino?key+'|'+S.treino.acertos:key;
+ if(hudKey===lastHud)return;
+ lastHud=hudKey;
  $('regionNow').textContent=area.name;$('hpt').textContent=hp+'/'+p.max;
  $('hpb').style.width=100*p.hp/p.max+'%';
  $('lvt').textContent='Nível '+S.level;$('fbt').textContent=S.parasite?parasiteFormName():'Mal-estar '+S.impact+'%';
@@ -1478,6 +1568,13 @@ function hud() {
  $('superStatus').textContent=SUPER_STATES[S.superState];
  $('touchLegend').hidden=S.phase!=='play'||!controls.hasTouch();
  $('aimLegend').textContent=S.control==='auto'?'Ataque automático':'Mirar e atacar';
+ if(treino){
+  $('regionNow').textContent=treino.nome;
+  $('btnGolpeTreino').disabled=S.phase!=='play'||Boolean(S.treino.golpe);
+  $('lvt').textContent='Acertos '+S.treino.acertos;
+  $('fbt').textContent='Último dano '+S.treino.dano;
+  $('arenaTissue').textContent='Alvos derrubados '+S.treino.alvos;
+ }
  const bossBar=$('bossBar');bossBar.hidden=!boss||S.phase!=='play';
  if(boss){
   $('bossName').textContent=S.chapter.bosses[boss.type].name;
@@ -1524,7 +1621,7 @@ function resize() {
  if(cv.width!==width)cv.width=width;
  if(cv.height!==height)cv.height=height;
  ctx.imageSmoothingQuality='high';
- scale=Math.max(.57,Math.min(1.16,W/470,H/560));
+ scale=treino?Math.max(.78,Math.min(1.5,W/345,H/345)):Math.max(.57,Math.min(1.16,W/470,H/560));
  return true;
 }
 
@@ -1834,7 +1931,12 @@ function drawEffects() {
  for(const effect of S.effects) {
   const t=(S.clock-effect.born)/effect.life;
   ctx.globalAlpha=1-t;
-  if(effect.type==='oocisto-impact'){
+  if(effect.type==='dano-treino'){
+   ctx.save();ctx.textAlign='center';ctx.font='bold 15px system-ui';ctx.lineWidth=3;
+   const y=effect.y-(reduce?0:t*19);
+   ctx.strokeStyle='#382532';ctx.strokeText('−'+effect.damage,effect.x,y);
+   ctx.fillStyle='#fff1b0';ctx.fillText('−'+effect.damage,effect.x,y);ctx.restore();
+  }else if(effect.type==='oocisto-impact'){
    desenharImpactoOocisto(ctx,effect,t,reduce);
   }else if(effect.type==='laser-ocular'){
    ctx.globalAlpha=1;
@@ -1909,7 +2011,14 @@ function draw() {
  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
  ctx.drawImage(mapCache,-respiratory.size/2,0);
  const area=room();
- respiratory.drawMucus(ctx,area,S.clock,S.mucus,reduce);
+ if(!treino)respiratory.drawMucus(ctx,area,S.clock,S.mucus,reduce);
+ const golpe=S.treino?.golpe;
+ if(golpe&&!golpe.atingiu){
+  const preparo=clamp(1-(golpe.impacto-S.clock)/.8,0,1);
+  oval(ctx,golpe.x,golpe.y,golpe.r,golpe.r,'rgba(189,70,62,.28)','#ffcf99');
+  ctx.beginPath();ctx.arc(golpe.x,golpe.y,golpe.r-3,-Math.PI/2,-Math.PI/2+TAU*preparo);
+  ctx.strokeStyle='#fff2bf';ctx.lineWidth=4;ctx.stroke();
+ }
  const field=S.pressure;
  if(field&&field.until>S.clock){
   oval(ctx,field.x,field.y,field.r,field.r,'rgba(231,164,75,.22)','#ffdf93');
@@ -1918,7 +2027,7 @@ function draw() {
  if(S.roomCleared&&area.exit&&S.phase==='play'){
   arenaArt.marker(ctx,{...area.exit,tone:'#c7f8f7'},S.parasite?'Passagem':'Corrente de ar',true,S.clock,reduce,
    S.parasite?'checkpoint':'wind');
- }else if(!S.roomCleared&&!currentBoss()){
+ }else if(!treino&&!S.roomCleared&&!currentBoss()){
   arenaArt.marker(ctx,area,area.label,S.enemies.every(e=>!e.required),S.clock,reduce);
  }
  const post=studyPost();
@@ -1926,7 +2035,9 @@ function draw() {
   arenaArt.marker(ctx,{...post,tone:post.tone??'#f8d68d'},post.label,true,S.clock,reduce,'study');
  }
  for(const orb of S.orbs)arenaArt.drawFragment(ctx,orb,reduce);
- for(const enemy of S.enemies)drawDefense(enemy);
+ for(const enemy of S.enemies){
+  if(treino)desenharAlvoTreino(ctx,enemy,S.clock);else drawDefense(enemy);
+ }
  crew.drawEscort();
  drawReplicas();
  const aim=S.phase==='play'&&!S.roomCleared?controls.aim():null;
@@ -1949,6 +2060,7 @@ function draw() {
 }
 
 const crew=(()=>{
+ if(treino)return {isOpen:()=>false,drawEscort(){},extraReach:()=>0};
 // Cada ficha descreve um tema de estudo. A afinidade e os talentos pertencem ao mascote do jogo.
 const WHO = 'https://www.who.int/news-room/fact-sheets/detail/';
 const CDC = 'https://www.cdc.gov/';
@@ -2636,6 +2748,7 @@ document.addEventListener('visibilitychange',()=>{
  if(S?.phase==='travel'||S?.phase==='crest'){
   if(document.hidden)stopFrames();else syncArena();
  }else if(document.hidden)pauseGame();
+ else if(treino&&S?.phase==='play')syncArena();
 });
 $('startBtn').addEventListener('click',startRun);
 $('againBtn').addEventListener('click',showIntro);
@@ -2786,13 +2899,30 @@ function setupMorphology() {
  updateKit();
 }
 
-makeRoutePreview();
-makeParasitePreview();
-setupMorphology();
-setupEggLooks();
-setupGuide();
-setupCourses();
-showIntro();
+if(treino){
+ root.dataset.treino='ativo';
+ $('hud').querySelector('.day small').textContent='Controlando';
+ $('restartBtn').textContent='Reiniciar teste';
+ const golpe=document.createElement('button');
+ golpe.type='button';golpe.id='btnGolpeTreino';golpe.className='arena-base-button';
+ golpe.textContent='Testar defesa';golpe.title='Emitir um impacto de 20 após o aviso no chão';
+ golpe.addEventListener('click',pedirGolpeTreino);
+ $('pauseBtn').before(golpe);
+ $('integrityLabel').textContent='Integridade';
+ const atacar=document.createElement('button');
+ atacar.type='button';atacar.id='atacarTreino';atacar.textContent='Atacar';
+ atacar.addEventListener('click',()=>{
+  if(S?.phase!=='play')return;
+  S.tapUntil=S.clock+atlasControls.TAP_SECONDS;cv.focus({preventScroll:true});
+ });
+ $('arenaActions').prepend(atacar);
+ const modo=$('pauseControl');fillSelect(modo,viralMorphology.controls);
+ modo.addEventListener('change',()=>{if(S?.phase==='pause'){S.control=modo.value;clearInput();}});
+ iniciarTreino();
+}else{
+ makeRoutePreview();makeParasitePreview();
+ setupMorphology();setupEggLooks();setupGuide();setupCourses();showIntro();
+}
 oocistoAtlas.addEventListener('load',()=>{if(!S)updateKit();});
 globalThis.AtlasElenco?.pronto.then(pronto=>{
  aguardandoElenco=false;

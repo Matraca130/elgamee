@@ -24,6 +24,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .marca { display: flex; align-items: center; justify-content: space-between; min-height: 55px; gap: 12px; }
 .marca > span { font: bold 17px/1 Georgia, serif; letter-spacing: .075em; text-transform: uppercase; }
 .marca a { color: #ffe3bc; font-size: .84rem; text-underline-offset: 4px; }
+.testar-na-arena { display: inline-flex; align-items: center; justify-content: center; grid-column: 1/-1; min-height: 44px; margin-top: 12px; padding: 7px 12px; border-radius: 5px; background: var(--verde); color: white; font-weight: 650; text-align: center; text-decoration: none; }
+.testar-na-arena:hover { background: #194c45; }
 h1 { margin: 25px 0 23px; font: 500 clamp(2.45rem, 5vw, 4.15rem)/1 Georgia, serif; letter-spacing: -.058em; }
 .mesa { display: grid; grid-template-columns: minmax(178px, 230px) minmax(0,1fr); gap: clamp(20px, 3.2vw, 40px); padding-bottom: 30px; }
 aside { min-width: 0; padding: 3px 0; }
