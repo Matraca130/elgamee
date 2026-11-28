@@ -25,3 +25,8 @@ O criador aprovou a direção apresentada nas duas pranchas. A escolha exata do 
 - **Animação proposta.** Reutilizar o controlador `Personagem2D` da revisão com personagens articulados. Criar um clipe curto para a troca, a partir da pose atual, com preparação, recolhimento, encaixe e acomodação. Marcar o encaixe como evento do clipe para sincronizar a troca da camada e o brilho localizado. Acompanhar o movimento do ovo pelo giro e pela sombra de contato. Revisar no estúdio e na arena com teclado e mouse e com dois toques.
 
 Referências de produção na revisão dos protótipos. [Padrão de personagens](https://github.com/Matraca130/elgamee/blob/99bf977f3bd517908cba0023e6651ebcc15714a3/docs/decisoes/criacao-de-personagens.md) · [Animação da influenza](https://github.com/Matraca130/elgamee/blob/99bf977f3bd517908cba0023e6651ebcc15714a3/docs/decisoes/animacao-influenza.md)
+
+## Pranchas originais
+
+- [Atlas egg expressions and movement study.png](../arte/referencias/ovo-toxocara-expressoes-e-movimento.png)
+- [Atlas Mascot Crest Variations.png](../arte/referencias/influenza-antenas-intercambiaveis.png)
