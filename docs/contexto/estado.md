@@ -1,7 +1,8 @@
 # Estado do Atlas Viral
 
-Revisado em 26 de novembro de 2026.
+Revisado em 28 de novembro de 2026.
 
+- **Conteúdo e arte** seguem a [regra dos PDFs enviados e da aprovação visual](../decisoes/pdfs-e-aprovacao-da-arte.md). A [direção visual](../decisoes/direcao-visual.md) identifica as cinco imagens fornecidas e Hades. As pranchas de evolução dos vírus e parasitos aguardam a escolha do criador.
 - **Influenza** tem quatro arenas, evolução do núcleo, HA, NA e posto de profilaxia.
 - **VSR** tem duas arenas, casos de lactente e equipe de saúde e Confluência como recompensa do desafio do sincício.
 - **Meus cursos** mostra os melhores resultados por capítulo. O servidor usa a identidade do Site para guardar o progresso da conta. A prévia guarda os resultados no navegador.
