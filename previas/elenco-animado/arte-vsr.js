@@ -1,3 +1,5 @@
+import { pintarVolume } from './personagem-2d.js';
+
 // A face fica ancorada enquanto a parte traseira da vela ganha ou perde altura.
 const neutra = {x:0, y:0, sx:1, sy:1, giro:0, vela:0, recolher:0, pulso:0};
 const q = (tempo, pose = {}) => ({...neutra, ...pose, tempo});
@@ -25,22 +27,24 @@ const clipes = {
   ]}
 };
 
-function confluencia(ctx,pose,tempo) {
+function confluencia(ctx,pose,tempo,loc) {
   const eco=globalThis.AtlasElenco?.obter('04-5');
   if(!eco)return;
   const t=tempo*3.3, recolher=pose.recolher, livre=1-recolher;
-  const x=9+26*livre, y=4+Math.sin(t)*1.4;
+  const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1), vertical=loc?.olharY??0;
+  const afastar=9+26*livre, x=afastar*perfil, y=4+Math.sin(t)*1.4+afastar*vertical*.60;
+  const base=(v,h)=>[v*perfil,h+v*vertical*.6];
   ctx.save();
   ctx.globalAlpha*=livre;
   ctx.strokeStyle='#c887e3';ctx.lineWidth=1.25;
   ctx.beginPath();
-  ctx.moveTo(2,-13);ctx.bezierCurveTo(19,-20,32,-14,x+3,y-3);
-  ctx.moveTo(-4,13);ctx.quadraticCurveTo(17,25,x+3,y+8);
+  ctx.moveTo(...base(2,-13));ctx.bezierCurveTo(...base(19,-20),...base(32,-14),x+3*perfil,y-3);
+  ctx.moveTo(...base(-4,13));ctx.quadraticCurveTo(...base(17,25),x+3*perfil,y+8);
   ctx.stroke();
   ctx.restore();
   // Os ecos duplos são as próprias peças pintadas da prancha 04-5.
   const {imagem,x:sx,y:sy,w,h}=eco;
-  const cx=x-2.5*recolher;
+  const cx=x-2.5*recolher*perfil;
   ctx.drawImage(imagem,sx+w*.723,sy+h*.301,w*.198,h*.216,cx-5.4,y-4.5,10.8,5.8);
   ctx.drawImage(imagem,sx+w*.788,sy+h*.57,w*.204,h*.215,cx-4+3.2*livre,y+1.5+livre*3.5,10.8,5.8);
 }
@@ -81,6 +85,44 @@ function dobra(ctx,t) {
   ctx.restore();
 }
 
+function cristaDeFrente(ctx,perfil,vertical,vela) {
+  const abertura=vertical*vertical;
+  if(abertura<.025)return;
+  ctx.save();ctx.translate(-5*perfil,0);ctx.scale(abertura,1);
+  const ponta=perfil*4+vela*3;
+  ctx.beginPath();ctx.moveTo(-11,1);ctx.quadraticCurveTo(-9,-6,ponta,-17);
+  ctx.quadraticCurveTo(8,-11,11,1);ctx.closePath();ctx.fillStyle='#75cbb0';ctx.fill();
+  ctx.lineWidth=1.4;ctx.strokeStyle='#213443';ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(ponta,-15.5);ctx.lineTo(-2,-5);ctx.closePath();ctx.fillStyle='#d6ef9c';ctx.fill();
+  ctx.beginPath();ctx.moveTo(-2,-5);ctx.lineTo(ponta,-15.5);ctx.lineTo(6,-3);ctx.closePath();ctx.fillStyle='#4b9e9b';ctx.fill();
+  ctx.restore();
+}
+
+function transferirOlhos(ctx,vertical) {
+  const peso=Math.min(1,Math.abs(vertical)*3.2);
+  if(!peso)return;
+  ctx.save();ctx.globalAlpha*=peso;
+  const tinta=ctx.createLinearGradient(11,-1,19,10);
+  tinta.addColorStop(0,'#c9efa1');tinta.addColorStop(1,'#9cdb99');
+  ctx.beginPath();ctx.moveTo(10.9,-.2);ctx.quadraticCurveTo(16,-.25,20.5,-.8);
+  ctx.lineTo(22.9,1.8);ctx.quadraticCurveTo(24,7.1,19.7,8.3);
+  ctx.quadraticCurveTo(14,9.2,11,6);ctx.closePath();ctx.fillStyle=tinta;ctx.fill();ctx.restore();
+}
+
+function olharDeFrente(ctx,perfil,vertical,temper) {
+  if(!vertical)return;
+  ctx.save();ctx.globalAlpha*=Math.min(1,Math.abs(vertical)*3.2)*Math.max(0,Math.min(1,1+vertical*1.36));
+  ctx.translate(17.6*perfil,4.5+vertical*4.8);
+  for (const lado of [-1,1]) {
+    const x=lado*3.13,rx=2.35-lado*.33*perfil;
+    ctx.beginPath();ctx.ellipse(x,0,rx,2.3,0,0,Math.PI*2);
+    ctx.fillStyle='#fbefbf';ctx.fill();ctx.lineWidth=.95;ctx.strokeStyle='#232c37';ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x+.53*perfil,.1,1.05,1.55,0,0,Math.PI*2);ctx.fillStyle='#252a34';ctx.fill();
+    ctx.beginPath();ctx.moveTo(x-lado*rx,-1.35);ctx.lineTo(x+lado*rx,-2.1-(temper??1)*.23);ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function pintarVela(ctx,pose,aparencia) {
   const recorte=globalThis.AtlasElenco?.obter('04-4');
   if(!recorte)return false;
@@ -89,31 +131,41 @@ function pintarVela(ctx,pose,aparencia) {
   const topo=-altura/2+1;
   // Cada lado usa o mesmo ponto de articulação. O olho mantém a mira ao flexionar a vela.
   const cx=esquerda+largura*junta;
-  ctx.save();
-  ctx.translate(cx,0);
-  ctx.transform(1,pose.vela,0,1,0,0);
-  ctx.drawImage(imagem,x,y,w*junta,h,-largura*junta,topo,largura*junta,altura);
-  ctx.restore();
-  ctx.drawImage(imagem,x+w*junta,y,w*(1-junta),h,cx,topo,largura*(1-junta),altura);
-  if(aparencia.morph.body==='facets')apararFacetas(ctx);
-  ajustarOlhar(ctx,aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity);
-  if(aparencia.confluence){
-    dobra(ctx,pose.recolher);
-    confluencia(ctx,pose,aparencia.clock??0);
-  }
+  const loc=aparencia.locomocao;
+  const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1),vertical=loc?.olharY??0;
+  const ecosAtras=aparencia.confluence && (loc?.olharY??0)<-.1;
+  if (ecosAtras) confluencia(ctx,pose,aparencia.clock??0,loc);
+  cristaDeFrente(ctx,perfil,vertical,pose.vela);
+  pintarVolume(ctx,loc,54,42,.69,g => {
+    g.save();g.translate(cx,0);
+    g.transform(1,pose.vela,0,1,0,0);
+    g.drawImage(imagem,x,y,w*junta,h,-largura*junta,topo,largura*junta,altura);
+    g.restore();
+    g.drawImage(imagem,x+w*junta,y,w*(1-junta),h,cx,topo,largura*(1-junta),altura);
+    if(aparencia.morph.body==='facets')apararFacetas(g);
+    ajustarOlhar(g,aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity);
+    transferirOlhos(g,vertical);
+    if(aparencia.confluence)dobra(g,pose.recolher);
+  });
+  olharDeFrente(ctx,perfil,vertical,aparencia.temper);
+  if(aparencia.confluence && !ecosAtras)confluencia(ctx,pose,aparencia.clock??0,loc);
   if(pose.pulso>.25){
-    ctx.save();
-    ctx.globalAlpha*=pose.pulso;
-    ctx.strokeStyle='#fff3be';ctx.lineWidth=1.4;
-    ctx.beginPath();ctx.moveTo(24,1);ctx.lineTo(27.7+.8*pose.pulso,-.4);
-    ctx.stroke();ctx.restore();
+    const [px,py]=saidaVsr([25,1],loc);
+    ctx.save();ctx.globalAlpha*=pose.pulso;ctx.fillStyle='#fff3be';
+    ctx.beginPath();ctx.arc(px,py,1.6*pose.pulso,0,2*Math.PI);ctx.fill();ctx.restore();
   }
   return true;
 }
 
+function saidaVsr([x,y],loc) {
+  const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1);
+  return [x*perfil,y+x*(loc?.olharY??0)*.49];
+}
+
 export const modeloVsr = {
   neutra,clipes,pontos:{disparo:[25,1]},
-  inclinacao: loc => (loc?.olharY ?? 0)*.48,
+  pontoOrientado:saidaVsr,
+  inclinacao: loc => (loc?.olharY??0)*(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1)*.30,
   desenharCamadas(ctx,pose,aparencia={}) {
     const voo=aparencia.locomocao;
     if(voo&&(voo.acao==='move'||voo.acao==='idle'||voo.acao==='shoot')){
@@ -125,7 +177,8 @@ export const modeloVsr = {
     const visual={...aparencia,morph:{...viralMorphology.defaults,...aparencia.morph},vsr:true};
     arenaArt.drawVirus(ctx,0,0,24,visual,{
       clock:aparencia.clock??0,flash:aparencia.flash,antennaLit:aparencia.antennaLit,
-      temper:aparencia.temper,corpoVsr:g=>pintarVela(g,pose,visual)
+      temper:aparencia.temper,corpoVsr:g=>pintarVela(g,pose,visual),
+      origemNucleoVsr:[-7*(voo?.olharX??1)*(voo?.ladoVisual??voo?.lado??1),3.2-7*(voo?.olharY??0)]
     });
   }
 };

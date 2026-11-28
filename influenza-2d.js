@@ -1,11 +1,63 @@
+import { Personagem2D, pintarVolume } from './personagem-2d.js';
+
 const tinta = '#18313b';
+const pontoDisparo = [28, 11.5];
 const neutra = {
   x: 0, y: 0, giro: 0, sx: 1, sy: 1,
-  hastes: 0, nadadeiras: 0, olhos: 0, foco: .15, boca: 0, pulso: 0
+  hastes: 0, nadadeiras: 0, olhos: 0, foco: .15, boca: 0, pulso: 0,
+  recolhimento: 0, luzCrista: 0
 };
 
 const quadro = (tempo, mudancas = {}) => ({ ...neutra, ...mudancas, tempo });
 const clipe = (duracao, loop, quadros, eventos) => ({ duracao, loop, quadros, eventos });
+
+export const cristasInfluenza = {
+  base: {
+    name: 'Base · Pontas arredondadas', color: '#356e67', icon: '●',
+    desc: 'Volte à configuração original.'
+  },
+  jade: {
+    name: 'Troca · Facetas jade', color: '#286d55', icon: '◆',
+    desc: 'Três pontas facetadas ocupam os encaixes da crista.'
+  },
+  expansao: {
+    name: 'Expansão · Cinco hastes', color: '#286d55', icon: '✦',
+    desc: 'Duas facetas menores entram nos encaixes laterais.'
+  },
+  coral: {
+    name: 'Reconfiguração · Lâminas coral', color: '#aa4b46', icon: '◒',
+    desc: 'Duas lâminas assimétricas ocupam a vaga de visual.'
+  }
+};
+
+const alternativasCrista = {
+  base: ['jade', 'coral'],
+  jade: ['expansao', 'coral'],
+  expansao: ['jade', 'coral'],
+  coral: ['jade', 'base']
+};
+
+export function opcoesCrista(atual) {
+  return (alternativasCrista[atual] ?? alternativasCrista.base)
+    .map(id => ({ id, ...cristasInfluenza[id] }));
+}
+
+const clipeCrista = clipe(.62, false, [
+  quadro(0),
+  quadro(.11, { y: 2, giro: -.043, hastes: .14 }),
+  quadro(.25, { y: 3, recolhimento: .96, nadadeiras: -.12 }),
+  quadro(.29, { y: 2, recolhimento: .92, luzCrista: .82 }),
+  quadro(.39, { y: -4, hastes: -.24, luzCrista: 1 }),
+  quadro(.48, { y: 1.4, hastes: .13, luzCrista: .32 }),
+  quadro(.62)
+], [{ nome: 'encaixe-crista', tempo: .27 }]);
+
+export function criarTrocaCrista(modelo, poseInicial = modelo.neutra) {
+  const crista = { ...clipeCrista, quadros: [{ ...poseInicial, tempo: 0 }, ...clipeCrista.quadros.slice(1)] };
+  const troca = new Personagem2D({ ...modelo, clipes: { ...modelo.clipes, crista } });
+  troca.tocar('crista');
+  return troca;
+}
 
 const clipes = {
   idle: clipe(1.9, true, [
@@ -61,44 +113,53 @@ function elipse(ctx, x, y, rx, ry, preenchimento, contorno, largura, angulo = 0)
   pintar(ctx, preenchimento, contorno, largura);
 }
 
-function nadadeira(ctx, x, y, escala, angulo) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angulo);
-  ctx.scale(escala, Math.abs(escala));
-  const cor = ctx.createLinearGradient(4, -11, -13, 22);
-  cor.addColorStop(0, '#9ee2b1');
-  cor.addColorStop(.42, '#49aa9b');
-  cor.addColorStop(1, '#205e6b');
-  ctx.beginPath();
-  ctx.moveTo(11, -4);
-  ctx.quadraticCurveTo(-12, -17, -34, -6);
-  ctx.lineTo(-25, 1);
-  ctx.lineTo(-32, 14);
-  ctx.lineTo(-21, 12);
-  ctx.lineTo(-17, 22);
-  ctx.quadraticCurveTo(-6, 14, 13, 8);
-  ctx.closePath();
-  pintar(ctx, cor, tinta, 3.4);
-  ctx.beginPath();
-  ctx.moveTo(-22, 9);
-  ctx.lineTo(-5, 4);
-  ctx.lineTo(-19, -4);
-  ctx.strokeStyle = '#96dbc2';
-  ctx.lineWidth = 1.9;
-  ctx.stroke();
-  ctx.restore();
+function cauda(ctx, abertura) {
+  // As três pontas se abrem com um pequeno atraso durante a arrancada.
+  const pontas = [[-43,-6,-.43,1],[-48,2,.03,1.16],[-44,11,.52,.91]];
+  for (const [x,y,angulo,escala] of pontas) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angulo+abertura*(1+angulo));
+    ctx.scale(escala,escala);
+    plano(ctx,[[3,-5],[-19,-1],[-5,10],[4,8]],'#169c92',tinta);
+    plano(ctx,[[2,-4],[-16,-1],[-6,3]],'#b7e8b4');
+    ctx.restore();
+  }
 }
 
-function haste(ctx, x, y, angulo, altura, curva, ativa) {
+function plano(ctx, pontos, cor, contorno) {
+  ctx.beginPath();
+  ctx.moveTo(...pontos[0]);
+  for (const ponto of pontos.slice(1)) ctx.lineTo(...ponto);
+  ctx.closePath();
+  pintar(ctx, cor, contorno, 2.9);
+}
+
+function pontaCrista(ctx, tipo) {
+  if (tipo === 'coral') {
+    plano(ctx, [[-18, 4], [-9, -13], [11, -16], [25, -10], [7, -4], [-1, 7]], '#bc5146', tinta);
+    plano(ctx, [[-15, 2], [-8, -12], [11, -14], [22, -10], [2, -7]], '#ffc076');
+    plano(ctx, [[-15, 2], [2, -7], [22, -10], [6, -4], [-1, 4]], '#ed7a55');
+    return;
+  }
+  plano(ctx, [[-15, -13], [14, -13], [10, -4], [-1, 6], [-10, -3]], '#286657', tinta);
+  plano(ctx, [[-13, -12], [12, -12], [-1, -5]], '#aee989');
+  plano(ctx, [[-13, -12], [-1, -5], [-1, 4], [-9, -4]], '#61b980');
+  plano(ctx, [[-1, -5], [12, -12], [8, -5], [-1, 4]], '#3a8d70');
+}
+
+function haste(ctx, encaixe, curva, { tipo, escala, recolhimento, luz }) {
+  const [x, y, angulo, comprimento] = encaixe;
+  const altura = comprimento;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angulo + curva *.32);
+  ctx.scale(1, 1 - recolhimento * .87);
   const ponta = curva * 9;
   const cor = ctx.createLinearGradient(-6, 0, 6, -altura);
-  cor.addColorStop(0, ativa ? '#a75c30' : '#2f766f');
-  cor.addColorStop(.6, ativa ? '#e6a34c' : '#64afa1');
-  cor.addColorStop(1, ativa ? '#ffd67e' : '#a2dbc0');
+  cor.addColorStop(0, '#197578');
+  cor.addColorStop(.6, '#36a890');
+  cor.addColorStop(1, '#a5e7b8');
   ctx.beginPath();
   ctx.moveTo(-3.8, 5);
   ctx.quadraticCurveTo(-5, -altura*.47, ponta - 2.6, -altura + 1);
@@ -108,21 +169,42 @@ function haste(ctx, x, y, angulo, altura, curva, ativa) {
   pintar(ctx, cor, tinta, 3.1);
   ctx.translate(ponta, -altura);
   ctx.rotate(curva*.56);
-  ctx.beginPath();
-  ctx.moveTo(-5, 3);
-  ctx.quadraticCurveTo(-12, 1, -14, -5);
-  ctx.quadraticCurveTo(-13, -12, -1, -13);
-  ctx.quadraticCurveTo(11, -13, 14, -7);
-  ctx.quadraticCurveTo(13, 0, 5, 3);
-  ctx.closePath();
-  pintar(ctx, ativa ? '#eb9c46' : '#73bfa3', tinta, 3.1);
-  elipse(ctx, -1.5, -6.4, 10.1, 3.7, ativa ? '#ffd475' : '#b9e8cd', null, 0, -.08);
+  // A ponta volta ao tamanho do encaixe antes da troca entre tipos de crista.
+  ctx.scale(escala*(1-.82*recolhimento), escala);
+  if (tipo === 'base') {
+    ctx.beginPath();
+    ctx.moveTo(-5, 3);
+    ctx.quadraticCurveTo(-12, 1, -14, -5);
+    ctx.quadraticCurveTo(-13, -12, -1, -13);
+    ctx.quadraticCurveTo(11, -13, 14, -7);
+    ctx.quadraticCurveTo(13, 0, 5, 3);
+    ctx.closePath();
+    pintar(ctx, '#35b89b', tinta, 3.1);
+    elipse(ctx, -1.5, -6.4, 10.1, 3.7, '#c7f0b6', null, 0, -.08);
+  } else pontaCrista(ctx, tipo);
+  if (luz > 0) {
+    ctx.globalAlpha *= luz;
+    plano(ctx, [[2, -15], [4, -28], [8, -23], [5, -16]], '#ffdd8b');
+  }
   ctx.restore();
 }
 
-function rosto(ctx, { olhos, boca, foco }, temper = 1) {
+function vistaDaMembrana(loc) {
+  const lado = loc?.ladoVisual ?? loc?.lado ?? 1;
+  return [(loc?.olharX ?? lado) * lado, loc?.olharY ?? 0];
+}
+
+function pontoNaFace([x, y], perfil, vertical) {
+  return [x * perfil, y + vertical * 5];
+}
+
+function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertical = 0) {
+  ctx.save();
+  ctx.globalAlpha *= Math.max(0,Math.min(1,1+vertical*1.24));
+  ctx.save();
+  ctx.translate(-13*(1-perfil),vertical*5);
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
-  for (const [x, y, rx, ry, lado] of [[-3, -8, 11.8, 10.8, 1], [23, -9, 8.8, 10.2, -1]]) {
+  for (const [x, y, rx, ry, lado] of [[1, -8, 11.1, 10.6, 1], [26, -8, 8.7, 10.2, -1]]) {
     const abertura = ry * (1 - olhos * .91);
     const inclina = (3.8 + expressao * 5) * lado;
     ctx.beginPath();
@@ -135,8 +217,8 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1) {
     if (olhos < .62) {
       ctx.save();
       ctx.clip();
-      elipse(ctx, x + rx * .32, y + .5, rx * .38, abertura * .78, tinta);
-      elipse(ctx, x + rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
+      elipse(ctx, x + perfil*rx * .32, y + .5, rx * .38, abertura * .78, tinta);
+      elipse(ctx, x + perfil*rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
       ctx.restore();
     }
     ctx.beginPath();
@@ -147,34 +229,39 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1) {
     ctx.stroke();
   }
 
+  ctx.restore();
+  ctx.translate(...pontoNaFace(pontoDisparo, perfil, vertical));
   if (boca > .13) {
-    elipse(ctx, 28, 11.5, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
-    elipse(ctx, 28.5, 14, 1.6 + boca * 2.5, 1.4, '#df9469');
+    elipse(ctx, 0, 0, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
+    elipse(ctx, .5, 2.5, 1.6 + boca * 2.5, 1.4, '#df9469');
+    if (pulso > .72) elipse(ctx, 0, 0, 2.9 * pulso, 2 * pulso, '#ffe5a5');
   } else {
     ctx.beginPath();
-    ctx.moveTo(19, 11);
-    ctx.quadraticCurveTo(25, 17 - foco * 10.5, 32, 9.5 + foco * 3);
+    ctx.moveTo(-9, -.5);
+    ctx.quadraticCurveTo(-3, 5.5 - foco * 10.5, 4, -2 + foco * 3);
     ctx.strokeStyle = tinta;
     ctx.lineWidth = 2.9;
     ctx.stroke();
   }
+  ctx.restore();
 }
 
 function nucleo(ctx, pulso, aparencia) {
   const { segmented, genome, core } = aparencia ?? {};
   elipse(ctx, -12, 23, 22, 13.5, '#1b4c64', segmented?.accent ?? '#59979c', core ? 3.8 : 1.6, -.19);
-  const cor = pulso > .5 ? '#fff5bc' : segmented?.color ?? genome?.color ?? '#a5d9ff';
+  const cor = pulso > .5 ? '#fff5bc' : segmented?.color ?? genome?.color ?? '#ffacc9';
   ctx.lineWidth = 2.5 + pulso * .6;
   ctx.strokeStyle = cor;
-  if (genome && !segmented) {
-    for (let i = 0; i < genome.strands; i++) {
-      const y = 22 + (i * 2 - genome.strands + 1) * 2.5;
+  if (!segmented) {
+    const tiras = genome?.strands ?? 1;
+    for (let i = 0; i < tiras; i++) {
+      const y = 22 + (i * 2 - tiras + 1) * 2.5;
       ctx.beginPath();
-      ctx.moveTo(-25, y + 3);
-      ctx.bezierCurveTo(-19, y - 4, -15, y + 4, -9, y - 2);
+      ctx.moveTo(-27,y+4);
+      ctx.bezierCurveTo(-19,y-10,-14,y+8,-6,y-3);
       ctx.stroke();
     }
-    if (genome.polarity) {
+    if (genome?.polarity) {
       ctx.font = 'bold 13px system-ui';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -198,8 +285,44 @@ const hastes = [
   [-38, -13, -.94, 19], [39, -19, .92, 17]
 ];
 
+function desenharCrista(ctx, crista, pose, loc) {
+  const tipo = crista === 'expansao' ? 'jade' : crista;
+  const indices = tipo === 'coral' ? [0, 2]
+    : crista === 'expansao' ? [0, 1, 2, 3, 4]
+    : [0, 1, 2];
+  const lado = loc?.ladoVisual ?? loc?.lado ?? 1;
+  const [perfil, vertical] = vistaDaMembrana(loc);
+  for (const i of indices) {
+    const [x,y,a,h] = hastes[i];
+    const fundo=[-18,0,18,14,-14][i];
+    const encaixe=[x*perfil+fundo*vertical*lado,y+x*vertical*.18, a*perfil+fundo*vertical*lado/48,h];
+    const escala = tipo === 'coral' ? (i === 0 ? 1.18 : .8)
+      : tipo === 'jade' && i !== 1 ? (i > 2 ? .61 : .83) : 1;
+    haste(ctx, encaixe, pose.hastes * (1 + encaixe[0] / 120), {
+      tipo, escala, recolhimento: pose.recolhimento ?? 0, luz: pose.luzCrista ?? 0
+    });
+  }
+}
+
 export function poseInfluenza(pose, corpo) {
   if (corpo === 'filament') return { ...pose, sx: pose.sx * .72, sy: pose.sy * 1.14 };
+  return pose;
+}
+
+export function sobreporTiroAoVoo(voo, tiro, reduzido) {
+  if (reduzido) {
+    const aviso = { ...voo, pulso: tiro.pulso };
+    if ('boca' in tiro) aviso.boca = tiro.boca;
+    return aviso;
+  }
+  const pose = {
+    ...tiro,
+    x: voo.x + tiro.x, y: voo.y + tiro.y, giro: voo.giro + tiro.giro,
+    sx: voo.sx * tiro.sx, sy: voo.sy * tiro.sy
+  };
+  for (const parte of ['hastes', 'nadadeiras', 'vela']) {
+    if (parte in tiro) pose[parte] += voo[parte];
+  }
   return pose;
 }
 
@@ -237,6 +360,16 @@ function fibras(ctx, tipo, movimento) {
     ctx.moveTo(x * .92, y * .92);
     ctx.quadraticCurveTo(x + dx * .58 + movimento * 5, y + dy * .55, x + dx, y + dy + i%2*2);
     traco(ctx, '#bfecdd', 2.2);
+  }
+}
+
+function pinos(ctx,nivel,movimento) {
+  const encaixes = [[-47,-8,-1.26],[42,-13,1.03],[-25,31,-2.5],[32,24,2.2],[0,39,3.07]];
+  for (const [x,y,giro] of encaixes.slice(0,Math.min(nivel+1,encaixes.length))) {
+    ctx.save();ctx.translate(x,y);ctx.rotate(giro+movimento*.21);
+    ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-10);traco(ctx,'#efb74f',3.1);
+    elipse(ctx,0,-11,4.5,3.8,'#ffc967',tinta,2);
+    ctx.restore();
   }
 }
 
@@ -282,44 +415,70 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
   return {
     neutra,
     clipes,
-    pontos: { disparo: [45, 10] },
+    pontos: { disparo: pontoDisparo },
+    pontoOrientado(ponto, loc) {
+      return pontoNaFace(ponto, ...vistaDaMembrana(loc));
+    },
+    inclinacao(loc) {
+      if (!loc) return 0;
+      const arrastoY = loc.rastroY ?? loc.direcaoY;
+      return (loc.olharY*.32 + arrastoY*loc.intensidade*(loc.reduzido ? .032 : .10))*loc.olharX*(loc.ladoVisual??loc.lado??1);
+    },
     desenharCamadas(ctx, pose, aparencia) {
-      const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash } = aparencia ?? {};
+      const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash,
+        crista = 'base' } = aparencia ?? {};
+      const voo = aparencia?.locomocao;
+      if (voo && (voo.acao === 'move' || voo.acao === 'idle' || voo.acao === 'shoot')) {
+        const carga = voo.intensidade*(voo.reduzido ? .32 : 1);
+        const arrastoX = voo.rastroX ?? voo.direcaoX, arrastoY = voo.rastroY ?? voo.direcaoY;
+        const frente = arrastoX*(voo.olharX ?? voo.lado) + arrastoY*(voo.olharY ?? 0);
+        const onda = Math.sin(voo.fase*2*Math.PI-.62);
+        // A raiz da crista acompanha a membrana. A ponta e a cauda cedem ao impulso.
+        pose = {...pose, hastes:pose.hastes+carga*(-frente*.44+onda*.18),
+          nadadeiras:pose.nadadeiras+carga*(arrastoY*.32-onda*.15)};
+      }
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
-      nadadeira(ctx, -37, 6, 1, pose.nadadeiras);
-      nadadeira(ctx, 41, 8, -.62, -pose.nadadeiras * .80 - .14);
+      const [perfil, vertical] = vistaDaMembrana(voo);
+      ctx.save();ctx.translate(-46*perfil,3-vertical*25);
+      ctx.rotate(Math.atan2(vertical*.67,perfil));ctx.translate(46,-3);
+      cauda(ctx,pose.nadadeiras);ctx.restore();
+      if (ha) pinos(ctx,ha,pose.hastes);
       if (morph?.surface && morph.surface !== 'float') fibras(ctx, morph.surface, pose.hastes);
       if (na) ramos(ctx, na, pose.hastes, fused);
-      if (antenna) espiral(ctx, pose.hastes, antennaLit);
-      for (const [x, y, angulo, altura] of hastes.slice(0, 2 + Math.max(1, ha))) {
-        haste(ctx, x, y, angulo, altura + ha * 2, pose.hastes * (1 + x/120), !aparencia || ha > 0);
+      if (antenna) {
+        ctx.save();ctx.translate(37*(perfil-1),6*vertical);espiral(ctx,pose.hastes,antennaLit);ctx.restore();
       }
-      const facetada = morph?.body === 'facets';
-      if (facetada) {
-        ctx.save();
-        membranaFacetada(ctx);
-        ctx.clip();
-      }
-      ctx.drawImage(fused ? ressonante : membrana, -54, -44, 108, 88);
-      if (facetada) {
-        ctx.restore();
-        membranaFacetada(ctx);
-        ctx.strokeStyle = tinta;
-        ctx.lineWidth = 4.2;
-        ctx.stroke();
-      }
-      if (defense || flash) {
-        if (facetada) membranaFacetada(ctx);
-        else {
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 54, 43, -.15, 0, Math.PI * 2);
+      desenharCrista(ctx,crista,pose,voo);
+      pintarVolume(ctx,voo,114,92,.92,g => {
+        const facetada = morph?.body === 'facets';
+        if (facetada) {
+          g.save();
+          membranaFacetada(g);
+          g.clip();
         }
-        ctx.strokeStyle = flash ? '#ffe0ac' : '#a5e1d9';
-        ctx.lineWidth = flash ? 3.1 : 2.6;
-        ctx.stroke();
-      }
-      nucleo(ctx, pose.pulso, aparencia);
-      rosto(ctx, pose, aparencia?.temper);
+        g.drawImage(fused ? ressonante : membrana, -54, -44, 108, 88);
+        if (facetada) {
+          g.restore();
+          membranaFacetada(g);
+          g.strokeStyle = tinta;
+          g.lineWidth = 4.2;
+          g.stroke();
+        }
+        if (defense || flash) {
+          if (facetada) membranaFacetada(g);
+          else {
+            g.beginPath();
+            g.ellipse(0, 0, 54, 43, -.15, 0, Math.PI * 2);
+          }
+          g.strokeStyle = flash ? '#ffe0ac' : '#a5e1d9';
+          g.lineWidth = flash ? 3.1 : 2.6;
+          g.stroke();
+        }
+      });
+      // O núcleo é interno e único. Cada marca acompanha a mesma cápsula em toda vista.
+      ctx.save();ctx.translate(12*(1-perfil),vertical*6);
+      nucleo(ctx,pose.pulso,aparencia);ctx.restore();
+      rosto(ctx,pose,aparencia?.temper,perfil,vertical);
       if (magnet) elipse(ctx, -35, 13, 5.2, 5.2, '#ffda94', tinta);
       if (reserve) elipse(ctx, 33, 19, 5.4, 4.2, '#ffadc8', tinta);
       if (variation?.attackOffset) elipse(ctx, -19, -21, 7.4, 3.6, variation.color, tinta);

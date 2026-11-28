@@ -28,6 +28,16 @@
       </div>
     </header>
 
+    <fieldset class="crista-opcoes" id="antenas" disabled>
+      <legend>Antenas · Prévia</legend>
+      <div>
+        <button type="button" data-crista="base" aria-pressed="true">Base</button>
+        <button type="button" data-crista="jade" aria-pressed="false">Facetas jade</button>
+        <button type="button" data-crista="expansao" aria-pressed="false">Cinco hastes</button>
+        <button type="button" data-crista="coral" aria-pressed="false">Lâminas coral</button>
+      </div>
+    </fieldset>
+
     <section class="palco" aria-label="Área de animação">
       <canvas id="arena" tabindex="0" aria-label="Teste jogável da influenza" aria-describedby="teclado">
         O teste de animação precisa de suporte a Canvas.
@@ -53,6 +63,7 @@
       </div>
     </section>
   </main>
+  <script defer src="./elenco-sprites.js"></script>
   <script type="module" src="./estudio-influenza.js"></script>
 </body>
 </html>

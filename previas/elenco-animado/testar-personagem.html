@@ -2,13 +2,15 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#231926">
   <title>Treino de personagens · Atlas Viral</title>
   <link rel="icon" href="./influenza-membrana.webp" type="image/webp">
   <link rel="stylesheet" href="./testar-personagem.css">
+  <link rel="stylesheet" href="./tela-cheia.css">
   <script defer src="./elenco-sprites.js"></script>
   <script type="module" src="./testar-personagem.js"></script>
+  <script type="module" src="./tela-cheia.js"></script>
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -21,13 +23,14 @@
         <div class="campo"><label for="personagem">Personagem ou forma</label><select id="personagem"></select></div>
         <a class="exemplo" href="./testar-personagem.html?arma=laser&amp;asas=1&amp;manto=1#gato">Testar Gato final com laser, asas e manto</a>
       </div>
-      <section class="jogavel" aria-labelledby="nome">
+      <section class="jogavel" aria-labelledby="nome" data-tela-cheia-container>
         <div class="identidade">
           <canvas id="retrato" width="120" height="100" aria-hidden="true"></canvas>
           <div class="titulo"><h2 id="nome">Gato final</h2><p id="habilidade"></p></div>
           <button id="reiniciar" type="button">Reiniciar</button>
+          <button type="button" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button>
         </div>
-        <iframe id="arena" title="Arena de treino" allow="fullscreen" allowfullscreen></iframe>
+        <iframe id="arena" title="Arena de treino" allow="fullscreen" allowfullscreen data-tela-cheia-arena></iframe>
         <div class="controles"><p><b>Teclado</b> WASD ou setas para mover, mouse ou J para atacar, espaço para esquivar.</p><p><b>Toque</b> Esquerda para mover, direita para mirar e agir.</p></div>
         <div class="atalhos"><a id="ampliar" target="_blank" rel="noopener" href="./index.html?treino=gato">Abrir só a arena</a><a id="estudio" href="./estudio-elenco.html#gato">Ver poses no estúdio</a></div>
       </section>

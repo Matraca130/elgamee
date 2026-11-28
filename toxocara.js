@@ -80,9 +80,9 @@ const stages=rotaToxocara.map((stage,art)=>({
 }));
 
 export const toxocaraChapter={
-  id:'toxocara',title:'Parasitos zoonóticos',short:'Toxocara',
+  id:'toxocara',title:'Toxocaríase',short:'Toxocara',
   lead:'Acompanhe Toxocara canis em duas arenas no solo e na passagem intestinal.',
   stats:{hp:100,speed:171,attack:19,interval:.61,delay:.55,dash:.19,cooldown:2.1,damageTaken:1},
-  stages,bosses:{},review:{},practice:stages[0].question,
+  stages,bosses:{},review:{},practice:[stages[0].question],
   win:'O ovo cruzou o ambiente e a larva chegou ao marco da migração. +25 moedas.'
 };

@@ -3,13 +3,13 @@ const defenseIllustration = (() => {
   const ink = '#302438';
   // O id é a posição da pintura na prancha aprovada; o modelo vetorial cobre o carregamento.
   const defesas = {
-    cell: { id:'06-1', modelo:'cell', cores:['#e2a15a','#8e5050','#ffe4a0'] },
-    patrol: { id:'06-2', modelo:'patrol', cores:['#73b5d0','#42587b','#cbefed'] },
-    watch: { id:'06-3', modelo:'watch', cores:['#79bba2','#416f70','#d7edb5'] },
-    airway: { id:'06-4', modelo:'airway', cores:['#80b7d3','#506392','#dbf0ec'] },
-    lungs: { id:'06-5', modelo:'lungs', cores:['#c582b0','#784875','#ffcdcc'] },
-    vsrWatch: { id:'06-6', modelo:'watch', cores:['#83b9cd','#4a6886','#d6f4e4'] },
-    vsrBronchi: { id:'06-7', modelo:'airway', cores:['#87c5a9','#477c81','#e7f4bd'] }
+    cell: { id:'06-1', modelo:'cell', cores:['#e2a15a','#8e5050','#ffe4a0'], foco:[.10,.68] },
+    patrol: { id:'06-2', modelo:'patrol', cores:['#73b5d0','#42587b','#cbefed'], foco:[.23,.73] },
+    watch: { id:'06-3', modelo:'watch', cores:['#79bba2','#416f70','#d7edb5'], foco:[.17,.60] },
+    airway: { id:'06-4', modelo:'airway', cores:['#80b7d3','#506392','#dbf0ec'], foco:[.01,.35] },
+    lungs: { id:'06-5', modelo:'lungs', cores:['#c582b0','#784875','#ffcdcc'], foco:[0,.68] },
+    vsrWatch: { id:'06-6', modelo:'watch', cores:['#83b9cd','#4a6886','#d6f4e4'], foco:[-.18,.74] },
+    vsrBronchi: { id:'06-7', modelo:'airway', cores:['#87c5a9','#477c81','#e7f4bd'], foco:[0,.45] }
   };
   const models = {
     cell: {
@@ -102,8 +102,56 @@ const defenseIllustration = (() => {
   const apoios = {
     cell:{joelho:.84,cortes:[0,.365,.704,1],fases:[0,null,.5]},
     watch:{joelho:.83,cortes:[0,.29,.485,1],fases:[0,.5,null]},
+    airway:{joelho:.88,cortes:[0,.44,.56,1],fases:[0,null,.5]},
     vsrBronchi:{joelho:.70,cortes:[0,.5,1],fases:[0,.5]}
   };
+  const apoioFrontalCelula = {joelho:.79,cortes:[0,.39,.61,1],fases:[0,null,.5]};
+  const apoioEscudoVigia = {joelho:.79,cortes:[0,.35,.51,1],fases:[0,.5,null]};
+  const apoioDorsalVigia = {joelho:.81,cortes:[0,.55,1],fases:[0,.5]};
+  function inverterApoios({joelho,cortes,fases}) {
+    return {joelho,cortes:cortes.map(u=>1-u).reverse(),fases:fases.slice().reverse()};
+  }
+  const apoioEscudoInvertido = inverterApoios(apoioEscudoVigia);
+  const apoioDorsalInvertido = inverterApoios(apoioDorsalVigia);
+
+  function recortarApoios(type, setor, lado) {
+    if (setor == null || setor === 0 || setor === 12) return null;
+    if (type === 'cell') return apoioFrontalCelula;
+    if (type !== 'watch') return null;
+    // As vistas de costas mostram os dois pés. Nas outras, o recorte deixa
+    // imóvel a região ocupada pelo escudo conforme ele atravessa o corpo.
+    const dorso = setor >= 16 && setor <= 20;
+    const perfilInvertido = setor >= 9 && setor <= 15;
+    const inverter = (lado < 0) !== perfilInvertido;
+    if (dorso) return inverter ? apoioDorsalInvertido : apoioDorsalVigia;
+    return inverter ? apoioEscudoInvertido : apoioEscudoVigia;
+  }
+
+  function desenharSinal(g, image, size, pose) {
+    const [flanco, altura] = image.foco;
+    const profundidade = pose.profundidade ?? 0;
+    const x = flanco * (1 - .65 * Math.abs(profundidade)) * size;
+    const y = (altura - 1) * size;
+    const {campo, cor, alfa} = pose.sinal;
+    const r = size * .082;
+    g.save();
+    g.globalAlpha *= alfa;
+    g.lineCap = 'round';
+    g.strokeStyle = '#432c49';
+    g.lineWidth = .059 * size;
+    g.beginPath();
+    if (campo) {
+      g.ellipse(x,y,r*1.25,r*.57,0,0,2*Math.PI);
+    } else {
+      g.moveTo(x-r,y+r*.34);
+      g.quadraticCurveTo(x,y-r*.85,x+r,y+r*.34);
+    }
+    g.stroke();
+    g.strokeStyle = cor;
+    g.lineWidth = .026 * size;
+    g.stroke();
+    g.restore();
+  }
 
   function render(type, colors, variant = type) {
     const defesa = defesas[variant];
@@ -112,9 +160,11 @@ const defenseIllustration = (() => {
     const palette = {base, shade, light, metal:'#ffc66d'};
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 192;
+    canvas.foco = defesa.foco;
     const g = canvas.getContext('2d');
     const quadro = globalThis.AtlasElenco?.obter(defesa.id);
     if (quadro) {
+      canvas.idVirada = defesa.id;
       const altura = Math.min(153, 156 * quadro.h / quadro.w);
       const largura = altura * quadro.w / quadro.h;
       if (apoios[variant]) {
@@ -155,12 +205,31 @@ const defenseIllustration = (() => {
     return canvas;
   }
 
-  function pose(type, {tempo = 0, preparo = 0, soltura = 0, impacto = 0, lado = 1, reduzir = false, locomocao = null} = {}) {
-    const p = {side: type === 'vsrWatch' ? -lado : type === 'patrol' || type === 'watch' ? lado : 1, flash: impacto > 0};
-    const deslocando = locomocao && locomocao.intensidade > .015 && preparo < .01 && soltura < .02;
+  function pose(type, {tempo = 0, preparo = 0, soltura = 0, golpe = null, esquiva = 0,
+    impacto = 0, lado = 1, reduzir = false, locomocao = null} = {}) {
+    const ladoDaPose=locomocao?.ladoVisual ?? lado;
+    const ladoOriginal=type==='vsrWatch'?-ladoDaPose:ladoDaPose;
+    const usaLado=locomocao||['patrol','watch','vsrWatch'].includes(type);
+    const p = {side:usaLado?ladoOriginal:1,flash:impacto>0};
+    if (locomocao) {
+      p.setor=locomocao.setorVisual;
+      p.profundidade=locomocao.olharY;
+    }
+    // O corpo transfere o peso aos poucos para o escudo ou para o chão da onda.
+    const cargaNoPasso=(locomocao?.intensidade ?? 0)*Math.max(0,1-2*preparo-soltura);
+    const deslocando=cargaNoPasso>.015;
     if (deslocando && apoios[type]) {
       p.apoios=locomocao;
+      p.forcaApoios=cargaNoPasso;
       p.reduzido=reduzir;
+      p.recorteApoios=recortarApoios(type,p.setor,p.side);
+    }
+    const campo = golpe === 'campo';
+    if (golpe) {
+      const cor = campo ? '#ffe194' : type === 'lungs' ? '#edc9ff' : '#ffcab7';
+      const alfa = soltura > 0 ? .80 * Math.sqrt(soltura) : .42 + .36 * preparo;
+      p.sinal = {campo, cor, alfa:reduzir ? .78 : alfa};
+      p.decorar = desenharSinal;
     }
     if (reduzir) return p;
     const breath = Math.sin(tempo * 3.1);
@@ -168,12 +237,17 @@ const defenseIllustration = (() => {
     const wind = preparo * preparo * (3 - 2 * preparo);
     switch (type) {
       case 'cell':
-        p.sy = 1 + breath * .016;
+        p.shift = -.12 * wind + .35 * soltura;
+        p.sx = 1 - .07 * wind + .08 * soltura;
+        p.sy = 1 + breath * .016 - .08 * wind + .04 * soltura;
+        p.angle = -.09 * wind + .14 * soltura;
         break;
       case 'patrol':
-        p.lift = .11 + beat * .08;
-        p.angle = .035 + breath * .06;
-        p.left = -.05 + beat * .055;
+        p.lift = .11 + beat * .05 + .18 * wind;
+        p.angle = .035 + breath * .04 - .19 * wind + .11 * soltura;
+        p.sx = 1 - .13 * wind + .20 * soltura;
+        p.left = -.05 + beat * .055 + .11 * wind;
+        p.right = -.075 * soltura;
         break;
       case 'watch':
         p.shift = -.16 * wind + .26 * soltura;
@@ -187,10 +261,10 @@ const defenseIllustration = (() => {
         p.left = p.right = -.07 * wind;
         break;
       case 'lungs':
-        p.sy = 1 - .12 * wind + .1 * soltura;
-        p.sx = 1 + breath * .03 + .19 * wind - .08 * soltura;
-        p.left = .045 * beat - .14 * wind + .09 * soltura;
-        p.right = -.05 * beat - .1 * wind + .09 * soltura;
+        p.sy = 1 - .12 * wind + (campo ? -.08 : .1) * soltura;
+        p.sx = 1 + breath * .03 + .19 * wind + (campo ? .13 : -.08) * soltura;
+        p.left = .045 * beat - .14 * wind + (campo ? -.08 : .09) * soltura;
+        p.right = -.05 * beat - .10 * wind + (campo ? -.08 : .09) * soltura;
         break;
       case 'vsrWatch':
         p.lift = .12 + .09 * breath;
@@ -199,19 +273,19 @@ const defenseIllustration = (() => {
         p.sx = 1 - .12 * wind + .15 * soltura;
         break;
       case 'vsrBronchi':
-        p.sx = 1 + .22 * wind - .24 * soltura;
-        p.sy = 1 - .12 * wind + .17 * soltura;
+        p.sx = 1 + .22 * wind + (campo ? .14 : -.24) * soltura;
+        p.sy = 1 - .12 * wind + (campo ? -.11 : .17) * soltura;
         p.left = p.right = .09 * wind - .08 * soltura;
         break;
     }
     if (deslocando) {
-      const peso=locomocao.intensidade;
+      const peso=cargaNoPasso;
       const fase=locomocao.fase*2*Math.PI;
       const sobe=Math.sin(fase);
       if (p.apoios) {
         p.lift=Math.abs(sobe)*.07*peso;
         p.angle=(p.angle ?? 0) + sobe*.033*peso;
-      } else if (type==='lungs'||type==='airway') {
+      } else if (type==='lungs') {
         p.sx=(p.sx ?? 1) + sobe*.075*peso;
         p.sy=(p.sy ?? 1) - sobe*.06*peso;
         p.left=(p.left ?? 0) + Math.cos(fase)*.045*peso;
@@ -220,8 +294,10 @@ const defenseIllustration = (() => {
         p.lift=(p.lift ?? 0) + (.12+.06*sobe)*peso;
         p.right=(p.right ?? 0) - Math.cos(fase)*.075*peso;
       }
-      p.angle=(p.angle ?? 0) + locomocao.direcaoY * (p.apoios ? .07 : .17)*peso;
+      p.angle=(p.angle ?? 0) + (locomocao.rastroY ?? locomocao.direcaoY) * (p.apoios ? .07 : .17)*peso;
     }
+    p.sx = (p.sx ?? 1) + .16 * esquiva;
+    p.sy = (p.sy ?? 1) - .10 * esquiva;
     p.shift = (p.shift ?? 0) - impacto * .1;
     p.angle = (p.angle ?? 0) - impacto * .09;
     return p;

@@ -1,5 +1,18 @@
+import { pintarVolume } from './personagem-2d.js';
+
 const ink = '#352230';
+export const duracaoTransicaoToxocara = .63;
+const frenteLarva = Math.atan2(-15,19);
 const neutra = { x: 0, y: 0, giro: 0, sx: 1, sy: 1, curva: 0, olhos: 0 };
+
+export function poseAtaqueToxocara(passada, ataque) {
+  return {
+    x: passada.x + ataque.x, y: passada.y + ataque.y, giro: passada.giro + ataque.giro,
+    sx: passada.sx * ataque.sx, sy: passada.sy * ataque.sy,
+    curva: passada.curva + ataque.curva, olhos: Math.max(passada.olhos, ataque.olhos)
+  };
+}
+
 const q = (tempo, ajustes = {}) => ({ ...neutra, ...ajustes, tempo });
 const idle = q(0);
 const clipes = {
@@ -97,7 +110,7 @@ function cascaFosca(ctx, madura) {
   ctx.restore();
 }
 
-function desenharOvo(ctx, pose, madura, ovo) {
+function desenharOvo(ctx, pose, madura, ovo, loc) {
   if (ovo === 'a') {
     const cor = ctx.createLinearGradient(-16, -19, 11, 20);
     cor.addColorStop(0, madura ? '#f4d88e' : '#ffe1a0');
@@ -121,8 +134,12 @@ function desenharOvo(ctx, pose, madura, ovo) {
     ctx.strokeStyle = '#f8c288';
     ctx.stroke();
   }
+  const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1), vertical=loc?.olharY??0;
+  ctx.save();ctx.translate((perfil-1)*4,vertical*2.8);
+  ctx.globalAlpha *= Math.max(0,Math.min(1,1+vertical*1.15));
   if (ovo === 'a') olhos(ctx, 3, -4, pose.olhos);
   if (ovo === 'b') olhosOvo(ctx, pose.olhos);
+  ctx.restore();
 }
 
 function desenharLarva(ctx, pose) {
@@ -205,32 +222,31 @@ function cascaSemOlhos(recorte, fase) {
   return casca;
 }
 
-function ovoPintado(ctx,pose,fase,ovo) {
+function ovoPintado(ctx,pose,fase,ovo,loc) {
   const recorte = globalThis.AtlasElenco?.obter(fase ? '03-2' : '03-1');
   if (ovo === 'a' || !recorte) {
-    desenharOvo(ctx,pose,Boolean(fase),ovo);
+    desenharOvo(ctx,pose,Boolean(fase),ovo,loc);
     return;
   }
   const {imagem,x,y,w,h} = recorte, altura = 50, largura = altura*w/h;
-  const semOlhos = ovo === 'c' || pose.olhos >= .03 ? cascaSemOlhos(recorte,fase) : null;
-  if ((ovo === 'c' || pose.olhos >= .03) && !semOlhos) {
-    desenharOvo(ctx,pose,Boolean(fase),ovo);
+  const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1), vertical=loc?.olharY??0;
+  if (ovo==='b' && pose.olhos<.03 && perfil>.998) {
+    ctx.drawImage(imagem,x,y,w,h,-largura/2,-altura/2,largura,altura);
     return;
   }
-  ctx.drawImage(imagem,x,y,w,h,-largura/2,-altura/2,largura,altura);
-  if (ovo === 'b' && pose.olhos < .03) return;
-  ctx.save();
-  const piscar = ovo === 'c' ? 1 : pose.olhos;
-  ctx.globalAlpha *= piscar;
+  const semOlhos=cascaSemOlhos(recorte,fase);
+  if (!semOlhos) {desenharOvo(ctx,pose,Boolean(fase),ovo,loc);return;}
   ctx.drawImage(semOlhos,-largura/2,-altura/2,largura,altura);
-  if (ovo === 'b') {
-    for (const [cx,cy,rx] of olhosPintados[fase]) {
-      const px = (cx-.5)*largura, py = (cy-.5)*altura, r = rx*largura*.66;
-      ctx.beginPath();ctx.moveTo(px-r,py);ctx.quadraticCurveTo(px,py+.9,px+r,py-.3);
-      ctx.strokeStyle = '#623519';ctx.lineWidth = .9;ctx.stroke();
-    }
+  if(ovo==='c')return;
+  const olhos=olhosPintados[fase], meio=((olhos[0][0]+olhos[1][0])/2-.5)*largura;
+  for (const [cx,cy,rx,ry] of olhos) {
+    const px=(cx-.5)*largura+meio*(perfil-1),py=(cy-.5)*altura+vertical*3;
+    const ex=rx*largura,ey=ry*altura;
+    ctx.save();ctx.globalAlpha*=Math.max(0,Math.min(1,1+vertical*1.15));
+    ctx.beginPath();ctx.ellipse(px,py,ex,ey*(1-pose.olhos*.86),0,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(imagem,x+(cx-rx)*w,y+(cy-ry)*h,2*rx*w,2*ry*h,px-ex,py-ey,2*ex,2*ey);
+    ctx.restore();
   }
-  ctx.restore();
 }
 
 let recorteFolha;
@@ -261,11 +277,15 @@ function larvaPintada(ctx,pose,adaptacao,locomocao) {
   const topo = -altura/2, esquerda = -largura/2;
   let caudaX = 0;
   if (locomocao) {
-    // Cada faixa começa onde a anterior termina, da cabeça apoiada à cauda livre.
-    const fase = locomocao.fase * Math.PI * 2, peso = locomocao.intensidade;
+    // A onda parte do pescoço, conservando a cabeça e a saída do disparo juntas.
+    const fase = (locomocao.faseAssinada ?? locomocao.fase) * Math.PI * 2, peso = locomocao.intensidade;
     const amplitude = (locomocao.reduzido ? 2.8 : 8.6) * peso;
     const contracao = locomocao.acao === 'shoot' && !locomocao.reduzido ? pose.curva*4.2 : 0;
-    const onda = t => amplitude*t*Math.sin(fase-1.6*Math.PI*t) + contracao*t*t;
+    const curva = locomocao.reduzido ? 0 : locomocao.giro*5.6*peso;
+    const onda = t => {
+      const cauda = Math.max(0,(t-.25)/.75);
+      return amplitude*cauda*Math.sin(fase-1.6*Math.PI*cauda) + (contracao+curva)*cauda*cauda;
+    };
     const faixas = 8;
     let anterior = 0, desvio = 0;
     for (let i=1; i<=faixas; i++) {
@@ -297,7 +317,12 @@ function larvaPintada(ctx,pose,adaptacao,locomocao) {
 
 // As metades conservam o mesmo contorno serrilhado durante a abertura.
 function eclodir(ctx,pose,ovo,progresso) {
-  const abre = 1-(1-progresso)**2;
+  const inicio = Math.min(1,progresso/.22);
+  const abertura = Math.max(0,(progresso-.12)/.88);
+  const abre = abertura*abertura*(3-2*abertura);
+  ctx.save();
+  const pressao = Math.sin(inicio*Math.PI);
+  ctx.scale(1+.045*pressao,1-.045*pressao);
   for (const lado of [-1,1]) {
     ctx.save();
     ctx.translate(lado*abre*21,abre*6);
@@ -310,11 +335,17 @@ function eclodir(ctx,pose,ovo,progresso) {
     ovoPintado(ctx,pose,1,ovo);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 export const modeloToxocara = {
   neutra, clipes, pontos: { disparo: [18, -2] },
-  inclinacao: loc => (loc?.olharY ?? 0)*.14,
+  inclinacao: loc => (loc?.olharY ?? 0)*.14*(loc?.ladoVisual ?? 1),
+  pontoOrientado([x,y],loc) {
+    if (!loc) return [x,y];
+    const lado = loc.ladoVisual ?? loc.lado ?? 1;
+    return [x*(loc.olharX ?? lado)*lado,y+(loc.olharY ?? 0)*14];
+  },
   desenharCamadas(ctx, pose, { fase = 0, adaptacao, ovo = 'a', transicaoFase = 1, locomocao } = {}) {
     const t = Math.max(0,Math.min(1,transicaoFase));
     const gesto = locomocao && (locomocao.acao === 'move' || locomocao.acao === 'idle' || locomocao.acao === 'shoot') ? locomocao : null;
@@ -326,14 +357,27 @@ export const modeloToxocara = {
       }
       larvaPintada(ctx,pose,adaptacao,gesto);
       ctx.restore();
-      if (t<1) eclodir(ctx,pose,ovo,t);
+      if (t<1) {
+        ctx.save();
+        if (Number.isFinite(locomocao?.olharX)) {
+          // A cabeça já gira na direção de saída, mas a casca ainda repousa em pé.
+          ctx.rotate(frenteLarva-Math.atan2(locomocao.olharY,locomocao.olharX));
+          ctx.scale(locomocao.ladoVisual ?? locomocao.lado,1);
+        }
+        eclodir(ctx,pose,ovo,t);
+        ctx.restore();
+      }
     } else {
-      if (fase === 1 && t<1) ovoPintado(ctx,pose,0,ovo);
       ctx.save();
-      if (fase === 1) ctx.globalAlpha *= t;
-      ovoPintado(ctx,pose,fase,ovo);
+      const maturando = fase===1 && t<1 ? Math.sin(Math.PI*t) : 0;
+      ctx.translate(0,maturando*.7);ctx.scale(1+maturando*.025,1-maturando*.025);
+      if (fase === 1 && t<1) ovoPintado(ctx,pose,0,ovo,locomocao);
+      ctx.save();
+      if (fase === 1) ctx.globalAlpha *= t*t*(3-2*t);
+      ovoPintado(ctx,pose,fase,ovo,locomocao);
       ctx.restore();
       desenharAdaptacao(ctx,adaptacao,false);
+      ctx.restore();
     }
   }
 };
@@ -341,55 +385,117 @@ export const modeloToxocara = {
 export const modeloLarvaToxocara = {
   ...modeloToxocara,
   pontos: {disparo:[19,-15]},
-  inclinacao(loc) {
-    const y = loc?.olharY ?? 0;
-    return y*(y>0 ? 1.12 : .76);
+  frenteNoPlano: frenteLarva,
+  pontoOrientado(ponto,loc) {
+    if (loc?.transicaoFase == null || loc.transicaoFase >= 1) return ponto;
+    const t=Math.max(0,loc.transicaoFase);
+    return [ponto[0]*(.72+.28*t),ponto[1]*(.60+.40*t)];
   }
 };
 export const modeloOvoToxocara = { ...modeloToxocara, clipes: clipesOvo };
 
-export function desenharCompanheiro(ctx,nome,x,y,{escala=1,lado=1,tempo=0,movimento=0,guarda=0,locomocao}={}) {
-  ctx.save();
-  const fareja = nome === 'farejo';
-  const peso = locomocao ? locomocao.intensidade*(locomocao.reduzido ? .3 : 1) : movimento;
-  const ciclo = Math.sin(locomocao ? locomocao.fase*2*Math.PI : tempo*(fareja?6.1:3.4));
-  ctx.translate(x,y-Math.abs(ciclo)*peso*1.25*escala);
-  ctx.scale(escala*lado,escala);
-  if (locomocao) ctx.rotate(locomocao.olharY*(fareja ? .27 : .12));
-  const recorte = globalThis.AtlasElenco?.obter(fareja?'03-5':'03-6');
-  if (recorte) {
-    const {imagem,x:sx,y:sy,w,h} = recorte;
-    const largura = fareja?31:22, altura = largura*h/w;
-    if (fareja) {
-      const junta = Math.round(w*.48), meio = largura*(junta/w-.5);
-      if (locomocao && peso>.01) {
-        // As duas patas visíveis alternam ao redor de suas raízes. A cabeça fica inteira.
-        const apoio = Math.round(h*.74), entrePatas = Math.round(w*.215);
-        const unidade = largura/w;
-        ctx.drawImage(imagem,sx,sy,junta,apoio,-largura/2,-altura/2,junta*unidade,apoio*unidade);
-        for (const [inicio,fim,sentido] of [[0,entrePatas,1],[entrePatas,junta,-1]]) {
-          ctx.save();
-          ctx.translate(-largura/2+inicio*unidade,-altura/2+apoio*unidade);
-          ctx.transform(1,0,ciclo*peso*sentido*.49,1,0,0);
-          ctx.drawImage(imagem,sx+inicio,sy+apoio,fim-inicio,h-apoio,0,0,(fim-inicio)*unidade,(h-apoio)*unidade);
-          ctx.restore();
-        }
-      } else ctx.drawImage(imagem,sx,sy,junta,h,-largura/2,-altura/2,largura*junta/w,altura);
-      ctx.translate(meio,0);ctx.transform(1,ciclo*(.12+peso*.12),0,1,0,0);
-      ctx.drawImage(imagem,sx+junta,sy,w-junta,h,0,-altura/2,largura*(1-junta/w),altura);
-    } else {
-      ctx.translate(0,altura/2);ctx.rotate(ciclo*(.075+.09*peso)-guarda*.22);
-      ctx.scale(1+guarda*.18,1-guarda*.28);
-      if (locomocao && peso>.01) {
-        const junta=Math.round(h*.37), yJunta=altura*(junta/h-1);
-        ctx.drawImage(imagem,sx,sy+junta,w,h-junta,-largura/2,yJunta,largura,-yJunta);
-        ctx.translate(0,yJunta);
-        const folha=Math.sin(locomocao.fase*2*Math.PI-.9);
-        ctx.transform(1,0,(folha*.32+locomocao.direcaoX*lado*.2)*peso,1,0,0);
-        ctx.drawImage(imagem,sx,sy,w,junta,-largura/2,-altura*junta/h,largura,altura*junta/h);
-      } else ctx.drawImage(imagem,sx,sy,w,h,-largura/2,-altura,largura,altura);
+const corteFolhaBroto = [[0,0],[1,0],[1,.48],[.76,.38],[.53,.375],[.36,.29],[.275,.266],[.224,.322],[.215,.424],[.18,.445],[.14,.38],[0,.35]];
+
+function pintarBroto(g,r,loc,ciclo,peso,guarda) {
+  const largura=22, altura=largura*r.h/r.w;
+  const apoioX=-largura*.302, apoioY=-altura*.094;
+  const horizontal=loc?.olharX??1, vertical=loc?.olharY??0;
+  g.translate(0,altura/2);
+  g.rotate(ciclo*(.075+.09*peso)-guarda*.2);
+  g.scale(1+guarda*.18,1-guarda*.28);
+  g.translate(0,-altura/2);
+  for(const folha of [false,true]) {
+    g.save();
+    if(folha) {
+      const atraso=loc?.reduzido ? 0 : Math.sin((loc?.fase??0)*2*Math.PI-.9)*peso*.14;
+      g.translate(apoioX,apoioY);
+      g.rotate(-(1-horizontal)*1.24+vertical*.09+atraso-guarda*.55);
+      g.scale(1-.22*vertical*vertical,1-guarda*.17);
+      g.translate(-apoioX,-apoioY);
     }
-  } else companheiroReserva(ctx,nome,0,0);
+    g.beginPath();
+    if(!folha)g.rect(-largura/2,-altura/2,largura,altura);
+    for(const [i,[x,y]] of corteFolhaBroto.entries()){
+      if(i===0)g.moveTo((x-.5)*largura,(y-.5)*altura);
+      else g.lineTo((x-.5)*largura,(y-.5)*altura);
+    }
+    g.closePath();g.clip('evenodd');
+    g.drawImage(r.imagem,r.x,r.y,r.w,r.h,-largura/2,-altura/2,largura,altura);
+    g.restore();
+  }
+}
+
+function pintarFarejador(g,r,ciclo,peso,farejo) {
+  const largura=31, unidade=largura/r.w, altura=r.h*unidade;
+  const junta=Math.round(r.w*.48), meio=junta*unidade-largura/2;
+  const {imagem,x:sx,y:sy,w,h}=r;
+  if (peso>.01) {
+    const apoio=Math.round(h*.74), entrePatas=Math.round(w*.215);
+    g.drawImage(imagem,sx,sy,junta,apoio,-largura/2,-altura/2,junta*unidade,apoio*unidade);
+    for(const [inicio,fim,sentido] of [[0,entrePatas,1],[entrePatas,junta,-1]]) {
+      g.save();g.translate(-largura/2+inicio*unidade,-altura/2+apoio*unidade);
+      g.transform(1,0,ciclo*peso*sentido*.49,1,0,0);
+      g.drawImage(imagem,sx+inicio,sy+apoio,fim-inicio,h-apoio,0,0,(fim-inicio)*unidade,(h-apoio)*unidade);
+      g.restore();
+    }
+  } else g.drawImage(imagem,sx,sy,junta,h,-largura/2,-altura/2,junta*unidade,altura);
+  g.translate(meio,0);g.transform(1,ciclo*(.07+peso*.17)+farejo*.22,0,1,0,0);
+  g.drawImage(imagem,sx+junta,sy,w-junta,h,0,-altura/2,(w-junta)*unidade,altura);
+}
+
+function farejadorAxial(g,perfil,vertical,axial,ciclo,peso,farejo) {
+  if(!axial)return;
+  g.save();g.globalAlpha*=axial;
+  const frente=vertical>0;
+  g.translate(perfil*6,vertical*1.8+farejo*1.2);
+  g.beginPath();g.moveTo(-2,-3);g.quadraticCurveTo(-6,-7,-3.8,-11.2);
+  g.quadraticCurveTo(-2.5,-13,.3,-13.8);g.quadraticCurveTo(-1.6,-10.2,1,-7);
+  g.lineTo(1.5,-3);g.closePath();preencher(g,'#eaa649',ink,.9);
+  oval(g,0,-.9,6.3,6.6,'#d58933',ink,.9);
+  if(frente) {
+    for(const lado of [-1,1])oval(g,lado*4.5,6.7+ciclo*lado*peso,2.1,2.4,'#efb455',ink,.8);
+  }
+  oval(g,0,frente?.2:-1.1,6.6,6.3,'#e29b3a',ink,1);
+  for(const lado of [-1,1]) {
+    oval(g,lado*6.1,1.7,2.95,5.5,'#955028',ink,.95,-lado*.33);
+    oval(g,lado*6.15,.7,1.75,3.6,'#b8682e',null,0,-lado*.33);
+  }
+  if(frente) {
+    for(const lado of [-1,1]) {
+      const x=lado*2.38;
+      g.beginPath();g.moveTo(x-lado*1.45,-.33);g.lineTo(x+lado*1.32,-1.1);
+      g.quadraticCurveTo(x+lado*1.25,1.63,x-lado*.75,1.44);g.closePath();preencher(g,'#fbe0a1',ink,.66);
+      oval(g,x+perfil*.41,.4,.5,.88,'#422731',null);
+    }
+    oval(g,0,3.5,3.3,2.4,'#f8c983',null);
+    oval(g,0,3.1,1.85,1.35,'#452630',null);
+  } else oval(g,-1,-2,2.25,1.2,'#bd772f',null,0,-.45);
+  g.restore();
+}
+
+export function desenharCompanheiro(ctx,nome,x,y,{escala=1,lado=1,tempo=0,movimento=0,guarda=0,farejo=0,locomocao}={}) {
+  const fareja=nome==='farejo', ladoVisual=locomocao?.ladoVisual??lado;
+  const peso=locomocao?locomocao.intensidade*(locomocao.reduzido ? .3 : 1):movimento;
+  const passada=Math.sin((locomocao?.faseAssinada??locomocao?.fase??0)*2*Math.PI);
+  const repouso=locomocao?.reduzido?0:Math.sin(tempo*(fareja?5.4:3.4));
+  const ciclo=locomocao?passada*peso+repouso*(1-peso):repouso;
+  const recorte=globalThis.AtlasElenco?.obter(fareja?'03-5':'03-6');
+  ctx.save();ctx.translate(x,y);
+  oval(ctx,0,(fareja?12:10)*escala,escala*(fareja?13:8),3*escala,'#251d3580',null);
+  ctx.translate(0,-Math.abs(ciclo)*peso*1.25*escala);
+  ctx.scale(escala*(fareja?ladoVisual:1),escala);
+  if(!recorte)companheiroReserva(ctx,nome,0,0);
+  else if(fareja) {
+    const vertical=locomocao?.olharY??0, perfil=(locomocao?.olharX??ladoVisual)*ladoVisual;
+    const axial=Math.min(1,Math.max(0,(Math.abs(vertical)-.45)/.45));
+    ctx.rotate(vertical*perfil*.19);
+    if (axial<1) {
+      ctx.save();ctx.globalAlpha*=1-axial;
+      pintarVolume(ctx,locomocao,34,29,.69,g => {g.save();pintarFarejador(g,recorte,ciclo,peso,farejo);g.restore();});
+      ctx.restore();
+    }
+    farejadorAxial(ctx,perfil,vertical,axial,ciclo,peso,farejo);
+  } else pintarBroto(ctx,recorte,locomocao,ciclo,peso,guarda);
   ctx.restore();
 }
 

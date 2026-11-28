@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Atlas Viral · Meus cursos</title>
 <link rel="stylesheet" href="./jogo.css?v=rotas">
+<link rel="stylesheet" href="./tela-cheia.css">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -20,6 +21,7 @@
  </div>
  <div class="arena-tools">
   <button class="arena-base-button" id="crewHud">Base <i class="base-ready" id="crewHudReady" hidden></i></button>
+  <button class="icon" type="button" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button>
   <button class="icon" id="pauseBtn" aria-label="Pausar">II</button>
  </div>
  <div class="arena-roster">
@@ -35,7 +37,7 @@
  </div>
 </header>
 <main id="stage" data-phase="intro" aria-label="Arena respiratória da influenza">
- <canvas id="cv" width="1" height="1" tabindex="0" role="img" aria-label="Arena do Atlas Viral, com quatro regiões respiratórias ligadas por correntes de ar"></canvas>
+ <canvas id="cv" width="1" height="1" tabindex="0" role="img" aria-label="Arena do Atlas Viral, com quatro regiões respiratórias ligadas por correntes de ar" data-tela-cheia-foco></canvas>
  <img id="roomAtlas" src="./arenas-respiratorias.webp" alt="" hidden>
  <img id="parasiteAtlas" src="./terrenos-toxocara.webp" alt="" hidden>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -51,6 +53,7 @@
    <section class="courses" aria-labelledby="courseHeading">
     <div class="courses-head">
      <h2 id="courseHeading">Meus cursos</h2>
+     <a href="./guia.html">Guia de microbiologia</a>
      <p id="courseStatus" role="status">Consultando o progresso…</p>
      <a href="/signin-with-chatgpt?return_to=%2F" id="courseSignIn" target="_top" hidden>Entrar com ChatGPT</a>
     </div>
@@ -85,7 +88,7 @@
      </fieldset>
      <p class="mut" id="controlsHelp">Arraste à esquerda para andar e à direita para mirar e atacar. No teclado, use WASD ou setas para andar e segure o mouse para atacar. Espaço ou Dash desvia.</p>
      <p class="areanotice" id="arenaNotice" role="status" hidden></p>
-     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
+     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><button class="arena-button ghost" type="button" data-tela-cheia aria-pressed="false">Tela cheia</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
      <ol class="campaign-route" id="campaignRoute" aria-label="Objetivos da fase"></ol>
     </div>
     <figure class="route-preview">
@@ -227,6 +230,7 @@
       <div class="crew-brand"><span class="brand-stamp" aria-hidden="true"><i></i></span><span>Atlas Viral</span></div>
       <div class="crew-nav-actions">
         <span class="crew-wallet" title="Moedas da equipe"><span class="coin-mark" aria-hidden="true"></span><strong id="crewCoins">20</strong><span class="wallet-word">moedas</span></span>
+        <button type="button" class="crew-arena" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button>
         <button type="button" class="crew-arena" id="crewReturn"><span id="crewReturnLabel">Ir para a arena</span><span class="crew-arena-short" id="crewReturnShort" aria-hidden="true">Arena</span></button>
       </div>
     </div>
@@ -263,6 +267,7 @@
 <script defer src="./progresso.js?v=rotas"></script>
 <script defer src="./perguntas.js"></script>
 <script defer src="./controles-arena.js"></script>
+<script type="module" src="./tela-cheia.js"></script>
 <script type="module" src="./jogo.js"></script>
 </body>
 </html>

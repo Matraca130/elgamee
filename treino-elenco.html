@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#211b28">
+  <title>Treino do elenco · Atlas Viral</title>
+  <link rel="stylesheet" href="./treino-elenco.css">
+  <link rel="stylesheet" href="./tela-cheia.css">
+  <script defer src="./elenco-sprites.js"></script>
+  <script defer src="./arte-defesas.js"></script>
+  <script defer src="./arte-jogo.js"></script>
+  <script defer src="./controles-arena.js"></script>
+  <script defer src="./fase-influenza.js"></script>
+  <script defer src="./capitulo-vsr.js"></script>
+  <script type="module" src="./treino-elenco.js"></script>
+  <script type="module" src="./tela-cheia.js"></script>
+<meta name="atlas-progresso-local">
+</head>
+<body>
+  <main>
+    <header>
+      <div><strong id="nome"></strong><span id="modo"></span></div>
+      <div class="treino-ferramentas"><output id="placar"></output><button type="button" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button></div>
+    </header>
+    <section class="palco" aria-label="Arena de teste">
+      <canvas tabindex="0" id="campo" aria-label="Campo de treino. Mova com WASD ou setas, mire com o mouse, use J para agir e espaço para esquivar." data-tela-cheia-foco></canvas>
+      <div id="aviso" role="status" aria-live="polite"></div>
+      <span id="pausado" hidden>Treino pausado</span>
+    </section>
+    <footer>
+      <div class="acoes"><button id="usar" type="button">Usar habilidade</button><button id="esquivar" type="button">Esquiva</button></div>
+      <div class="acoes"><button id="pausar" type="button">Pausar</button><button id="repor" type="button">Reiniciar</button></div>
+    </footer>
+  </main>
+</body>
+</html>

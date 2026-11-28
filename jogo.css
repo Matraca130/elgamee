@@ -39,9 +39,11 @@ body #stage[data-phase="play"]{height:calc(100svh - 130px);min-height:280px}
 .legend b{display:block}
 .arena-button{min-height:48px;padding:10px 20px;border-radius:12px;border:0;background:var(--teal);color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer}
 .arena-button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ranch-entry{display:inline-flex;align-items:center;margin-top:10px;text-decoration:none}
+#lobulo-game .ranch-entry:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .btns{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px}
 .btns.stick{position:sticky;bottom:-18px;margin:4px -18px -18px;padding:22px 18px 18px;background:linear-gradient(to bottom,color-mix(in srgb,var(--card) 0%,transparent),var(--card) 18px)}
-.btns.stick:has(#contBtn[hidden]){display:none}
+.btns.stick:not(:has(> button:not([hidden]))){display:none}
 .opt,.up{display:block;width:100%;text-align:left;min-height:48px;padding:12px 14px;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;line-height:1.35;cursor:pointer}
 .opt.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--card))}
 .opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
@@ -311,9 +313,21 @@ label.talent-item{cursor:pointer}
 .hero-name{margin:0 0 .2rem;color:var(--ink);font-weight:850}
 .arena-intro .lead{margin:0}
 @media(prefers-reduced-motion:no-preference){
-  .hero-portrait canvas,.profile-art .crew-sprite{animation:idle-portrait 3s ease-in-out infinite}
-  .dex-card:is(:hover,:focus-visible) .crew-sprite{animation:idle-portrait 1.9s ease-in-out infinite}
+  .hero-portrait canvas{animation:idle-portrait 3s ease-in-out infinite}
+  .crew-sprite[data-movimento=voo]{--passo:auxiliar-voo;--ritmo:1.3s}
+  .crew-sprite[data-movimento=deslize]{--passo:auxiliar-deslize;--ritmo:1.9s}
+  .crew-sprite[data-movimento=salto]{--passo:auxiliar-salto;--ritmo:1.7s}
+  .crew-sprite[data-movimento=balanco]{--passo:auxiliar-balanco;--ritmo:2.1s}
+  .profile-art .crew-sprite,.dex-card:is(:hover,:focus-visible) .crew-sprite{
+    transform-origin:50% 78%;
+    animation:var(--passo,auxiliar-apoio) var(--ritmo,2.5s) ease-in-out infinite;
+  }
 }
+@keyframes auxiliar-apoio{50%{transform:scale(1.015,.977)}}
+@keyframes auxiliar-voo{50%{transform:translateY(-5%) rotate(-3deg)}}
+@keyframes auxiliar-deslize{50%{transform:translate(3%,-2%) rotate(3deg)}}
+@keyframes auxiliar-balanco{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes auxiliar-salto{26%{transform:scale(1.05,.93)}55%{transform:translateY(-6%) scale(.99,1.03)}80%{transform:scale(1.04,.96)}}
 @keyframes idle-portrait{
   0%,100%{transform:translateY(1px)}
   50%{transform:translateY(-3px)}
@@ -371,7 +385,13 @@ label.talent-item{cursor:pointer}
   width:42px;height:42px;display:grid;place-items:center;border-radius:10px;
   color:white;background:var(--ability-color);font-size:25px;font-weight:800
 }
+.toxo-offers .build-icon canvas{display:block;width:100%;height:100%}
+@media(min-width:42rem){
+ .build-choices.toxo-offers{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .toxo-offers .build-card{align-content:start}
+}
 .build-copy{display:grid;gap:2px}
+.build-card[aria-pressed=true]{border-color:var(--ability-color);box-shadow:inset 0 0 0 1px var(--ability-color)}
 .build-copy strong{font-size:17px}
 .build-desc{font-size:14px;color:var(--mut)}
 .build-kicker{font-size:12px;color:var(--mut);font-weight:800}
@@ -405,14 +425,22 @@ label.talent-item{cursor:pointer}
 .courses-head h2{margin:0}
 .courses-head p,.courses-head a{margin:0;font-size:.79rem;color:var(--mut)}
 .courses-head a{color:var(--ink);font-weight:800}
-.course-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.course-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .course-choices button{
  display:grid;gap:1px;min-height:54px;align-content:center;padding:8px 10px;text-align:left;
  color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;font:inherit;cursor:pointer;text-decoration:none
 }
 .course-choices strong{font-size:.87rem;line-height:1.25}
 .course-choices span{font-size:.74rem;color:var(--mut)}
-@media(max-width:32rem){.course-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.course-choices [data-course=toxocara]{grid-column:1/-1}}
+@media(max-width:44rem){.course-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.toxoplasmose-forms{margin:1.25rem 0 .8rem}
+.toxoplasmose-forms h2{font-size:1rem;margin:.85rem 0 .45rem}
+.toxoplasmose-forms-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.toxoplasmose-form-previews{grid-template-columns:repeat(2,minmax(0,1fr));max-width:28rem}
+.toxoplasmose-forms figure{margin:0;padding:.35rem .3rem .5rem;border:1px solid #7c614768;border-radius:.7rem;text-align:center}
+.toxoplasmose-forms canvas{display:block;width:100%;height:auto;max-width:9rem;margin:auto}
+.toxoplasmose-forms figcaption{font-size:.875rem;line-height:1.2}
+@media(max-width:32rem){.toxoplasmose-forms-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .course-choices button[aria-pressed=true]{
  border-color:var(--teal);background:color-mix(in srgb,var(--teal) 11%,var(--card))
 }
@@ -504,6 +532,29 @@ body #stage[data-phase=play]{height:auto;min-height:0}
  color:#fbecf3;font-size:.84rem
 }
 .evolution-preview canvas{width:82px;height:82px;flex:none}
+.evolution-preview figure{display:flex;align-items:center;gap:12px;margin:0}
+.evolution-preview[data-compare]{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:4px 6px 9px;
+ background:radial-gradient(ellipse at center,#74404d,#36243c 84%);
+}
+.evolution-preview[data-compare] figure{flex-direction:column;gap:2px;text-align:center;padding-inline:5px}
+.evolution-preview[data-compare] figure+figure{border-inline-start:1px solid #e9c6db44}
+.egg-looks{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;
+ padding:8px;border:1px solid var(--line);border-radius:10px;min-inline-size:0
+}
+.egg-looks legend{padding-inline:5px;font-weight:850;font-size:.9rem}
+.egg-looks label{
+ display:grid;align-items:start;justify-items:center;gap:3px;min-height:44px;padding:4px;
+ border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.78rem;font-weight:800;cursor:pointer
+}
+.egg-looks label:has(input:checked){border-color:#278677;box-shadow:inset 0 0 0 1px #278677}
+.egg-looks canvas{
+ width:min(100%,72px);height:auto;display:block;border-radius:7px;
+ background:radial-gradient(ellipse at center,#975347,#45283b)
+}
+.egg-looks input{margin:0 2px 0 0;accent-color:#226e63}
+.campaign-layout:has(.egg-looks:not([hidden])) .route-preview{align-self:start}
 .touch-legend{
  position:absolute;left:8px;right:8px;bottom:6px;z-index:1;
  display:flex;justify-content:space-between;gap:8px;pointer-events:none;
@@ -514,10 +565,10 @@ body #stage[data-phase=play]{height:auto;min-height:0}
  width:max-content;max-width:calc(100% - 24px);margin:0;padding:9px 14px;border-radius:9px;
  color:#fef0ee;background:#382640;border:1px solid #c7a9d1;text-align:center;font-weight:800;pointer-events:none
 }
-#stage[data-phase="travel"]{overflow:hidden;background:#39192f}
-#stage[data-phase="travel"] #cv{display:block;pointer-events:none}
-#app:has(#stage:is([data-phase=play],[data-phase=travel])){display:grid;height:100svh;grid-template-rows:auto minmax(0,1fr)}
-#stage:is([data-phase=play],[data-phase=travel]){touch-action:none}
+#stage:is([data-phase=travel],[data-phase=crest]){overflow:hidden;background:#39192f}
+#stage:is([data-phase=travel],[data-phase=crest]) #cv{display:block;pointer-events:none}
+#app:has(#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest])){display:grid;height:100svh;grid-template-rows:auto minmax(0,1fr)}
+#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest]){touch-action:none}
 @media(max-width:640px){
  .morph-options{padding-inline:7px;gap:7px}
  .campaign-route{gap:5px}
@@ -525,4 +576,51 @@ body #stage[data-phase=play]{height:auto;min-height:0}
 @media(pointer:coarse){
  .arena-actions{right:50%;transform:translateX(50%);bottom:16px}
  .boss-meter{bottom:118px;left:50%}
+}
+
+.written-answer{display:grid;gap:12px;margin-block:16px;color:var(--ink)}
+.written-answer label{display:grid;gap:5px;font-size:.92rem;font-weight:750}
+.written-answer input{
+ box-sizing:border-box;min-width:0;width:100%;min-height:46px;padding:9px 12px;
+ border:1.5px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit;font-size:16px
+}
+.written-answer input:focus-visible{outline:3px solid var(--accent,var(--ink));outline-offset:2px}
+.written-answer input[data-result=correct]{border-color:var(--good)}
+.written-answer input[data-result=wrong]{border-color:var(--bad)}
+.written-actions{display:flex;gap:8px;flex-wrap:wrap}
+.written-actions button{min-height:44px}
+.written-actions button:disabled{display:none}
+#lv[data-kind=quiz] .arena-card{
+ width:min(620px,100%);padding:clamp(18px,4vw,32px);border:2px solid light-dark(#805b52,#9c7970);
+ border-top:6px solid light-dark(#ab6c34,#d29b62);border-radius:12px;
+ background:linear-gradient(140deg,light-dark(#fff7e5,#352a31),var(--card) 70%);
+ box-shadow:0 4px 0 light-dark(#c9aa92,#5c4449),0 10px 26px #35233724
+}
+#lv[data-kind=quiz] #lvTag{color:light-dark(#754928,#efc598);font-weight:800}
+#lv[data-kind=quiz] #qText{margin:10px 0 12px;line-height:1.28;text-wrap:pretty}
+#lv[data-kind=quiz] .fb{border-inline-start:4px solid var(--good);border-radius:6px}
+#lv[data-kind=quiz] .fb.bad{border-color:var(--bad)}
+@media(min-width:540px){
+ .written-answer:has(label+label){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .written-actions{grid-column:1/-1}
+}
+
+/* O treino usa o mesmo canvas e os mesmos controles, com a pontuação local da sala. */
+#lobulo-game[data-treino] :is(#crewHud,#crewPause,#regionTrack,#studyHint,#coreHud,#echoStatus){display:none}
+#lobulo-game[data-treino] .bars>.bar{display:none}
+#lobulo-game[data-treino] .bars>.row:first-child{font-size:.72rem}
+#lobulo-game[data-treino] .day small{font-size:.7rem}
+#lobulo-game[data-treino] .bars .row{justify-content:flex-start;flex-wrap:wrap;gap:2px 12px;font-variant-numeric:tabular-nums}
+#lobulo-game[data-treino] .arena-roster{padding:0}
+#lobulo-game[data-treino] #stage[data-phase=play]{background:#39192f}
+
+html[data-tela-cheia-ativa] #lobulo-game,
+html[data-tela-cheia-ativa] #crewHub{min-height:var(--altura-tela-cheia)}
+html[data-tela-cheia-ativa] #app:has(#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest])){
+ height:var(--altura-tela-cheia)
+}
+@media(max-width:480px){
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])){grid-template-columns:auto minmax(0,1fr)}
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])) .bars{grid-row:2;grid-column:1/-1}
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])) .arena-tools{justify-self:end}
 }
