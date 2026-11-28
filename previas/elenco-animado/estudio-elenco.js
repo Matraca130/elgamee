@@ -1,3 +1,4 @@
+import { registros } from './elenco-personagens.js';
 import { Personagem2D } from './personagem-2d.js';
 import {
   modeloGato, modeloOocisto, duracaoMetamorfose, duracaoMutacao, poseMetamorfoseGato,
@@ -15,66 +16,6 @@ const rig = {
   ovo: new Personagem2D(modeloOvoToxocara), larva: new Personagem2D(modeloToxocara),
   vsr: new Personagem2D(modeloVsr)
 };
-const registros = new Map();
-function registrar(familia, tipo, linhas) {
-  for (const [id, nome, aparencia = {}] of linhas) {
-    registros.set(id, { id, nome, familia, tipo, aparencia });
-  }
-}
-registrar('Toxoplasmose', 'gato', [
-  ['gato', 'Gato final', { gato: 'final' }], ['gato-base', 'Gato', { gato: 'base' }]
-]);
-registrar('Toxoplasmose', 'oocisto', [
-  ['oocisto', 'Oocisto I → II'], ['oocisto-base','Corpo-base',{ nivelMorfologia:0 }],
-  ['crescente', 'Oocisto com Crescente', { crescente: true }]
-]);
-registrar('Toxoplasmose', 'estudo', [
-  ['taquizoito', 'Taquizoíto I', { celula: '02-4' }],
-  ['taquizoito-ii', 'Taquizoíto II', { celula: '02-5' }],
-  ['cisto', 'Cisto tecidual', { celula: '02-3' }]
-]);
-registrar('Toxocaríase', 'ovo', [
-  ['toxocara', 'Ovo no solo · olhos pequenos', { fase: 0, ovo: 'b' }],
-  ['ovo-original','Ovo · olhar original',{ fase:0, ovo:'a' }],
-  ['ovo-fosco','Ovo · sem olhos',{ fase:0, ovo:'c' }],
-  ['ovo-larvado', 'Ovo com larva', { fase: 1, ovo: 'b' }]
-]);
-registrar('Toxocaríase', 'larva', [
-  ['larva', 'Larva', { fase: 2 }], ['larva-folha', 'Larva com Casca de folha', { fase: 2, adaptacao: 'folha' }],
-  ['larva-sulco','Larva com Trilha do sulco',{ fase:2, adaptacao:'sulco' }]
-]);
-registrar('Toxocaríase', 'companheiro', [
-  ['farejador', 'Farejador', { nome: 'farejo' }], ['broto', 'Broto do jardim', { nome: 'broto' }]
-]);
-registrar('Influenza', 'influenza', [
-  ['influenza', 'Influenza', { crista: 'base' }], ['jade', 'Crista jade', { crista: 'jade', ha: 1, na: 1 }],
-  ['expansao', 'Cinco hastes', { crista: 'expansao', ha: 1, na: 1 }],
-  ['coral', 'Lâminas coral', { crista: 'coral', ha: 1, na: 1 }]
-]);
-registrar('VSR', 'vsr', [
-  ['vsr', 'VSR'], ['confluencia', 'VSR com Confluência', { confluence: true }]
-]);
-registrar('Rancho de Chagasico', 'rancho', [
-  ['chagasico', 'Chagasico', { celula: '05-1' }], ['amastigota', 'Amastigota', { celula: '05-2' }],
-  ['tripomastigota', 'Tripomastigota', { celula: '05-3' }], ['epimastigota', 'Epimastigota', { celula: '05-4' }],
-  ['barbeiro', 'Barbeiro', { celula: '05-5' }], ['senhora', 'Senhora do chinelo', { celula: '05-7' }],
-  ['armadilha', 'Armadilha', { celula: '05-9' }]
-]);
-registrar('Defesas e chefes', 'defesa', [
-  ['celula','Célula',{ modelo:'cell' }], ['patrulha','Patrulha',{ modelo:'patrol' }],
-  ['vigia','Vigia da mucosa',{ modelo:'watch' }], ['traqueia','Defesa da traqueia',{ modelo:'airway' }],
-  ['macrofago','Macrófago alveolar',{ modelo:'lungs' }], ['correntes','Vigia das correntes',{ modelo:'vsrWatch' }],
-  ['bronquiolar','Defesa bronquiolar',{ modelo:'vsrBronchi' }]
-]);
-registrar('Auxiliares da base', 'auxiliar', [
-  ['dane','Dane',{ especie:'hbv' }], ['eco','Eco',{ especie:'hmpv' }],
-  ['iris','Íris',{ especie:'hiv' }], ['zizi','Zizi',{ especie:'denv' }],
-  ['pingo','Pingo',{ especie:'hav' }], ['cora','Cora',{ especie:'hcv' }],
-  ['delta','Delta',{ especie:'hdv' }], ['nilo','Nilo',{ especie:'hev' }],
-  ['brisa','Brisa',{ especie:'flu' }], ['nimbo','Nimbo',{ especie:'rsv' }],
-  ['prisma','Prisma',{ especie:'adeno' }], ['halo','Halo',{ especie:'cov' }]
-]);
-
 const acoes = {
   transformar: ['Assumir o Gato', ['Casca','Orelhas e cauda','Patas','Forma felina']],
   encaixar: ['Encaixar os traços', ['Corpo','Montagem','Encaixe','Equipado']],
@@ -369,6 +310,19 @@ function nomeDaAcao(id) {
   return acoes[id][0];
 }
 
+function atualizarLinkDoTreino() {
+  const opcoes = new URLSearchParams();
+  if (ator.tipo === 'oocisto') {
+    if (ator.aparencia.crescente) opcoes.set('arma', 'crescente');
+    else if (tracos.laser) opcoes.set('arma', 'laser');
+    if (tracos.dash) opcoes.set('asas', '1');
+    if (tracos.shell) opcoes.set('manto', '1');
+  }
+  if (ator.tipo === 'auxiliar') opcoes.set('patente', String(patente));
+  const busca = opcoes.toString();
+  ui['testar-na-arena'].href = './testar-personagem.html' + (busca ? '?' + busca : '') + '#' + ator.id;
+}
+
 function selecionar(id,atualizarUrl=true) {
   ator=registros.get(id) ?? registros.get('gato');
   ui.familia.value=ator.familia;
@@ -386,6 +340,7 @@ function selecionar(id,atualizarUrl=true) {
   const rotulos={ gato:['Gato','Gato final'],oocisto:['Oocisto I','Oocisto II'],influenza:['Crista anterior','Atual'] };
   ui['legenda-anterior'].textContent=rotulos[ator.tipo]?.[0] ?? '';
   ui['legenda-miniatura'].textContent=compara ? rotulos[ator.tipo][1] : ator.nome;
+  atualizarLinkDoTreino();
   if (atualizarUrl && location.hash !== '#'+ator.id) history.replaceState(null,'','#'+ator.id);
   ajustarEncaixe();
   configurarSequencia();
@@ -406,11 +361,12 @@ async function iniciar() {
   ui.sequencia.addEventListener('change',configurarSequencia);
   for (const input of ui.tracos.querySelectorAll('input')) input.addEventListener('change',() => {
     tracos[input.value] = input.checked;
+    atualizarLinkDoTreino();
     ajustarEncaixe();
     if (acao === 'encaixar') configurarSequencia();
     else pintarTudo();
   });
-  ui.patente.addEventListener('change',() => { patente=Number(ui.patente.value); pintarTudo(); });
+  ui.patente.addEventListener('change',() => { patente=Number(ui.patente.value); atualizarLinkDoTreino(); pintarTudo(); });
   ui.ritmo.addEventListener('change',() => {
     if (inicio !== null) { parar(); reproduzir(); }
   });

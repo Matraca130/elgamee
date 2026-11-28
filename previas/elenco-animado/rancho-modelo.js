@@ -28,11 +28,16 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const duration = clip => CLIPS[clip].count / CLIPS[clip].fps;
 const PULSE_SPEED = 580;
 const PULSE_LIFE = .47;
+const GUARD_RANGE = 316;
+const TRAP_RADIUS = 65;
+const TRAP_REARM = 2.15;
 const targetable = trap => trap.phase === 'armed' || (trap.phase === 'spring' && !trap.struck);
 
 export function closestAttackTarget(run) {
+  const range = run.training?.actor === 'senhora' ? GUARD_RANGE
+    : run.training?.actor === 'armadilha' ? TRAP_RADIUS : PULSE_SPEED * PULSE_LIFE;
   return run.traps
-    .filter(trap => targetable(trap) && distance(trap, run.hero) < PULSE_SPEED * PULSE_LIFE)
+    .filter(trap => targetable(trap) && distance(trap, run.hero) < range)
     .sort((a, b) => distance(a, run.hero) - distance(b, run.hero))[0] ?? null;
 }
 
@@ -49,6 +54,23 @@ export function newRun(quizCorrect, random = Math.random) {
     },
     projectiles: [], effects: [], notices: []
   };
+}
+
+export function newTrainingRun(actor, traits = []) {
+  const run = newRun(false);
+  const opponent = actor === 'senhora' || actor === 'armadilha';
+  run.training = { actor, opponent, hits: 0 };
+  run.hero.x = 585;
+  run.hero.y = 456;
+  run.traps = [
+    { x: run.hero.x + (actor === 'armadilha' ? 50 : 175), y: run.hero.y, facing: -1 },
+    { x: 485, y: 308, facing: 1 },
+    { x: 335, y: 565, facing: 1 }
+  ].map(point => ({ ...point, age: 0, phase: 'armed', struck: false }));
+  if (!opponent) {
+    for (const id of new Set(traits)) if (Object.hasOwn(EVOLUTIONS, id)) equipEvolution(run, id);
+  }
+  return run;
 }
 
 export function nightBonus(run) {
@@ -72,19 +94,31 @@ export function beginAttack(run, target = null) {
   const y = target ? target.y - p.y : p.dy;
   const length = Math.hypot(x, y);
   if (length < .001) return false;
-  p.attack = { age: 0, dx: x / length, dy: y / length, released: false };
-  p.attackReady = run.time + .49;
+  const dx = x / length, dy = y / length;
+  p.attack = { age: 0, dx, dy, released: false };
+  const actor = run.training?.actor;
+  if (actor === 'senhora') {
+    const reach = target ? Math.min(length, GUARD_RANGE) : GUARD_RANGE;
+    p.attack.to = { x: clamp(p.x + dx * reach, 20, WIDTH - 20), y: clamp(p.y + dy * reach, 20, HEIGHT - 20) };
+    p.attackReady = run.time + duration('ladyAttack') + 1.03;
+  } else if (actor === 'armadilha') {
+    p.attackReady = run.time + duration('trapHit') + TRAP_REARM;
+  } else p.attackReady = run.time + .49;
   if (Math.abs(x) > .01) p.side = Math.sign(x);
   return true;
 }
 
-export function chooseEvolution(run, id) {
-  if (run.phase !== 'evolution' || !run.choices.includes(id)) return false;
+function equipEvolution(run, id) {
   run.rewards.add(id);
   if (id === 'shell') {
     run.hero.maxHp += 20;
     run.hero.hp += 20;
   }
+}
+
+export function chooseEvolution(run, id) {
+  if (run.phase !== 'evolution' || !run.choices.includes(id)) return false;
+  equipEvolution(run, id);
   run.choices = [];
   run.phase = 'play';
   run.hero.safeUntil = Math.max(run.hero.safeUntil, run.time + .5);
@@ -112,7 +146,11 @@ function damage(run, amount, notice) {
   p.safeUntil = run.time + .68;
   run.effects.push({ type: 'damage', x: p.x, y: p.y, value: damagePoints, age: 0, ttl: .68 });
   run.notices.push(notice);
-  if (!p.hp) run.phase = 'lost';
+  if (!p.hp && run.training) {
+    p.hp = p.maxHp;
+    p.safeUntil = run.time + 2;
+    run.notices.push('Vida restaurada para continuar o treino.');
+  } else if (!p.hp) run.phase = 'lost';
   return true;
 }
 
@@ -163,7 +201,7 @@ function updateGuard(run, dt) {
   const guard = run.guard;
   guard.age += dt;
   if (guard.action === 'idle') {
-    if (run.time < guard.next || distance(guard, run.hero) > 316) return;
+    if (run.time < guard.next || distance(guard, run.hero) > GUARD_RANGE) return;
     const hero = run.hero;
     guard.side = hero.x < guard.x ? -1 : 1;
     guard.aim = {
@@ -177,11 +215,7 @@ function updateGuard(run, dt) {
   }
   if (!guard.released && guard.age >= CLIPS.ladyAttack.event / CLIPS.ladyAttack.fps) {
     guard.released = true;
-    const from = { x: guard.x + guard.side * 30, y: guard.y - 8 };
-    run.projectiles.push({
-      kind: 'sandal', ...from, from, to: guard.aim, z: 33, age: 0,
-      ttl: clamp(distance(from, guard.aim) / 405, .27, .72)
-    });
+    throwSandal(run, guard, guard.aim, false);
   }
   if (guard.age >= duration('ladyAttack')) {
     guard.action = 'idle';
@@ -190,25 +224,49 @@ function updateGuard(run, dt) {
   }
 }
 
+function throwSandal(run, actor, to, fromPlayer) {
+  const from = { x: actor.x + actor.side * 30, y: actor.y - 8 };
+  run.projectiles.push({ kind: 'sandal', ...from, from, to, fromPlayer, z: 33, age: 0,
+    ttl: clamp(distance(from, to) / 405, .27, .72) });
+}
+
+function disarm(run, trap) {
+  trap.phase = 'spent';
+  trap.age = 0;
+  run.effects.push({ type: 'pulse', x: trap.x, y: trap.y, age: 0, ttl: .4 });
+  if (run.training) run.training.hits++;
+  run.notices.push(run.training ? 'Alvo atingido.' : 'Armadilha desarmada.');
+}
+
 function updateAttack(run, dt) {
   const p = run.hero;
   const attack = p.attack;
   if (!attack) return;
   attack.age += dt;
-  if (!attack.released && attack.age >= CLIPS.playerAttack.event / CLIPS.playerAttack.fps) {
+  const actor = run.training?.actor;
+  const clip = actor === 'senhora' ? 'ladyAttack' : actor === 'armadilha' ? 'trapHit' : 'playerAttack';
+  if (!attack.released && attack.age >= CLIPS[clip].event / CLIPS[clip].fps) {
     attack.released = true;
-    run.projectiles.push({
-      kind: 'pulse', x: p.x + attack.dx * 15, y: p.y + attack.dy * 15, age: 0,
-      dx: attack.dx, dy: attack.dy, ttl: PULSE_LIFE
-    });
+    if (clip === 'ladyAttack') throwSandal(run, p, attack.to, true);
+    else if (clip === 'trapHit') {
+      run.effects.push({ type: 'impact', x: p.x, y: p.y, age: 0, ttl: .38 });
+      for (const trap of run.traps) {
+        if (targetable(trap) && distance(p, trap) <= TRAP_RADIUS) disarm(run, trap);
+      }
+    } else {
+      run.projectiles.push({
+        kind: 'pulse', x: p.x + attack.dx * 15, y: p.y + attack.dy * 15, age: 0,
+        dx: attack.dx, dy: attack.dy, ttl: PULSE_LIFE
+      });
+    }
   }
-  if (attack.age >= duration('playerAttack')) p.attack = null;
+  if (attack.age >= duration(clip)) p.attack = null;
 }
 
 function updateTraps(run, dt) {
   for (const trap of run.traps) {
     trap.age += dt;
-    if (trap.phase === 'armed' && distance(run.hero, trap) <= 56) {
+    if (trap.phase === 'armed' && !run.training?.opponent && distance(run.hero, trap) <= 56) {
       trap.phase = 'spring';
       trap.age = 0;
       trap.struck = false;
@@ -217,14 +275,14 @@ function updateTraps(run, dt) {
       if (!trap.struck && trap.age >= CLIPS.trapHit.event / CLIPS.trapHit.fps) {
         trap.struck = true;
         run.effects.push({ type: 'impact', x: trap.x, y: trap.y, age: 0, ttl: .38 });
-        if (distance(run.hero, trap) <= 65) damage(run, 19, 'A armadilha de chinelo acertou.');
+        if (distance(run.hero, trap) <= TRAP_RADIUS) damage(run, 19, 'A armadilha de chinelo acertou.');
       }
       if (trap.age >= duration('trapHit')) {
         trap.phase = 'spent';
         trap.age = 0;
       }
     }
-    if (trap.phase === 'spent' && trap.age > 2.15 && distance(run.hero, trap) > 67) {
+    if (trap.phase === 'spent' && trap.age > TRAP_REARM && (run.training || distance(run.hero, trap) > 67)) {
       trap.phase = 'armed';
       trap.age = 0;
     }
@@ -240,11 +298,8 @@ function updateProjectiles(run, dt) {
       for (const trap of run.traps) {
         if (targetable(trap)) {
           if (distance(projectile, trap) <= 30) {
-            trap.phase = 'spent';
-            trap.age = 0;
+            disarm(run, trap);
             projectile.age = projectile.ttl;
-            run.effects.push({ type: 'pulse', x: trap.x, y: trap.y, age: 0, ttl: .4 });
-            run.notices.push('Armadilha desarmada.');
             break;
           }
         }
@@ -255,8 +310,14 @@ function updateProjectiles(run, dt) {
     projectile.x = projectile.from.x + (projectile.to.x - projectile.from.x) * progress;
     projectile.y = projectile.from.y + (projectile.to.y - projectile.from.y) * progress;
     projectile.z = 33 * (1 - progress) + Math.sin(progress * Math.PI) * 48;
-    const atFeet = distance(projectile, run.hero) < 33 && projectile.z < 39;
-    if (atFeet && damage(run, 26, 'O chinelo da senhora acertou.')) projectile.age = projectile.ttl;
+    const atFeet = actor => distance(projectile, actor) < 33 && projectile.z < 39;
+    if (projectile.fromPlayer) {
+      const target = run.traps.find(trap => targetable(trap) && atFeet(trap));
+      if (target) {
+        disarm(run, target);
+        projectile.age = projectile.ttl;
+      }
+    } else if (atFeet(run.hero) && damage(run, 26, 'O chinelo da senhora acertou.')) projectile.age = projectile.ttl;
     if (projectile.age >= projectile.ttl) {
       run.effects.push({ type: 'impact', x: projectile.x, y: projectile.y, age: 0, ttl: .36 });
     }
@@ -269,11 +330,11 @@ export function stepRun(run, input, dt) {
   run.time += dt;
   moveHero(run, input, dt);
   updateAttack(run, dt);
-  updateGuard(run, dt);
+  if (!run.training?.opponent) updateGuard(run, dt);
   updateTraps(run, dt);
   updateProjectiles(run, dt);
   run.effects = run.effects.filter(effect => (effect.age += dt) < effect.ttl);
-  if (run.phase !== 'play') return;
+  if (run.training || run.phase !== 'play') return;
   for (const house of run.houses) {
     if (!house.visited && distance(run.hero, house) < 40) {
       house.visited = true;
