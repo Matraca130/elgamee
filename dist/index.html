@@ -74,9 +74,15 @@
       <p id="morphStats" aria-live="polite"></p>
       <p id="replicationNote" aria-live="polite"></p>
      </fieldset>
+     <fieldset id="eggLooks" class="egg-looks" hidden>
+      <legend>Aparência do ovo · Prévia</legend>
+      <label><canvas width="144" height="144" aria-hidden="true"></canvas><span><input type="radio" name="egg-look" value="a"> A · Atual</span></label>
+      <label><canvas width="144" height="144" aria-hidden="true"></canvas><span><input type="radio" name="egg-look" value="b" checked> B · Olhar menor</span></label>
+      <label><canvas width="144" height="144" aria-hidden="true"></canvas><span><input type="radio" name="egg-look" value="c"> C · Sem olhos</span></label>
+     </fieldset>
      <p class="mut" id="controlsHelp">Arraste à esquerda para andar e à direita para mirar e atacar. No teclado, use WASD ou setas para andar e segure o mouse para atacar. Espaço ou Dash desvia.</p>
      <p class="areanotice" id="arenaNotice" role="status" hidden></p>
-     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
+     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
      <ol class="campaign-route" id="campaignRoute" aria-label="Objetivos da fase"></ol>
     </div>
     <figure class="route-preview">
@@ -172,13 +178,19 @@
    <p class="mut" id="lvTag"></p><h2 id="qText"></h2>
    <p class="mut" id="draftHint" hidden></p>
    <div id="opts"></div><div class="fb" id="fb" role="status" hidden></div>
-   <figure id="evolutionPreview" class="evolution-preview" hidden>
-    <canvas id="evolutionPortrait" width="232" height="232" aria-hidden="true"></canvas>
-    <figcaption id="evolutionCaption"></figcaption>
-   </figure>
+   <div id="evolutionPreview" class="evolution-preview" hidden>
+    <figure id="evolutionBefore" hidden>
+     <canvas id="evolutionCurrentPortrait" width="232" height="232" aria-hidden="true"></canvas>
+     <figcaption id="evolutionCurrentCaption"></figcaption>
+    </figure>
+    <figure>
+     <canvas id="evolutionPortrait" width="232" height="232" aria-hidden="true"></canvas>
+     <figcaption id="evolutionCaption" aria-live="polite"></figcaption>
+    </figure>
+   </div>
    <div id="ups" class="build-choices" hidden></div>
    <button class="arena-button ghost arena-lesson" id="reviewBtn" type="button" hidden>Revisar esta característica</button>
-   <div class="btns stick"><button class="arena-button" id="contBtn" hidden>Continuar</button><button class="arena-button ghost" id="leavePractice" type="button" hidden>Voltar ao curso</button></div>
+   <div class="btns stick"><button class="arena-button" id="equipPreview" type="button" hidden>Equipar a proposta</button><button class="arena-button" id="contBtn" hidden>Continuar</button><button class="arena-button ghost" id="leavePractice" type="button" hidden>Voltar ao curso</button></div>
   </div>
  </div>
  <div class="ov dim" id="pause" hidden>

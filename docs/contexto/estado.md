@@ -4,6 +4,7 @@ Revisado em 28 de novembro de 2026.
 
 - **Influenza** tem quatro arenas, evolução do núcleo, HA, NA e posto de profilaxia.
 - **Animação 2D** equipa a influenza na campanha com o [modelo do estúdio](../prototipo-influenza.md), poses articuladas e disparo sincronizado.
+- **Prévia do ovo e das antenas** compara três expressões do ovo de Toxocara e implementa o encaixe animado de três configurações além da base de Influenza. Veja as [pranchas originais e o roteiro de teste](../decisoes/previa-ovo-e-antenas.md).
 - **VSR** tem duas arenas, casos de lactente e equipe de saúde e Confluência como recompensa do desafio do sincício.
 - **Chagasico** tem um protótipo jogável do rancho ao entardecer com pergunta de entrada, duas casas de cura, armadilhas animadas e uma senhora que lança o chinelo. A [decisão da arena](../decisoes/arena-rancho-chagasico.md) mostra o jogo atual, as referências visuais e os pontos de reuso.
 - **Controles de arena** usam o [mesmo módulo](../../dist/controles-arena.js) nos cursos e em Chagasico. O toque esquerdo move e o direito mira e dispara. No computador, o jogador usa teclado e mouse ou J para atacar.
