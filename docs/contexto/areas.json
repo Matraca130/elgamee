@@ -1,5 +1,11 @@
 [
   {
+    "tema": "elenco",
+    "busca": ["remodelagem", "remodelação", "elenco", "ossito", "oocisto combinável", "olho laser", "asas", "proteína em volta", "manto", "avatar gato", "pranchas", "mascotes", "morfologia combinável", "morfologia modular"],
+    "resumo": "O mesmo estágio aceita combinações de traços. Oito pranchas cobrem protagonistas, defesas, chefes, ameaças e auxiliares.",
+    "arquivos": ["docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/arte/elenco/index.html", "docs/decisoes/previa-ovo-e-antenas.md", "docs/decisoes/caminhos-da-morfologia.md", "AGENTS.md"]
+  },
+  {
     "tema": "chagasico",
     "busca": ["chagas", "rancho", "chinelo", "chancleta", "protótipo", "prototipo", "dois toques", "dos toques"],
     "resumo": "Protótipo jogável do rancho, imagens de referência, controles compartilhados e adaptação da arena.",
@@ -27,7 +33,7 @@
     "tema": "personagens",
     "busca": ["personagem", "personaje", "personajes", "criação de personagens", "crear personajes", "animação", "animación", "arte articulada", "estúdio"],
     "resumo": "Ficha, peças articuladas, clipes, integração e teste de personagens jogáveis.",
-    "arquivos": ["docs/decisoes/criacao-de-personagens.md", "docs/prototipo-influenza.md", "dist/personagem-2d.js", "dist/influenza-2d.js", "dist/arte-toxocara.js"]
+    "arquivos": ["docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/decisoes/criacao-de-personagens.md", "docs/prototipo-influenza.md", "dist/personagem-2d.js", "dist/influenza-2d.js", "dist/arte-toxocara.js"]
   },
   {
     "tema": "parasitos",
@@ -39,7 +45,7 @@
     "tema": "toxoplasmose",
     "busca": ["toxoplasmosis", "toxoplasma", "oocisto", "taquizoíto", "taquizoito", "cisto tecidual", "lendária", "sorteio", "felino"],
     "resumo": "Curso próprio, visual do Oocisto, sorteio de desenvolvimentos, Crescente dourado e treino de diagnóstico.",
-    "arquivos": ["docs/decisoes/caminhos-da-morfologia.md", "dist/toxoplasmose.js", "dist/morfologia-oocisto.js", "dist/sorteios.js", "dist/arte-oocisto.js"]
+    "arquivos": ["docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/decisoes/caminhos-da-morfologia.md", "dist/toxoplasmose.js", "dist/morfologia-oocisto.js", "dist/sorteios.js", "dist/arte-oocisto.js"]
   },
   {
     "tema": "combate",

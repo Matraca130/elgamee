@@ -15,5 +15,6 @@ Use este índice para saber por que o Atlas Viral funciona do jeito atual. As re
 | [Criar personagens no mesmo motor e com o mesmo controlador](criacao-de-personagens.md) | Aceita | Arte e jogo |
 | [Desenvolver primeiro o oocisto](caminhos-da-morfologia.md) | Aceita | Personagens e progressão |
 | [Comparar o ovo e testar antenas intercambiáveis na arena](previa-ovo-e-antenas.md) | Proposta | Arte, animação e progressão |
+| [Combinar forma, estágio e traços em todo o elenco](morfologia-combinavel-e-elenco.md) | Aceita para a progressão. Desenhos e efeitos propostos | Arte, inimigos, cartas e animação |
 
 Para registrar uma escolha importante, crie um arquivo com título curto, data e estado. Descreva o contexto, a decisão, suas consequências e os arquivos envolvidos. Acrescente o link ao índice junto com a mudança. Use **Proposta**, **Aceita** ou **Substituída**. Uma decisão substituída aponta para a que passou a valer.
