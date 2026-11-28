@@ -23,6 +23,7 @@ h1 { margin: 23px 0; font: 500 clamp(2.15rem,4.5vw,3.8rem)/1.03 Georgia,serif; l
 .bancada { display: grid; grid-template-columns: minmax(200px,244px) minmax(0,1fr); grid-template-rows: min-content 1fr; gap: 20px 32px; margin-bottom: 26px; }
 .selecao,.equipamento,.jogavel { min-width: 0; }
 .selecao { grid-row: 1; grid-column: 1; }
+.exemplo { display: inline-block; grid-column: 1/-1; margin-top: 6px; padding-block: 5px; font-size: .82rem; }
 .campo + .campo,.opcao + .opcao { margin-top: 12px; }
 .campo > label,.opcao > label,.opcao legend { display: block; margin: 0 0 5px; font-size: .76rem; font-weight: 750; color: #4c4145; }
 .campo > label { text-transform: uppercase; letter-spacing: .05em; }

@@ -200,6 +200,14 @@ function iniciarArena(focar = false) {
   ui.papel.textContent = papel(ator);
   ui.arena.title = 'Arena de treino · ' + nomeAtivo;
   ui.ampliar.href = destino;
+  const idEstudio = registros.has(ator.id) ? ator.id : 'oocisto';
+  const estudo = new URL('./estudio-elenco.html',window.location.href);
+  estudo.hash = idEstudio;
+  if (idEstudio !== ator.id) estudo.searchParams.set('forma',ator.id);
+  if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
+    for (const chave of ['arma','asas','manto','pulso']) estudo.searchParams.set(chave,opcoes[chave]);
+  }
+  ui.estudio.href = estudo.href;
   // Um novo quadro reinicia a partida sem acrescentar as salas anteriores ao histórico do navegador.
   const frame = ui.arena.cloneNode(false);
   frame.removeAttribute('src');
@@ -228,8 +236,6 @@ function selecionar(id, params, navegacao, focar) {
   }
   mostrarSelect(ui.personagem,opcoesPersonagens.map(p=>[p.id,p.nome]),ator.id);
   ui.opcoes.replaceChildren(...campos.map(controle));
-  const idEstudio = registros.has(ator.id) ? ator.id : 'oocisto';
-  ui.estudio.href = './estudio-elenco.html#' + idEstudio;
   const endereco = enderecoExterno();
   if (navegacao && endereco.href !== location.href) history[navegacao+'State'](null,'',endereco);
   desenharRetrato();

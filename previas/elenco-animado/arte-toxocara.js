@@ -264,7 +264,8 @@ function larvaPintada(ctx,pose,adaptacao,locomocao) {
     // Cada faixa começa onde a anterior termina, da cabeça apoiada à cauda livre.
     const fase = locomocao.fase * Math.PI * 2, peso = locomocao.intensidade;
     const amplitude = (locomocao.reduzido ? 2.8 : 8.6) * peso;
-    const onda = t => amplitude*t*Math.sin(fase-1.6*Math.PI*t);
+    const contracao = locomocao.acao === 'shoot' && !locomocao.reduzido ? pose.curva*4.2 : 0;
+    const onda = t => amplitude*t*Math.sin(fase-1.6*Math.PI*t) + contracao*t*t;
     const faixas = 8;
     let anterior = 0, desvio = 0;
     for (let i=1; i<=faixas; i++) {
@@ -316,7 +317,7 @@ export const modeloToxocara = {
   inclinacao: loc => (loc?.olharY ?? 0)*.14,
   desenharCamadas(ctx, pose, { fase = 0, adaptacao, ovo = 'a', transicaoFase = 1, locomocao } = {}) {
     const t = Math.max(0,Math.min(1,transicaoFase));
-    const gesto = locomocao && (locomocao.acao === 'move' || locomocao.acao === 'idle') ? locomocao : null;
+    const gesto = locomocao && (locomocao.acao === 'move' || locomocao.acao === 'idle' || locomocao.acao === 'shoot') ? locomocao : null;
     if (fase === 2) {
       ctx.save();
       if (t<1) {

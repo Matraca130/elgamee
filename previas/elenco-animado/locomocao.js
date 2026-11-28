@@ -6,16 +6,49 @@ export const comprimentosPassada = Object.freeze({
 export function criarLocomocao() {
   return {
     fase: 0, faseAssinada: 0, intensidade: 0, andando: false, vista: 'perfil',
-    lado: 1, direcaoX: 1, direcaoY: 0, olharX: 1, olharY: 0,
+    lado: 1, ladoVisual: 1, setorVisual: 0, giro: 0,
+    direcaoX: 1, direcaoY: 0, olharX: 1, olharY: 0,
     alvoOlharX: 1, alvoOlharY: 0, rastroX: 1, rastroY: 0,
     frente: 1, lateral: 0, recuando: false
   };
 }
 
+const setores = 24;
+const larguraSetor = 2*Math.PI/setores;
+const margemDeSetor = Math.PI/120; // 1,5° de histerese em torno de cada troca.
+const velocidadeAngular = 5 * Math.PI; // Uma vista de 15° por quadro a 60 Hz.
+const amortecimento = .035;
+const anguloCurto = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// Freio exponencial na chegada e velocidade limitada nas inversões de 180°.
+// Integramos os dois trechos do giro para a mesma virada durar igual em 30 ou 60 Hz.
+function atualizarOlhar(estado, x, y, dt, reduzido) {
+  const destino = Math.atan2(y,x);
+  const atual = Math.atan2(estado.olharY,estado.olharX);
+  let diferenca = anguloCurto(destino-atual);
+  if (Math.abs(diferenca) > Math.PI - .02 && diferenca*estado.giro < 0) {
+    diferenca += Math.sign(estado.giro)*2*Math.PI;
+  }
+  const restante = Math.abs(diferenca);
+  const limite = velocidadeAngular*amortecimento;
+  const constante = Math.min(dt,Math.max(0,(restante-limite)/velocidadeAngular));
+  const falta = reduzido ? 0 : (restante-velocidadeAngular*constante)*Math.exp(-(dt-constante)/amortecimento);
+  const angulo = destino - Math.sign(diferenca)*falta;
+  estado.giro = Math.sign(diferenca)*Math.min(1,falta/(Math.PI/2));
+  estado.olharX = Math.cos(angulo);
+  estado.olharY = Math.sin(angulo);
+  const desdeSetor = anguloCurto(angulo-estado.setorVisual*larguraSetor);
+  if (Math.abs(desdeSetor) > larguraSetor/2 + margemDeSetor) {
+    const setoresCruzados = Math.round((desdeSetor-Math.sign(desdeSetor)*margemDeSetor)/larguraSetor);
+    estado.setorVisual = (estado.setorVisual+setoresCruzados+setores)%setores;
+  }
+  if (Math.abs(estado.olharX) > .24) estado.ladoVisual = Math.sign(estado.olharX);
+}
+
 // dx e dy são medidos depois de resolver paredes e colisões. A direção física
 // do dash e a origem dos golpes continuam pertencendo ao motor da arena.
 export function atualizarLocomocao(estado, dx, dy, dt, {
-  comprimento = comprimentosPassada.gato, velocidade = 160, mira, suspenso = false
+  comprimento = comprimentosPassada.gato, velocidade = 160, mira, suspenso = false, reduzido = false
 } = {}) {
   if (!(dt > 0)) return estado;
   const distancia = Math.hypot(dx, dy);
@@ -48,12 +81,7 @@ export function atualizarLocomocao(estado, dx, dy, dt, {
     estado.vista = 'perfil';
   }
   if (Math.abs(x) > .24) estado.lado = x < 0 ? -1 : 1;
-  const atual = Math.atan2(estado.olharY, estado.olharX);
-  const diferenca = Math.atan2(y, x) - atual;
-  const giro = Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
-  const angulo = atual + giro * -Math.expm1(-dt * 24);
-  estado.olharX = Math.cos(angulo);
-  estado.olharY = Math.sin(angulo);
+  atualizarOlhar(estado,x,y,dt,reduzido);
   if (andando) {
     estado.frente = x * estado.direcaoX + y * estado.direcaoY;
     estado.lateral = x * estado.direcaoY - y * estado.direcaoX;

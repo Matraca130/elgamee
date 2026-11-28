@@ -51,20 +51,26 @@ function acoesDo(ator) {
 
 const primitivas = new Map();
 const marcaTempo = [0,.28,.56,1];
-const tracos = { dash: true, laser:false, shell:false };
+const tracosPorTipo = { oocisto:{dash:true,laser:false,shell:false,pulso:false}, gato:{dash:false,laser:false,shell:false,pulso:false} };
+const armasImportadas = new Map();
+let tracos = tracosPorTipo.oocisto;
 const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
 let ator, acao, total = 1, duracao = 1, frame = 0, inicio = null, raf = 0;
 let marcas = [], botoesP = [], pronto = false, primeiraReproducao = true, trocaCrista;
-let patente = 0;
+let patente = 0, formaDoTreino = null;
 
-function aparenciaOocisto() {
+function usaCrescente() {
+  return armasImportadas.has(ator.id) ? armasImportadas.get(ator.id) === 'crescente' : Boolean(ator.aparencia.crescente);
+}
+function aparenciaEquipada() {
+  const crescente = usaCrescente();
   return {
-    ...ator.aparencia, dash:tracos.dash, laser:!ator.aparencia.crescente && tracos.laser,
-    defesa:tracos.shell ? 'shell' : null
+    ...ator.aparencia, crescente, dash:tracos.dash, laser:!crescente && tracos.laser,
+    defesa:tracos.shell ? 'shell' : null, pulso:tracos.pulso
   };
 }
 function tracosAtivos() {
-  return ['dash','shell','laser'].filter(id => tracos[id] && !(id === 'laser' && ator.aparencia.crescente));
+  return ['dash','shell','laser','pulso'].filter(id => tracos[id] && !(id === 'laser' && usaCrescente()));
 }
 function montarTracos(look,t) {
   const escolhidos = tracosAtivos();
@@ -84,7 +90,7 @@ function ajustarEncaixe() {
   if (!opcao) return;
   opcao.disabled = !tracosAtivos().length;
   if (opcao.disabled && ui.sequencia.value === 'encaixar') {
-    ui.sequencia.value = 'evoluir';
+    ui.sequencia.value = ui.sequencia.querySelector('[value="evoluir"]') ? 'evoluir' : 'idle';
     configurarSequencia();
   }
 }
@@ -111,37 +117,41 @@ function rigDo(ator) {
   return rig[ator.tipo];
 }
 const rumos = { leste:[1,0],oeste:[-1,0],sul:[0,1],norte:[0,-1],sudeste:[1,1],sudoeste:[-1,1],nordeste:[1,-1],noroeste:[-1,-1] };
-let prePassada;
+let prePassada, passadaEmReproducao = null;
 function emDeslocamento() { return acao === 'move' || acao === 'patrulhar'; }
 function comprimentoDoPasso() {
   return comprimentosPassada[ator.tipo] ?? (['vsr','influenza'].includes(ator.tipo) ? comprimentosPassada.flutuante : 56);
 }
 function velocidadeDoPasso() { return 160*Number(ui['velocidade-passo'].value); }
+function avancarPassada(estado, dt) {
+  const [x,y] = rumos[ui.rumo.value];
+  const distancia = velocidadeDoPasso()*dt/Math.hypot(x,y);
+  atualizarLocomocao(estado,x*distancia,y*distancia,dt,{
+    comprimento:comprimentoDoPasso(),velocidade:160,reduzido:movimentoReduzido.matches,
+    mira:ator.tipo === 'gato' && ui['mira-passo'].checked ? {x:1,y:0} : null
+  });
+}
 function passadaNoQuadro(t) {
   if (!emDeslocamento()) return null;
-  const [x,y] = rumos[ui.rumo.value];
-  const modulo = Math.hypot(x,y), vel = velocidadeDoPasso();
-  const opcoes = {comprimento:comprimentoDoPasso(),velocidade:160,
-    mira:ator.tipo === 'gato' && ui['mira-passo'].checked ? {x:1,y:0} : null};
-  const chave=[ator.id,x,y,vel,Boolean(opcoes.mira)].join('/');
+  const chave=[ator.id,ui.rumo.value,velocidadeDoPasso(),ui['mira-passo'].checked,movimentoReduzido.matches].join('/');
   if (prePassada?.chave !== chave) {
-    // A comparação começa com o corpo já voltado para o rumo escolhido.
+    // As miniaturas e os quadros escolhidos manualmente mostram a pose no rumo final.
     const estado=criarLocomocao();
-    for (let i=0;i<16;i++) atualizarLocomocao(estado,x*vel/modulo/30,y*vel/modulo/30,1/30,opcoes);
+    avancarPassada(estado,.6);
     prePassada={chave,estado:{...estado,fase:0,faseAssinada:0}};
   }
   const estado={...prePassada.estado};
-  const tempo=t*duracao;
-  if (tempo>0) atualizarLocomocao(estado,x*vel/modulo*tempo,y*vel/modulo*tempo,tempo,opcoes);
-  return {...estado,acao:'move',reduzido:movimentoReduzido.matches};
+  if (t>0) avancarPassada(estado,t*duracao);
+  return estado;
 }
 function desenharRig(ctx, t, tamanho, anterior, locomocao) {
   let qual = acao;
   const modelo = rigDo(ator);
   const look = {...ator.aparencia, clock:t*duracao};
+  if (tracosPorTipo[ator.tipo]) Object.assign(look,aparenciaEquipada());
   if (ator.tipo === 'oocisto') {
-    Object.assign(look,aparenciaOocisto());
-    look.nivelMorfologia = ator.aparencia.nivelMorfologia ?? (anterior ? 1 : 2);
+    const primeiraForma = anterior || (formaDoTreino === 'oocisto-i' && qual !== 'evoluir');
+    look.nivelMorfologia = ator.aparencia.nivelMorfologia ?? (primeiraForma ? 1 : 2);
     if (qual === 'encaixar') montarTracos(look,t);
     if (!anterior && qual === 'evoluir' && t < 1) look.mudanca = { de:1, t };
   }
@@ -165,6 +175,7 @@ function desenharRig(ctx, t, tamanho, anterior, locomocao) {
   if (locomocao) { look.locomocao=locomocao; look.passo=locomocao.intensidade; }
   const segundos = locomocao ? locomocao.fase*modelo.modelo.clipes.move.duracao : t*duracao;
   let pose = acao === 'transformar' ? poseMetamorfoseGato(t*duracao) : animador.pose(segundos,qual);
+  if (ator.tipo === 'oocisto' && look.laser && acao === 'shoot') pose=modeloOocisto.poseLaser(pose,locomocao);
   if (locomocao?.reduzido) pose=modelo.modelo.neutra;
   if (ator.tipo === 'gato' && usarPassadaGato(locomocao,look)) pose=poseDirecionalGato(pose,locomocao);
   const escala = tamanho/unidades[ator.tipo];
@@ -182,9 +193,12 @@ function desenharRig(ctx, t, tamanho, anterior, locomocao) {
     ctx.save();
     ctx.scale(escala,escala);
     if (acao === 'shoot' && look.laser && delta < .16) {
-      const origem = modelo.ponto('olho'+look.nivelMorfologia,{x:0,y:0,escala:1,lado:1},modelo.pose(evento.tempo,acao));
+      const ocular = ator.tipo === 'gato' ? 'olho' : 'olho'+look.nivelMorfologia;
+      const disparo = modelo.pose(evento.tempo,acao);
+      const soltura = ator.tipo === 'oocisto' ? modeloOocisto.poseLaser(disparo,locomocao) : disparo;
+      const origem = modelo.ponto(ocular,{x:0,y:0,escala:1,lado:1},soltura);
       desenharLaserOcular(ctx,{...origem,x2:origem.x+54,y2:origem.y},delta/.16,movimentoReduzido.matches);
-    } else if (ator.tipo === 'gato' && delta < .21) {
+    } else if (ator.tipo === 'gato' && !look.laser && !look.crescente && delta < .21) {
       desenharPatada(ctx,{x:0,y:0,angle:0},delta/.21,movimentoReduzido.matches);
     }
     ctx.restore();
@@ -259,7 +273,8 @@ function pintar(canvas,progresso,uso,anterior=false) {
   const area = uso === 'palco' ? Math.min(width*.54,height*.76) : uso === 'mini' ? Math.min(50,width*.8) : Math.min(38,width*.65);
   ctx.save();
   ctx.translate(width/2,height*(uso === 'palco' ? .49 : .50));
-  const locomocao=passadaNoQuadro(progresso);
+  const passo=(uso !== 'pose' && passadaEmReproducao) || passadaNoQuadro(progresso);
+  const locomocao=passo && {...passo,lado:passo.ladoVisual,acao:'move',reduzido:movimentoReduzido.matches};
   if (uso === 'palco' && locomocao) piso(ctx,width,height,area,progresso);
   if (uso === 'palco' && !['auxiliar','defesa'].includes(ator.tipo)) {
     const chao = ator.tipo === 'gato' || ator.tipo === 'rancho' ? .32 : .47;
@@ -300,6 +315,7 @@ function parar() {
 }
 function ir(n) {
   parar();
+  passadaEmReproducao=null;
   primeiraReproducao = false;
   frame = Math.min(total,Math.max(0,Math.round(n)));
   pintarQuadro();
@@ -309,12 +325,18 @@ function reproduzir() {
   if (frame === total || primeiraReproducao) frame = 0;
   primeiraReproducao = false;
   const duracaoReal = 1000*duracao/Number(ui.ritmo.value);
-  inicio = performance.now() - frame/total*duracaoReal;
+  let ultimoQuadro = performance.now();
+  inicio = ultimoQuadro - frame/total*duracaoReal;
+  if (emDeslocamento() && !passadaEmReproducao) passadaEmReproducao=passadaNoQuadro(frame/total);
   ui.tocar.textContent = 'Pausar';
   function rodar(agora) {
     const posicao = Math.max(0,(agora-inicio)/duracaoReal);
     const f = emDeslocamento() ? Math.floor((posicao%1)*total) : Math.min(total,Math.round(posicao*total));
-    if (f !== frame) { frame = f; pintarQuadro(); }
+    if (passadaEmReproducao) {
+      avancarPassada(passadaEmReproducao,(agora-ultimoQuadro)*Number(ui.ritmo.value)/1000);
+      ultimoQuadro=agora;
+    }
+    if (f !== frame || passadaEmReproducao) { frame = f; pintarQuadro(); }
     if (f >= total) parar();
     else raf = requestAnimationFrame(rodar);
   }
@@ -323,7 +345,14 @@ function reproduzir() {
 
 function configurarSequencia() {
   parar();
+  passadaEmReproducao=null;
   acao = ui.sequencia.value;
+  if (formaDoTreino === 'oocisto-i') {
+    const evoluindo = acao === 'evoluir';
+    ui.anterior.hidden = !evoluindo;
+    ui.nome.textContent = evoluindo ? ator.nome : 'Oocisto I';
+    ui['legenda-miniatura'].textContent = evoluindo ? 'Oocisto II' : 'Oocisto I';
+  }
   const clip = rigDo(ator)?.modelo.clipes[acao];
   duracao = clip?.duracao ?? 1.3;
   if (acao === 'evoluir') duracao = duracaoMutacao;
@@ -370,43 +399,64 @@ function configurarSequencia() {
 }
 
 function nomeDaAcao(id) {
-  if (id === 'shoot' && ator.tipo === 'gato') return 'Patada';
-  if (id === 'shoot' && ator.id === 'senhora') return 'Arremesso do chinelo';
+  if (id === 'shoot') {
+    if (tracosPorTipo[ator.tipo]) {
+      if (usaCrescente()) return 'Crescente dourado';
+      if (tracos.laser) return 'Laser ocular';
+      if (ator.tipo === 'gato') return 'Patada';
+    }
+    if (ator.id === 'senhora') return 'Arremesso do chinelo';
+  }
   return acoes[id][0];
 }
 
-function atualizarLinkDoTreino() {
+function atualizarLinkDoTreino(gravar=false) {
   const opcoes = new URLSearchParams();
-  if (ator.tipo === 'oocisto') {
-    if (ator.aparencia.crescente) opcoes.set('arma', 'crescente');
+  if (ator.tipo === 'oocisto' || ator.tipo === 'gato') {
+    if (usaCrescente()) opcoes.set('arma', 'crescente');
     else if (tracos.laser) opcoes.set('arma', 'laser');
+    else if (ator.aparencia.crescente || formaDoTreino==='laser') opcoes.set('arma','disparo');
     if (tracos.dash) opcoes.set('asas', '1');
     if (tracos.shell) opcoes.set('manto', '1');
+    if (tracos.pulso) opcoes.set('pulso','1');
   }
   if (ator.tipo === 'auxiliar') opcoes.set('patente', String(patente));
   const busca = opcoes.toString();
-  ui['testar-na-arena'].href = './testar-personagem.html' + (busca ? '?' + busca : '') + '#' + ator.id;
+  if (gravar) {
+    const estudo=new URLSearchParams(location.search);
+    for (const chave of ['arma','asas','manto','pulso','forma']) estudo.delete(chave);
+    if (tracosPorTipo[ator.tipo]) {
+      estudo.set('arma',opcoes.get('arma') ?? (ator.tipo === 'gato' ? 'patada' : 'disparo'));
+      estudo.set('asas',tracos.dash ? '1' : '0');
+      estudo.set('manto',tracos.shell ? '1' : '0');
+      estudo.set('pulso',tracos.pulso ? '1' : '0');
+      if (formaDoTreino) estudo.set('forma',formaDoTreino);
+    }
+    history.replaceState(null,'',(estudo.size ? '?' + estudo : location.pathname) + '#' + ator.id);
+  }
+  ui['testar-na-arena'].href = './testar-personagem.html' + (busca ? '?' + busca : '') + '#' + (formaDoTreino ?? ator.id);
 }
 
 function selecionar(id,atualizarUrl=true) {
   ator=registros.get(id) ?? registros.get('gato');
+  if (ator.id !== 'oocisto') formaDoTreino=null;
+  tracos=tracosPorTipo[ator.tipo] ?? tracosPorTipo.oocisto;
   ui.familia.value=ator.familia;
   preencherSelect(ui.personagem,[...registros.values()].filter(p => p.familia === ator.familia).map(p => [p.id,p.nome]));
   ui.personagem.value=ator.id;
   preencherSelect(ui.sequencia,acoesDo(ator).map(id => [id,nomeDaAcao(id)]));
   ui.nome.textContent=ator.nome;
-  ui.tracos.hidden=ator.tipo !== 'oocisto';
+  ui.tracos.hidden=!tracosPorTipo[ator.tipo];
   const laser=ui.tracos.querySelector('[value="laser"]');
-  laser.disabled=Boolean(ator.aparencia.crescente);
-  laser.checked=!laser.disabled && tracos.laser;
+  laser.disabled=Boolean(ator.aparencia.crescente) && !armasImportadas.has(ator.id);
+  for (const input of ui.tracos.querySelectorAll('input')) input.checked=!input.disabled && tracos[input.value];
   ui['campo-patente'].hidden=ator.tipo !== 'auxiliar';
   const compara=['gato','oocisto','influenza'].includes(ator.tipo) && !['gato-base','oocisto-base','influenza'].includes(ator.id);
   ui.anterior.hidden=!compara;
   const rotulos={ gato:['Gato','Gato final'],oocisto:['Oocisto I','Oocisto II'],influenza:['Crista anterior','Atual'] };
   ui['legenda-anterior'].textContent=rotulos[ator.tipo]?.[0] ?? '';
   ui['legenda-miniatura'].textContent=compara ? rotulos[ator.tipo][1] : ator.nome;
-  atualizarLinkDoTreino();
-  if (atualizarUrl && location.hash !== '#'+ator.id) history.replaceState(null,'','#'+ator.id);
+  atualizarLinkDoTreino(atualizarUrl);
   ajustarEncaixe();
   configurarSequencia();
 }
@@ -420,8 +470,22 @@ async function iniciar() {
   preencherSelect(ui.familia,familias.map(f => [f,f]));
   ui.aviso.hidden=true;
   pronto=true;
-  selecionar(location.hash.slice(1),false);
-  if (new URLSearchParams(location.search).get('acao') === 'move') {
+  const id = location.hash.slice(1);
+  const tracosIniciais = tracosPorTipo[(registros.get(id) ?? registros.get('gato')).tipo];
+  const parametros = new URLSearchParams(location.search);
+  if (id==='oocisto' && ['laser','oocisto-i'].includes(parametros.get('forma'))) formaDoTreino=parametros.get('forma');
+  if (tracosIniciais) {
+    if (['laser','crescente','patada','disparo'].includes(parametros.get('arma'))) {
+      armasImportadas.set(id || 'gato',parametros.get('arma'));
+      tracosIniciais.laser=parametros.get('arma')==='laser';
+    }
+    if (parametros.has('asas')) tracosIniciais.dash=parametros.get('asas')==='1';
+    if (parametros.has('manto')) tracosIniciais.shell=parametros.get('manto')==='1';
+    if (parametros.has('pulso')) tracosIniciais.pulso=parametros.get('pulso')==='1';
+  }
+  selecionar(id,false);
+  if (formaDoTreino) { ui.sequencia.value='idle'; configurarSequencia(); }
+  if (parametros.get('acao') === 'move') {
     const modo = acoesDo(ator).find(id=>id==='move'||id==='patrulhar');
     if (modo) {
       ui.sequencia.value=modo;
@@ -432,8 +496,12 @@ async function iniciar() {
   ui.familia.addEventListener('change',() => selecionar([...registros.values()].find(p => p.familia === ui.familia.value).id));
   ui.personagem.addEventListener('change',() => selecionar(ui.personagem.value));
   ui.sequencia.addEventListener('change',configurarSequencia);
-  ui.rumo.addEventListener('change',pintarTudo);
-  ui['mira-passo'].addEventListener('change',pintarTudo);
+  function mudarRumo() {
+    if (inicio === null) passadaEmReproducao=null;
+    pintarTudo();
+  }
+  ui.rumo.addEventListener('change',mudarRumo);
+  ui['mira-passo'].addEventListener('change',mudarRumo);
   ui['velocidade-passo'].addEventListener('change',() => {
     const estavaTocando=inicio!==null;
     if (estavaTocando) parar();
@@ -443,7 +511,11 @@ async function iniciar() {
   });
   for (const input of ui.tracos.querySelectorAll('input')) input.addEventListener('change',() => {
     tracos[input.value] = input.checked;
-    atualizarLinkDoTreino();
+    if (input.value === 'laser' && armasImportadas.has(ator.id)) armasImportadas.set(ator.id,input.checked ? 'laser' : 'base');
+    const ataque=ui.sequencia.querySelector('[value="shoot"]');
+    if (ataque) ataque.textContent=nomeDaAcao('shoot');
+    ui['titulo-sequencia'].textContent=nomeDaAcao(acao);
+    atualizarLinkDoTreino(true);
     ajustarEncaixe();
     if (acao === 'encaixar') configurarSequencia();
     else pintarTudo();
@@ -462,7 +534,7 @@ async function iniciar() {
       e.preventDefault(); ir(frame+(e.code === 'ArrowLeft' ? -1 : 1));
     }
   });
-  movimentoReduzido.addEventListener('change',() => { if (movimentoReduzido.matches) parar(); pintarTudo(); });
+  movimentoReduzido.addEventListener('change',() => { if (movimentoReduzido.matches) parar(); passadaEmReproducao=null; pintarTudo(); });
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); });
   window.addEventListener('pagehide',parar);
   window.addEventListener('hashchange',() => selecionar(location.hash.slice(1),false));
