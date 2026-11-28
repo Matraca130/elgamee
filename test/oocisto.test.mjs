@@ -60,3 +60,36 @@ test('a mira manual pode errar e o disparo para no limite de alcance', () => {
     () => assert.fail('Disparo acertou fora da trajetória ou do alcance')), false);
   assert.equal(tiro.x, -175);
 });
+
+test('salto e ataque do Gato aplicam o golpe uma vez na soltura', async () => {
+  const { modeloGato, poseSolturaGato } = await import('../dist/arte-oocisto.js');
+  for (const [acao, nome, instante] of [['shoot','disparo',poseSolturaGato.tempo],['dash','patada',.067]]) {
+    const rig = new Personagem2D(modeloGato);
+    const eventos = [];
+    rig.tocar(acao);
+    const ouvir = (evento, pose) => eventos.push([evento, Math.round(pose.quadro)]);
+    rig.avancar(instante - .01, ouvir);
+    assert.deepEqual(eventos, []);
+    rig.avancar(.012, ouvir);
+    rig.avancar(1, ouvir);
+    assert.deepEqual(eventos, [[nome, 2]]);
+  }
+});
+
+test('o laser sai da lente e termina no primeiro contato, sem atravessar a defesa', async () => {
+  const { dispararLaserOocisto } = await import('../dist/combate-oocisto.js');
+  const frente = { x:70, y:-6, r:8, hp:30 }, fundo = { x:130, y:-6, r:9, hp:30 };
+  const feixe = dispararLaserOocisto({x:15,y:-6}, {x:0,y:0}, {x:170,y:-6}, {x:1,y:0},
+    210, 23, [fundo, frente], (alvo,dano) => { alvo.hp -= dano; });
+  assert.equal(frente.hp, 7);
+  assert.equal(fundo.hp, 30);
+  assert.deepEqual(feixe, {x:15,y:-6,x2:59,y2:-6});
+});
+
+test('a patada acerta o arco dianteiro e respeita direção, alcance e alvos vivos', async () => {
+  const { atingirComPatada } = await import('../dist/combate-oocisto.js');
+  const frente = {x:-47,y:15,r:5,hp:30}, atras = {x:44,y:0,r:6,hp:30};
+  const fora = {x:-92,y:0,r:4,hp:30}, vencido = {x:-32,y:5,r:6,hp:0};
+  atingirComPatada({x:0,y:0},{x:-1,y:0},[frente,atras,fora,vencido],12,(alvo,dano)=>{alvo.hp-=dano;});
+  assert.deepEqual([frente.hp,atras.hp,fora.hp,vencido.hp],[18,30,30,0]);
+});

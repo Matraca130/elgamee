@@ -17,4 +17,6 @@ Use este índice para saber por que o Atlas Viral funciona do jeito atual. As re
 | [Comparar o ovo e testar antenas intercambiáveis na arena](previa-ovo-e-antenas.md) | Proposta | Arte, animação e progressão |
 | [Combinar forma, estágio e traços em todo o elenco](morfologia-combinavel-e-elenco.md) | Aceita para a progressão. Desenhos e efeitos propostos | Arte, inimigos, cartas e animação |
 
+A implantação da arte escolhida e a instrução para as próximas IAs estão em [Produzir e verificar as animações do elenco](produzir-animacoes-do-elenco.md).
+
 Para registrar uma escolha importante, crie um arquivo com título curto, data e estado. Descreva o contexto, a decisão, suas consequências e os arquivos envolvidos. Acrescente o link ao índice junto com a mudança. Use **Proposta**, **Aceita** ou **Substituída**. Uma decisão substituída aponta para a que passou a valer.

@@ -112,33 +112,18 @@ function elipse(ctx, x, y, rx, ry, preenchimento, contorno, largura, angulo = 0)
   pintar(ctx, preenchimento, contorno, largura);
 }
 
-function nadadeira(ctx, x, y, escala, angulo) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angulo);
-  ctx.scale(escala, Math.abs(escala));
-  const cor = ctx.createLinearGradient(4, -11, -13, 22);
-  cor.addColorStop(0, '#9ee2b1');
-  cor.addColorStop(.42, '#49aa9b');
-  cor.addColorStop(1, '#205e6b');
-  ctx.beginPath();
-  ctx.moveTo(11, -4);
-  ctx.quadraticCurveTo(-12, -17, -34, -6);
-  ctx.lineTo(-25, 1);
-  ctx.lineTo(-32, 14);
-  ctx.lineTo(-21, 12);
-  ctx.lineTo(-17, 22);
-  ctx.quadraticCurveTo(-6, 14, 13, 8);
-  ctx.closePath();
-  pintar(ctx, cor, tinta, 3.4);
-  ctx.beginPath();
-  ctx.moveTo(-22, 9);
-  ctx.lineTo(-5, 4);
-  ctx.lineTo(-19, -4);
-  ctx.strokeStyle = '#96dbc2';
-  ctx.lineWidth = 1.9;
-  ctx.stroke();
-  ctx.restore();
+function cauda(ctx, abertura) {
+  // As três pontas se abrem com um pequeno atraso durante a arrancada.
+  const pontas = [[-43,-6,-.43,1],[-48,2,.03,1.16],[-44,11,.52,.91]];
+  for (const [x,y,angulo,escala] of pontas) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(angulo+abertura*(1+angulo));
+    ctx.scale(escala,escala);
+    plano(ctx,[[3,-5],[-19,-1],[-5,10],[4,8]],'#169c92',tinta);
+    plano(ctx,[[2,-4],[-16,-1],[-6,3]],'#b7e8b4');
+    ctx.restore();
+  }
 }
 
 function plano(ctx, pontos, cor, contorno) {
@@ -162,18 +147,18 @@ function pontaCrista(ctx, tipo) {
   plano(ctx, [[-1, -5], [12, -12], [8, -5], [-1, 4]], '#3a8d70');
 }
 
-function haste(ctx, encaixe, curva, { ativa, nivel, tipo, escala, recolhimento, luz }) {
+function haste(ctx, encaixe, curva, { tipo, escala, recolhimento, luz }) {
   const [x, y, angulo, comprimento] = encaixe;
-  const altura = comprimento + nivel * 2;
+  const altura = comprimento;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angulo + curva *.32);
   ctx.scale(1, 1 - recolhimento * .87);
   const ponta = curva * 9;
   const cor = ctx.createLinearGradient(-6, 0, 6, -altura);
-  cor.addColorStop(0, ativa ? '#a75c30' : '#2f766f');
-  cor.addColorStop(.6, ativa ? '#e6a34c' : '#64afa1');
-  cor.addColorStop(1, ativa ? '#ffd67e' : '#a2dbc0');
+  cor.addColorStop(0, '#197578');
+  cor.addColorStop(.6, '#36a890');
+  cor.addColorStop(1, '#a5e7b8');
   ctx.beginPath();
   ctx.moveTo(-3.8, 5);
   ctx.quadraticCurveTo(-5, -altura*.47, ponta - 2.6, -altura + 1);
@@ -192,8 +177,8 @@ function haste(ctx, encaixe, curva, { ativa, nivel, tipo, escala, recolhimento, 
     ctx.quadraticCurveTo(11, -13, 14, -7);
     ctx.quadraticCurveTo(13, 0, 5, 3);
     ctx.closePath();
-    pintar(ctx, ativa ? '#eb9c46' : '#73bfa3', tinta, 3.1);
-    elipse(ctx, -1.5, -6.4, 10.1, 3.7, ativa ? '#ffd475' : '#b9e8cd', null, 0, -.08);
+    pintar(ctx, '#35b89b', tinta, 3.1);
+    elipse(ctx, -1.5, -6.4, 10.1, 3.7, '#c7f0b6', null, 0, -.08);
   } else pontaCrista(ctx, tipo);
   if (luz > 0) {
     ctx.globalAlpha *= luz;
@@ -204,7 +189,7 @@ function haste(ctx, encaixe, curva, { ativa, nivel, tipo, escala, recolhimento, 
 
 function rosto(ctx, { olhos, boca, foco }, temper = 1) {
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
-  for (const [x, y, rx, ry, lado] of [[-3, -8, 11.8, 10.8, 1], [23, -9, 8.8, 10.2, -1]]) {
+  for (const [x, y, rx, ry, lado] of [[1, -8, 11.1, 10.6, 1], [26, -8, 8.7, 10.2, -1]]) {
     const abertura = ry * (1 - olhos * .91);
     const inclina = (3.8 + expressao * 5) * lado;
     ctx.beginPath();
@@ -245,18 +230,19 @@ function rosto(ctx, { olhos, boca, foco }, temper = 1) {
 function nucleo(ctx, pulso, aparencia) {
   const { segmented, genome, core } = aparencia ?? {};
   elipse(ctx, -12, 23, 22, 13.5, '#1b4c64', segmented?.accent ?? '#59979c', core ? 3.8 : 1.6, -.19);
-  const cor = pulso > .5 ? '#fff5bc' : segmented?.color ?? genome?.color ?? '#a5d9ff';
+  const cor = pulso > .5 ? '#fff5bc' : segmented?.color ?? genome?.color ?? '#ffacc9';
   ctx.lineWidth = 2.5 + pulso * .6;
   ctx.strokeStyle = cor;
-  if (genome && !segmented) {
-    for (let i = 0; i < genome.strands; i++) {
-      const y = 22 + (i * 2 - genome.strands + 1) * 2.5;
+  if (!segmented) {
+    const tiras = genome?.strands ?? 1;
+    for (let i = 0; i < tiras; i++) {
+      const y = 22 + (i * 2 - tiras + 1) * 2.5;
       ctx.beginPath();
-      ctx.moveTo(-25, y + 3);
-      ctx.bezierCurveTo(-19, y - 4, -15, y + 4, -9, y - 2);
+      ctx.moveTo(-27,y+4);
+      ctx.bezierCurveTo(-19,y-10,-14,y+8,-6,y-3);
       ctx.stroke();
     }
-    if (genome.polarity) {
+    if (genome?.polarity) {
       ctx.font = 'bold 13px system-ui';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -280,17 +266,16 @@ const hastes = [
   [-38, -13, -.94, 19], [39, -19, .92, 17]
 ];
 
-function desenharCrista(ctx, crista, ha, inicial, pose) {
+function desenharCrista(ctx, crista, pose) {
   const tipo = crista === 'expansao' ? 'jade' : crista;
   const indices = tipo === 'coral' ? [0, 2]
     : crista === 'expansao' ? [0, 1, 2, 3, 4]
-    : [0, 1, 2, 3, 4].slice(0, tipo === 'jade' ? 3 : 2 + Math.max(1, ha));
+    : [0, 1, 2];
   for (const i of indices) {
     const encaixe = hastes[i];
     const escala = tipo === 'coral' ? (i === 0 ? 1.18 : .8)
       : tipo === 'jade' && i !== 1 ? (i > 2 ? .61 : .83) : 1;
     haste(ctx, encaixe, pose.hastes * (1 + encaixe[0] / 120), {
-      ativa: inicial || ha > 0, nivel: ha,
       tipo, escala, recolhimento: pose.recolhimento ?? 0, luz: pose.luzCrista ?? 0
     });
   }
@@ -335,6 +320,16 @@ function fibras(ctx, tipo, movimento) {
     ctx.moveTo(x * .92, y * .92);
     ctx.quadraticCurveTo(x + dx * .58 + movimento * 5, y + dy * .55, x + dx, y + dy + i%2*2);
     traco(ctx, '#bfecdd', 2.2);
+  }
+}
+
+function pinos(ctx,nivel,movimento) {
+  const encaixes = [[-47,-8,-1.26],[42,-13,1.03],[-25,31,-2.5],[32,24,2.2],[0,39,3.07]];
+  for (const [x,y,giro] of encaixes.slice(0,Math.min(nivel+1,encaixes.length))) {
+    ctx.save();ctx.translate(x,y);ctx.rotate(giro+movimento*.21);
+    ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-10);traco(ctx,'#efb74f',3.1);
+    elipse(ctx,0,-11,4.5,3.8,'#ffc967',tinta,2);
+    ctx.restore();
   }
 }
 
@@ -385,12 +380,12 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
       const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash,
         crista = 'base' } = aparencia ?? {};
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
-      nadadeira(ctx, -37, 6, 1, pose.nadadeiras);
-      nadadeira(ctx, 41, 8, -.62, -pose.nadadeiras * .80 - .14);
+      cauda(ctx,pose.nadadeiras);
+      if (ha) pinos(ctx,ha,pose.hastes);
       if (morph?.surface && morph.surface !== 'float') fibras(ctx, morph.surface, pose.hastes);
       if (na) ramos(ctx, na, pose.hastes, fused);
       if (antenna) espiral(ctx, pose.hastes, antennaLit);
-      desenharCrista(ctx, crista, ha, !aparencia, pose);
+      desenharCrista(ctx,crista,pose);
       const facetada = morph?.body === 'facets';
       if (facetada) {
         ctx.save();

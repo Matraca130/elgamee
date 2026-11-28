@@ -150,3 +150,15 @@ h2 { font-size: clamp(1.6rem, 5vw, 2rem); }
   .arena { border-radius: 8px; }
   .controls { align-items: center; gap: .4rem; }
 }
+
+.ranch-forms { border-top: 1px solid var(--line); padding-top: .65rem; }
+.ranch-forms summary { font-weight: 700; color: var(--gold); cursor: pointer; }
+.ranch-forms label { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .7rem; }
+.ranch-forms small { display: block; color: var(--muted); }
+.form-sample {
+  height: 82px;
+  margin: .4rem 0;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #251920;
+}

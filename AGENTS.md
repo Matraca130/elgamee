@@ -32,6 +32,8 @@
 
 ## Criação de personagens
 
+- Para animar uma arte escolhida pelo criador, siga [o guia de produção e animação do elenco](docs/decisoes/produzir-animacoes-do-elenco.md). Preserve a identidade dos estágios anteriores. O perfil mais baixo e os tufos pontiagudos pertencem à última evolução do Gato. Consulte as poses e o comportamento no estúdio e dentro da campanha antes de alterar duração, encaixe ou ponto de soltura.
+
 - Construa cada personagem a partir de uma forma ativa, do estágio dessa forma e dos traços equipados. No mesmo estágio, duas partidas podem produzir silhuetas, movimentos e ataques diferentes. Identifique a vaga de cada efeito e o ponto de encaixe de cada peça. Ao avançar de estágio, conserve os traços compatíveis. Mostre a transformação especial em Gato como fantasia jogável.
 - Antes de alterar o elenco da campanha, consulte a [decisão de morfologia combinável](docs/decisoes/morfologia-combinavel-e-elenco.md) e apresente a [prancha da família](docs/arte/elenco/index.html) junto à aparência atual, ampliadas e na escala da arena. Registre quais opções o criador escolheu e ligue a arte aprovada à carta, ao retrato e ao personagem em jogo.
 

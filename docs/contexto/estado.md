@@ -2,7 +2,7 @@
 
 Revisado em 28 de novembro de 2026.
 
-- **Remodelagem do elenco.** O criador definiu que a mesma forma, no mesmo estágio, pode ganhar olhos, asas, proteção e ataques diferentes. A transformação especial em Gato faz parte dessa direção. A [galeria de propostas](../arte/elenco/index.html) apresenta oito pranchas para comparar com os desenhos da prévia #14 e um estudo de quatro poses da transformação em Gato. A [decisão de progressão](../decisoes/morfologia-combinavel-e-elenco.md) registra as vagas, o fluxo das perguntas e a ordem de implementação. As regras de desbloqueio do Gato e a escolha das novas peças seguem em avaliação.
+- **Elenco e animações.** O criador aprovou os desenhos da galeria. O Gato especial conserva sua primeira forma e ganha um perfil pontiagudo na evolução final. O [guia para reproduzir as animações](../decisoes/produzir-animacoes-do-elenco.md) liga as pranchas, os encaixes e o estúdio ao código de campanha. O desbloqueio e a duração usados na prévia são parâmetros de teste.
 
 - **Influenza** tem quatro arenas, evolução do núcleo, HA, NA e posto de profilaxia.
 - **Animação 2D** equipa a influenza na campanha com o [modelo do estúdio](../prototipo-influenza.md), poses articuladas e disparo sincronizado.
@@ -11,15 +11,17 @@ Revisado em 28 de novembro de 2026.
 - **Chagasico** tem um protótipo jogável do rancho ao entardecer com pergunta de entrada, duas casas de cura, armadilhas animadas e uma senhora que lança o chinelo. A [decisão da arena](../decisoes/arena-rancho-chagasico.md) mostra o jogo atual, as referências visuais e os pontos de reuso.
 - **Controles de arena** usam o [mesmo módulo](../../dist/controles-arena.js) nos cursos e em Chagasico. O toque esquerdo move e o direito mira e dispara. No computador, o jogador usa teclado e mouse ou J para atacar.
 - **Parasitos zoonóticos** começam com a [rota de Toxocara canis](../decisoes/rotas-de-parasitos.md), no mesmo menu e motor das rotas virais. O ovo atravessa duas arenas ambientais e a larva entra no hospedeiro acidental com as escolhas de adaptação e companheiro.
-- **Toxoplasmose** tem um [curso próprio](../decisoes/caminhos-da-morfologia.md), com duas cascas do Oocisto, o Crescente dourado e cinco desenvolvimentos sorteados depois de cada arena de solo. O Taquizoíto e o cisto tecidual podem ser vistos nas prévias de arte.
+- **Toxoplasmose** tem um [curso próprio](../decisoes/caminhos-da-morfologia.md), com duas cascas do Oocisto, o Crescente dourado e cinco desenvolvimentos sorteados depois de cada arena de solo. Na terceira arena, a Marca do Gato oferece a transformação opcional. Asas, manto e arma equipada acompanham o novo corpo. O Taquizoíto e o cisto tecidual têm estudos de postura no estúdio.
 - **Meus cursos** mostra os melhores resultados por capítulo. O servidor usa a identidade do Site para guardar o progresso da conta. A prévia guarda os resultados no navegador.
 - **Perguntas** alternam recordação e interpretação. Cada capítulo respiratório tem um treino de quatro questões digitadas. As arenas respiratórias e as novas missões de Brisa e Nimbo também aceitam respostas curtas com correção local.
-- **Arte da arena** tem cinco silhuetas de defesa, com paletas de capítulo, três marcos ilustrados e o personagem desenhado em camadas.
+- **Arte da arena** usa as pranchas aprovadas em sete adversários e doze auxiliares. Os chefes antecipam seus golpes, e os auxiliares conservam a própria silhueta na escolta e nas quatro patentes. O [estúdio de movimento](https://matraca130.github.io/elgamee/previas/elenco-animado/estudio-elenco.html) mostra 49 personagens ou formas em sete grupos.
 - **Memória** tem busca por texto, busca por significado com MemPalace e um resumo por tema com decisões, arquivos e histórico. O comando `npm run contexto -- preparar` configura a busca por significado em outra cópia do código.
 - **Coedição** usa o [Matraca130/elgamee](https://github.com/Matraca130/elgamee), repositório público com o jogo e a memória. O GitHub recebe propostas por pull request, e a versão jogável é publicada no Site.
 - **Prévia jogável** tem um [endereço fixo no GitHub Pages](https://matraca130.github.io/elgamee/) e publica a revisão registrada em `gh-pages/versao.json`.
 
 ## Verificação recente
+
+Nesta revisão foram conferidas as duas transformações do Gato até a vitória em Toxoplasmose, a recusa da transformação, o funcionamento do laser e do Crescente, a Confluência nas duas arenas de VSR e as cinco aparências selecionáveis do Rancho. O estúdio foi exercitado em Canvas com 182 combinações de forma e movimento. A reprodução em um quarto da velocidade e o avanço por quadro permitem comparar o gesto e o instante em que a ação atinge o alvo.
 
 A compilação do Worker e os cinco testes de perguntas passaram. O treino dos dois capítulos foi verificado em navegador com teclado e tela de toque emulada. Cenários de teste cobriram os marcos e as recompensas das seis arenas. Na base, uma missão antiga e uma digitada preservaram o bônus e o resgate único. O teste anterior de salvamento por conta usou sessões locais isoladas.
 

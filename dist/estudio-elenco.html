@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#201927">
+  <title>Estúdio de movimento · Atlas Viral</title>
+  <link rel="icon" href="./influenza-membrana.webp" type="image/webp">
+  <link rel="stylesheet" href="./estudio-elenco.css">
+  <script defer src="./elenco-sprites.js"></script>
+  <script defer src="./morfologia.js"></script>
+  <script defer src="./arte-defesas.js"></script>
+  <script defer src="./arte-jogo.js"></script>
+  <script type="module" src="./estudio-elenco.js"></script>
+</head>
+<body>
+  <header class="cabecalho">
+    <div class="limite marca">
+      <span>Atlas Viral</span>
+      <a href="./">Voltar ao jogo <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="limite">
+    <h1>Estúdio de movimento</h1>
+    <div class="mesa">
+      <aside aria-label="Seleção de personagens e movimentos">
+        <div class="campo"><label for="familia">Família</label><select id="familia"></select></div>
+        <div class="campo"><label for="personagem">Personagem</label><select id="personagem"></select></div>
+        <div class="campo"><label for="sequencia">Movimento</label><select id="sequencia"></select></div>
+        <div class="campo" id="campo-patente" hidden>
+          <label for="patente">Patente</label>
+          <select id="patente"><option value="0">Recruta</option><option value="1">Explorador</option><option value="2">Especialista</option><option value="3">Veterano</option></select>
+        </div>
+        <fieldset id="tracos" hidden>
+          <legend>Traços equipados</legend>
+          <label><input type="checkbox" value="dash" checked> Asas e olho facetado</label>
+          <label><input type="checkbox" value="laser"> Olho emissor</label>
+          <label><input type="checkbox" value="shell"> Manto de proteínas</label>
+        </fieldset>
+        <div class="escala">
+          <h2>Na arena</h2>
+          <div class="prova">
+            <figure id="anterior" hidden><canvas id="comparacao" aria-hidden="true"></canvas><figcaption id="legenda-anterior"></figcaption></figure>
+            <figure><canvas id="miniatura" aria-hidden="true"></canvas><figcaption id="legenda-miniatura"></figcaption></figure>
+          </div>
+          <p>Personagens a cerca de 50 px.</p>
+        </div>
+      </aside>
+      <section class="folha" aria-labelledby="nome">
+        <div class="palco">
+          <header><h2 id="nome">Gato final</h2><span id="titulo-sequencia"></span></header>
+          <canvas id="lupa" tabindex="0" aria-label="Pose ampliada. Espaço reproduz ou pausa. Setas avançam ou voltam um quadro."></canvas>
+          <p id="aviso" role="status">Carregando as poses…</p>
+        </div>
+        <section class="montagem" aria-label="Controle de reprodução">
+          <div class="barra"><button type="button" id="tocar" class="forte">Reproduzir</button>
+            <button type="button" id="voltar" aria-label="Quadro anterior">‹</button>
+            <button type="button" id="avancar" aria-label="Próximo quadro">›</button>
+            <label class="velocidade"><span class="so-leitor">Velocidade de reprodução</span><select id="ritmo">
+              <option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option>
+            </select></label>
+            <output id="leitura" for="cursor"></output>
+          </div>
+          <label class="so-leitor" for="cursor">Quadro da sequência</label>
+          <input type="range" id="cursor" min="0" step="1" value="0">
+          <div id="poses" class="poses" aria-label="Selecionar uma pose da sequência"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

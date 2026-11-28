@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { modeloOvoToxocara, modeloToxocara } from '../dist/arte-toxocara.js';
+import { modeloOvoToxocara, modeloToxocara, modeloLarvaToxocara } from '../dist/arte-toxocara.js';
 import { criarTrocaCrista, opcoesCrista } from '../dist/influenza-2d.js';
+import { modeloVsr } from '../dist/arte-vsr.js';
 import { Personagem2D } from '../dist/personagem-2d.js';
 
 test('a expansão de cinco hastes vem depois da troca jade e o coral é uma alternativa', () => {
@@ -39,4 +40,31 @@ test('a passada da casca tem impulso, giro e pouso sem alterar o clipe da larva'
   assert.deepEqual(ovo.pose(0, 'move'), ovo.pose(.52, 'move'));
   assert.notEqual(modeloToxocara.clipes.move, modeloOvoToxocara.clipes.move);
   assert.equal(modeloOvoToxocara.clipes.shoot.eventos, modeloToxocara.clipes.shoot.eventos);
+});
+
+
+test('Confluência recolhe a vela antes do disparo mesmo quando o relógio salta um quadro', () => {
+  const rig = new Personagem2D(modeloVsr);
+  rig.tocar('shoot');
+  const eventos = [];
+  const evento = (nome, pose) => eventos.push([nome,pose]);
+  rig.avancar(.11,evento);
+  assert.equal(rig.pose().recolher,1);
+  assert.deepEqual(eventos,[]);
+  rig.avancar(.24,evento);
+  rig.avancar(.3,evento);
+  assert.equal(eventos.length,1);
+  assert.equal(eventos[0][0],'disparo');
+  assert.equal(eventos[0][1].pulso,1);
+  assert.equal(rig.pose().vela,0);
+});
+
+test('a soltura acompanha a cabeça erguida da larva nos dois sentidos', () => {
+  const ovo = new Personagem2D(modeloOvoToxocara), larva = new Personagem2D(modeloLarvaToxocara);
+  for (const lado of [-1,1]) {
+    const local = { x:100,y:100,escala:1,lado };
+    const soltar = rig => rig.ponto('disparo',local,rig.pose(.15,'shoot'));
+    assert.ok(soltar(larva).y < soltar(ovo).y-6);
+    assert.ok((soltar(larva).x-local.x)*lado>0);
+  }
 });
