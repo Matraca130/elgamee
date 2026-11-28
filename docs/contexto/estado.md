@@ -2,6 +2,8 @@
 
 Revisado em 28 de novembro de 2026.
 
+- **Remodelagem do elenco.** O criador definiu que a mesma forma, no mesmo estágio, pode ganhar olhos, asas, proteção e ataques diferentes. A transformação especial em Gato faz parte dessa direção. A [galeria de propostas](../arte/elenco/index.html) apresenta oito pranchas para comparar com os desenhos da prévia #14 e um estudo de quatro poses da transformação em Gato. A [decisão de progressão](../decisoes/morfologia-combinavel-e-elenco.md) registra as vagas, o fluxo das perguntas e a ordem de implementação. As regras de desbloqueio do Gato e a escolha das novas peças seguem em avaliação.
+
 - **Influenza** tem quatro arenas, evolução do núcleo, HA, NA e posto de profilaxia.
 - **Animação 2D** equipa a influenza na campanha com o [modelo do estúdio](../prototipo-influenza.md), poses articuladas e disparo sincronizado.
 - **Prévia do ovo e das antenas** compara três expressões do ovo de Toxocara e implementa o encaixe animado de três configurações além da base de Influenza. Veja as [pranchas originais e o roteiro de teste](../decisoes/previa-ovo-e-antenas.md).
