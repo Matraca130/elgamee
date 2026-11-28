@@ -1,0 +1,1960 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#27142a">
+    <title>Formas e personagens · Atlas Viral</title>
+    <style>
+:root {
+  --paper:#f7f1e6;
+  --ink:#29222a;
+  --muted:#625751;
+  --line:#d5c9bb;
+  --plum:#27142a;
+  --cream:#ffe8b8;
+  --brick:#913e2c;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:var(--sans);
+  color:var(--ink);
+  background:var(--paper);
+  color-scheme:light
+}
+* {
+  box-sizing:border-box
+}
+html {
+  scroll-padding-top:1rem
+}
+body {
+  margin:0
+}
+a {
+  color:#763921;
+  text-underline-offset:.18em
+}
+a:focus-visible,summary:focus-visible,input:focus-visible {
+  outline:3px solid #21918d;
+  outline-offset:4px
+}
+img {
+  display:block;
+  max-width:100%
+}
+h1,h2,h3,p,figure {
+  margin:0
+}
+.wrap {
+  max-width:1210px;
+  margin:auto;
+  padding-inline:clamp(17px,4vw,64px)
+}
+.skip {
+  position:absolute;
+  left:8px;
+  top:-4rem;
+  padding:.5rem 1rem;
+  background:white;
+  z-index:3
+}
+.skip:focus {
+  top:8px
+}
+.hero {
+  background:var(--plum);
+  color:var(--cream);
+  overflow:hidden
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  padding-block:1rem;
+  color:#f3cea5;
+  font-size:.78rem;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  font-weight:730;
+  border-bottom:1px solid #674356
+}
+.sigil {
+  display:inline-block;
+  width:13px;
+  height:13px;
+  background:#64ccae;
+  border:3px solid #b4efb8;
+  border-radius:5px 0;
+  transform:rotate(-25deg)
+}
+.hero-grid {
+  display:grid;
+  grid-template-columns:1.05fr .95fr;
+  align-items:center;
+  gap:1rem;
+  min-height:330px;
+  padding-block:1.3rem
+}
+.hero h1 {
+  font:500 clamp(46px,6.7vw,89px)/.96 var(--serif);
+  letter-spacing:-.055em;
+  max-width:730px;
+  text-wrap:balance
+}
+.hero p {
+  color:#e6cbcc;
+  font-size:clamp(.97rem,1.35vw,1.12rem);
+  line-height:1.55;
+  max-width:42ch;
+  margin-top:1.05rem
+}
+.hero-art {
+  display:grid;
+  place-items:center;
+  position:relative
+}
+.hero-art img {
+  height:clamp(210px,25vw,295px);
+  width:100%;
+  object-fit:contain;
+  mix-blend-mode:lighten
+}
+.hero-art figcaption {
+  font-size:.77rem;
+  color:#e9cbb4;
+  letter-spacing:.015em;
+  text-align:center
+}
+.index {
+  padding-block:1.4rem 1.2rem;
+  border-bottom:1px solid var(--line)
+}
+.index p,.kicker,.row-label,.tiny {
+  font-weight:720;
+  font-size:.68rem;
+  letter-spacing:.11em;
+  text-transform:uppercase
+}
+.index p,.kicker,.row-label {
+  color:var(--brick)
+}
+.index ul {
+  list-style:none;
+  padding:0;
+  margin:.6rem 0 0;
+  display:flex;
+  gap:.45rem;
+  flex-wrap:wrap
+}
+.index a {
+  display:block;
+  text-decoration:none;
+  color:var(--ink);
+  border:1px solid #c9baab;
+  padding:.38rem .77rem;
+  border-radius:20px;
+  font-size:.84rem
+}
+.index a:hover,.index a:focus-visible {
+  background:#f0e2cf;
+  border-color:#a3836a
+}
+.chapter {
+  padding-block:clamp(36px,5vw,65px);
+  border-bottom:1px solid var(--line);
+  scroll-margin-top:8px
+}
+.chapter-head {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:clamp(15px,5vw,60px);
+  align-items:end;
+  margin:0 0 1.4rem
+}
+.chapter h2 {
+  font:500 clamp(31px,4.5vw,58px)/1.05 var(--serif);
+  letter-spacing:-.045em;
+  text-wrap:balance;
+  margin:.35rem 0 0
+}
+.chapter-head>p {
+  font-size:clamp(.92rem,1.2vw,1rem);
+  line-height:1.58;
+  color:#51464a
+}
+.sheet-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(235px,.72fr);
+  gap:clamp(15px,3vw,40px);
+  align-items:center
+}
+.sheet {
+  background:var(--plum);
+  border:1px solid #3c273b;
+  border-radius:9px;
+  overflow:hidden
+}
+.sheet img {
+  width:100%;
+  height:auto
+}
+.sheet a {
+  display:block;
+  color:var(--cream);
+  text-decoration:none
+}
+.sheet a:focus-visible {
+  outline-offset:-4px
+}
+.sheet figcaption {
+  padding:.5rem .8rem;
+  display:flex;
+  justify-content:space-between;
+  color:#eedaca;
+  border-top:1px solid #513545;
+  font-size:.73rem
+}
+.sheet figcaption b {
+  font-weight:550
+}
+.legend {
+  padding-block:.7rem
+}
+.legend>p {
+  font-size:.8rem;
+  line-height:1.35;
+  color:var(--muted);
+  margin-bottom:.85rem
+}
+.legend-group {
+  margin-bottom:1.05rem
+}
+.legend-group:last-child {
+  margin-bottom:0
+}
+.legend ol {
+  margin:.28rem 0 0;
+  padding-left:1.4rem;
+  font:500 clamp(.97rem,1.3vw,1.08rem)/1.5 var(--serif)
+}
+.legend li::marker {
+  color:#9a7864;
+  font:500 .72rem var(--sans)
+}
+.compare {
+  margin-top:1.1rem;
+  border-block:1px solid var(--line)
+}
+.compare summary {
+  cursor:pointer;
+  padding:.82rem 2rem .82rem .15rem;
+  font-weight:650;
+  position:relative;
+  list-style:none;
+  color:#52372f
+}
+.compare summary::-webkit-details-marker {
+  display:none
+}
+.compare summary::after {
+  content:'+';
+  position:absolute;
+  right:.45rem;
+  top:.52rem;
+  font-size:1.3rem;
+  font-weight:400
+}
+.compare[open] summary::after {
+  content:'−'
+}
+.compare[open] summary {
+  border-bottom:1px solid var(--line)
+}
+.scale {
+  display:inline-block;
+  padding:.8rem 0 .7rem;
+  vertical-align:middle;
+  color:var(--muted);
+  font-size:.85rem;
+  cursor:pointer
+}
+.scaletoggle {
+  width:1.05rem;
+  height:1.05rem;
+  accent-color:#723a37;
+  cursor:pointer;
+  vertical-align:middle
+}
+.scale label {
+  cursor:pointer
+}
+.card-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:.9rem;
+  padding:0 0 1.2rem
+}
+.card {
+  border:1px solid var(--line);
+  border-radius:7px;
+  overflow:hidden;
+  background:#fcf8ef;
+  min-width:0
+}
+.pair {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  background:var(--plum);
+  color:#f6dec1
+}
+.sample {
+  min-width:0;
+  display:grid;
+  justify-items:center;
+  grid-template-rows:1fr auto;
+  text-align:center;
+  padding:.32rem .1rem .4rem;
+  align-items:center
+}
+.sample+ .sample {
+  border-left:1px solid #533649
+}
+.sample img {
+  width:100%;
+  max-width:134px;
+  height:104px;
+  object-fit:contain
+}
+.sample small,.no-art {
+  padding:0 .12rem;
+  color:#edcfc2;
+  font-size:.68rem;
+  line-height:1.28
+}
+.no-art {
+  color:#d2afb4;
+  max-width:100px
+}
+.copy {
+  padding:.7rem .8rem .85rem
+}
+.copy h3 {
+  font:600 1.13rem/1.15 var(--serif);
+  color:#362a2a;
+  letter-spacing:-.02em
+}
+.copy p {
+  margin-top:.35rem;
+  font-size:.83rem;
+  line-height:1.43;
+  color:#655950
+}
+.scaletoggle:checked ~ .card-grid .sample img {
+  width:50px;
+  height:50px
+}
+.scaletoggle:checked ~ .card-grid .sample {
+  min-height:77px
+}
+.foot {
+  padding-block:1.55rem 2.4rem;
+  display:flex;
+  justify-content:space-between;
+  gap:1rem;
+  color:var(--muted);
+  font-size:.82rem
+}
+.foot a {
+  white-space:nowrap
+}
+summary:hover {
+  color:var(--brick)
+}
+@media(max-width:850px) {
+  .sheet-layout {
+    grid-template-columns:minmax(0,1.4fr) minmax(185px,.6fr);
+    gap:1.05rem
+  }
+  .card-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .hero-grid {
+    min-height:270px
+  }
+}
+@media(max-width:640px) {
+  .hero-grid {
+    grid-template-columns:1.15fr .85fr;
+    gap:0;
+    min-height:auto;
+    padding-block:1.6rem
+  }
+  .hero .brand {
+    font-size:.65rem
+  }
+  .hero h1 {
+    font-size:clamp(38px,8.8vw,54px)
+  }
+  .hero p {
+    font-size:.9rem;
+    margin-top:.65rem
+  }
+  .hero-art img {
+    height:clamp(115px,27vw,180px)
+  }
+  .hero-art figcaption {
+    font-size:.66rem
+  }
+  .chapter-head,.sheet-layout {
+    grid-template-columns:1fr;
+    gap:.8rem
+  }
+  .chapter-head {
+    margin-bottom:.8rem
+  }
+  .legend {
+    padding-block:0
+  }
+  .legend>p {
+    margin-bottom:.5rem
+  }
+  .legend-cols {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:.6rem 1rem
+  }
+  .legend-group {
+    margin:0
+  }
+  .legend ol {
+    font-size:.96rem
+  }
+  .sheet figcaption {
+    font-size:.69rem
+  }
+  .card-grid {
+    gap:.55rem
+  }
+  .sample img {
+    height:78px
+  }
+  .copy {
+    padding:.6rem
+  }
+  .copy h3 {
+    font-size:1.05rem
+  }
+  .copy p {
+    font-size:.8rem
+  }
+  .foot {
+    flex-wrap:wrap
+  }
+  .index a {
+    font-size:.78rem
+  }
+}
+@media(max-width:410px) {
+  .hero-grid {
+    grid-template-columns:minmax(0,1.45fr) minmax(0,.75fr);
+    gap:.35rem
+  }
+  .hero-art img {
+    height:116px
+  }
+  .hero-art figcaption {
+    font-size:.61rem
+  }
+  .hero h1 {
+    font-size:37px
+  }
+  .hero p {
+    font-size:.86rem
+  }
+  .card-grid {
+    grid-template-columns:1fr
+  }
+  .sample img {
+    height:92px
+  }
+}
+.motion {
+  display:grid;
+  grid-template-columns:1fr 1.25fr;
+  gap:clamp(1rem,4vw,3rem);
+  align-items:center;
+  background:#eae0cf;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:clamp(15px,2.8vw,35px);
+  margin-top:1.4rem
+}
+.motion h3 {
+  font:500 clamp(1.7rem,3.2vw,2.5rem)/1.1 var(--serif);
+  margin:.3rem 0 .6rem
+}
+.motion-intro>p:not(.kicker) {
+  font-size:.94rem;
+  line-height:1.5;
+  max-width:38ch
+}
+.motion-intro a {
+  display:inline-block;
+  margin-top:.75rem;
+  font-size:.85rem
+}
+.motion fieldset {
+  margin:0;
+  border:0;
+  padding:0;
+  min-width:0
+}
+.motion legend {
+  font-weight:600;
+  font-size:.78rem;
+  margin-bottom:.35rem
+}
+.pose-choice {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%)
+}
+.pose-choice+label {
+  display:inline-block;
+  cursor:pointer;
+  border:1px solid #b59c87;
+  border-radius:5px;
+  padding:.25rem .45rem;
+  font-size:.77rem;
+  margin:.1rem .12rem .2rem 0
+}
+.pose-choice:checked+label {
+  color:#fff6db;
+  background:#5d3243;
+  border-color:#5d3243
+}
+.pose-choice:focus-visible+label {
+  outline:3px solid #197976;
+  outline-offset:2px
+}
+.pose-stack {
+  background:var(--plum);
+  border-radius:6px;
+  overflow:hidden;
+  margin-top:.3rem
+}
+.pose {
+  display:none
+}
+.pose img {
+  width:100%;
+  height:190px;
+  object-fit:contain
+}
+.pose figcaption {
+  padding:.48rem .6rem;
+  text-align:center;
+  color:#f5e1cd;
+  background:#311b32;
+  font-size:.8rem;
+  min-height:2.55rem;
+  display:grid;
+  align-items:center
+}
+#pose-1:checked~.pose-stack .pose-1,#pose-2:checked~.pose-stack .pose-2,#pose-3:checked~.pose-stack .pose-3,#pose-4:checked~.pose-stack .pose-4 {
+  display:block
+}
+@media(max-width:640px) {
+  .motion {
+    grid-template-columns:1fr
+  }
+  .pose img {
+    height:150px
+  }
+}
+@media print {
+  .index,.skip,.scale,.foot a {
+    display:none
+  }
+  .hero {
+    background:white;
+    color:black
+  }
+  .hero p,.hero .brand,.hero-art figcaption {
+    color:#333
+  }
+  .chapter {
+    padding:12pt 0;
+    break-before:page
+  }
+  .chapter-head,.sheet-layout {
+    grid-template-columns:1.5fr 1fr
+  }
+  .card {
+    break-inside:avoid
+  }
+  .compare summary {
+    display:none
+  }
+}
+</style>
+  </head>
+  <body>
+    <a class="skip" href="#indice">Ir para as pranchas</a>
+    <header class="hero" id="inicio">
+      <div class="wrap">
+        <div class="brand">
+          <i class="sigil" aria-hidden="true"></i>Atlas Viral   /   Direção de arte</div>
+        <div class="hero-grid">
+          <div>
+            <h1>Formas e personagens</h1>
+            <p>Oito pranchas de elenco e um estudo de movimento para comparar o desenho atual com as propostas de remodelação. Comece pelo Oocisto e acompanhe o que cada escolha muda no corpo.</p>
+          </div>
+          <figure class="hero-art">
+            <img src="propostas/01-5.webp" alt="Proposta de Oocisto II com asas turquesa e olho facetado" fetchpriority="high">
+            <figcaption>Oocisto II · asas e olho facetado</figcaption>
+          </figure>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <nav class="index" aria-label="Índice das pranchas" id="indice">
+        <p>Ir para a prancha</p>
+        <ul>
+          <li>
+            <a href="#oocisto">Oocisto I e II</a>
+          </li>
+          <li>
+            <a href="#formas">Formas especiais</a>
+          </li>
+          <li>
+            <a href="#toxocara">Toxocara</a>
+          </li>
+          <li>
+            <a href="#respiratorios">Influenza e VSR</a>
+          </li>
+          <li>
+            <a href="#rancho">Rancho</a>
+          </li>
+          <li>
+            <a href="#defesas">Inimigos</a>
+          </li>
+          <li>
+            <a href="#auxiliares-1">Auxiliares I</a>
+          </li>
+          <li>
+            <a href="#auxiliares-2">Auxiliares II</a>
+          </li>
+        </ul>
+      </nav>
+      <section class="chapter" id="oocisto" aria-labelledby="oocisto-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Toxoplasmose · Prancha 01</p>
+            <h2 id="oocisto-title">Oocisto por camadas</h2>
+          </div>
+          <p>Siga uma coluna de cima para baixo. A casca ganha uma borda dourada no estágio II. As asas, o olho ou o manto que você reconheceu no estágio I continuam no mesmo lugar.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/01.webp" aria-label="Abrir prancha inteira de Oocisto por camadas">
+              <img src="pranchas/01.webp" alt="Prancha de Oocisto por camadas. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 01</span>
+              <a href="pranchas/01.webp" aria-label="Ampliar prancha 01">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Oocisto I</p>
+                <ol>
+                  <li>Sem acessórios</li>
+                  <li>Asas e olho facetado</li>
+                  <li>Olho emissor e manto</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Oocisto II</p>
+                <ol>
+                  <li>Casca reforçada</li>
+                  <li>Asas mantidas</li>
+                  <li>Emissor e manto mantidos</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare" open>
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-oocisto" type="checkbox">
+          <label class="scale" for="scale-oocisto">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-i.webp" alt="Referência atual de Sem acessórios" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/01-1.webp" alt="Proposta para Sem acessórios" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Sem acessórios</h3>
+                <p>Casca oliva simples. O olho dourado marca a frente do corpo.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-i.webp" alt="Referência atual de Asas e olho facetado" loading="lazy" decoding="async">
+                  <small>Base I</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/01-2.webp" alt="Proposta para Asas e olho facetado" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Asas e olho facetado</h3>
+                <p>As asas saem das costas. O pequeno losango turquesa identifica a troca de olho.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-i.webp" alt="Referência atual de Olho emissor e manto" loading="lazy" decoding="async">
+                  <small>Base I</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/01-3.webp" alt="Proposta para Olho emissor e manto" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Olho emissor e manto</h3>
+                <p>O olho projeta um laser coral. Três placas externas desenham o manto de proteínas fictício.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-ii.webp" alt="Referência atual de Casca reforçada" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/01-4.webp" alt="Proposta para Casca reforçada" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Casca reforçada</h3>
+                <p>O contorno dourado avança na vaga de forma e indica o estágio II.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-ii.webp" alt="Referência atual de Asas mantidas" loading="lazy" decoding="async">
+                  <small>Base II</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/01-5.webp" alt="Proposta para Asas mantidas" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Asas mantidas</h3>
+                <p>A borda fica mais espessa e a asa continua reconhecível pela lateral.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-ii.webp" alt="Referência atual de Emissor e manto mantidos" loading="lazy" decoding="async">
+                  <small>Base II</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/01-6.webp" alt="Proposta para Emissor e manto mantidos" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Emissor e manto mantidos</h3>
+                <p>O feixe sai da lente. O espaço entre a casca e as placas deixa as duas camadas legíveis.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="formas" aria-labelledby="formas-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Toxoplasmose · Prancha 02</p>
+            <h2 id="formas-title">Da casca ao Gato</h2>
+          </div>
+          <p>O Crescente ocupa a vaga de ataque. O Taquizoíto oferece outro caminho de forma. Para a transformação especial em Gato, o olho dourado e a marca clara na testa atravessam a mudança de corpo. <a href="https://github.com/Matraca130/elgamee/pull/10">Proposta da rota felina</a>
+          </p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/02.webp" aria-label="Abrir prancha inteira de Da casca ao Gato">
+              <img src="pranchas/02.webp" alt="Prancha de Da casca ao Gato. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 02</span>
+              <a href="pranchas/02.webp" aria-label="Ampliar prancha 02">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Corpo e equipamentos</p>
+                <ol>
+                  <li>Corpo-base</li>
+                  <li>Oocisto II com Crescente</li>
+                  <li>Cisto tecidual</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Formas alternativas</p>
+                <ol>
+                  <li>Taquizoíto I</li>
+                  <li>Taquizoíto II</li>
+                  <li>Gato</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside class="motion" aria-labelledby="motion-title">
+          <div class="motion-intro">
+            <p class="kicker">Estudo de movimento</p>
+            <h3 id="motion-title">O salto do Gato</h3>
+            <p>Escolha uma pose para acompanhar a transformação. O gatilho e a duração do avatar especial continuam em discussão.</p>
+            <a href="pranchas/09.webp">Abrir os quatro quadros juntos ↗</a>
+          </div>
+          <fieldset>
+            <legend>Pose da transformação</legend>
+            <input class="pose-choice" type="radio" id="pose-1" name="pose-gato" checked>
+            <label for="pose-1">1 · Comprimir</label>
+            <input class="pose-choice" type="radio" id="pose-2" name="pose-gato">
+            <label for="pose-2">2 · Abrir a casca</label>
+            <input class="pose-choice" type="radio" id="pose-3" name="pose-gato">
+            <label for="pose-3">3 · Abaixar</label>
+            <input class="pose-choice" type="radio" id="pose-4" name="pose-gato">
+            <label for="pose-4">4 · Saltar</label>
+            <div class="pose-stack">
+              <figure class="pose pose-1">
+                <img src="propostas/09-1.webp" alt="Oocisto II abaixa o centro de peso e recolhe o corpo." loading="lazy" decoding="async">
+                <figcaption>Oocisto II abaixa o centro de peso e recolhe o corpo.</figcaption>
+              </figure>
+              <figure class="pose pose-2">
+                <img src="propostas/09-2.webp" alt="As orelhas, a cauda e as patas começam a aparecer." loading="lazy" decoding="async">
+                <figcaption>As orelhas, a cauda e as patas começam a aparecer.</figcaption>
+              </figure>
+              <figure class="pose pose-3">
+                <img src="propostas/09-3.webp" alt="O Gato firma as patas traseiras e prepara o salto." loading="lazy" decoding="async">
+                <figcaption>O Gato firma as patas traseiras e prepara o salto.</figcaption>
+              </figure>
+              <figure class="pose pose-4">
+                <img src="propostas/09-4.webp" alt="A pata dianteira se estende na direção do golpe." loading="lazy" decoding="async">
+                <figcaption>A pata dianteira se estende na direção do golpe.</figcaption>
+              </figure>
+            </div>
+          </fieldset>
+        </aside>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-formas" type="checkbox">
+          <label class="scale" for="scale-formas">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-base.webp" alt="Referência atual de Corpo-base" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/02-1.webp" alt="Proposta para Corpo-base" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Corpo-base</h3>
+                <p>O corpo verde e o olho amarelo permitem reconhecer o protagonista antes da primeira casca.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/oocisto-crescente.webp" alt="Referência atual de Oocisto II com Crescente" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/02-2.webp" alt="Proposta para Oocisto II com Crescente" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Oocisto II com Crescente</h3>
+                <p>O espaço entre a lâmina e a parede dourada mostra que a arma pode ser equipada à parte.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/cisto-tecidual.webp" alt="Referência atual de Cisto tecidual" loading="lazy" decoding="async">
+                  <small>Prévia atual</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/02-3.webp" alt="Proposta para Cisto tecidual" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Cisto tecidual</h3>
+                <p>O anel lilás delimita a forma arredondada. Pequenos crescentes agrupados dão textura ao interior.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/taquizoito.webp" alt="Referência atual de Taquizoíto I" loading="lazy" decoding="async">
+                  <small>Prévia atual</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/02-4.webp" alt="Proposta para Taquizoíto I" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Taquizoíto I</h3>
+                <p>A curva aberta concentra o peso na ponta mais larga e libera a silhueta do olho.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/taquizoito.webp" alt="Referência atual de Taquizoíto II" loading="lazy" decoding="async">
+                  <small>Prévia da família</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/02-5.webp" alt="Proposta para Taquizoíto II" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Taquizoíto II</h3>
+                <p>A ponta se alonga na mesma direção que a primeira curva.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Sem retrato próprio</span>
+                  <small>Avatar especial</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/02-6.webp" alt="Proposta para Gato" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Gato</h3>
+                <p>As orelhas, a cauda e a pata levantada preparam o salto e a patada. O desafio de desbloqueio segue em discussão.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="toxocara" aria-labelledby="toxocara-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Toxocaríase · Prancha 03</p>
+            <h2 id="toxocara-title">Ovo, larva e companhia</h2>
+          </div>
+          <p>O ovo de Toxocara começa fosco e com olhos pequenos. A larva visível dentro da casca prepara a próxima silhueta. A postura indica se a companhia está procurando um fragmento ou protegendo o jogador.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/03.webp" aria-label="Abrir prancha inteira de Ovo, larva e companhia">
+              <img src="pranchas/03.webp" alt="Prancha de Ovo, larva e companhia. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 03</span>
+              <a href="pranchas/03.webp" aria-label="Ampliar prancha 03">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · As três formas da rota</p>
+                <ol>
+                  <li>Ovo no solo</li>
+                  <li>Ovo com larva</li>
+                  <li>Larva</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Adaptação e companheiros</p>
+                <ol>
+                  <li>Larva com folha</li>
+                  <li>Farejador</li>
+                  <li>Broto do jardim</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-toxocara" type="checkbox">
+          <label class="scale" for="scale-toxocara">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/toxocara-ovo.webp" alt="Referência atual de Ovo no solo" loading="lazy" decoding="async">
+                  <small>Em uso · opção B</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/03-1.webp" alt="Proposta para Ovo no solo" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Ovo no solo</h3>
+                <p>O eixo inclinado e a sombra de contato dão peso ao ovo na aterrissagem.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/toxocara-ovo-larvado.webp" alt="Referência atual de Ovo com larva" loading="lazy" decoding="async">
+                  <small>Em uso · opção B</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/03-2.webp" alt="Proposta para Ovo com larva" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Ovo com larva</h3>
+                <p>A curva sob a casca identifica a segunda etapa no solo.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/toxocara-larva.webp" alt="Referência atual de Larva" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/03-3.webp" alt="Proposta para Larva" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Larva</h3>
+                <p>A forma em S orienta a cabeça na direção do movimento.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/toxocara-larva.webp" alt="Referência atual de Larva com folha" loading="lazy" decoding="async">
+                  <small>Forma em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/03-4.webp" alt="Proposta para Larva com folha" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Larva com folha</h3>
+                <p>Duas folhas marcam a adaptação de proteção. A Trilha do sulco é outra escolha da mesma vaga.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/farejador.webp" alt="Referência atual de Farejador" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/03-5.webp" alt="Proposta para Farejador" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Farejador</h3>
+                <p>O focinho baixo aponta o fragmento que o companheiro ajuda a recolher.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/broto.webp" alt="Referência atual de Broto do jardim" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/03-6.webp" alt="Proposta para Broto do jardim" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Broto do jardim</h3>
+                <p>Duas folhas de tamanhos diferentes se fecham à frente para anunciar a proteção.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="respiratorios" aria-labelledby="respiratorios-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Rotas respiratórias · Prancha 04</p>
+            <h2 id="respiratorios-title">Cristas, ecos e recuo</h2>
+          </div>
+          <p>Na Influenza, a crista intercambiável ocupa o topo. Os pinos de HA e os ramos de NA ficam nas laterais. O VSR ganha um perfil mais horizontal para que os ecos de Confluência apareçam ao redor dele.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/04.webp" aria-label="Abrir prancha inteira de Cristas, ecos e recuo">
+              <img src="pranchas/04.webp" alt="Prancha de Cristas, ecos e recuo. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 04</span>
+              <a href="pranchas/04.webp" aria-label="Ampliar prancha 04">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Variações da Influenza</p>
+                <ol>
+                  <li>Influenza de base</li>
+                  <li>Crista jade</li>
+                  <li>Crista coral</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Variações do VSR</p>
+                <ol>
+                  <li>VSR</li>
+                  <li>Confluência</li>
+                  <li>Recolhimento</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-respiratorios" type="checkbox">
+          <label class="scale" for="scale-respiratorios">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/influenza.webp" alt="Referência atual de Influenza de base" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/04-1.webp" alt="Proposta para Influenza de base" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Influenza de base</h3>
+                <p>Três pontas arredondadas e a janela do núcleo identificam a base turquesa.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/influenza-jade.webp" alt="Referência atual de Crista jade" loading="lazy" decoding="async">
+                  <small>Crista em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/04-2.webp" alt="Proposta para Crista jade" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Crista jade</h3>
+                <p>As facetas de jade sobem; os pinos dourados e os ramos laterais acompanham a composição.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/influenza-coral.webp" alt="Referência atual de Crista coral" loading="lazy" decoding="async">
+                  <small>Crista em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/04-3.webp" alt="Proposta para Crista coral" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Crista coral</h3>
+                <p>Duas lâminas largas inclinam com o corpo durante o recuo.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/vsr.webp" alt="Referência atual de VSR" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/04-4.webp" alt="Proposta para VSR" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>VSR</h3>
+                <p>A dobra superior e o corpo alongado formam um perfil reconhecível em deslocamento.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/vsr-confluencia.webp" alt="Referência atual de Confluência" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/04-5.webp" alt="Proposta para Confluência" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Confluência</h3>
+                <p>O espaço entre o protagonista e os ecos torna a origem do pulso fácil de ler.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/vsr-confluencia.webp" alt="Referência atual de Recolhimento" loading="lazy" decoding="async">
+                  <small>Base da pose</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/04-6.webp" alt="Proposta para Recolhimento" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Recolhimento</h3>
+                <p>As dobras se aproximam e os ecos se recolhem para marcar a transição seguinte.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="rancho" aria-labelledby="rancho-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Chagas · Prancha 05</p>
+            <h2 id="rancho-title">Habitantes do rancho</h2>
+          </div>
+          <p>Chagasico conserva o corpo verde curvo, o olho e o flagelo. As formas propostas exploram outras proporções. Na ameaça do rancho, o braço levantado da senhora avisa quando o chinelo está prestes a sair.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/05.webp" aria-label="Abrir prancha inteira de Habitantes do rancho">
+              <img src="pranchas/05.webp" alt="Prancha de Habitantes do rancho. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 05</span>
+              <a href="pranchas/05.webp" aria-label="Ampliar prancha 05">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Chagasico e duas formas</p>
+                <ol>
+                  <li>Chagasico</li>
+                  <li>Amastigota</li>
+                  <li>Tripomastigota</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Alternativas e deslocamento</p>
+                <ol>
+                  <li>Epimastigota</li>
+                  <li>Barbeiro</li>
+                  <li>Chagasico em esquiva</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 3 · Ameaças do rancho</p>
+                <ol>
+                  <li>Senhora em preparação</li>
+                  <li>Soltura do chinelo</li>
+                  <li>Armadilha</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-rancho" type="checkbox">
+          <label class="scale" for="scale-rancho">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/chagasico.webp" alt="Referência atual de Chagasico" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-1.webp" alt="Proposta para Chagasico" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Chagasico</h3>
+                <p>O corpo curvo se lê de lado; o flagelo prolonga o gesto.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Sem retrato próprio</span>
+                  <small>Forma proposta</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-2.webp" alt="Proposta para Amastigota" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Amastigota</h3>
+                <p>A massa compacta e o apêndice curto distinguem esta forma na rota proposta.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Sem retrato próprio</span>
+                  <small>Forma proposta</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-3.webp" alt="Proposta para Tripomastigota" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Tripomastigota</h3>
+                <p>A borda ondulada e a cauda prolongam o movimento numa só curva.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Sem retrato próprio</span>
+                  <small>Forma proposta</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-4.webp" alt="Proposta para Epimastigota" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Epimastigota</h3>
+                <p>A dobra mais curta e o perfil estreito orientam a leitura da frente do corpo.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Sem retrato próprio</span>
+                  <small>Avatar especial</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-5.webp" alt="Proposta para Barbeiro" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Barbeiro</h3>
+                <p>Seis pernas e um abdômen listrado dão outra silhueta ao avatar de desafio.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/chagasico.webp" alt="Referência atual de Chagasico em esquiva" loading="lazy" decoding="async">
+                  <small>Forma em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-6.webp" alt="Proposta para Chagasico em esquiva" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Chagasico em esquiva</h3>
+                <p>O corpo fecha um arco na arrancada; a linha curva ajuda a ler a direção da esquiva.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/senhora.webp" alt="Referência atual de Senhora em preparação" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-7.webp" alt="Proposta para Senhora em preparação" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Senhora em preparação</h3>
+                <p>O chinelo se eleva acima do ombro. O braço dá a pista de tempo ao jogador.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/senhora.webp" alt="Referência atual de Soltura do chinelo" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-8.webp" alt="Proposta para Soltura do chinelo" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Soltura do chinelo</h3>
+                <p>O braço aponta a trajetória e o projétil cruza o espaço à sua frente.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/armadilha.webp" alt="Referência atual de Armadilha" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/05-9.webp" alt="Proposta para Armadilha" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Armadilha</h3>
+                <p>A tábua articulada e sua sombra antecipam o golpe da mola.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="defesas" aria-labelledby="defesas-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Arenas · Prancha 06</p>
+            <h2 id="defesas-title">Defesas e chefes</h2>
+          </div>
+          <p>Hoje, os dois vigias compartilham um molde, assim como a Defesa da traqueia e a bronquiolar. A proposta distingue os pares pelo contorno. Anticorpos e pressão ganham sinais próprios para o jogador reconhecer cada efeito.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/06.webp" aria-label="Abrir prancha inteira de Defesas e chefes">
+              <img src="pranchas/06.webp" alt="Prancha de Defesas e chefes. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 06</span>
+              <a href="pranchas/06.webp" aria-label="Ampliar prancha 06">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Defesas comuns e vigia</p>
+                <ol>
+                  <li>Célula</li>
+                  <li>Patrulha</li>
+                  <li>Vigia da mucosa</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Proteções das vias respiratórias</p>
+                <ol>
+                  <li>Defesa da traqueia</li>
+                  <li>Macrófago alveolar ativado</li>
+                  <li>Vigia das correntes</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 3 · Chefe e efeitos de arena</p>
+                <ol>
+                  <li>Defesa bronquiolar</li>
+                  <li>Anticorpos</li>
+                  <li>Pressão</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-defesas" type="checkbox">
+          <label class="scale" for="scale-defesas">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/celula.webp" alt="Referência atual de Célula" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-1.webp" alt="Proposta para Célula" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Célula</h3>
+                <p>A base larga e o escudo frontal mostram um alvo que guarda posição.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/patrulha.webp" alt="Referência atual de Patrulha" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-2.webp" alt="Proposta para Patrulha" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Patrulha</h3>
+                <p>O perfil em flecha e as duas pontas varridas sugerem deslocamento.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/vigia-mucosa.webp" alt="Referência atual de Vigia da mucosa" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-3.webp" alt="Proposta para Vigia da mucosa" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Vigia da mucosa</h3>
+                <p>O volume do escudo lateral domina a pose antes do pulso.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/defesa-traqueia.webp" alt="Referência atual de Defesa da traqueia" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-4.webp" alt="Proposta para Defesa da traqueia" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Defesa da traqueia</h3>
+                <p>O leque alto e as nervuras verticais se destacam do terreno.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/macrofago.webp" alt="Referência atual de Macrófago alveolar ativado" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-5.webp" alt="Proposta para Macrófago alveolar ativado" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Macrófago alveolar ativado</h3>
+                <p>Braços rombos de tamanhos diferentes e bordas lobuladas ampliam a massa do chefe.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/vigia-correntes.webp" alt="Referência atual de Vigia das correntes" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-6.webp" alt="Proposta para Vigia das correntes" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Vigia das correntes</h3>
+                <p>Uma cauda longa e a inclinação horizontal sinalizam de onde vem o vigia.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/defesa-bronquiolar.webp" alt="Referência atual de Defesa bronquiolar" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-7.webp" alt="Proposta para Defesa bronquiolar" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Defesa bronquiolar</h3>
+                <p>Duas curvas abertas no centro sugerem o aperto e preparam o campo de pressão.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Desenho no cenário</span>
+                  <small>Efeito em jogo</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-8.webp" alt="Proposta para Anticorpos" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Anticorpos</h3>
+                <p>A bifurcação em Y reaparece na borda do efeito violeta.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <span class="no-art">Desenho no cenário</span>
+                  <small>Efeito em jogo</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/06-9.webp" alt="Proposta para Pressão" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Pressão</h3>
+                <p>Anéis de chão e um centro aberto tornam o alcance legível ao redor dos atores.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="auxiliares-1" aria-labelledby="auxiliares-1-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Base de auxiliares · Prancha 07</p>
+            <h2 id="auxiliares-1-title">Dane, Eco, Íris, Zizi, Pingo e Cora</h2>
+          </div>
+          <p>A identificação começa pelo contorno. O aro de Dane continua visível ao lado do topete de Eco, e a crista em gota de Pingo se distingue da concha aberta de Cora. A mesma silhueta acompanha o retrato e a escolta.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/07.webp" aria-label="Abrir prancha inteira de Dane, Eco, Íris, Zizi, Pingo e Cora">
+              <img src="pranchas/07.webp" alt="Prancha de Dane, Eco, Íris, Zizi, Pingo e Cora. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 07</span>
+              <a href="pranchas/07.webp" aria-label="Ampliar prancha 07">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Arquivo, correio e casos</p>
+                <ol>
+                  <li>Dane</li>
+                  <li>Eco</li>
+                  <li>Íris</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Coleção, correio e casos</p>
+                <ol>
+                  <li>Zizi</li>
+                  <li>Pingo</li>
+                  <li>Cora</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-auxiliares-1" type="checkbox">
+          <label class="scale" for="scale-auxiliares-1">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/dane.webp" alt="Referência atual de Dane" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/07-1.webp" alt="Proposta para Dane" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Dane</h3>
+                <p>Um anel inclinado envolve o corpo verde e guarda uma ficha do arquivo.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/eco.webp" alt="Referência atual de Eco" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/07-2.webp" alt="Proposta para Eco" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Eco</h3>
+                <p>Três mechas apontam para trás e alongam a pose de mensageiro.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/iris.webp" alt="Referência atual de Íris" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/07-3.webp" alt="Proposta para Íris" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Íris</h3>
+                <p>As facetas lilás concentram a luz sobre o rosto atento.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/zizi.webp" alt="Referência atual de Zizi" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/07-4.webp" alt="Proposta para Zizi" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Zizi</h3>
+                <p>Duas asas âmbar abrem o perfil de quem percorre a coleção.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/pingo.webp" alt="Referência atual de Pingo" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/07-5.webp" alt="Proposta para Pingo" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Pingo</h3>
+                <p>O corpo em gota afunila numa ponta longa que acompanha a passada.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/cora.webp" alt="Referência atual de Cora" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/07-6.webp" alt="Proposta para Cora" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Cora</h3>
+                <p>O bordo ondulado da concha coral forma um leque sobre a base.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+      <section class="chapter" id="auxiliares-2" aria-labelledby="auxiliares-2-title">
+        <header class="chapter-head">
+          <div>
+            <p class="kicker">Base de auxiliares · Prancha 08</p>
+            <h2 id="auxiliares-2-title">Delta, Nilo, Brisa, Nimbo, Prisma e Halo</h2>
+          </div>
+          <p>Cada auxiliar leva uma marca que sobrevive à redução para a arena. Na produção dos retratos, essa marca acompanha as patentes de Recruta, Explorador, Especialista e Veterano.</p>
+        </header>
+        <div class="sheet-layout">
+          <figure class="sheet">
+            <a href="pranchas/08.webp" aria-label="Abrir prancha inteira de Delta, Nilo, Brisa, Nimbo, Prisma e Halo">
+              <img src="pranchas/08.webp" alt="Prancha de Delta, Nilo, Brisa, Nimbo, Prisma e Halo. A legenda identifica cada figura por linha." loading="lazy" decoding="async">
+            </a>
+            <figcaption>
+              <span>Prancha 08</span>
+              <a href="pranchas/08.webp" aria-label="Ampliar prancha 08">Ampliar imagem ↗</a>
+            </figcaption>
+          </figure>
+          <div class="legend">
+            <p>Da esquerda para a direita</p>
+            <div class="legend-cols">
+              <div class="legend-group">
+                <p class="row-label">Linha 1 · Arquivo, coleção e correio</p>
+                <ol>
+                  <li>Delta</li>
+                  <li>Nilo</li>
+                  <li>Brisa</li>
+                </ol>
+              </div>
+              <div class="legend-group">
+                <p class="row-label">Linha 2 · Casos, arquivo e coleção</p>
+                <ol>
+                  <li>Nimbo</li>
+                  <li>Prisma</li>
+                  <li>Halo</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details class="compare">
+          <summary>Comparar com as referências atuais</summary>
+          <input class="scaletoggle" id="scale-auxiliares-2" type="checkbox">
+          <label class="scale" for="scale-auxiliares-2">Ver em miniatura de arena (50 px)</label>
+          <div class="card-grid">
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/delta.webp" alt="Referência atual de Delta" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/08-1.webp" alt="Proposta para Delta" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Delta</h3>
+                <p>A concha triangular forma um capuz espesso em torno do rosto.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/nilo.webp" alt="Referência atual de Nilo" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/08-2.webp" alt="Proposta para Nilo" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Nilo</h3>
+                <p>Duas hastes altas em cor de palha recortam o perfil do coletor.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/brisa.webp" alt="Referência atual de Brisa" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/08-3.webp" alt="Proposta para Brisa" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Brisa</h3>
+                <p>Um penacho rosa inclinado marca a direção da corrida.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/nimbo.webp" alt="Referência atual de Nimbo" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/08-4.webp" alt="Proposta para Nimbo" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Nimbo</h3>
+                <p>Dois lobos pervinca dividem o mesmo apoio e reagem juntos.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/prisma.webp" alt="Referência atual de Prisma" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/08-5.webp" alt="Proposta para Prisma" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Prisma</h3>
+                <p>O topo plano e os apoios quadrados repetem o corte de um prisma.</p>
+              </div>
+            </article>
+            <article class="card">
+              <div class="pair">
+                <div class="sample">
+                  <img src="atuais/halo.webp" alt="Referência atual de Halo" loading="lazy" decoding="async">
+                  <small>Em uso</small>
+                </div>
+                <div class="sample">
+                  <img src="propostas/08-6.webp" alt="Proposta para Halo" loading="lazy" decoding="async">
+                  <small>Proposta</small>
+                </div>
+              </div>
+              <div class="copy">
+                <h3>Halo</h3>
+                <p>Uma coroa radial alarga o topo do corpo alaranjado.</p>
+              </div>
+            </article>
+          </div>
+        </details>
+      </section>
+    </main>
+    <footer class="wrap foot">
+      <a href="https://github.com/Matraca130/elgamee/blob/arte/atlas-elenco/docs/decisoes/morfologia-combinavel-e-elenco.md">Estratégia de progressão e animação</a>
+      <a href="#inicio">Voltar ao início ↑</a>
+    </footer>
+  </body>
+</html>
