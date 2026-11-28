@@ -15,6 +15,30 @@ const clipes = {
   ], eventos: [{ nome: 'disparo', tempo: .15 }] }
 };
 
+const apoio = { y: 1, giro: .09, sx: 1.02, sy: .98 };
+const clipesOvo = {
+  ...clipes,
+  move: { duracao: .52, loop: true, quadros: [
+    q(0, apoio),
+    q(.105, { x: -1.4, y: 1.4, giro: .21, sx: 1.045, sy: .956 }),
+    q(.20, { x: 1.8, y: -4.7, giro: .34 }),
+    q(.29, { x: 2.4, y: -7.6, giro: .49 }),
+    q(.39, { x: 1.6, y: 1.2, giro: .24, sx: 1.04, sy: .96 }),
+    q(.52, apoio)
+  ] },
+  dash: { duracao: .24, quadros: [
+    idle, q(.06, { x: -1, giro: .18, sx: 1.04, sy: .96 }),
+    q(.12, { x: 5, y: -5, giro: .46 }), q(.24)
+  ] },
+  hurt: { duracao: .28, quadros: [
+    idle, q(.073, { x: -5, y: -3, giro: -.24, olhos: .94 }), q(.28)
+  ] },
+  shoot: { ...clipes.shoot, quadros: [
+    idle, q(.105, { x: -4, giro: -.19, olhos: .28 }),
+    q(.15, { x: 5, giro: .26, sx: 1.04, sy: .96 }), q(.36)
+  ] }
+};
+
 function preencher(ctx, cor, linha = ink, grossura = 2.5) {
   ctx.fillStyle = cor;
   ctx.fill();
@@ -39,13 +63,47 @@ function olhos(ctx, x, y, piscar) {
   }
 }
 
-function desenharOvo(ctx, pose, madura) {
-  const cor = ctx.createLinearGradient(-16, -19, 11, 20);
-  cor.addColorStop(0, madura ? '#f4d88e' : '#ffe1a0');
-  cor.addColorStop(.52, '#d78f57');
-  cor.addColorStop(1, '#844b43');
-  oval(ctx, 0, 0, 20, 25, cor, ink, 3, .16);
-  oval(ctx, -5, -5, 13.2, 15.3, '#ffe29d76', '#ffebad', 1.25, .18);
+function olhosOvo(ctx, piscar) {
+  const altura = 2.75 * (1 - piscar * .8);
+  for (const x of [-.4, 8.6]) {
+    oval(ctx, x, -4.5, 2.55, altura, '#edc58f', ink, 1.25);
+    if (altura > 1.4) oval(ctx, x + .6, -4.3, 1.15, altura * .64, ink, null);
+  }
+}
+
+function cascaFosca(ctx, madura) {
+  oval(ctx, 0, 0, 20, 25, madura ? '#d99c62' : '#dc984f', ink, 3, .16);
+  ctx.save();
+  ctx.clip();
+  ctx.beginPath();
+  ctx.moveTo(-22, 12);
+  ctx.bezierCurveTo(-1, 15, 12, 1, 13, -24);
+  ctx.lineTo(29, -17);
+  ctx.lineTo(25, 29);
+  ctx.lineTo(-19, 29);
+  ctx.closePath();
+  preencher(ctx, '#ac6446', null);
+  ctx.beginPath();
+  ctx.moveTo(-17, -4);
+  ctx.bezierCurveTo(-16, -14, -9, -22, 1, -23);
+  ctx.lineTo(5, -19);
+  ctx.lineTo(-3, -15);
+  ctx.lineTo(-7, -10);
+  ctx.lineTo(-12, -9);
+  ctx.closePath();
+  preencher(ctx, madura ? '#f1c982' : '#f4bf75', null);
+  ctx.restore();
+}
+
+function desenharOvo(ctx, pose, madura, ovo) {
+  if (ovo === 'a') {
+    const cor = ctx.createLinearGradient(-16, -19, 11, 20);
+    cor.addColorStop(0, madura ? '#f4d88e' : '#ffe1a0');
+    cor.addColorStop(.52, '#d78f57');
+    cor.addColorStop(1, '#844b43');
+    oval(ctx, 0, 0, 20, 25, cor, ink, 3, .16);
+    oval(ctx, -5, -5, 13.2, 15.3, '#ffe29d76', '#ffebad', 1.25, .18);
+  } else cascaFosca(ctx, madura);
   for (const [x, y] of [[-12,-15],[12,-12],[16,2],[9,16],[-9,15],[-15,7]]) {
     oval(ctx, x, y, 1.6, 2.2, '#834b44a5', null);
   }
@@ -61,7 +119,8 @@ function desenharOvo(ctx, pose, madura) {
     ctx.strokeStyle = '#f8c288';
     ctx.stroke();
   }
-  olhos(ctx, 3, -4, pose.olhos);
+  if (ovo === 'a') olhos(ctx, 3, -4, pose.olhos);
+  if (ovo === 'b') olhosOvo(ctx, pose.olhos);
 }
 
 function desenharLarva(ctx, pose) {
@@ -104,13 +163,15 @@ export function desenharAdaptacao(ctx, adaptacao, larva = false) {
 
 export const modeloToxocara = {
   neutra, clipes, pontos: { disparo: [18, -2] },
-  desenharCamadas(ctx, pose, { fase, adaptacao }) {
+  desenharCamadas(ctx, pose, { fase, adaptacao, ovo = 'a' }) {
     const larva = fase === 2;
     if (larva) desenharLarva(ctx, pose);
-    else desenharOvo(ctx, pose, fase === 1);
+    else desenharOvo(ctx, pose, fase === 1, ovo);
     desenharAdaptacao(ctx, adaptacao, larva);
   }
 };
+
+export const modeloOvoToxocara = { ...modeloToxocara, clipes: clipesOvo };
 
 export function desenharCompanheiro(ctx, nome, x, y) {
   if (nome === 'farejo') {

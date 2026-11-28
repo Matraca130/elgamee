@@ -379,6 +379,7 @@ label.talent-item{cursor:pointer}
  .toxo-offers .build-card{align-content:start}
 }
 .build-copy{display:grid;gap:2px}
+.build-card[aria-pressed=true]{border-color:var(--ability-color);box-shadow:inset 0 0 0 1px var(--ability-color)}
 .build-copy strong{font-size:17px}
 .build-desc{font-size:14px;color:var(--mut)}
 .build-kicker{font-size:12px;color:var(--mut);font-weight:800}
@@ -519,6 +520,29 @@ body #stage[data-phase=play]{height:auto;min-height:0}
  color:#fbecf3;font-size:.84rem
 }
 .evolution-preview canvas{width:82px;height:82px;flex:none}
+.evolution-preview figure{display:flex;align-items:center;gap:12px;margin:0}
+.evolution-preview[data-compare]{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:4px 6px 9px;
+ background:radial-gradient(ellipse at center,#74404d,#36243c 84%);
+}
+.evolution-preview[data-compare] figure{flex-direction:column;gap:2px;text-align:center;padding-inline:5px}
+.evolution-preview[data-compare] figure+figure{border-inline-start:1px solid #e9c6db44}
+.egg-looks{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;
+ padding:8px;border:1px solid var(--line);border-radius:10px;min-inline-size:0
+}
+.egg-looks legend{padding-inline:5px;font-weight:850;font-size:.9rem}
+.egg-looks label{
+ display:grid;align-items:start;justify-items:center;gap:3px;min-height:44px;padding:4px;
+ border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.78rem;font-weight:800;cursor:pointer
+}
+.egg-looks label:has(input:checked){border-color:#278677;box-shadow:inset 0 0 0 1px #278677}
+.egg-looks canvas{
+ width:min(100%,72px);height:auto;display:block;border-radius:7px;
+ background:radial-gradient(ellipse at center,#975347,#45283b)
+}
+.egg-looks input{margin:0 2px 0 0;accent-color:#226e63}
+.campaign-layout:has(.egg-looks:not([hidden])) .route-preview{align-self:start}
 .touch-legend{
  position:absolute;left:8px;right:8px;bottom:6px;z-index:1;
  display:flex;justify-content:space-between;gap:8px;pointer-events:none;
@@ -529,10 +553,10 @@ body #stage[data-phase=play]{height:auto;min-height:0}
  width:max-content;max-width:calc(100% - 24px);margin:0;padding:9px 14px;border-radius:9px;
  color:#fef0ee;background:#382640;border:1px solid #c7a9d1;text-align:center;font-weight:800;pointer-events:none
 }
-#stage[data-phase="travel"]{overflow:hidden;background:#39192f}
-#stage[data-phase="travel"] #cv{display:block;pointer-events:none}
-#app:has(#stage:is([data-phase=play],[data-phase=travel])){display:grid;height:100svh;grid-template-rows:auto minmax(0,1fr)}
-#stage:is([data-phase=play],[data-phase=travel]){touch-action:none}
+#stage:is([data-phase=travel],[data-phase=crest]){overflow:hidden;background:#39192f}
+#stage:is([data-phase=travel],[data-phase=crest]) #cv{display:block;pointer-events:none}
+#app:has(#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest])){display:grid;height:100svh;grid-template-rows:auto minmax(0,1fr)}
+#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest]){touch-action:none}
 @media(max-width:640px){
  .morph-options{padding-inline:7px;gap:7px}
  .campaign-route{gap:5px}

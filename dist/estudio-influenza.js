@@ -1,4 +1,4 @@
-import { carregarInfluenza } from './influenza-2d.js';
+import { carregarInfluenza, criarTrocaCrista } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
 
 const canvas = document.querySelector('#arena');
@@ -11,6 +11,8 @@ const atirar = document.querySelector('#atirar');
 const esquivar = document.querySelector('#esquivar');
 const impacto = document.querySelector('#impacto');
 const botoesEscala = [...document.querySelectorAll('[data-escala]')];
+const antenas = document.querySelector('#antenas');
+const botoesCrista = [...antenas.querySelectorAll('button')];
 const fundo = document.createElement('canvas');
 const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
 const apontador = matchMedia('(hover: hover)');
@@ -38,6 +40,8 @@ let pulso = null;
 let direcaoDisparo = [1, 0];
 let direcaoEsquiva = [1, 0];
 let rastroEm = 0;
+let crista = 'base';
+let trocaCrista = null;
 
 const limitar = (valor, min, max) => Math.max(min, Math.min(max, valor));
 function vetor(x, y) {
@@ -124,7 +128,7 @@ function tocar(nome) {
 }
 
 function iniciarDisparo() {
-  if (!personagem.clipe.loop) return;
+  if (trocaCrista || !personagem.clipe.loop) return;
   const dx = mira ? mira.x - heroi.x : heroi.lado;
   const dy = mira ? mira.y - heroi.y : 0;
   const modulo = Math.hypot(dx, dy);
@@ -134,7 +138,7 @@ function iniciarDisparo() {
 }
 
 function iniciarEsquiva() {
-  if (personagem.acao === 'dash' || personagem.acao === 'hurt') return;
+  if (trocaCrista || personagem.acao === 'dash' || personagem.acao === 'hurt') return;
   const [dx, dy] = direcaoMovimento();
   const modulo = Math.hypot(dx, dy);
   direcaoEsquiva = modulo < .1 ? [heroi.lado, 0] : [dx / modulo, dy / modulo];
@@ -151,7 +155,32 @@ function emitir(nome, pose) {
   pulso = { ...origem, tempo: .13 };
 }
 
+function equiparCrista(id) {
+  crista = id;
+  for (const botao of botoesCrista) botao.setAttribute('aria-pressed', String(botao.dataset.crista === id));
+}
+
+function testarCrista(id) {
+  if (id === crista || trocaCrista) return;
+  if (reduzir.matches) {
+    equiparCrista(id);
+    return;
+  }
+  trocaCrista = { id, animation: criarTrocaCrista(personagem.modelo, personagem.pose()) };
+  acao.value = 'Encaixando antenas';
+}
+
 function avancar(delta) {
+  if (trocaCrista) {
+    const { id, animation } = trocaCrista;
+    if (animation.avancar(delta, nome => {
+      if (nome === 'encaixe-crista') equiparCrista(id);
+    })) {
+      trocaCrista = null;
+      tocar('idle');
+    }
+    return;
+  }
   const [dx, dy] = direcaoMovimento();
   const andando = Math.hypot(dx, dy) > .064;
   const locomocao = andando ? 'move' : 'idle';
@@ -194,17 +223,17 @@ function desenhar() {
   ctx.drawImage(fundo, 0, 0, largura, altura);
   const local = posicao();
   const s = local.escala;
-  const pose = personagem.pose();
+  const pose = trocaCrista?.animation.pose() ?? personagem.pose();
   const sombra = 1 + pose.y * .012;
   elipse(ctx, heroi.x, heroi.y + s*46, s*43*sombra, s*7.2*sombra, '#214a492c');
   elipse(ctx, heroi.x, heroi.y + s*46, s*30*sombra, s*4.2*sombra, '#203c3e24');
 
   for (const rastro of rastros) {
     ctx.globalAlpha = .31 * rastro.tempo / .14;
-    personagem.desenhar(ctx, rastro.local, rastro.pose);
+    personagem.desenhar(ctx, rastro.local, rastro.pose, { crista });
   }
   ctx.globalAlpha = 1;
-  personagem.desenhar(ctx, local, pose);
+  personagem.desenhar(ctx, local, pose, { crista });
 
   for (const { x, y, dx, dy } of projeteis) {
     ctx.save();
@@ -289,7 +318,12 @@ function instalarComandos() {
   });
   atirar.addEventListener('click', iniciarDisparo);
   esquivar.addEventListener('click', iniciarEsquiva);
-  impacto.addEventListener('click', () => tocar('hurt'));
+  impacto.addEventListener('click', () => {
+    if (!trocaCrista) tocar('hurt');
+  });
+  for (const botao of botoesCrista) {
+    botao.addEventListener('click', () => testarCrista(botao.dataset.crista));
+  }
   for (const botao of botoesEscala) {
     botao.addEventListener('click', () => {
       ampliado = botao.dataset.escala === 'ampliado';
@@ -323,6 +357,7 @@ carregarInfluenza().then(modelo => {
   redimensionar();
   new ResizeObserver(redimensionar).observe(canvas);
   instalarComandos();
+  antenas.disabled = false;
   for (const botao of [atirar, esquivar, impacto]) botao.disabled = false;
   aviso.hidden = true;
   tocar('idle');

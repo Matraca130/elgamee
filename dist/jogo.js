@@ -1,9 +1,9 @@
-import { carregarInfluenza, poseInfluenza } from './influenza-2d.js';
+import { carregarInfluenza, criarTrocaCrista, cristasInfluenza, opcoesCrista, poseInfluenza } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
 import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
 import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
 import { pesosRaridade, sortearCartas } from './sorteios.js';
-import { modeloToxocara, desenharCompanheiro } from './arte-toxocara.js?v=oocisto-animacao';
+import { modeloToxocara, modeloOvoToxocara, desenharCompanheiro } from './arte-toxocara.js';
 import { oocistoAtlas, modeloOocisto, poseSolturaOocisto, duracaoMutacao, desenharMudaOocisto,
  desenharTrilhaOocisto, desenharDisparoOocisto, desenharImpactoOocisto, desenharPreviaToxo } from './arte-oocisto.js';
 import { criarDisparoOocisto, avancarDisparoOocisto } from './combate-oocisto.js';
@@ -30,8 +30,10 @@ const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmo
 const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 let selectedChapter=chapters.influenza;
+let eggLook='b';
 const courseButtons=new Map();
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const animatedPhase=phase=>phase==='play'||phase==='travel'||phase==='crest';
 const TAU=Math.PI*2, FRAME_MS=1000/30;
 const BOSS_WINDUP_SECONDS=.85;
 const SHOT_ANIMATION_SPEED=1.4;
@@ -115,6 +117,7 @@ mapCache.width=mapCache.height=respiratory.size;
 let S=null, ctx=null, frameId=null, observer=null;
 let influenzaRig=null;
 const toxocaraRig=new Personagem2D(modeloToxocara);
+const eggRig=new Personagem2D(modeloOvoToxocara);
 const oocistoRig=new Personagem2D(modeloOocisto);
 const pendingPortraits=new Map();
 let W=1,H=1,dpr=1,scale=1,ox=0,oy=0,lastFrame=0,lastHud='';
@@ -236,10 +239,11 @@ function createState() {
    cooldown:0,hitAt:-2,castAt:-1,shot:null},
   slots:{movimento:{id:'dash',rank:1}},fusions:new Set(),enemies:[],orbs:[],effects:[],projectiles:[],
   parasite:isParasiteChapter(chapter)?{
-   adaptacao:null,companheiro:null,shield:false,casts:0,
+   adaptacao:null,companheiro:null,shield:false,casts:0,ovo:eggLook,
    oocisto:chapter===toxoplasmoseChapter,morfologia:null,mudanca:null,crescenteAt:-1
   }:null,
   segmented:null,variation:null,pathogenesisOffered:false,superState:'empty',
+  crista:'base',cristaOferecida:-1,trocaCrista:null,
   replication:arenaReplication.create(morph.replication),pressure:null,studySeen:false,
   nextAttack:stats.delay,casts:0,assistedCasts:0,nextPatrol:5.5,encounter:null,round:null,history:[],
   mucus:-1,mucusTime:0,mucusAnswered:false,roomCleared:false,wind:null,arrivedAt:-5,tapUntil:-1
@@ -749,7 +753,8 @@ function rarityBadge(rarity) {
 function buttonCard(card, onChoose, renderForm=false) {
  const button=document.createElement('button');
  button.type='button';button.className='build-card';
- button.dataset.rarity=card.rarity;button.dataset.choice=card.id;
+ if(card.rarity)button.dataset.rarity=card.rarity;
+ button.dataset.choice=card.id;
  button.style.setProperty('--ability-color',card.color);
  const icon=document.createElement('span');
  icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.textContent=card.icon;
@@ -763,13 +768,16 @@ function buttonCard(card, onChoose, renderForm=false) {
  const meta=document.createElement('span');meta.className='build-meta';
  const location=document.createElement('span');location.className='build-kicker';
  location.textContent=card.kicker??(card.kind==='fusion'?'Fusão':SLOT_NAMES[card.slot]+' · nível '+card.level);
- meta.append(rarityBadge(card.rarity),location);
+ if(card.rarity)meta.append(rarityBadge(card.rarity));
+ meta.append(location);
  const title=document.createElement('strong');title.textContent=card.name;
  const body=document.createElement('span');body.className='build-desc';body.textContent=card.desc;
  content.append(meta,title,body);button.append(icon,content);
  button.addEventListener('click',onChoose);
- button.addEventListener('focus',()=>previewEvolution(card));
- button.addEventListener('pointerenter',()=>previewEvolution(card));
+ if(card.kind!=='crest'){
+  button.addEventListener('focus',()=>previewEvolution(card));
+  button.addEventListener('pointerenter',()=>previewEvolution(card));
+ }
  return button;
 }
 
@@ -778,10 +786,10 @@ function setPanel(phase) {
  for(const [id,state] of [['intro','intro'],['lv','level'],['pause','pause'],['end','end']])$(id).hidden=phase!==state;
  $('hud').hidden=phase==='intro';
  $('arenaActions').hidden=phase!=='play';
- $('travelNote').hidden=phase!=='travel';
+ $('travelNote').hidden=phase!=='travel'&&phase!=='crest';
  $('touchLegend').hidden=phase!=='play'||!controls.hasTouch();
  $('bossBar').hidden=true;
- $('crewHud').disabled=phase==='level'||phase==='travel';
+ $('crewHud').disabled=phase==='level'||phase==='travel'||phase==='crest';
  $('pauseBtn').disabled=phase!=='play'&&phase!=='pause';
  if(phase!=='play')$('toast').classList.remove('show');
 }
@@ -845,6 +853,7 @@ function renderChapter(){
  for(const id of ['bodySelect','faceSelect','surfaceSelect','replicationSelect'])$(id).closest('label').hidden=parasite;
  for(const id of ['virusSlots','virusFusions','virusGenome','virusGuide','arenaTerrain'])$(id).hidden=parasite;
  $('parasiteHelp').hidden=chapter!==toxocaraChapter;
+ $('eggLooks').hidden=chapter!==toxocaraChapter;
  $('toxoplasmoseHelp').hidden=!oocisto;
  $('toxoplasmoseForms').hidden=!oocisto;
  $('toxoplasmoseFormsLink').hidden=!oocisto;
@@ -857,6 +866,7 @@ function renderChapter(){
  $('influenzaCoreHelp').hidden=!influenza;
  $('influenzaLink').hidden=!influenza;
  $('vsrHelp').hidden=chapter.id!=='vsr';
+ $('crestStudioLink').hidden=!influenza;
  $('startBtn').textContent=oocisto?'Jogar com Oocisto':'Começar fase';
  $('practiceBtn').textContent=oocisto?'Treinar diagnóstico':parasite?'Revisar · '+chapter.practice[0].topic:'Treinar perguntas';
  stage.setAttribute('aria-label','Arena · '+chapter.short);
@@ -928,6 +938,7 @@ function setupChoice(title,label,note) {
  $('ups').replaceChildren();$('ups').classList.remove('toxo-offers');$('ups').hidden=true;
  $('contBtn').textContent='Continuar';$('contBtn').classList.remove('ghost');
  $('leavePractice').hidden=true;
+ $('equipPreview').hidden=true;
  $('fb').hidden=true;$('contBtn').hidden=true;$('reviewBtn').hidden=true;$('evolutionPreview').hidden=true;
 }
 
@@ -947,20 +958,26 @@ function equipDraftCard(card) {
  return equipFusion(card.id);
 }
 
-function showDraft(cards,title,label,note,topic=null,questionFor=null) {
- const draft={kind:'draft',cards,title,label,note,topic};
+function showDraft(cards,title,label,note,topic=null,questionFor=null,{kind='draft',choose,skip}={}) {
+ const draft={kind,cards,title,label,note,topic};
  S.round=draft;
  setupChoice(title,label,note);
  $('reviewBtn').hidden=!topic;
  $('evolutionPreview').hidden=false;
- previewEvolution();
+ if(kind!=='crest')previewEvolution();
+ if(skip){
+  draft.returnTo=()=>{S.round=null;continueRun();};
+  const button=$('contBtn');
+  button.textContent=skip;button.hidden=false;button.classList.add('ghost');
+ }
  if(!cards.length){$('contBtn').hidden=false;$('contBtn').focus();return;}
  const panel=$('ups');panel.hidden=false;
  if(questionFor)panel.classList.add('toxo-offers');
  for(const card of cards){
   const button=buttonCard(card,()=>{
    if(S?.phase!=='level'||S.round!==draft)return;
-   if(questionFor){
+   if(choose)choose(card);
+   else if(questionFor){
     openQuiz(questionFor(card),'development',correct=>{
      if(correct)equipDraftCard(card);
      resumeAfterChallenge();
@@ -972,6 +989,51 @@ function showDraft(cards,title,label,note,topic=null,questionFor=null) {
   panel.append(button);
  }
  panel.firstElementChild?.focus({preventScroll:true});
+}
+
+function showCrestOffer() {
+ S.cristaOferecida=S.step;
+ const cards=opcoesCrista(S.crista).map(card=>({...card,kind:'crest',kicker:'Antenas · Aparência'}));
+ showDraft(cards,'Escolha as antenas',room().name+' · arena concluída',
+  'Compare as peças antes de equipar. A troca é visual.',null,null,{
+   kind:'crest',choose:selectCrest,skip:'Manter as antenas atuais'
+  });
+ selectCrest(cards[0]);
+}
+
+function selectCrest(card) {
+ S.round.selected=card;
+ previewEvolution(card);
+ for(const button of $('ups').children){
+  button.setAttribute('aria-pressed',String(button.dataset.choice===card.id));
+ }
+ $('equipPreview').hidden=false;
+}
+
+function equipCrest() {
+ if(S?.phase!=='level'||S.round?.kind!=='crest')return;
+ const card=S.round.selected;
+ S.round=null;
+ if(reduce){
+  S.crista=card.id;
+  continueRun();
+  return;
+ }
+ const pose=influenzaRig.pose(S.clock,S.p.walk>.1?'move':'idle');
+ S.trocaCrista={id:card.id,animation:criarTrocaCrista(influenzaRig.modelo,pose)};
+ S.phase='crest';clearInput();
+ $('travelNote').textContent='Equipando '+card.name;
+ setPanel('crest');syncArena();
+}
+
+function advanceCrest(dt) {
+ const {id,animation}=S.trocaCrista;
+ if(!animation.avancar(dt,event=>{
+  if(event==='encaixe-crista')S.crista=id;
+ }))return;
+ S.trocaCrista=null;
+ S.phase='level';
+ continueRun();
 }
 
 function resumeDraft(draft) {
@@ -1195,6 +1257,10 @@ function continueRun() {
  S.round=null;
  if(S.p.hp<=0){finish(false);return;}
  if(S.roomCleared&&!room().exit){finish(true);return;}
+ if(S.chapter.id==='influenza'&&influenzaRig&&S.roomCleared&&S.cristaOferecida!==S.step){
+  showCrestOffer();
+  return;
+ }
  S.phase='play';clearInput();setPanel('play');syncArena();cv.focus({preventScroll:true});
  if(S.roomCleared)announce(S.parasite?'Chegue à passagem para avançar.':'Chegue à corrente de ar para avançar.');
 }
@@ -1224,6 +1290,11 @@ function describeBuild(list) {
  const replication=document.createElement('li');replication.className='none';
  replication.textContent='Replicação · '+S.replication.profile.name;
  list.append(replication);
+ if(S.chapter.id==='influenza'){
+  const crista=document.createElement('li');crista.className='none';
+  crista.textContent='Antenas · '+cristasInfluenza[S.crista].name;
+  list.append(crista);
+ }
  for(const id of S.fusions){
   const item=document.createElement('li');item.className='none';
   item.append((FUSIONS[id].kicker?FUSIONS[id].kicker+' · ':'')+FUSIONS[id].name+' ',rarityBadge('special'));list.append(item);
@@ -1437,15 +1508,15 @@ function drawDefense(e) {
 function appearance(card=null) {
  const rank=id=>card?.kind==='trait'&&card.id===id?card.level:traitRank(id);
  if(S.parasite){
-  const {adaptacao,companheiro,oocisto}=S.parasite;
+  const {adaptacao,companheiro,oocisto,ovo}=S.parasite;
   const form=card?.kind==='parasite-form'?card:formasOocisto[S.parasite.morfologia];
-  return {parasite:true,fase:S.step,adaptacao,companheiro,oocisto,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
+  return {parasite:true,fase:S.step,adaptacao,companheiro,oocisto,ovo,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
    nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),
    defesa:rank('shell')?'shell':rank('veil')?'veil':null,
    magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
  }
  return {
-  morph:S.morph,ha:rank('ha'),na:rank('na'),core:rank('core'),
+  morph:S.morph,ha:rank('ha'),na:rank('na'),core:rank('core'),crista:card?.kind==='crest'?card.id:S.crista,
   defense:Boolean(rank('shell')||rank('veil')),magnet:Boolean(rank('magnet')),reserve:Boolean(rank('reserve')),
   segmented:influenzaCore.shape(card?.segmented??S.segmented),variation:S.variation,
   antenna:S.fusions.has('eco')||card?.id==='eco',
@@ -1462,12 +1533,14 @@ function influenzaModelPose(pose,body) {
  return poseInfluenza(reduce?influenzaRig.modelo.neutra:pose,body);
 }
 
-function parasiteRig(oocisto) {
- return oocisto?oocistoRig:toxocaraRig;
+function parasiteRig(oocisto,fase,ovo) {
+ if(oocisto)return oocistoRig;
+ return fase<2&&ovo!=='a'?eggRig:toxocaraRig;
 }
 
 function activePlayerRig() {
- return S.parasite?parasiteRig(S.parasite.oocisto):S.chapter.id==='influenza'?influenzaRig:null;
+ return S.parasite?parasiteRig(S.parasite.oocisto,S.step,S.parasite.ovo):
+  S.chapter.id==='influenza'?influenzaRig:null;
 }
 
 function playerPosition(rig,x,y,r,side) {
@@ -1480,8 +1553,10 @@ function playerPose(rig,pose,body) {
 
 function drawParasite(g,local,look,pose,rig) {
  const {x,y,escala,lado}=local;
- const spread=rig===oocistoRig&&!reduce?pose.sx:1;
- oval(g,x,y+escala*23,escala*21*spread,escala*5.5/spread,'rgba(37,29,53,.34)');
+ const lift=rig===eggRig&&!reduce?Math.max(0,-pose.y):0;
+ const spread=rig===oocistoRig&&!reduce?pose.sx:1-lift*.023;
+ const shadowX=rig===eggRig&&!reduce?x+pose.x*escala*lado:x;
+ oval(g,shadowX,y+escala*23,escala*21*spread,escala*5.5/spread,'rgba(37,29,53,'+(.34-lift*.018)+')');
  if(look.companheiro)desenharCompanheiro(g,look.companheiro,x-lado*34*escala,y+9*escala);
  rig.desenhar(g,local,playerPose(rig,pose),look);
 }
@@ -1503,7 +1578,7 @@ function paintPortrait(canvas,look) {
  g.clearRect(0,0,canvas.width,canvas.height);
  if(look.parasite){
   pendingPortraits.delete(canvas);
-  const rig=parasiteRig(look.oocisto);
+  const rig=parasiteRig(look.oocisto,look.fase,look.ovo??'a');
   drawParasite(g,playerPosition(rig,canvas.width/2,canvas.height*.52,canvas.width*.25,1),look,rig.modelo.neutra,rig);
   return;
  }
@@ -1519,11 +1594,22 @@ function paintPortrait(canvas,look) {
 }
 
 function previewEvolution(card=null) {
+ const compare=S.round?.kind==='crest';
+ $('evolutionPreview').toggleAttribute('data-compare',compare);
+ $('evolutionBefore').hidden=!compare;
+ if(compare){
+  paintPortrait($('evolutionCurrentPortrait'),appearance());
+  $('evolutionCurrentCaption').textContent='Em uso · '+cristasInfluenza[S.crista].name;
+ }
  paintPortrait($('evolutionPortrait'),appearance(card));
  $('evolutionCaption').textContent=card?'Prévia · '+card.name:'Morfologia atual';
 }
 
 function drawAnimatedPlayer(p,look,rig) {
+ if(rig===influenzaRig&&S.trocaCrista){
+  drawInfluenza(ctx,influenzaPosition(p.x,p.y,24,p.facing),look,S.trocaCrista.animation.pose());
+  return;
+ }
  const shot=p.shot;
  const oocisto=rig===oocistoRig;
  const dashTime=(S.clock-p.dashAt)*(oocisto?1:1.5);
@@ -1552,7 +1638,8 @@ function drawAnimatedPlayer(p,look,rig) {
   ctx.restore();
  }
  const action=p.walk>.1?'move':'idle';
- const actionTime=oocisto&&action==='move'?p.stride/16*(1-look.nivelMorfologia*.12):S.clock;
+ const actionTime=action==='move'&&rig===eggRig?p.stride/16:
+  oocisto&&action==='move'?p.stride/16*(1-look.nivelMorfologia*.12):S.clock;
  const pose=shooting?shot.animation.pose():dashPose??(hurtTime<rig.modelo.clipes.hurt.duracao?
   rig.pose(hurtTime,'hurt'):rig.pose(actionTime,action));
  if(look.parasite)drawParasite(ctx,local,detail,pose,rig);
@@ -1584,7 +1671,8 @@ function drawPlayer() {
 
 function drawReplicas() {
  const influenza=influenzaRig&&S.chapter.id==='influenza';
- const look=influenza?{morph:{...S.morph,face:'calm'},segmented:influenzaCore.shape(S.segmented)}:companionLook;
+ const look=influenza?{morph:{...S.morph,face:'calm'},segmented:influenzaCore.shape(S.segmented),
+  crista:S.crista}:companionLook;
  for(const ally of S.replication.allies){
   const remaining=ally.until-S.clock;
   const lift=reduce?0:Math.sin(S.clock*5+ally.side)*1.9;
@@ -2204,7 +2292,7 @@ function tick(){
   scheduleTick();
 }
 function open(initial=false){
-  if(!hub.hidden||S?.phase==='level')return;
+  if(!hub.hidden||S?.phase==='level'||S?.phase==='crest')return;
   earlierFocus=document.activeElement;
   origin=S?.phase||'intro';
   if(S?.phase==='play')S.phase='base';
@@ -2379,12 +2467,14 @@ window.addEventListener('keydown',event=>{
  }
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){if(S?.phase==='travel')stopFrames();else pauseGame();}
- else if(S?.phase==='travel')syncArena();
+ if(S?.phase==='travel'||S?.phase==='crest'){
+  if(document.hidden)stopFrames();else syncArena();
+ }else if(document.hidden)pauseGame();
 });
 $('startBtn').addEventListener('click',startRun);
 $('againBtn').addEventListener('click',showIntro);
 $('contBtn').addEventListener('click',continueRun);
+$('equipPreview').addEventListener('click',equipCrest);
 $('reviewBtn').addEventListener('click',reviewTrait);
 $('practiceBtn').addEventListener('click',practice);
 $('leavePractice').addEventListener('click',leavePractice);
@@ -2409,7 +2499,7 @@ function stopFrames() {
 function syncArena() {
  const phase=S?.phase||'intro';
  stage.dataset.phase=phase;
- if(!['play','travel'].includes(phase)||crew.isOpen()||document.hidden) {
+ if(!animatedPhase(phase)||crew.isOpen()||document.hidden) {
   stopFrames();
   if(S)hud();
   return;
@@ -2436,24 +2526,26 @@ function syncArena() {
 
 function frame(time) {
  frameId=null;
- if(!S||!['play','travel'].includes(S.phase)||crew.isOpen()||document.hidden){syncArena();return;}
+ if(!S||!animatedPhase(S.phase)||crew.isOpen()||document.hidden){syncArena();return;}
  if(time-lastFrame>=FRAME_MS-.25) {
   const dt=Math.min((time-lastFrame)/1000,.067);lastFrame=time;
-  if(S.phase==='travel')travel(dt);else update(dt);
-  if(!S||!['play','travel'].includes(S.phase))return;
+  if(S.phase==='travel')travel(dt);
+  else if(S.phase==='crest')advanceCrest(dt);
+  else update(dt);
+  if(!S||!animatedPhase(S.phase))return;
   if(S.clock>=toastUntil)$('toast').classList.remove('show');
   draw();hud();
  }
  if(frameId===null)frameId=requestAnimationFrame(frame);
 }
 window.addEventListener('resize',()=>{
- if(S&&['play','travel'].includes(S.phase)&&!observer&&resize())draw();
+ if(S&&animatedPhase(S.phase)&&!observer&&resize())draw();
 });
 terrain.addEventListener('load',makeRoutePreview);
 roomAtlas.addEventListener('load',()=>{
  if(!S)return;
  makeRoom();
- if(ctx&&['play','travel'].includes(S.phase))draw();
+ if(ctx&&animatedPhase(S.phase))draw();
 });
 parasiteAtlas.addEventListener('load',()=>{
  makeParasitePreview();
@@ -2480,11 +2572,22 @@ function updateKit() {
   'Ovo no ambiente · evolua ao concluir cada arena.';
  $('replicationNote').textContent=parasite?parasiteHint:count+'. Um aliado a cada '+arenaReplication.cost+' fragmentos.';
  $('controlsHelp').textContent=atlasControls.instructions(startingMorph.control);
- paintPortrait($('virusPortrait'),parasite?{parasite:true,fase:0,oocisto}:{morph,vsr:selectedChapter.id==='vsr'});
+ paintPortrait($('virusPortrait'),parasite?{parasite:true,fase:0,oocisto,ovo:eggLook}:{morph,vsr:selectedChapter.id==='vsr'});
  if(oocisto){
   for(const canvas of $('toxoplasmoseForms').querySelectorAll('canvas')){
    desenharPreviaToxo(canvas,Number(canvas.dataset.form));
   }
+ }
+}
+
+function setupEggLooks() {
+ for(const input of $('eggLooks').querySelectorAll('input')){
+  const canvas=input.closest('label').querySelector('canvas');
+  paintPortrait(canvas,{parasite:true,fase:0,ovo:input.value});
+  input.addEventListener('change',()=>{
+   eggLook=input.value;
+   updateKit();
+  });
  }
 }
 
@@ -2520,6 +2623,7 @@ function setupMorphology() {
 makeRoutePreview();
 makeParasitePreview();
 setupMorphology();
+setupEggLooks();
 setupGuide();
 setupCourses();
 showIntro();

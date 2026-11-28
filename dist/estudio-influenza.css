@@ -106,6 +106,18 @@ button:active:not(:disabled) { transform: translateY(1px); }
   box-shadow: 0 2px 3px #28372a1b;
 }
 
+.crista-opcoes {
+  margin: 0 0 .9rem;
+  padding: .43rem .65rem .65rem;
+  border: 1px solid #b9c4ac;
+  border-radius: .85rem;
+  min-inline-size: 0;
+}
+
+.crista-opcoes legend { padding-inline: .3rem; font-weight: 800; }
+.crista-opcoes > div { display: flex; gap: .4rem; flex-wrap: wrap; }
+.crista-opcoes button[aria-pressed="true"] { background: #dceade; border-color: #548779; }
+
 .palco {
   position: relative;
   border: 2px solid #65847e;

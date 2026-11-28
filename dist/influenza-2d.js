@@ -1,11 +1,62 @@
+import { Personagem2D } from './personagem-2d.js';
+
 const tinta = '#18313b';
 const neutra = {
   x: 0, y: 0, giro: 0, sx: 1, sy: 1,
-  hastes: 0, nadadeiras: 0, olhos: 0, foco: .15, boca: 0, pulso: 0
+  hastes: 0, nadadeiras: 0, olhos: 0, foco: .15, boca: 0, pulso: 0,
+  recolhimento: 0, luzCrista: 0
 };
 
 const quadro = (tempo, mudancas = {}) => ({ ...neutra, ...mudancas, tempo });
 const clipe = (duracao, loop, quadros, eventos) => ({ duracao, loop, quadros, eventos });
+
+export const cristasInfluenza = {
+  base: {
+    name: 'Base · Pontas arredondadas', color: '#356e67', icon: '●',
+    desc: 'Volte à configuração original.'
+  },
+  jade: {
+    name: 'Troca · Facetas jade', color: '#286d55', icon: '◆',
+    desc: 'Três pontas facetadas ocupam os encaixes da crista.'
+  },
+  expansao: {
+    name: 'Expansão · Cinco hastes', color: '#286d55', icon: '✦',
+    desc: 'Duas facetas menores entram nos encaixes laterais.'
+  },
+  coral: {
+    name: 'Reconfiguração · Lâminas coral', color: '#aa4b46', icon: '◒',
+    desc: 'Duas lâminas assimétricas ocupam a vaga de visual.'
+  }
+};
+
+const alternativasCrista = {
+  base: ['jade', 'coral'],
+  jade: ['expansao', 'coral'],
+  expansao: ['jade', 'coral'],
+  coral: ['jade', 'base']
+};
+
+export function opcoesCrista(atual) {
+  return (alternativasCrista[atual] ?? alternativasCrista.base)
+    .map(id => ({ id, ...cristasInfluenza[id] }));
+}
+
+const clipeCrista = clipe(.62, false, [
+  quadro(0),
+  quadro(.11, { y: 2, giro: -.043, hastes: .14 }),
+  quadro(.25, { y: 3, recolhimento: .96, nadadeiras: -.12 }),
+  quadro(.29, { y: 2, recolhimento: .92, luzCrista: .82 }),
+  quadro(.39, { y: -4, hastes: -.24, luzCrista: 1 }),
+  quadro(.48, { y: 1.4, hastes: .13, luzCrista: .32 }),
+  quadro(.62)
+], [{ nome: 'encaixe-crista', tempo: .27 }]);
+
+export function criarTrocaCrista(modelo, poseInicial = modelo.neutra) {
+  const crista = { ...clipeCrista, quadros: [{ ...poseInicial, tempo: 0 }, ...clipeCrista.quadros.slice(1)] };
+  const troca = new Personagem2D({ ...modelo, clipes: { ...modelo.clipes, crista } });
+  troca.tocar('crista');
+  return troca;
+}
 
 const clipes = {
   idle: clipe(1.9, true, [
@@ -90,10 +141,34 @@ function nadadeira(ctx, x, y, escala, angulo) {
   ctx.restore();
 }
 
-function haste(ctx, x, y, angulo, altura, curva, ativa) {
+function plano(ctx, pontos, cor, contorno) {
+  ctx.beginPath();
+  ctx.moveTo(...pontos[0]);
+  for (const ponto of pontos.slice(1)) ctx.lineTo(...ponto);
+  ctx.closePath();
+  pintar(ctx, cor, contorno, 2.9);
+}
+
+function pontaCrista(ctx, tipo) {
+  if (tipo === 'coral') {
+    plano(ctx, [[-18, 4], [-9, -13], [11, -16], [25, -10], [7, -4], [-1, 7]], '#bc5146', tinta);
+    plano(ctx, [[-15, 2], [-8, -12], [11, -14], [22, -10], [2, -7]], '#ffc076');
+    plano(ctx, [[-15, 2], [2, -7], [22, -10], [6, -4], [-1, 4]], '#ed7a55');
+    return;
+  }
+  plano(ctx, [[-15, -13], [14, -13], [10, -4], [-1, 6], [-10, -3]], '#286657', tinta);
+  plano(ctx, [[-13, -12], [12, -12], [-1, -5]], '#aee989');
+  plano(ctx, [[-13, -12], [-1, -5], [-1, 4], [-9, -4]], '#61b980');
+  plano(ctx, [[-1, -5], [12, -12], [8, -5], [-1, 4]], '#3a8d70');
+}
+
+function haste(ctx, encaixe, curva, { ativa, nivel, tipo, escala, recolhimento, luz }) {
+  const [x, y, angulo, comprimento] = encaixe;
+  const altura = comprimento + nivel * 2;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angulo + curva *.32);
+  ctx.scale(1, 1 - recolhimento * .87);
   const ponta = curva * 9;
   const cor = ctx.createLinearGradient(-6, 0, 6, -altura);
   cor.addColorStop(0, ativa ? '#a75c30' : '#2f766f');
@@ -108,15 +183,22 @@ function haste(ctx, x, y, angulo, altura, curva, ativa) {
   pintar(ctx, cor, tinta, 3.1);
   ctx.translate(ponta, -altura);
   ctx.rotate(curva*.56);
-  ctx.beginPath();
-  ctx.moveTo(-5, 3);
-  ctx.quadraticCurveTo(-12, 1, -14, -5);
-  ctx.quadraticCurveTo(-13, -12, -1, -13);
-  ctx.quadraticCurveTo(11, -13, 14, -7);
-  ctx.quadraticCurveTo(13, 0, 5, 3);
-  ctx.closePath();
-  pintar(ctx, ativa ? '#eb9c46' : '#73bfa3', tinta, 3.1);
-  elipse(ctx, -1.5, -6.4, 10.1, 3.7, ativa ? '#ffd475' : '#b9e8cd', null, 0, -.08);
+  ctx.scale(escala, escala);
+  if (tipo === 'base') {
+    ctx.beginPath();
+    ctx.moveTo(-5, 3);
+    ctx.quadraticCurveTo(-12, 1, -14, -5);
+    ctx.quadraticCurveTo(-13, -12, -1, -13);
+    ctx.quadraticCurveTo(11, -13, 14, -7);
+    ctx.quadraticCurveTo(13, 0, 5, 3);
+    ctx.closePath();
+    pintar(ctx, ativa ? '#eb9c46' : '#73bfa3', tinta, 3.1);
+    elipse(ctx, -1.5, -6.4, 10.1, 3.7, ativa ? '#ffd475' : '#b9e8cd', null, 0, -.08);
+  } else pontaCrista(ctx, tipo);
+  if (luz > 0) {
+    ctx.globalAlpha *= luz;
+    plano(ctx, [[2, -15], [4, -28], [8, -23], [5, -16]], '#ffdd8b');
+  }
   ctx.restore();
 }
 
@@ -197,6 +279,22 @@ const hastes = [
   [-20, -24, -.49, 29], [4, -33, .015, 37], [26, -29, .52, 29],
   [-38, -13, -.94, 19], [39, -19, .92, 17]
 ];
+
+function desenharCrista(ctx, crista, ha, inicial, pose) {
+  const tipo = crista === 'expansao' ? 'jade' : crista;
+  const indices = tipo === 'coral' ? [0, 2]
+    : crista === 'expansao' ? [0, 1, 2, 3, 4]
+    : [0, 1, 2, 3, 4].slice(0, tipo === 'jade' ? 3 : 2 + Math.max(1, ha));
+  for (const i of indices) {
+    const encaixe = hastes[i];
+    const escala = tipo === 'coral' ? (i === 0 ? 1.18 : .8)
+      : tipo === 'jade' && i !== 1 ? (i > 2 ? .61 : .83) : 1;
+    haste(ctx, encaixe, pose.hastes * (1 + encaixe[0] / 120), {
+      ativa: inicial || ha > 0, nivel: ha,
+      tipo, escala, recolhimento: pose.recolhimento ?? 0, luz: pose.luzCrista ?? 0
+    });
+  }
+}
 
 export function poseInfluenza(pose, corpo) {
   if (corpo === 'filament') return { ...pose, sx: pose.sx * .72, sy: pose.sy * 1.14 };
@@ -284,16 +382,15 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
     clipes,
     pontos: { disparo: [45, 10] },
     desenharCamadas(ctx, pose, aparencia) {
-      const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash } = aparencia ?? {};
+      const { morph, ha = 0, na, fused, antenna, antennaLit, defense, magnet, reserve, variation, flash,
+        crista = 'base' } = aparencia ?? {};
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
       nadadeira(ctx, -37, 6, 1, pose.nadadeiras);
       nadadeira(ctx, 41, 8, -.62, -pose.nadadeiras * .80 - .14);
       if (morph?.surface && morph.surface !== 'float') fibras(ctx, morph.surface, pose.hastes);
       if (na) ramos(ctx, na, pose.hastes, fused);
       if (antenna) espiral(ctx, pose.hastes, antennaLit);
-      for (const [x, y, angulo, altura] of hastes.slice(0, 2 + Math.max(1, ha))) {
-        haste(ctx, x, y, angulo, altura + ha * 2, pose.hastes * (1 + x/120), !aparencia || ha > 0);
-      }
+      desenharCrista(ctx, crista, ha, !aparencia, pose);
       const facetada = morph?.body === 'facets';
       if (facetada) {
         ctx.save();
