@@ -2180,16 +2180,16 @@ function draw() {
  drawReplicas();
  const aim=S.phase==='play'&&!S.roomCleared?controls.aim():null;
  if(aim){
-  const p=S.p;
-  if(S.parasite?.oocisto){
+  const p=S.p,reach=alcanceAtaque();
+  if(S.parasite?.oocisto&&(!S.parasite.gato||traitRank('laser')||traitRank('crescente'))){
    const side=p.locomocao.ladoVisual;
    const rig=activePlayerRig();
    const pose=rig===gatoRig?poseSolturaGato:poseSolturaOocisto;
    const origin=pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,side),pose);
-   const target=oocistoAimPoint(p,aim,alcanceAtaque());
-   const ray=unit(target.x-origin.x,target.y-origin.y)??aim;
-   atlasControls.drawAim(ctx,origin,ray,0);
-  }else atlasControls.drawAim(ctx,p,aim);
+   const target=oocistoAimPoint(p,aim,reach);
+   const {dx,dy,restante}=criarDisparoOocisto(origin,p,target,aim,{alcance:reach});
+   atlasControls.drawAim(ctx,origin,{x:dx,y:dy},{offset:0,reach:restante});
+  }else atlasControls.drawAim(ctx,p,aim,{reach});
  }
  drawEffects();
  for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce);

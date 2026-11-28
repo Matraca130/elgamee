@@ -152,16 +152,62 @@ globalThis.atlasControls = (() => {
     ctx.restore();
   }
 
-  function drawAim(ctx, origin, aim, offset = 24) {
-    if (!aim) return;
+  function drawAim(ctx, origin, aim, { offset = 24, reach = 154, radius = 0 } = {}) {
+    if (!aim || (!radius && reach <= offset)) return;
     ctx.save();
+    ctx.translate(origin.x, origin.y);
+    ctx.lineCap = 'round';
+    if (radius > 0) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(28,23,38,.58)';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,237,190,.75)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    ctx.rotate(Math.atan2(aim.y, aim.x));
+    const start = Math.max(offset, reach - 55);
+    if (start < reach - 13) {
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(start, side * 5);
+        ctx.lineTo(reach - 12, side * 2.6);
+      }
+      ctx.strokeStyle = 'rgba(25,19,33,.73)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,237,190,.68)';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+
+    ctx.translate(reach, 0);
     ctx.beginPath();
-    ctx.moveTo(origin.x + aim.x * offset, origin.y + aim.y * offset);
-    ctx.lineTo(origin.x + aim.x * (offset + 130), origin.y + aim.y * (offset + 130));
-    ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = 'rgba(255,249,215,.79)';
-    ctx.lineWidth = 2.1;
+    for (const side of [-1,1]) {
+      ctx.moveTo(side * 9, 0);
+      ctx.lineTo(side * 4, 0);
+      ctx.moveTo(0, side * 9);
+      ctx.lineTo(0, side * 4);
+    }
+    ctx.strokeStyle = '#271d31';
+    ctx.lineWidth = 4;
     ctx.stroke();
+    ctx.strokeStyle = '#fff1c9';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#271d31';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff1c9';
+    ctx.fill();
     ctx.restore();
   }
 
