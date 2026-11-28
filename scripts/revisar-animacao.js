@@ -107,12 +107,17 @@ function placar(doc) {
 async function testarHabilidade(doc) {
   const inicio=await aguardar(()=>placar(doc),'placar inicial');
   const janela=doc.defaultView;
-  const tecla=tipo=>janela.dispatchEvent(new janela.KeyboardEvent(tipo,{key:'j',code:'KeyJ',bubbles:true}));
-  tecla('keydown');
+  const acao=doc.querySelector('#atacarTreino, #usar, #training-attack');
+  exigir(acao,'Sala sem botão de habilidade');
+  acao.scrollIntoView({block:'center'});
+  janela.focus();
+  const tentar=()=>{if(!acao.disabled)acao.click();};
+  tentar();
+  const timer=setInterval(tentar,250);
   try {
     await aguardar(() => placar(doc)!==inicio,'resposta da habilidade no placar');
   } finally {
-    tecla('keyup');
+    clearInterval(timer);
   }
 }
 async function revisar(lab,id,familia,modelos) {
