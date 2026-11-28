@@ -1,5 +1,7 @@
 # Atlas Viral
 
+Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O integrador publica a revisão jogável e confere o resultado pelo endereço que o jogador usa.
+
 - O jogador é sempre um vírus. Ele atravessa regiões do corpo, enfrenta defesas do hospedeiro e evolui com habilidades inspiradas nos vírus estudados. O linfócito é uma defesa do hospedeiro.
 - Use a fluidez de Vampire Survivors como referência de jogabilidade: movimento direto com teclado ou toque, ataques em tempo real e um dash. Use Kingdom Rush como referência visual para arte cartunesca original, silhuetas legíveis, contorno forte, cenário ilustrado e golpes com antecipação e impacto. Use Hades como referência para escolhas e sinergias. Crie personagens, mapas, animações e efeitos próprios.
 - Use Comum, Super-rara, Épica, Lendária e Especial. A raridade das habilidades regulares acompanha o nível. Reserve roxo para Especial, incluindo fusões e poderes desbloqueados por desafios. Na fase da influenza, garanta hemaglutinina e neuraminidase durante a progressão, com melhorias nas ofertas seguintes.
