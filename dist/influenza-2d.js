@@ -384,6 +384,70 @@ function membranaFacetada(ctx) {
   ctx.closePath();
 }
 
+// A projeção axial da pintura lateral perde o ombro e a luz da carapaça.
+// Desenhamos aletas em profundidades distintas, com um único corpo opaco à frente.
+export function volumeFrontalInfluenza(perfil, vertical) {
+  return vertical > 0 ? 1-suavizar((perfil-.09)/.66) : 0;
+}
+
+function aletasFrontais(ctx, peso, perfil, pose, fused) {
+  if (peso <= 0) return;
+  for(const lado of [-1, 1]){
+    const perto = lado === 1;
+    const abertura = peso * (perto ? 1 + perfil * .36 : 1 - perfil * .42);
+    // Recolhe dentro da membrana durante a virada; não some por transparência.
+    ctx.save();
+    ctx.translate(lado * (33 + 3 * peso), 8 + (perto ? 3 : -2) * perfil);
+    ctx.scale(lado * abertura, .66 + .34 * peso);
+    ctx.rotate(-.09 + pose.nadadeiras*.19);
+    const cor=ctx.createLinearGradient(3,-12,16,19);
+    cor.addColorStop(0, fused ? '#d29de7' : '#aee4ae');
+    cor.addColorStop(.42, fused ? '#9f63bf' : '#4bb39f');
+    cor.addColorStop(1, fused ? '#554172' : '#165c70');
+    ctx.beginPath();
+    ctx.moveTo(-4,-17);
+    ctx.bezierCurveTo(10,-16,23,-7,27,-1);
+    ctx.quadraticCurveTo(26,2,17,4);
+    ctx.lineTo(23,13);
+    ctx.quadraticCurveTo(10,16,0,23);
+    ctx.quadraticCurveTo(-8,3,-4,-17);
+    ctx.closePath();
+    pintar(ctx,cor,tinta,3.4);
+    ctx.beginPath();ctx.moveTo(4,-10);ctx.quadraticCurveTo(15,-8,22,-2);
+    ctx.strokeStyle=fused?'#ead0ee':'#cfedb7';ctx.lineWidth=2.6;ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function luzFrontal(ctx, peso, perfil, fused, facetada) {
+  if(peso <= 0) return;
+  ctx.save();
+  // Brilhos no interior da pintura, não um segundo contorno de corpo.
+  ctx.globalAlpha *= peso;
+  if(facetada){membranaFacetada(ctx);ctx.clip();}
+  const desvio=perfil*9;
+  const luz=ctx.createLinearGradient(-22,-33,6,-7);
+  luz.addColorStop(0,fused?'#f7dcf0':'#e2f6bd');
+  luz.addColorStop(.6,fused?'#cf98e4':'#85d9a8');
+  luz.addColorStop(1,fused?'#a76cbe':'#2ca58f');
+  ctx.beginPath();
+  ctx.moveTo(-35+desvio,-10);
+  ctx.bezierCurveTo(-31+desvio,-27,-15+desvio,-35,1+desvio,-35);
+  ctx.bezierCurveTo(16+desvio,-34,28+desvio,-24,31+desvio,-16);
+  ctx.bezierCurveTo(13+desvio,-23,-7+desvio,-20,-18+desvio,-12);
+  ctx.quadraticCurveTo(-29+desvio,-7,-35+desvio,-10);
+  ctx.closePath();ctx.fillStyle=luz;ctx.fill();
+  const sombra=ctx.createLinearGradient(0,17,4,35);
+  sombra.addColorStop(0,fused?'#9462a9':'#138d89');
+  sombra.addColorStop(1,fused?'#584072':'#195568');
+  ctx.beginPath();ctx.moveTo(-33,17);
+  ctx.bezierCurveTo(-17,26,17,26,34,15);
+  ctx.bezierCurveTo(23,31,13,35,0,36);
+  ctx.bezierCurveTo(-14,35,-25,31,-33,17);
+  ctx.closePath();ctx.fillStyle=sombra;ctx.fill();
+  ctx.restore();
+}
+
 function traco(ctx, cor, largura) {
   ctx.lineWidth = largura + 2.8;
   ctx.strokeStyle = tinta;
@@ -492,6 +556,8 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
         ctx.save();ctx.translate(37*(perfil-1),6*vertical);espiral(ctx,pose.hastes,antennaLit);ctx.restore();
       }
       desenharCrista(ctx,crista,pose,voo);
+      const volumeFrontal=volumeFrontalInfluenza(perfil, vertical);
+      aletasFrontais(ctx,volumeFrontal,perfil,pose,fused);
       pintarVolume(ctx,voo,114,92,.92,g => {
         const facetada = morph?.body === 'facets';
         if (facetada) {
@@ -518,6 +584,7 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
           g.stroke();
         }
       });
+      luzFrontal(ctx,volumeFrontal,perfil,fused,morph?.body==='facets');
       // O núcleo é interno e único. Cada marca acompanha a mesma cápsula em toda vista.
       // De frente, a janela do genoma fica atrás do volume e não parece uma segunda boca.
       const exposicaoNucleo = 1-pesoDaFrente(perfil, vertical);

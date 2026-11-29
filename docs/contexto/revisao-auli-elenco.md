@@ -103,3 +103,10 @@ com encaixes que caminham até a vista lateral até 48°. A janela do núcleo
 fica encoberta de frente para não duplicar a leitura da boca. Conservadas as
 vistas de perfil e de costas e a âncora do disparo. Comparação de oito ângulos
 em Canvas com a v38 e verificação automatizada da simetria frontal.
+
+### Silhueta e volume de frente
+
+A vista frontal recupera a sombra na parte de baixo e a luz onde a membrana
+se curva por cima. As duas aletas angulosas ficam atrás do corpo e recolhem
+dentro do contorno na virada; elas acompanham o movimento sem duplicar a
+silhueta. Mantidos rosto, cristas, equipamentos, perfil, costas e combate.
