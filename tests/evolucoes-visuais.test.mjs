@@ -5,12 +5,12 @@ import { criarTrocaCrista, opcoesCrista } from '../dist/influenza-2d.js';
 import { modeloVsr } from '../dist/arte-vsr.js';
 import { Personagem2D } from '../dist/personagem-2d.js';
 
-test('a expansão de cinco hastes vem depois da troca jade e o coral é uma alternativa', () => {
+test('a campanha oferece as quatro formas da Estilete em sequência', () => {
   const ids = atual => opcoesCrista(atual).map(({ id }) => id);
-  assert.deepEqual(ids('base'), ['jade', 'coral']);
-  assert.deepEqual(ids('jade'), ['expansao', 'coral']);
-  assert.deepEqual(ids('expansao'), ['jade', 'coral']);
-  assert.deepEqual(ids('coral'), ['jade', 'base']);
+  assert.deepEqual(ids('base'), ['jade']);
+  assert.deepEqual(ids('jade'), ['expansao']);
+  assert.deepEqual(ids('expansao'), ['coral']);
+  assert.deepEqual(ids('coral'), []);
 });
 
 test('a troca começa na pose atual e emite um único encaixe mesmo com salto de quadro', () => {

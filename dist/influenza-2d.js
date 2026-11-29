@@ -1,4 +1,5 @@
 import { Personagem2D, pintarVolume } from './personagem-2d.js';
+import { carregarEstilete, desenharEstilete } from './arte-estilete.js';
 
 const tinta = '#18313b';
 const pontoDisparo = [28, 11.5];
@@ -13,28 +14,28 @@ const clipe = (duracao, loop, quadros, eventos) => ({ duracao, loop, quadros, ev
 
 export const cristasInfluenza = {
   base: {
-    name: 'Base · Pontas arredondadas', color: '#356e67', icon: '●',
-    desc: 'Volte à configuração original.'
+    name: 'Estilete I · Broto', color: '#356e67', icon: '●',
+    desc: 'A forma inicial: compacta, com pontas curtas.'
   },
   jade: {
-    name: 'Troca · Facetas jade', color: '#286d55', icon: '◆',
-    desc: 'Três pontas facetadas ocupam os encaixes da crista.'
+    name: 'Estilete II · Lâmina', color: '#286d55', icon: '◆',
+    desc: 'A forma escolhida como referência, com aletas abertas e testa em V.'
   },
   expansao: {
-    name: 'Expansão · Cinco hastes', color: '#286d55', icon: '✦',
-    desc: 'Duas facetas menores entram nos encaixes laterais.'
+    name: 'Estilete III · Talho', color: '#286d55', icon: '✦',
+    desc: 'Placas mais profundas e uma silhueta alongada.'
   },
   coral: {
-    name: 'Reconfiguração · Lâminas coral', color: '#aa4b46', icon: '◒',
-    desc: 'Duas lâminas assimétricas ocupam a vaga de visual.'
+    name: 'Estilete IV · Serrilha', color: '#aa4b46', icon: '◒',
+    desc: 'A forma final da opção A, larga e agressiva, com visor serrilhado.'
   }
 };
 
 const alternativasCrista = {
-  base: ['jade', 'coral'],
-  jade: ['expansao', 'coral'],
-  expansao: ['jade', 'coral'],
-  coral: ['jade', 'base']
+  base: ['jade'],
+  jade: ['expansao'],
+  expansao: ['coral'],
+  coral: []
 };
 
 export function opcoesCrista(atual) {
@@ -509,7 +510,7 @@ function espiral(ctx, movimento, acesa) {
 export async function carregarInfluenza(fonte = new URL('./influenza-membrana.webp', import.meta.url)) {
   const membrana = new Image();
   membrana.src = fonte;
-  await membrana.decode();
+  const [estilete]=await Promise.all([carregarEstilete(),membrana.decode()]);
   const ressonante = document.createElement('canvas');
   ressonante.width = membrana.naturalWidth;
   ressonante.height = membrana.naturalHeight;
@@ -546,6 +547,32 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
       }
       if (fused) elipse(ctx, 0, 0, 65, 52, '#9863af45', '#dbb2f8a0', 2.8);
       const [perfil, vertical] = vistaDaMembrana(voo);
+      if(estilete && !aparencia?.hepatic){
+        // Os efeitos equipados continuam nas mesmas vagas; o novo desenho é visual.
+        if(ha)pinos(ctx,ha,pose.hastes);
+        if(morph?.surface&&morph.surface!=='float')fibras(ctx,morph.surface,pose.hastes);
+        if(na)ramos(ctx,na,pose.hastes,fused);
+        if(antenna){
+          ctx.save();ctx.translate(27*(perfil-1),5*vertical);espiral(ctx,pose.hastes,antennaLit);ctx.restore();
+        }
+        if(defense||flash)elipse(ctx,0,0,55,43,null,flash?'#ffe0ac':'#a5e1d9',2.6);
+        desenharEstilete(ctx,estilete,crista,voo,pose);
+        const janela=1-pesoDaFrente(perfil,vertical);
+        if(janela>.08 && vertical>-.70){
+          ctx.save();ctx.translate(-17*perfil,23);ctx.scale(.38*janela,.40);
+          nucleo(ctx,pose.pulso,aparencia);ctx.restore();
+        }
+        if(pose.luzCrista>.1)elipse(ctx,0,39,42,7,null,'#deb5ff',2.8*pose.luzCrista);
+        if(pose.boca>.20&&pose.pulso>.1){
+          const [x,y]=pontoNaFace(pontoDisparo,perfil,vertical);
+          elipse(ctx,x,y,3.7+pose.boca*4,3.7+pose.boca*4,'#fff5c5','#7dc7b9',1.8);
+        }
+        if(magnet)elipse(ctx,-35,17,5.2,5.2,'#ffda94',tinta);
+        if(reserve)elipse(ctx,31,19,5.4,5.4,'#ffadc8',tinta);
+        if(variation?.attackOffset)elipse(ctx,-19,-21,7.4,3.6,variation.color,tinta);
+        if(variation?.cooldownFactor)elipse(ctx,0,39,21,3.6,variation.color,tinta);
+        return;
+      }
       ctx.save();ctx.translate(-46*perfil,3-vertical*25);
       ctx.rotate(Math.atan2(vertical*.67,perfil));ctx.translate(46,-3);
       cauda(ctx,pose.nadadeiras);ctx.restore();

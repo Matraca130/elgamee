@@ -30,9 +30,9 @@ registrar('Toxocaríase', 'companheiro', [
   ['farejador', 'Farejador', { nome: 'farejo' }], ['broto', 'Broto do jardim', { nome: 'broto' }]
 ]);
 registrar('Influenza', 'influenza', [
-  ['influenza', 'Influenza', { crista: 'base' }], ['jade', 'Crista jade', { crista: 'jade', ha: 1, na: 1 }],
-  ['expansao', 'Cinco hastes', { crista: 'expansao', ha: 1, na: 1 }],
-  ['coral', 'Lâminas coral', { crista: 'coral', ha: 1, na: 1 }]
+  ['influenza', 'Estilete I · Broto', { crista: 'base' }], ['jade', 'Estilete II · Lâmina', { crista: 'jade', ha: 1, na: 1 }],
+  ['expansao', 'Estilete III · Talho', { crista: 'expansao', ha: 1, na: 1 }],
+  ['coral', 'Estilete IV · Serrilha', { crista: 'coral', ha: 1, na: 1 }]
 ]);
 registrar('VSR', 'vsr', [
   ['vsr', 'VSR'], ['confluencia', 'VSR com Confluência', { confluence: true }]
