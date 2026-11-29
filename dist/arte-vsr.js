@@ -131,41 +131,48 @@ function desenharOlhos(ctx,perfil,vertical,temper) {
   ctx.restore();
 }
 
-function volumeAxial(ctx,perfil,vertical,baixar) {
-  // A tinta lateral não contém a tampa do corpo. Em vez de mostrar suas
-  // faixas esticadas de frente ou de costas, pintamos a superfície próxima
-  // por cima da mesma silhueta. A espessura aumenta junto com a virada.
-  const eixo=Math.abs(vertical), abertura=eixo*eixo*eixo;
-  if(abertura<.025)return;
-  ctx.save();
-  ctx.translate(perfil*(12-9*abertura),2.8+1.1*vertical);
-  ctx.scale(abertura,(.74+.26*eixo)*(1-.17*Math.max(0,baixar)));
-  const costas=vertical<0;
-  const tinta=ctx.createLinearGradient(-9,-9,7,14);
-  tinta.addColorStop(0,costas?'#9cd8b1':'#e1f2aa');
-  tinta.addColorStop(.35,costas?'#65af9e':'#a6db93');
-  tinta.addColorStop(.72,costas?'#3c858b':'#65aa99');
-  tinta.addColorStop(1,'#35586f');
-  ctx.beginPath();ctx.moveTo(-18,-2);
-  ctx.bezierCurveTo(-16,-8,-10,-12,0,-12);
-  ctx.bezierCurveTo(9,-12,16,-9,18,-2);
-  ctx.bezierCurveTo(18.8,4,12.6,10.3,4,13);
-  ctx.quadraticCurveTo(0,14.3,-4,13);
-  ctx.bezierCurveTo(-12.6,10.3,-18.8,4,-18,-2);
-  ctx.closePath();ctx.fillStyle=tinta;ctx.fill();
-  // Não riscar uma segunda borda sobre a emenda com a pintura lateral.
-  ctx.beginPath();ctx.moveTo(0,-12);
-  ctx.bezierCurveTo(9,-12,16,-9,18,-2);
-  ctx.bezierCurveTo(18.8,4,12.6,10.3,4,13);
-  ctx.quadraticCurveTo(0,14.3,-4,13);
-  ctx.lineWidth=1.15;ctx.strokeStyle='#294755';ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-14,-3);
-  ctx.bezierCurveTo(-11,-8,-3,-10,5,-9);
-  ctx.strokeStyle=costas?'#a2dbb8':'#eff6bd';ctx.lineWidth=1.25;ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-11,6);
-  ctx.quadraticCurveTo(0,13,11,6);
-  ctx.strokeStyle='#519393';ctx.lineWidth=1;ctx.stroke();
+// Cada vista é uma pintura completa. Nunca juntamos duas caras nem usamos
+// tiras da pintura lateral para reconstruir o corpo de frente ou de costas.
+const vistasVsr = typeof Image === 'function' ? new Image() : null;
+if (vistasVsr) vistasVsr.src = new URL('./vsr-vistas.webp', import.meta.url).href;
+export function vistaPintadaVsr(vertical) {
+  const eixo=Math.min(1,Math.abs(vertical));
+  const axial=eixo >= .935;
+  const obliqua=eixo >= .40;
+  const quadro=!obliqua?-1:vertical<0?(axial?3:2):(axial?1:0);
+  const curva=eixo*eixo;
+  // Mesma âncora da face na fronteira entre três quartos e axial.
+  const centro=vertical>0?.5+.34*Math.sqrt(1-curva):.5+.12*Math.sqrt(1-curva);
+  return {quadro,largura:50-11*curva,altura:33.5+1.8*curva,centro,
+    giro:obliqua&&!axial?(eixo-.935)*-.15:0};
+}
+
+function pintarOutraVista(ctx,pose,vista) {
+  const {quadro,largura,altura,giro,centro}=vista;
+  if(quadro<0 || !vistasVsr?.complete || !vistasVsr.naturalWidth)return false;
+  const x=quadro*128, esquerda=-largura/2, base=17;
+  // A crista articula até a junção da testa. A face e a base não afundam
+  // com a dobra; ambos os trechos vêm do mesmo desenho, sem transparência.
+  const junta=[42,44,42,47][quadro];
+  const baixa=pose.baixarVela??0;
+  const topoAltura=altura*junta/96*(1-.28*Math.max(0,baixa)+.22*Math.max(0,-baixa));
+  const baseAltura=altura*(96-junta)/96, corte=base-baseAltura;
+  ctx.save();ctx.rotate(giro);
+  // Remapeamento monótono: comprime a lateral sem espelhar faixas ou
+  // mover um olho de maneira independente do resto da face.
+  const ref=[.79,.5,.585,.5][quadro];
+  const desvio=centro-ref;
+  const mapa=u=>u+desvio*u*(1-u)/(ref*(1-ref));
+  const faixas=10;
+  for(let i=0;i<faixas;i++){
+    const u=i/faixas,v=(i+1)/faixas, sx=x+128*u;
+    const dx=esquerda+largura*mapa(u),dw=largura*(mapa(v)-mapa(u));
+    const margem=i===faixas-1?0:.18;
+    ctx.drawImage(vistasVsr,sx,0,128/faixas+(margem? .46:0),junta+.50,dx,corte-topoAltura,dw+margem,topoAltura+.19);
+    ctx.drawImage(vistasVsr,sx,junta,128/faixas+(margem? .46:0),96-junta,dx,corte,dw+margem,baseAltura);
+  }
   ctx.restore();
+  return true;
 }
 
 function pintarVela(ctx,pose,aparencia) {
@@ -179,33 +186,36 @@ function pintarVela(ctx,pose,aparencia) {
   const loc=aparencia.locomocao;
   const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1),vertical=loc?.olharY??0;
   if (aparencia.confluence) confluencia(ctx,pose,aparencia.clock??0,loc);
+  const vista=vistaPintadaVsr(vertical);
+  const pintou=pintarOutraVista(ctx,pose,vista);
   const temper=aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity;
   const olhosArticulados=temper!==1 || Boolean(loc && (Math.abs(vertical)>.01 || perfil<.998));
-  cristaDeFrente(ctx,perfil,vertical,pose.vela,pose.baixarVela??0);
-  pintarVolume(ctx,loc,54,42,.69,g => {
-    g.save();g.translate(cx,0);
-    g.transform(1,pose.vela,0,1,0,0);
-    const baixar=pose.baixarVela??0;
-    if (Math.abs(baixar)<.015) {
-      g.drawImage(imagem,x,y,w*junta,h,-largura*junta,topo,largura*junta,altura);
-    } else {
-      // Aperta a borda traseira sem separar a pintura na junta com a cabeça.
-      const faixas=14, larguraFaixa=largura*junta/faixas, fonteFaixa=w*junta/faixas;
-      for(let i=0;i<faixas;i++){
-        const t=1-(i+1)/faixas, compressao=1-.48*baixar*t*t;
-        const margem=i===faixas-1?0:.22;
-        g.drawImage(imagem,x+fonteFaixa*i,y,fonteFaixa+margem*w/largura,h,
-          -largura*junta+larguraFaixa*i,topo*compressao,larguraFaixa+margem,altura*compressao);
+  if(!pintou){
+    cristaDeFrente(ctx,perfil,vertical,pose.vela,pose.baixarVela??0);
+    pintarVolume(ctx,loc,54,42,.69,g => {
+      g.save();g.translate(cx,0);
+      g.transform(1,pose.vela,0,1,0,0);
+      const baixar=pose.baixarVela??0;
+      if (Math.abs(baixar)<.015) {
+        g.drawImage(imagem,x,y,w*junta,h,-largura*junta,topo,largura*junta,altura);
+      } else {
+        // Aperta a borda traseira sem separar a pintura na junta com a cabeça.
+        const faixas=14, larguraFaixa=largura*junta/faixas, fonteFaixa=w*junta/faixas;
+        for(let i=0;i<faixas;i++){
+          const t=1-(i+1)/faixas, compressao=1-.48*baixar*t*t;
+          const margem=i===faixas-1?0:.22;
+          g.drawImage(imagem,x+fonteFaixa*i,y,fonteFaixa+margem*w/largura,h,
+            -largura*junta+larguraFaixa*i,topo*compressao,larguraFaixa+margem,altura*compressao);
+        }
       }
-    }
-    g.restore();
-    g.drawImage(imagem,x+w*junta,y,w*(1-junta),h,cx,topo,largura*(1-junta),altura);
-    if(aparencia.morph.body==='facets')apararFacetas(g);
-    if(olhosArticulados)cobrirOlhosPintados(g);
-    if(aparencia.confluence)dobra(g,pose.recolher);
-  });
-  volumeAxial(ctx,perfil,vertical,pose.baixarVela??0);
-  if(olhosArticulados)desenharOlhos(ctx,perfil,vertical,temper);
+      g.restore();
+      g.drawImage(imagem,x+w*junta,y,w*(1-junta),h,cx,topo,largura*(1-junta),altura);
+      if(aparencia.morph.body==='facets')apararFacetas(g);
+      if(olhosArticulados)cobrirOlhosPintados(g);
+      if(aparencia.confluence)dobra(g,pose.recolher);
+    });
+    if(olhosArticulados)desenharOlhos(ctx,perfil,vertical,temper);
+  }
   if(pose.pulso>.25){
     const [px,py]=saidaVsr([25,1],loc);
     ctx.save();ctx.globalAlpha*=pose.pulso;ctx.fillStyle='#fff3be';
@@ -240,7 +250,7 @@ export const modeloVsr = {
       clock:aparencia.clock??0,flash:aparencia.flash,antennaLit:aparencia.antennaLit,
       temper:aparencia.temper,corpoVsr:g=>pintarVela(g,pose,visual),
       // A janela do genoma continua visível, mas abaixo da expressão na vista frontal.
-      origemNucleoVsr:[-7*perfil,3.2-7*vertical+11.4*frente],
+      origemNucleoVsr:[-7*perfil,3.2-7*vertical+11.4*frente+3.4*Math.max(0,vertical)*(1-frente)],
       escalaNucleoVsr:[(.61-.27*frente)*(1-oclusao),(.57-.26*frente)*(1-oclusao)]
     });
   }
