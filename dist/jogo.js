@@ -1,8 +1,9 @@
+import { partidaArena, chegadaArena } from './transicao-arena.js';
 import { desenharOndaAnticorpos } from './onda-anticorpos.js';
 import { desenharSolturaDefesa } from './onda-defesa.js';
 import { carregarInfluenza, criarTrocaCrista, cristasInfluenza, opcoesCrista, poseInfluenza, sobreporTiroAoVoo } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
-import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
+import { fitArenaCanvas, observeArenaSize, roomRasterPlan } from './resolucao-arena.js';
 import { modeloVsr } from './arte-vsr.js';
 import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
 import { pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
@@ -763,8 +764,8 @@ function leaveArena() {
  if(!next)return;
  S.phase='travel';
  S.wind={time:0,x:S.p.x,y:S.p.y};
- clearInput();setPanel('travel');syncArena();
  $('travelNote').textContent=S.parasite?'Passagem para '+next.name:'Corrente de ar para '+next.name;
+ clearInput();setPanel('travel');syncArena();
 }
 
 function enterArena(step) {
@@ -783,13 +784,13 @@ function enterArena(step) {
 }
 
 function travel(dt) {
- const wind=S.wind, duration=reduce ? .32 : 1.19;
+ const wind=S.wind;
  wind.time+=dt;S.clock+=dt;
- const t=Math.min(1,wind.time/duration), progress=t*t;
- S.p.x=wind.x+(reduce?0:Math.sin(t*Math.PI*2)*22*progress);
- S.p.y=wind.y+progress*157;
+ const {deriva,avanço,completa}=partidaArena(wind.time,reduce,Boolean(S.parasite));
+ S.p.x=wind.x+deriva;
+ S.p.y=wind.y+avanço;
  if(!S.parasite)arenaReplication.update(S.replication,S.p,S.clock,dt,false);
- if(t<1)return;
+ if(!completa)return;
  enterArena(S.step+1);
  S.wind=null;S.arrivedAt=S.clock;S.phase='play';
  setPanel('play');lastHud='';cv.focus({preventScroll:true});
@@ -1673,7 +1674,7 @@ function makeRoom() {
 
 function drawRoom() {
  const size=respiratory.size;
- const pixels=Math.max(1,Math.round(size*dpr*scale));
+ const {displayPixels,rasterPixels:pixels}=roomRasterPlan(size,scale,dpr);
  if(mapCache.width!==pixels){
   mapCache.width=mapCache.height=pixels;
   mapDirty=true;
@@ -1690,8 +1691,11 @@ function drawRoom() {
   }
   mapDirty=false;
  }
- // Copia os pixels já renderizados na densidade da tela sem reescalar o terreno.
- ctx.drawImage(mapCache,Math.round((ox-size*scale/2)*dpr),Math.round(oy*dpr));
+ // O cache continua na posição do mundo; só o terreno de fonte pequena
+ // é reamostrado nos aparelhos 3×. Personagem, mira e efeitos saem nativos.
+ const x=Math.round((ox-size*scale/2)*dpr),y=Math.round(oy*dpr);
+ if(displayPixels===pixels)ctx.drawImage(mapCache,x,y);
+ else ctx.drawImage(mapCache,x,y,displayPixels,displayPixels);
 }
 
 function makeRoutePreview() {
@@ -1920,8 +1924,16 @@ function previewEvolution(card=null) {
   paintPortrait($('evolutionCurrentPortrait'),appearance());
   $('evolutionCurrentCaption').textContent='Em uso · '+(antenas?cristasInfluenza[S.crista].name:S.parasite?parasiteFormName():S.chapter.short);
  }
- paintPortrait($('evolutionPortrait'),appearance(card));
- $('evolutionCaption').textContent=card?'Prévia · '+card.name:'Morfologia atual';
+ const retrato=$('evolutionPortrait');
+ const legenda=$('evolutionCaption');
+ const proxima=card?'Prévia · '+card.name:'Morfologia atual';
+ paintPortrait(retrato,appearance(card));
+ if(card&&proxima!==legenda.textContent&&!reduce){
+  // Animate a single painted pose, never two overlaid faces.
+  retrato.getAnimations?.().forEach(animacao=>animacao.cancel());
+  retrato.animate?.([{opacity:.86},{opacity:1}],{duration:140,easing:'ease-out'});
+ }
+ legenda.textContent=proxima;
 }
 
 function drawAnimatedPlayer(p,look,rig) {
@@ -2025,9 +2037,9 @@ function drawPlayer() {
  const recoil=reduce?0:Math.max(0,1-(S.clock-p.castAt)/.12)*2.4;
  const temper=Math.min(2,viralMorphology.faces[S.morph.face].intensity+Number(S.cells>=5));
  const pose={clock:reduce?0:S.clock,stride,lift,facing:p.facing,temper,
-  streak:(p.dash>0||S.phase==='travel')&&!reduce ? .15 : 0,flash:S.clock-p.hitAt<.18,
+  streak:p.dash>0&&!reduce ? .15 : 0,flash:S.clock-p.hitAt<.18,
   antennaLit:S.superState!=='empty'};
- if((p.dash>0||S.phase==='travel')&&!reduce) {
+ if(p.dash>0&&!reduce) {
   ctx.globalAlpha=.26;
   arenaArt.drawVirus(ctx,p.x-p.fx*18,p.y-p.fy*24,21,look,pose);
   ctx.globalAlpha=1;
@@ -2123,10 +2135,13 @@ function drawControls() {
 }
 
 function drawWind() {
- const age=S.clock-S.arrivedAt;
- if(S.phase!=='travel'&&age>.34)return;
+ const quadro=S.phase==='travel'?partidaArena(S.wind.time,reduce,Boolean(S.parasite)):null;
+ const opacidade=quadro?.opacidade??chegadaArena(S.clock-S.arrivedAt,reduce);
+ if(!opacidade&&!quadro?.rastro)return;
+ ctx.save();
  ctx.setTransform(dpr,0,0,dpr,0,0);
- if(S.phase==='travel'&&!reduce){
+ if(quadro?.rastro){
+  ctx.globalAlpha=quadro.rastro;
   ctx.lineCap='round';
   for(let i=0;i<8;i++){
    const x=(i+.5)*W/8+Math.sin(S.clock*3+i)*22;
@@ -2136,10 +2151,10 @@ function drawWind() {
    ctx.lineWidth=2+i%3;ctx.stroke();
   }
  }
- ctx.fillStyle='#241934';
- const duration=reduce ? .32 : 1.19;
- ctx.globalAlpha=S.wind?Math.max(0,(S.wind.time/duration-.62)/.38):Math.max(0,1-age/.34);
- ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+ ctx.fillStyle=S.parasite?'#302031':'#241934';
+ ctx.globalAlpha=opacidade;
+ if(opacidade>0)ctx.fillRect(0,0,W,H);
+ ctx.restore();
 }
 
 function draw() {
@@ -2161,7 +2176,7 @@ function draw() {
   oval(ctx,field.x,field.y,field.r,field.r,'rgba(231,164,75,.22)','#ffdf93');
   drawPressureRings(field.x,field.y,field.r,reduce?0:(field.until-S.clock)*.56);
  }
- if(S.roomCleared&&area.exit&&S.phase==='play'){
+ if(S.roomCleared&&area.exit&&(S.phase==='play'||S.phase==='travel')){
   arenaArt.marker(ctx,{...area.exit,tone:'#c7f8f7'},S.parasite?'Passagem':'Corrente de ar',true,S.clock,reduce,
    S.parasite?'checkpoint':'wind');
  }else if(!treino&&!S.roomCleared&&!currentBoss()){
