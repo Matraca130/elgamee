@@ -24,7 +24,7 @@ O [piloto de retoque das viradas do Gato final](https://github.com/Matraca130/el
 
 ## Fórmula aprovada no Gato final (29 de novembro de 2026)
 
-**Padrão obrigatório para todo novo personagem do Atlas Viral.** O criador
+**Método de Auli. Padrão obrigatório para todo novo personagem do Atlas Viral** e referência para o polimento do elenco existente. O criador
 aprovou o Gato corrigido em [PR #30](https://github.com/Matraca130/elgamee/pull/30)
 e no [treino oficial](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato)
 (Site v28). Reaproveite o método, não a arte, o número de ângulos ou a anatomia do Gato.
@@ -52,6 +52,12 @@ e no [treino oficial](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.sit
 O [ensaio em Canvas usado no piloto](https://github.com/Matraca130/elgamee/blob/e20aa92a92e6fc8302196e76ae166c9de82cb28a/tests/gato-rosto-render.html)
 validou 128 amostras de cor nas íris em ambos os lados e nas oito fases relevantes.
 Ele é um modelo de teste, não uma exigência de copiar a contagem para outros personagens.
+
+Na revisão do elenco existente, priorize uma falha observável por forma e
+registre o que foi comparado, corrigido ou mantido. Diferencie uma defesa
+que deve ficar fixa de um personagem ou efeito que parou por erro. Para
+experimentar mira ou ataque, mantenha a referência atual disponível e
+apresente as variações como opções de teste até a escolha do criador.
 
 ## Quando reavaliar o 3D
 
