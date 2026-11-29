@@ -15,8 +15,14 @@ Receba a descrição por voz ou por escrito e converta em uma ficha curta. Regis
 | Identidade | Nome e espécie, papel na arena e o que o jogador deve reconhecer |
 | Aparência | Silhueta, paleta, peças articuladas e traços que precisam aparecer na escala do jogo |
 | Forma e rota | Forma inicial, mudanças de forma e momento da transição. Para parasitos, indique o ambiente, o hospedeiro e o vetor quando fizerem parte do ciclo |
-| Habilidades | Ataque, esquiva e evoluções. Para cada efeito de jogo, indique como se ganha, onde funciona, quanto dura e qual mudança aparece na arte |
+| Habilidades | Ataque, esquiva e evoluções. Para cada efeito de jogo, indique como se ganha, qual comando usa, onde funciona, que vantagem e limite tem e como aparece na arte |
 | Fonte | Documento ou link acessível à equipe, página impressa e folha do leitor quando for PDF |
+
+## Mostrar a prévia para aprovação
+
+Mostre referências, esboços ou estudos de direção visual para os elementos envolvidos. Inclua a forma, o fundo, o cenário, a capa e as poses principais da animação conforme a proposta. Se já houver arte em uso, mostre-a ao lado do estudo. Apresente o personagem ampliado e na escala em que aparece na arena.
+
+Diga junto da imagem se o jogador controla a forma ou se ganha um traço morfológico, uma habilidade ou um status. Explique como isso muda o movimento, o combate ou a progressão, incluindo o que acontece na transformação seguinte. Registre a escolha do criador na ficha antes de produzir a arte definitiva e implementar a versão aprovada.
 
 ## Montar o personagem
 
