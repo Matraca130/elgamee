@@ -49,3 +49,11 @@ O Tutorial de parasitos sorteia uma pergunta de entrada. Um acerto dá acesso ao
 A [pintura da boca](../../dist/arena-boca.webp) tem 1536 × 1024 pixels. A língua é o chão da arena. Gengivas e dentes delimitam as laterais. O palato mole e a úvula identificam a passagem à garganta. O [banco de perguntas e a posição do cenário](../../dist/trichuris.js) definem a rota. A [ficha do ovo](../../art/elenco/personagens/ovo-trichuris/README.md) liga a pintura da forma ao treino e ao estúdio.
 
 Na guia Study.Orimed, p. 3–4 e 8, o ovo embrionado é a forma ingerida. A larva eclode no intestino delgado e a forma jovem segue ao ceco. Ali, ela prende a extremidade anterior fina na mucosa enquanto amadurece. No jogo, esse gesto recebe o nome **Alinhavar** e é apresentado ao concluir a boca. O efeito jogável fica para a arena do ceco. [Ciclo e morfologia · CDC](https://www.cdc.gov/dpdx/trichuriasis/)
+
+### Proposta de combate do ovo à larva
+
+O ovo de *Trichuris* é uma forma jogável que entra após o acerto inicial. A casca em barril e os dois tampões polares identificam sua morfologia. A [prévia no treino](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/?treino=ovo-trichuris) mostra o ovo na escala do cenário.
+
+A proposta para a forma de ovo é **Investida de Casca**. Ao atacar, o ovo se inclina, avança na direção da mira e bate no primeiro alvo que alcançar. Uma recuperação curta exige escolher quando se aproximar. O dash permite sair do alcance depois do contato. Use a forma, o peso e a leitura da casca para pensar em ataques próprios dos outros ovos.
+
+A eclosão encerra a forma de ovo. Para a forma que chega ao ceco, a ideia é **Alinhavar** como habilidade ativa. A ponta fina se prende em um ponto da mucosa, a corrente deixa de deslocar o verme e a parte posterior pode varrer a área em arco. **Ancorado** é o estado durante a fixação. O jogador abre mão de se mover enquanto está preso e recupera o movimento ao soltar. As direções visuais e esses efeitos estão em avaliação.
