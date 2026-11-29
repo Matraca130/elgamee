@@ -70,14 +70,14 @@ function vector(actual, x, y) {
   assert.ok(Math.abs(actual.y - y) < 1e-7, `Y esperado ${y}, recebido ${actual.y}`);
 }
 
-test('a mira ADS aponta no ângulo pedido e distingue um disparo de um pulso em área', () => {
+test('o retículo anterior aponta no ângulo pedido e distingue um disparo de um pulso em área', () => {
   const trace = [];
   const ctx = Object.fromEntries(['save','restore','translate','rotate','beginPath','moveTo','lineTo','arc','stroke','fill']
     .map(method => [method,(...args) => trace.push([method,...args])]));
   ctx.setLineDash = () => assert.fail('A mira deve ser contínua.');
   atlasControls.drawAim(ctx,{x:20,y:40},null);
   assert.equal(trace.length,0);
-  atlasControls.drawAim(ctx,{x:20,y:40},{x:0,y:-1},{reach:74});
+  atlasControls.drawAim(ctx,{x:20,y:40},{x:0,y:-1},{reach:74,style:'atual'});
   assert.deepEqual(trace.slice(0,3),[['save'],['translate',20,40],['rotate',-Math.PI/2]]);
   assert.ok(trace.some(cmd => cmd[0]==='translate' && cmd[1]===74 && cmd[2]===0));
   assert.equal(trace.filter(cmd => cmd[0]==='lineTo').length,6);
@@ -221,8 +221,14 @@ test('variantes ópticas são opcionais preservando origem, eixo e alcance do at
     atlasControls.drawAim(ctx,{x:21,y:43},{x:0,y:1},{offset:0,reach:92,style:option});
     return trace;
   };
-  const [original, faixa, alvo] = [undefined,'faixa','alvo'].map(draw);
-  assert.deepEqual(draw('inválida'),original);
+  const [original, faixa, alvo] = ['atual','faixa','alvo'].map(draw);
+  for(const value of [undefined,null,'','inválida','alvo']){
+    assert.equal(atlasControls.aimStyle(value),'alvo');
+    assert.deepEqual(draw(value),alvo);
+  }
+  assert.notDeepEqual(alvo,original);
+  assert.equal(atlasControls.aimStyle('atual'),'atual');
+  assert.equal(atlasControls.aimStyle('faixa'),'faixa');
   for(const trace of [original,faixa,alvo]){
     assert.deepEqual(trace.slice(0,3),[['save'],['translate',21,43],['rotate',Math.PI/2]]);
     assert.deepEqual(trace.at(-1),['restore']);
@@ -235,7 +241,7 @@ test('variantes ópticas são opcionais preservando origem, eixo e alcance do at
   assert.deepEqual(alvo.filter(([cmd])=>cmd==='arc'),[['arc',0,0,7,0,2*Math.PI]]);
 });
 
-test('confirmação visual só aparece na soltura e não altera o desenho padrão', () => {
+test('confirmação visual só aparece na soltura e não acrescenta efeitos ao retículo anterior', () => {
   const draw = (style,elapsed,reduced=false) => {
     const trace = [];
     const ctx = Object.fromEntries(['save','restore','translate','rotate','beginPath','moveTo','lineTo','stroke']

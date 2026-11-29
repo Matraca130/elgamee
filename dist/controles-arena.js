@@ -153,10 +153,10 @@ globalThis.atlasControls = (() => {
   }
 
   function aimStyle(value) {
-    return value === 'faixa' || value === 'alvo' ? value : 'atual';
+    return value === 'faixa' || value === 'atual' ? value : 'alvo';
   }
 
-  function drawAimTrial(ctx, style, offset, reach) {
+  function drawGuide(ctx, style, offset, reach) {
     const start = Math.max(0, offset), length = reach - start;
     if (style === 'faixa') {
       const w = 5.5;
@@ -225,7 +225,7 @@ globalThis.atlasControls = (() => {
     ctx.restore();
   }
 
-  function drawAim(ctx, origin, aim, { offset = 24, reach = 154, radius = 0, style: option = 'atual' } = {}) {
+  function drawAim(ctx, origin, aim, { offset = 24, reach = 154, radius = 0, style: option } = {}) {
     if (!aim || (!radius && reach <= offset)) return;
     ctx.save();
     ctx.translate(origin.x, origin.y);
@@ -246,7 +246,7 @@ globalThis.atlasControls = (() => {
 
     ctx.rotate(Math.atan2(aim.y, aim.x));
     if (style !== 'atual') {
-      drawAimTrial(ctx, style, offset, reach);
+      drawGuide(ctx, style, offset, reach);
       ctx.restore();
       return;
     }
