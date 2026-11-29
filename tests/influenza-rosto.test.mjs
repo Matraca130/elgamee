@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { carregarInfluenza } from '../dist/influenza-2d.js';
+import { Personagem2D } from '../dist/personagem-2d.js';
+
+test('o rosto da Influenza permanece opaco até a membrana ocultar cada olho', async () => {
+ const anterior={Image:globalThis.Image,document:globalThis.document};
+ const olhos=[], cores=[];
+ const ctx=new Proxy({
+  fillStyle:null,globalAlpha:1,
+  save(){},restore(){},
+  createLinearGradient(){return {addColorStop(){}};},
+  fill(){if(this.fillStyle==='#fff3d5')olhos.push(this.globalAlpha);cores.push(this.fillStyle);}
+ },{get:(o,k)=>o[k]??(()=>{})});
+ globalThis.Image=class{naturalWidth=108;naturalHeight=88;async decode(){}};
+ globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ try {
+  const modelo=await carregarInfluenza();
+  const rig=new Personagem2D(modelo);
+  for(const lado of [-1,1]) for(const crista of ['base','jade','expansao','coral']) {
+   for(const acao of ['idle','move','shoot','dash','hurt']){
+    const pose={...rig.pose(.07,acao),olhos:0,boca:.8};
+    for(const [vertical,total] of [[1,2],[.71,2],[0,2],[-.45,2],[-.71,1],[-1,0]]){
+     olhos.length=cores.length=0;
+     ctx.globalAlpha=.72; // O rosto respeita a opacidade externa de um eco.
+     const loc={olharY:vertical,olharX:lado*Math.sqrt(1-vertical**2),ladoVisual:lado};
+     modelo.desenharCamadas(ctx,pose,{crista,locomocao:loc});
+     assert.deepEqual(olhos,Array(total).fill(.72),[lado,acao,vertical]);
+     assert.equal(cores.includes('#df9469'),vertical!==-1);
+     const ponto=modelo.pontos.disparo;
+     assert.deepEqual(modelo.pontoOrientado(ponto,loc),[ponto[0]*loc.olharX*lado,ponto[1]+vertical*5]);
+    }
+   }
+  }
+ } finally {
+  for(const [chave,valor] of Object.entries(anterior)){
+   if(valor===undefined)delete globalThis[chave];
+   else globalThis[chave]=valor;
+  }
+ }
+});
