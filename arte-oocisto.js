@@ -1,3 +1,5 @@
+import { desenharOocistoAuli, permiteOocistoAuli } from './oocisto-auli-vistas.js';
+import { desenharBocaTiroNormalOocisto, desenharPeloteOocisto } from './oocisto-gesto-tiro.js';
 import { desenharPassadaGato, olharGato, pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { desenharAdaptacao } from './arte-toxocara.js';
 import { desenharPinturaComOlhos, pontoOlhoNoRecorte } from './olhos-do-elenco.js';
@@ -33,6 +35,7 @@ function elipse(ctx, x, y, rx, ry, cor, giro = 0) {
 }
 
 function corpo(ctx, pose, nivel, aparencia = {}) {
+  if (permiteOocistoAuli(aparencia) && desenharOocistoAuli(ctx, nivel, aparencia.locomocao)) return;
   const { arte, olho: [x, y], casca } = detalhesFormas[nivel];
   if (!desenharPintura(ctx, arte, 47, 52, null, pose, aparencia) &&
       ((aparencia.laser || aparencia.dash) || !quadro(ctx, nivel, 0, 0, 59))) {
@@ -289,7 +292,11 @@ export const modeloOocisto = {
     corpo(ctx, pose, aro, aparencia);
     desenharAdaptacao(ctx, adaptacao);
     desenharTracos(ctx, aparencia, pose);
-    if (pose.luz > 0 && !equipado && !aparencia.laser) {
+    if (pose.tiroNormal && !equipado && !aparencia.laser) {
+      const loc=aparencia.locomocao;
+      const angulo=Math.atan2(loc?.olharY??0,Math.abs(loc?.olharX??1))-pose.giro-(loc?.olharY??0)*.17;
+      desenharBocaTiroNormalOocisto(ctx,pose.tiroNormal,undefined,loc?.reduzido,angulo);
+    } else if (pose.luz > 0 && !equipado && !aparencia.laser) {
       elipse(ctx, 22, -4, 5 + pose.luz * 2, 3 + pose.luz * 1.5, 'rgba(218,255,217,' + pose.luz * .6 + ')');
     }
     if (equipado) crescente(ctx, { ...pose, luz: Math.max(encaixe, pose.luz) });
@@ -324,7 +331,8 @@ export function desenharTrilhaOocisto(ctx, x, y, fx, fy) {
   ctx.restore();
 }
 
-export function desenharDisparoOocisto(ctx, tiro, reduzir) {
+export function desenharDisparoOocisto(ctx, tiro, reduzir, auli = false) {
+  if (auli && !tiro.dourado) return desenharPeloteOocisto(ctx, tiro, reduzir);
   const { x, y, dx, dy, dourado } = tiro;
   ctx.save();
   ctx.translate(x, y);
