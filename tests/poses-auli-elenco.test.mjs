@@ -76,12 +76,15 @@ test('na frente do VSR a janela do núcleo cede espaço aos olhos sem mudar a sa
   globalThis.arenaArt={drawVirus:(g,x,y,r,visual,state)=>{quadro=state;return state.corpoVsr(g);}};
   try {
     for(const confluence of [false,true]){
-      for(const vertical of [-1,0,.71,1]){
+      for(const vertical of [-1,-.62,0,.71,1]){
         const olharX=Math.sqrt(1-vertical**2);
         const loc={olharX,olharY:vertical,ladoVisual:1};
         chamadas.length=0;
         modeloVsr.desenharCamadas(ctx,modeloVsr.neutra,{locomocao:loc,confluence,core:2});
-        if(vertical<=0){
+        if(vertical<-.42){
+          assert.ok(quadro.escalaNucleoVsr.every(e=>e>=0 && e<.57));
+          if (vertical===-1) assert.deepEqual(quadro.escalaNucleoVsr,[0,0]);
+        }else if(vertical<=0){
           assert.deepEqual(quadro.escalaNucleoVsr,[.61,.57]);
           assert.deepEqual(quadro.origemNucleoVsr,[-7*olharX,3.2-7*vertical]);
         }else{

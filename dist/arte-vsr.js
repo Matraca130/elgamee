@@ -37,7 +37,9 @@ function confluencia(ctx,pose,tempo,loc) {
   if(!eco)return;
   const t=tempo*3.3, recolher=pose.recolher, livre=1-recolher;
   const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1), vertical=loc?.olharY??0;
-  const afastar=9+26*livre, x=afastar*perfil, y=4+Math.sin(t)*1.4+afastar*vertical*.60;
+  const axial=vertical*vertical;
+  const afastar=9+26*livre;
+  const x=afastar*perfil, y=4+Math.sin(t)*1.4+afastar*vertical*(.60-.14*axial);
   const base=(v,h)=>[v*perfil,h+v*vertical*.6];
   ctx.save();
   ctx.globalAlpha*=livre;
@@ -49,9 +51,9 @@ function confluencia(ctx,pose,tempo,loc) {
   ctx.restore();
   // Os ecos duplos são as próprias peças pintadas da prancha 04-5.
   const {imagem,x:sx,y:sy,w,h}=eco;
-  const cx=x-2.5*recolher*perfil;
-  ctx.drawImage(imagem,sx+w*.723,sy+h*.301,w*.198,h*.216,cx-5.4,y-4.5,10.8,5.8);
-  ctx.drawImage(imagem,sx+w*.788,sy+h*.57,w*.204,h*.215,cx-4+3.2*livre,y+1.5+livre*3.5,10.8,5.8);
+  const cx=x-2.5*recolher*perfil, abertura=livre*axial*4;
+  ctx.drawImage(imagem,sx+w*.723,sy+h*.301,w*.198,h*.216,cx-5.4-abertura,y-4.5,10.8,5.8);
+  ctx.drawImage(imagem,sx+w*.788,sy+h*.57,w*.204,h*.215,cx-4+3.2*livre+abertura,y+1.5+livre*(3.5-axial*2),10.8,5.8);
 }
 
 function apararFacetas(ctx) {
@@ -129,6 +131,43 @@ function desenharOlhos(ctx,perfil,vertical,temper) {
   ctx.restore();
 }
 
+function volumeAxial(ctx,perfil,vertical,baixar) {
+  // A tinta lateral não contém a tampa do corpo. Em vez de mostrar suas
+  // faixas esticadas de frente ou de costas, pintamos a superfície próxima
+  // por cima da mesma silhueta. A espessura aumenta junto com a virada.
+  const eixo=Math.abs(vertical), abertura=eixo*eixo*eixo;
+  if(abertura<.025)return;
+  ctx.save();
+  ctx.translate(perfil*(12-9*abertura),2.8+1.1*vertical);
+  ctx.scale(abertura,(.74+.26*eixo)*(1-.17*Math.max(0,baixar)));
+  const costas=vertical<0;
+  const tinta=ctx.createLinearGradient(-9,-9,7,14);
+  tinta.addColorStop(0,costas?'#9cd8b1':'#e1f2aa');
+  tinta.addColorStop(.35,costas?'#65af9e':'#a6db93');
+  tinta.addColorStop(.72,costas?'#3c858b':'#65aa99');
+  tinta.addColorStop(1,'#35586f');
+  ctx.beginPath();ctx.moveTo(-18,-2);
+  ctx.bezierCurveTo(-16,-8,-10,-12,0,-12);
+  ctx.bezierCurveTo(9,-12,16,-9,18,-2);
+  ctx.bezierCurveTo(18.8,4,12.6,10.3,4,13);
+  ctx.quadraticCurveTo(0,14.3,-4,13);
+  ctx.bezierCurveTo(-12.6,10.3,-18.8,4,-18,-2);
+  ctx.closePath();ctx.fillStyle=tinta;ctx.fill();
+  // Não riscar uma segunda borda sobre a emenda com a pintura lateral.
+  ctx.beginPath();ctx.moveTo(0,-12);
+  ctx.bezierCurveTo(9,-12,16,-9,18,-2);
+  ctx.bezierCurveTo(18.8,4,12.6,10.3,4,13);
+  ctx.quadraticCurveTo(0,14.3,-4,13);
+  ctx.lineWidth=1.15;ctx.strokeStyle='#294755';ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-14,-3);
+  ctx.bezierCurveTo(-11,-8,-3,-10,5,-9);
+  ctx.strokeStyle=costas?'#a2dbb8':'#eff6bd';ctx.lineWidth=1.25;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-11,6);
+  ctx.quadraticCurveTo(0,13,11,6);
+  ctx.strokeStyle='#519393';ctx.lineWidth=1;ctx.stroke();
+  ctx.restore();
+}
+
 function pintarVela(ctx,pose,aparencia) {
   const recorte=globalThis.AtlasElenco?.obter('04-4');
   if(!recorte)return false;
@@ -139,8 +178,7 @@ function pintarVela(ctx,pose,aparencia) {
   const cx=esquerda+largura*junta;
   const loc=aparencia.locomocao;
   const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1),vertical=loc?.olharY??0;
-  const ecosAtras=aparencia.confluence && (loc?.olharY??0)<-.1;
-  if (ecosAtras) confluencia(ctx,pose,aparencia.clock??0,loc);
+  if (aparencia.confluence) confluencia(ctx,pose,aparencia.clock??0,loc);
   const temper=aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity;
   const olhosArticulados=temper!==1 || Boolean(loc && (Math.abs(vertical)>.01 || perfil<.998));
   cristaDeFrente(ctx,perfil,vertical,pose.vela,pose.baixarVela??0);
@@ -166,8 +204,8 @@ function pintarVela(ctx,pose,aparencia) {
     if(olhosArticulados)cobrirOlhosPintados(g);
     if(aparencia.confluence)dobra(g,pose.recolher);
   });
+  volumeAxial(ctx,perfil,vertical,pose.baixarVela??0);
   if(olhosArticulados)desenharOlhos(ctx,perfil,vertical,temper);
-  if(aparencia.confluence && !ecosAtras)confluencia(ctx,pose,aparencia.clock??0,loc);
   if(pose.pulso>.25){
     const [px,py]=saidaVsr([25,1],loc);
     ctx.save();ctx.globalAlpha*=pose.pulso;ctx.fillStyle='#fff3be';
@@ -197,12 +235,13 @@ export const modeloVsr = {
     const vertical=voo?.olharY??0, frente=proporcaoFrontal(vertical);
     const lado=voo?.ladoVisual??voo?.lado??1;
     const perfil=(voo?.olharX??1)*lado;
+    const oclusao=Math.min(1,Math.max(0,(-vertical-.42)/.58));
     arenaArt.drawVirus(ctx,0,0,24,visual,{
       clock:aparencia.clock??0,flash:aparencia.flash,antennaLit:aparencia.antennaLit,
       temper:aparencia.temper,corpoVsr:g=>pintarVela(g,pose,visual),
       // A janela do genoma continua visível, mas abaixo da expressão na vista frontal.
       origemNucleoVsr:[-7*perfil,3.2-7*vertical+11.4*frente],
-      escalaNucleoVsr:[.61-.27*frente,.57-.26*frente]
+      escalaNucleoVsr:[(.61-.27*frente)*(1-oclusao),(.57-.26*frente)*(1-oclusao)]
     });
   }
 };
