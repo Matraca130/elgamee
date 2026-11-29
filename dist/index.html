@@ -45,6 +45,7 @@
  <div id="bossBar" class="boss-meter" hidden><strong id="bossName"></strong><div class="bar"><i id="bossFill"></i></div></div>
  <div class="arena-actions" id="arenaActions" role="group" aria-label="Habilidades da arena" hidden>
   <button id="superBtn" type="button" hidden>Super <small id="superStatus">Faça um dash no anel</small></button>
+  <button id="hepaticLabExit" type="button" hidden>Trocar evolução</button>
   <button id="dashBtn" type="button">Dash <small id="dashTime">Pronto</small></button>
  </div>
  <div class="ov" id="intro">
@@ -87,11 +88,12 @@
      </fieldset>
      <p class="mut" id="controlsHelp">Arraste à esquerda para andar e à direita para mirar e atacar. No teclado, use WASD ou setas para andar e segure o mouse para atacar. Espaço ou Dash desvia.</p>
      <p class="areanotice" id="arenaNotice" role="status" hidden></p>
-     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><button class="arena-button ghost" type="button" data-tela-cheia aria-pressed="false">Tela cheia</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
+     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="hepaticLabBtn" type="button" aria-controls="hepaticLab" hidden>Bancada hepática</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><button class="arena-button ghost" type="button" data-tela-cheia aria-pressed="false">Tela cheia</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
      <ol class="campaign-route" id="campaignRoute" aria-label="Objetivos da fase"></ol>
     </div>
     <figure class="route-preview">
      <img id="arenaTerrain" src="./terreno-respiratorio.webp" width="863" height="1164" alt="Orofaringe no alto, traqueia larga no centro e brônquios que se dividem em direção aos pulmões">
+     <img id="hepaticTerrain" src="./arena-hepatica.webp" width="1254" height="1254" alt="Arena do fígado com paredes de tecido, dutos âmbar e piso vinho" hidden>
      <canvas id="parasiteTerrain" width="384" height="432" role="img" aria-label="Solo sombreado, terra do jardim e passagem intestinal" hidden></canvas>
      <figcaption id="routeCaption">Mapa das vias respiratórias</figcaption>
     </figure>
@@ -157,6 +159,12 @@
     <p>Os perfis selecionáveis são fictícios. A cor e o número de traços distinguem RNA e DNA. Os benefícios de dano, cadência e resistência servem ao equilíbrio da arena.</p>
     <p class="study-source"><a href="https://www.ncbi.nlm.nih.gov/books/NBK559437/figure/F3/" target="_blank" rel="noopener noreferrer">Classificação de Baltimore · NCBI</a></p>
    </details>
+   <details class="arena-help" id="hepaticHelp" hidden>
+    <summary>Travessia, lancetas e memória imune</summary>
+    <p>Acompanhe o viajante e leia os registros do fígado. As lancetas anunciam o golpe com um anel âmbar. Depois do impacto, o líquido verde continua causando dano até secar.</p>
+    <p>O posto de profilaxia apresenta a vacinação como memória imune. O caso comparativo e o treino de perguntas ajudam a distinguir os marcadores das hepatites A e B.</p>
+    <p class="study-source"><a href="https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/" target="_blank" rel="noopener noreferrer">Sorologia da hepatite B · CDC</a> · <a href="https://www.cdc.gov/hepatitis-a/hcp/diagnosis-testing/" target="_blank" rel="noopener noreferrer">Diagnóstico da hepatite A · CDC</a> · <a href="https://www.who.int/es/news-room/fact-sheets/detail/hepatitis-b" target="_blank" rel="noopener noreferrer">Vacinação · OMS</a></p>
+   </details>
    <details class="arena-help" id="parasiteHelp" hidden>
     <summary>Ciclo de <i>Toxocara canis</i></summary>
     <p>O cão é hospedeiro definitivo. Nesta rota, o humano é hospedeiro acidental e ingere um ovo infectante. As larvas podem migrar para diferentes tecidos e ficam na fase larval. O ciclo dispensa vetor.</p>
@@ -182,6 +190,14 @@
     <select id="guideTopic" aria-controls="guideQuestions"></select>
     <ol id="guideQuestions" class="guide-questions"></ol>
    </details>
+  </div>
+ </div>
+ <div class="ov dim" id="hepaticLab" hidden>
+  <div class="arena-card" role="dialog" aria-modal="true" aria-labelledby="hepaticLabTitle" aria-describedby="hepaticLabNote">
+   <h2 id="hepaticLabTitle" tabindex="-1">Bancada hepática</h2>
+   <p class="lead" id="hepaticLabNote">Escolha uma evolução para testar por vez, fora da campanha.</p>
+   <div id="hepaticLabCards" class="build-choices" role="group" aria-label="Evoluções hepáticas"></div>
+   <div class="btns"><button class="arena-button ghost" id="hepaticLabBack" type="button">Voltar ao curso</button></div>
   </div>
  </div>
  <div class="ov dim" id="lv" hidden>
@@ -263,7 +279,7 @@
 <script defer src="./fase-influenza.js"></script>
 <script defer src="./capitulo-vsr.js"></script>
 <script defer src="./guia-respiratoria.js"></script>
-<script defer src="./progresso.js?v=rotas"></script>
+<script defer src="./progresso.js?v=hepatites"></script>
 <script defer src="./perguntas.js"></script>
 <script defer src="./controles-arena.js"></script>
 <script type="module" src="./tela-cheia.js"></script>
