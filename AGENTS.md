@@ -1,6 +1,6 @@
 # Atlas Viral
 
-Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O integrador publica a revisão jogável e confere o resultado pelo endereço que o jogador usa.
+Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O criador autorizou de forma contínua a integração no GitHub do Atlas Viral e a publicação das entregas jogáveis no Site oficial. Entregue as animações e suas prévias em alta resolução e confira a nitidez pelo endereço que o jogador usa.
 
 - O jogador é sempre um vírus. Ele atravessa regiões do corpo, enfrenta defesas do hospedeiro e evolui com habilidades inspiradas nos vírus estudados. O linfócito é uma defesa do hospedeiro.
 - Use a fluidez de Vampire Survivors como referência de jogabilidade: movimento direto com teclado ou toque, ataques em tempo real e um dash. Use Kingdom Rush como referência visual para arte cartunesca original, silhuetas legíveis, contorno forte, cenário ilustrado e golpes com antecipação e impacto. Use Hades como referência para escolhas e sinergias. Crie personagens, mapas, animações e efeitos próprios.
