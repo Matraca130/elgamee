@@ -10,6 +10,7 @@ Procure o nome ou o ID do elenco. Abra a ficha para ver a forma usada no jogo, o
 | Taquizoíto II · `taquizoito-ii` | Corpo alongado com duas estocadas | [Ficha da dupla estocada](taquizoito-ii/README.md) |
 | Cisto tecidual · `cisto` | Corpo redondo com pulso ao redor da casca | [Ficha de locomoção e pulso](cisto/README.md) |
 | *Ascaris lumbricoides* · `ascaris` · chefe especial em estudo | Fêmea de corpo cilíndrico, três lábios e cauda reta | [Pranchas e proposta de desbloqueio](ascaris/README.md) |
+| Trichuris · `ovo-trichuris` | Casca âmbar em barril com dois tampões claros e a larva no interior | [Ficha do ovo e prévias](ovo-trichuris/README.md) |
 
 Para localizar personagens que ainda aguardam ficha, consulte o [elenco por ID](../../../dist/elenco-personagens.js) e a [galeria de pranchas](../../../docs/arte/elenco/README.md). Os [estudos de passada dos Gatos](../gatos-vistas.webp), o [vídeo de locomoção](../../../docs/arte/elenco/gato-locomocao.mp4) e o [rig 2D do Rancho feito em Blender](../../rancho/rancho-animacoes.blend) são exemplos existentes de materiais reaproveitáveis.
 

@@ -39,3 +39,13 @@ No banco, associe cada questão a espécie, tema, dificuldade e página impressa
 Na etapa de arte, compare pranchas estáticas com as mesmas formas, a mesma pose e a mesma câmera, em vista ampliada e numa prévia da escala da arena. A opção **Tinta e contraluz** explora pintura 2D com recortes de luz e sombras profundas inspirados em Hades. Aguarda a escolha do criador antes da prévia de animação.
 
 O primeiro estudo de chefe dessa direção é o [Ascaris lumbricoides](../../art/elenco/personagens/ascaris/README.md), com pranchas de morfologia e uma proposta de desafio especial para a obstrução intestinal.
+
+## Entrada do Trichuris no tutorial
+
+**Decisão registrada em 29 de novembro de 2026. Arte e primeira arena em avaliação.**
+
+O Tutorial de parasitos sorteia uma pergunta de entrada. Um acerto dá acesso ao ovo embrionado de *Trichuris trichiura*. Após um erro, o jogador lê a correção e pode tentar outra pergunta. O ovo atravessa a língua e a poça de saliva até a deglutição. O tutorial introduz movimento e esquiva pelo controle habitual. O treino livre permite testar o ataque e o impacto com a mesma forma.
+
+A [pintura da boca](../../dist/arena-boca.webp) tem 1536 × 1024 pixels. A língua é o chão da arena. Gengivas e dentes delimitam as laterais. O palato mole e a úvula identificam a passagem à garganta. O [banco de perguntas e a posição do cenário](../../dist/trichuris.js) definem a rota. A [ficha do ovo](../../art/elenco/personagens/ovo-trichuris/README.md) liga a pintura da forma ao treino e ao estúdio.
+
+Na guia Study.Orimed, p. 3–4 e 8, o ovo embrionado é a forma ingerida. A larva eclode no intestino delgado e a forma jovem segue ao ceco. Ali, ela prende a extremidade anterior fina na mucosa enquanto amadurece. No jogo, esse gesto recebe o nome **Alinhavar** e é apresentado ao concluir a boca. O efeito jogável fica para a arena do ceco. [Ciclo e morfologia · CDC](https://www.cdc.gov/dpdx/trichuriasis/)
