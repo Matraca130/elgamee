@@ -146,3 +146,19 @@ Ainda é ensaio, não padrão aprovado para as outras formas.
 Reproduza: no treino, alterne as três variantes, mova em L e pare, inverta
 de direção, ataque e esquive. Compare leitura em tela pequena com o chão
 parado e registre a escolha antes de estender para o elenco.
+
+### Broto B · Virada e gestos
+
+Novo modo de teste optativo, sem substituir o piloto B anterior. As oito vistas
+pintadas ocupam células de 192 × 176, em ordem 0°, 15°, 30°, 45°, 60°, 90°,
+135° e 180°. O olho distante se encobre à medida que gira, e cada quadro
+usa uma só pintura, com ajuste geométrico entre setores. A prancha de ações
+é referência do gesto, não uma tira copiada: os clipes existentes controlam
+preparo, soltura, esquiva e dano; a diferença entre arrancar e frear vem do
+deslocamento depois das colisões. Compara-se com o B de 15% na mesma escala,
+sem alterar o balanço. Sombra e rastro vêm do piloto anterior.
+
+Teste: na arena do Broto, use "Auli · Virada e gestos"; desloque para baixo,
+gire na diagonal e então de perfil; solte para observar a volta à pose de
+repouso. Attack/Dash/Testar defesa exercitam os demais gestos. A campanha
+e as outras formas não usam esta variante.

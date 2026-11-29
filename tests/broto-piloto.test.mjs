@@ -29,3 +29,25 @@ test('oito setores e diagonais não empilham vistas',()=>{
     assert.ok(vistaBroto(loc).i<=5);
   }
 });
+
+test('virada Auli usa oito poses, nos 24 setores; gestos não duplicam a pintura',async()=>{
+ const {vistaBrotoVivo,gestoBrotoVivo,desenhoBrotoVivo}=await import('../dist/broto-piloto.js');
+ const vistas=new Set();
+ let n=0;
+ const ctx={save(){},restore(){},translate(){},rotate(){},transform(...x){assert.ok(x.every(Number.isFinite));},drawImage(){n++;}};
+ for(let k=0;k<24;k++){
+  const a=k*Math.PI/12;
+  const loc={olharX:Math.sin(a),olharY:Math.cos(a)};
+  vistas.add(vistaBrotoVivo(loc).i);
+  for(const acao of ['idle','move','shoot','dash','hurt']){
+   n=0;desenhoBrotoVivo(ctx,{}, {...loc,acao}, {sx:1.35,pulso:1,boca:.7,olhos:.9});assert.equal(n,1);
+  }
+ }
+ assert.equal(vistas.size,8);
+ const mover=gestoBrotoVivo({acao:'move',impulsoVisual:.5},{});
+ const frear=gestoBrotoVivo({acao:'move',impulsoVisual:-.5},{});
+ assert.ok(mover.giro>0 && frear.giro<0);
+ assert.ok(gestoBrotoVivo({acao:'dash'},{sx:1.37}).sy<.92);
+ assert.ok(gestoBrotoVivo({acao:'shoot'},{pulso:1,boca:0}).sy>1.05);
+ assert.equal(gestoBrotoVivo({acao:'dash',reduzido:true},{sx:1.37}).sy,1);
+});
