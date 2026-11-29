@@ -199,38 +199,51 @@ function pontoNaFace([x, y], perfil, vertical) {
 }
 
 function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertical = 0) {
-  ctx.save();
-  ctx.globalAlpha *= Math.max(0,Math.min(1,1+vertical*1.24));
-  ctx.save();
-  ctx.translate(-13*(1-perfil),vertical*5);
+  // A membrana encobre o rosto pela geometria, não pela opacidade.
+  // O olho distante estreita antes do próximo, sem deixar um segundo rosto fantasma.
+  const exposto = (destino, inicio) => {
+    const u = Math.max(0, Math.min(1, (vertical - destino) / (inicio - destino)));
+    return u * u * (3 - 2 * u);
+  };
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
-  for (const [x, y, rx, ry, lado] of [[1, -8, 11.1, 10.6, 1], [26, -8, 8.7, 10.2, -1]]) {
+  for (const [x, y, rx, ry, lado, visivel] of [
+    [1, -8, 11.1, 10.6, 1, exposto(-.65, -.19)],
+    [26, -8, 8.7, 10.2, -1, exposto(-.95, -.66)],
+  ]) {
+    if (visivel < .025) continue;
+    ctx.save();
+    ctx.translate(x - 13*(1-perfil), vertical*5);
+    ctx.scale(visivel, 1);
     const abertura = ry * (1 - olhos * .91);
     const inclina = (3.8 + expressao * 5) * lado;
     ctx.beginPath();
-    ctx.moveTo(x - rx, y - abertura * .62 - inclina);
-    ctx.lineTo(x + rx, y - abertura * .62 + inclina);
-    ctx.quadraticCurveTo(x + rx * .62, y + abertura * 1.43, x, y + abertura);
-    ctx.quadraticCurveTo(x - rx * .70, y + abertura, x - rx, y - abertura * .62 - inclina);
+    ctx.moveTo(-rx, y - abertura * .62 - inclina);
+    ctx.lineTo(rx, y - abertura * .62 + inclina);
+    ctx.quadraticCurveTo(rx * .62, y + abertura * 1.43, 0, y + abertura);
+    ctx.quadraticCurveTo(-rx * .70, y + abertura, -rx, y - abertura * .62 - inclina);
     ctx.closePath();
     pintar(ctx, '#fff3d5', tinta, 2.8);
     if (olhos < .62) {
       ctx.save();
       ctx.clip();
-      elipse(ctx, x + perfil*rx * .32, y + .5, rx * .38, abertura * .78, tinta);
-      elipse(ctx, x + perfil*rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
+      elipse(ctx, perfil*rx * .32, y + .5, rx * .38, abertura * .78, tinta);
+      elipse(ctx, perfil*rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
       ctx.restore();
     }
     ctx.beginPath();
-    ctx.moveTo(x - rx - 2, y - abertura * .62 - inclina - 2);
-    ctx.lineTo(x + rx + 1, y - abertura * .62 + inclina);
+    ctx.moveTo(-rx - 2, y - abertura * .62 - inclina - 2);
+    ctx.lineTo(rx + 1, y - abertura * .62 + inclina);
     ctx.strokeStyle = tinta;
     ctx.lineWidth = 5.4;
     ctx.stroke();
+    ctx.restore();
   }
 
-  ctx.restore();
+  const bocaVisivel = exposto(-.92, -.52);
+  if (bocaVisivel < .025) return;
+  ctx.save();
   ctx.translate(...pontoNaFace(pontoDisparo, perfil, vertical));
+  ctx.scale(bocaVisivel, 1);
   if (boca > .13) {
     elipse(ctx, 0, 0, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
     elipse(ctx, .5, 2.5, 1.6 + boca * 2.5, 1.4, '#df9469');

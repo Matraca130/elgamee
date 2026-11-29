@@ -23,7 +23,7 @@ function gravarPintura() {
   return { boca, ctx: new Proxy(comandos, { get: (obj, chave) => obj[chave] ?? (() => {}) }) };
 }
 
-test('as quatro cristas disparam do centro da boca pintada em todas as direções', async () => {
+test('as quatro cristas disparam do centro da boca mesmo quando a membrana a encobre', async () => {
   globalThis.Image = class { async decode() {} };
   globalThis.document = { createElement: () => ({ getContext: () => gravarPintura().ctx }) };
   try {
@@ -38,7 +38,10 @@ test('as quatro cristas disparam do centro da boca pintada em todas as direçõe
           acao: 'shoot', fase: .2, rastroX: -olharX, rastroY: -olharY };
         const { boca, ctx } = gravarPintura();
         modelo.desenharCamadas(ctx, pose, { crista, locomocao });
-        assert.deepEqual(boca, [modelo.pontoOrientado(modelo.pontos.disparo, locomocao)], `${crista}, setor ${setor}`);
+        const ponto = modelo.pontoOrientado(modelo.pontos.disparo, locomocao);
+        assert.ok(ponto.every(Number.isFinite));
+        const costas = [17,18,19].includes(setor);
+        assert.deepEqual(boca, costas ? [] : [ponto], `${crista}, setor ${setor}`);
       }
     }
   } finally {

@@ -78,3 +78,12 @@ A pedido do criador, a marca visual do material genético do VSR e da
 Confluência fica no flanco traseiro. Ela se estreita nas diagonais, sem
 deslizar para o rosto, e fica encoberta nas vistas de frente e de costas.
 O ajuste é visual: a morfologia equipada e as regras da partida não mudam.
+
+### Rosto da Influenza na Arena Real
+
+Na Orofaringe, a diagonal traseira podia deixar os dois olhos translúcidos
+sobre a membrana. O modelo da Influenza é compartilhado entre o jogo da
+campanha e o treino. Agora cada olho visível mantém o contraste: o mais
+distante estreita e é encoberto primeiro; nas costas o rosto fica encoberto.
+A boca segue a mesma âncora do projétil mesmo quando a membrana a cobre.
+A pintura, as quatro cristas, o combate e a progressão não mudaram.
