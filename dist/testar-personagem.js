@@ -1,4 +1,5 @@
-import { desenharOocistoAuli, oocistoAuliPronto } from './oocisto-auli-vistas.js';
+import { oocistoAuliCarregado, oocistoAuliPronto } from './oocisto-auli-vistas.js';
+import { modeloOocisto } from './arte-oocisto.js';
 import { registros } from './elenco-personagens.js';
 import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
 import { BROTO_PADRAO, carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
@@ -53,8 +54,8 @@ function configuracao(ator) {
     itens = [select('arma','Ataque equipado',armas,['laser','crescente'].includes(id) ? id : armas[0][0]),
       marca('asas','Asas de impulso · esquiva'),marca('manto','Manto de proteínas · defesa'),
       marca('pulso','Pulso dourado · a cada três disparos')];
-    if(tipo==='oocisto'&&!['laser','crescente'].includes(id))
-      itens.push(select('oocistoVisual','Comparar o Oocisto', [['atual','Versão atual'],['auli','Auli · virada e tiro normal']]));
+    if(tipo==='oocisto')
+      itens.push(select('oocistoVisual','Comparar o Oocisto', [['auli','Auli · virada e tiro normal'],['atual','Versão anterior']]));
   } else if (tipo === 'influenza') {
     itens = [marca('ha','Hemaglutinina · fortalece o disparo',id !== 'influenza'),
       marca('na','Neuraminidase · pulso no terceiro ataque',id !== 'influenza'),
@@ -185,12 +186,16 @@ function desenharRetrato() {
     ctx.restore();
     return;
   }
-  if(ator?.tipo==='oocisto'&&opcoes?.oocistoVisual==='auli'&&opcoes.arma==='disparo'&&opcoes.asas==='0'){
+  if(ator?.tipo==='oocisto'&&opcoes?.oocistoVisual==='auli'&&opcoes.arma==='disparo'&&oocistoAuliCarregado(opcoes.asas==='1')){
     const nivel=ator.id==='oocisto-base'?0:ator.id==='oocisto-i'?1:2;
-    ctx.save();ctx.translate(w/2,h/2);ctx.scale(w/67,h/67);
-    const pintou=desenharOocistoAuli(ctx,nivel,null);
+    const escala=Math.min(w,h)/78;
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
+    modeloOocisto.desenharCamadas(ctx,modeloOocisto.neutra,{
+      oocistoAuli:true,nivelMorfologia:nivel,dash:opcoes.asas==='1',
+      defesa:opcoes.manto==='1'?'shell':null,pulso:opcoes.pulso==='1'
+    });
     ctx.restore();
-    if(pintou)return;
+    return;
   }
   globalThis.AtlasElenco?.desenhar(ctx,ator.aparencia.celula || fotos[ator.id],w/2,h/2,w-4,h-6);
 }
@@ -233,7 +238,7 @@ function iniciarArena(focar = false) {
   if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
     for (const chave of ['arma','asas','manto','pulso']) estudo.searchParams.set(chave,opcoes[chave]);
   }
-  if(opcoes.oocistoVisual==='auli')estudo.searchParams.set('oocistoVisual','auli');
+  if(opcoes.oocistoVisual)estudo.searchParams.set('oocistoVisual',opcoes.oocistoVisual);
   ui.estudio.href = estudo.href;
   // Um novo quadro reinicia a partida sem acrescentar as salas anteriores ao histórico do navegador.
   const frame = ui.arena.cloneNode(false);

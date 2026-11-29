@@ -1,37 +1,27 @@
-// Gesto visual do disparo normal. O evento e a origem física continuam
-// no clipe de ataque da arena, sem mudar o alcance ou o raio do projétil.
+// O clipe e o lampejo usam a mesma marca de soltura.
+export const instanteTiroNormalOocisto = .18;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const pontoPadrao = [28, -4];
 
-export function poseTiroNormalOocisto(pose, loc, passo, ponto = pontoPadrao) {
-  const carga = clamp(-pose.guarda);
-  const soltura = clamp(pose.guarda);
+export function poseTiroNormalOocisto(pose, loc, passo) {
+  const tempo = loc?.tempoTiro ?? (pose.guarda > 0 ? instanteTiroNormalOocisto : 0);
+  const preparando = tempo < instanteTiroNormalOocisto;
+  const carga = preparando ? clamp(-pose.guarda) : 0;
+  const soltura = preparando ? 0 : clamp(1 - (tempo - instanteTiroNormalOocisto) / .10)**2;
   const gesto = { carga, soltura };
   if (loc?.reduzido) return {...passo, tiroNormal: gesto};
   const frente = Math.abs(loc?.olharX ?? 1);
   const eixo = loc?.olharY ?? 0;
-  const recuo = -4.4*soltura - 2.8*carga;
-  const nova = {
+  const extensao = clamp(pose.guarda);
+  const recuo = -4.4*extensao - 2.8*carga;
+  return {
     ...pose, x: passo.x + recuo*frente, y: passo.y + recuo*eixo + 1.5*carga,
-    giro: passo.giro + (-.115*carga + .075*soltura)*frente,
-    sx: passo.sx*(1-.10*carga+.11*soltura),
-    sy: passo.sy*(1+.10*carga-.09*soltura),
+    giro: passo.giro + (-.115*carga + .075*extensao)*frente,
+    sx: passo.sx*(1-.10*carga+.11*extensao),
+    sy: passo.sy*(1+.10*carga-.09*extensao),
     guarda: passo.guarda + pose.guarda*.72, piscar: passo.piscar,
     tiroNormal: gesto
   };
-  // No quadro da soltura, a boca pintada coincide com o ponto original
-  // de jogo, mesmo com a passada somada. A correção desvanece no recuo.
-  const inclinar=eixo*.17;
-  function origem(p) {
-    const g=p.giro+inclinar,c=Math.cos(g),s=Math.sin(g);
-    return [p.x+ponto[0]*p.sx*c-ponto[1]*p.sy*s, p.y+ponto[0]*p.sx*s+ponto[1]*p.sy*c];
-  }
-  if(soltura>0){
-    const antes=origem(pose), depois=origem(nova), peso=soltura**4;
-    nova.x+=(antes[0]-depois[0])*peso;
-    nova.y+=(antes[1]-depois[1])*peso;
-  }
-  return nova;
 }
 
 function forma(ctx,cor,coords){

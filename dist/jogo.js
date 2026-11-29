@@ -1,5 +1,5 @@
 import { poseTiroNormalOocisto } from './oocisto-gesto-tiro.js';
-import { permiteOocistoAuli, oocistoAuliPronto } from './oocisto-auli-vistas.js';
+import { permiteOocistoAuli, oocistoAuliCarregado, pontoTiroNormalOocisto } from './oocisto-auli-vistas.js';
 import { estadoArteInfluenza } from './estado-arte-influenza.js';
 import { varianteEstilete, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
 import { hepaticGuide } from './guia-hepatica.js';
@@ -49,9 +49,7 @@ const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 const parametrosTreino=new URLSearchParams(globalThis.location?.search);
 const treino=lerTreinoCampanha(parametrosTreino);
-const oocistoAuli=treino?.capitulo==='toxoplasmose'&&!treino.gato&&parametrosTreino.get('oocistoVisual')==='auli';
-let carregaOocistoAuli=oocistoAuli;
-if(oocistoAuli)oocistoAuliPronto.then(()=>{carregaOocistoAuli=false;});
+const oocistoAuli=parametrosTreino.get('oocistoVisual')!=='atual';
 const comparacaoBroto=treino?.crista==='base'?parametrosTreino.get('brotoPiloto'):null;
 const visualMira=atlasControls.aimStyle(treino?parametrosTreino.get('visualMira'):null);
 let selectedChapter=chapters.influenza;
@@ -493,17 +491,19 @@ function progressoFaseToxocara() {
  return Math.max(0,Math.min(1,(S.clock-S.arrivedAt)/duracaoTransicaoToxocara));
 }
 
-function pontoAtaque(rig,local,pose) {
+function pontoAtaque(rig,local,pose,auli=false) {
  let nome='disparo';
  if(S.parasite?.oocisto&&traitRank('laser')){
   nome=S.parasite.gato?'olho':'olho'+(formasOocisto[S.parasite.morfologia]?.level??0);
  }else if(S.parasite?.gato&&!traitRank('crescente'))nome='pata';
  const loc={...S.p.locomocao,lado:local.lado,acao:'shoot',laser:Boolean(traitRank('laser')),reduzido:reduce};
+ if(auli)loc.tempoTiro=rig.modelo.clipes.shoot.eventos[0].tempo;
  if(rig===larvaRig)loc.transicaoFase=progressoFaseToxocara();
  const direcional=rig===gatoRig&&usarPassadaGato(loc,{laser:loc.laser,crescente:traitRank('crescente')});
- const corpo=playerPose(rig,pose,S.morph.body,rig!==gatoRig||direcional?loc:null);
+ const corpo=playerPose(rig,pose,S.morph.body,rig!==gatoRig||direcional?loc:null,auli);
  let ponto;
- if(S.parasite?.oocisto&&traitRank('crescente'))ponto=pontoCrescente(corpo,loc,direcional);
+ if(auli)ponto=pontoTiroNormalOocisto(loc);
+ else if(S.parasite?.oocisto&&traitRank('crescente'))ponto=pontoCrescente(corpo,loc,direcional);
  else if(rig===gatoRig&&nome==='olho')ponto=pontoOlhoGato(corpo,loc,S.parasite.gato==='final');
  else if(direcional)ponto=pontoDirecionalGato(nome,loc,S.parasite.gato==='final');
  return rig.ponto(nome,local,corpo,ponto,loc);
@@ -527,7 +527,8 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
  if(Math.abs(ray.x)>.08)shot.side=Math.sign(ray.x);
  const targets=aim?nearby.filter(enemy=>aimedAt(enemy,p,aim,reach,14)):nearby;
  const rig=shot.rig;
- const origin=releasePose?pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,p.locomocao.ladoVisual),releasePose):p;
+ const auli=rig===oocistoRig&&permiteOocistoAuli(appearance());
+ const origin=releasePose?pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,p.locomocao.ladoVisual),releasePose,auli):p;
  S.casts++;
  p.castAt=S.clock;
  if(S.treino&&visualMira!=='atual')S.treino.marcaDisparo={origin:{x:origin.x,y:origin.y},ray,clock:S.clock};
@@ -543,7 +544,11 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
    const beam=dispararLaserOocisto(origin,p,target,ray,reach,damage+4,S.enemies,hit);
    addEffect({...beam,type:'laser-ocular',life:.16});
   }else if(S.parasite.gato&&!crescent)patada(p,ray,damage+4);
-  else S.projectiles.push(criarDisparoOocisto(origin,p,target,ray,{alcance:reach,dano:damage,dourado:Boolean(crescent)}));
+  else {
+   const projetil=criarDisparoOocisto(origin,p,target,ray,{alcance:reach,dano:damage,dourado:Boolean(crescent)});
+   projetil.auli=auli;
+   S.projectiles.push(projetil);
+  }
  }else if(S.superState==='armed'){
   fireEcho(p,ray,nearby,reach,damage,origin);
  }else{
@@ -1992,7 +1997,7 @@ function appearance(card=null) {
   const {adaptacao,companheiro,oocisto,ovo}=S.parasite;
   const form=card?.kind==='parasite-form'?card:formasOocisto[S.parasite.morfologia];
   return {parasite:true,fase:S.step,adaptacao,companheiro,oocisto,ovo,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
-   oocistoAuli,nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),laser:Boolean(rank('laser')),
+   oocistoAuli:oocisto&&oocistoAuli&&oocistoAuliCarregado(rank('dash')>1),nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),laser:Boolean(rank('laser')),
    gato:card?.kind==='gato'?card.gato:S.parasite.gato,
    defesa:rank('shell')?'shell':rank('veil')?'veil':null,
    magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
@@ -2032,12 +2037,16 @@ function playerPosition(rig,x,y,r,side) {
  return rig===influenzaRig?influenzaPosition(x,y,r,side):{x,y:y-3,escala:r/(rig===oocistoRig?24:27),lado:side};
 }
 
-function playerPose(rig,pose,body,loc) {
+function playerPose(rig,pose,body,loc,auli=false) {
  const toxocara=rig===eggRig||rig===toxocaraRig||rig===larvaRig;
  if(toxocara&&loc?.acao==='shoot'&&loc.intensidade>0&&!reduce){
   return poseAtaqueToxocara(poseDeDeslocamento(rig,loc),pose);
  }
  if(rig===gatoRig&&loc)return poseDirecionalGato(reduce?rig.modelo.neutra:pose,loc);
+ if(auli&&loc?.acao==='shoot'){
+  const passo=reduce?rig.modelo.neutra:poseDeDeslocamento(rig,loc);
+  return poseTiroNormalOocisto(pose,loc,passo);
+ }
  if(rig===oocistoRig&&loc?.acao==='shoot'&&loc.laser){
   return rig.modelo.poseLaser(pose,loc,reduce?rig.modelo.neutra:poseDeDeslocamento(rig,loc));
  }
@@ -2059,10 +2068,8 @@ function playerPose(rig,pose,body,loc) {
 function drawParasite(g,local,look,pose,rig) {
  const {x,y,escala,lado}=local;
  const loc=rig!==gatoRig||usarPassadaGato(look.locomocao,look)?look.locomocao:null;
- if(rig===oocistoRig&&carregaOocistoAuli)return;
- const corpo=rig===oocistoRig&&loc?.acao==='shoot'&&permiteOocistoAuli(look)
-  ?poseTiroNormalOocisto(pose,loc,reduce?rig.modelo.neutra:poseDeDeslocamento(rig,loc))
-  :playerPose(rig,pose,undefined,loc);
+ const auli=rig===oocistoRig&&permiteOocistoAuli(look);
+ const corpo=playerPose(rig,pose,undefined,loc,auli);
  const casca=rig===eggRig||rig===toxocaraRig||rig===oocistoRig;
  const lift=casca&&!reduce?Math.max(0,-corpo.y):0;
  const spread=Math.max(.62,1-lift*.023);
@@ -2185,6 +2192,7 @@ function drawAnimatedPlayer(p,look,rig) {
   {...look,temper:Math.min(2,viralMorphology.faces[S.morph.face].intensity+Number(S.cells>=5)),
   flash:hurtTime<.18,antennaLit:S.superState!=='empty'};
  detail.locomocao={...andar,acao,lado,laser:Boolean(look.laser),reduzido:reduce};
+ if(rig===oocistoRig&&shooting)detail.locomocao.tempoTiro=shot.animation.tempo;
  if(p.escoltaToxocara&&S.phase!=='travel')detail.escolta=p.escoltaToxocara;
  if(!reduce){
   detail.clock=S.clock;
@@ -2452,14 +2460,15 @@ function draw() {
    const side=p.locomocao.ladoVisual;
    const rig=activePlayerRig();
    const pose=rig===gatoRig?poseSolturaGato:poseSolturaOocisto;
-   const origin=pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,side),pose);
+   const auli=rig===oocistoRig&&permiteOocistoAuli(appearance());
+   const origin=pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,side),pose,auli);
    const target=oocistoAimPoint(p,aim,reach);
    const {dx,dy,restante}=criarDisparoOocisto(origin,p,target,aim,{alcance:reach});
    atlasControls.drawAim(ctx,origin,{x:dx,y:dy},{offset:0,reach:restante,style:visualMira});
   }else atlasControls.drawAim(ctx,p,aim,{reach,style:visualMira});
  }
  drawEffects();
- for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce,oocistoAuli&&!traitRank('dash'));
+ for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce,shot.auli);
  drawPlayer();
  const marcaDisparo=S.treino?.marcaDisparo;
  if(S.phase==='play'&&marcaDisparo)atlasControls.drawAttackMark(ctx,marcaDisparo.origin,marcaDisparo.ray,S.clock-marcaDisparo.clock,visualMira,reduce);
@@ -3257,7 +3266,7 @@ function frame(time) {
   nextFrameAt=Math.max(nextFrameAt+FRAME_MS,time);
   if(S.phase==='travel')travel(dt);
   else if(S.phase==='crest')advanceCrest(dt);
-  else if(!carregaOocistoAuli&&arteDoJogadorInfluenza()==='pronta')update(dt);
+  else if(arteDoJogadorInfluenza()==='pronta')update(dt);
   if(!S||!animatedPhase(S.phase))return;
   if(S.clock>=toastUntil)$('toast').classList.remove('show');
   draw();hud();
