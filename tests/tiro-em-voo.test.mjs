@@ -40,7 +40,7 @@ test('as quatro cristas disparam do centro da boca mesmo quando a membrana a enc
         modelo.desenharCamadas(ctx, pose, { crista, locomocao });
         const ponto = modelo.pontoOrientado(modelo.pontos.disparo, locomocao);
         assert.ok(ponto.every(Number.isFinite));
-        const costas = [17,18,19].includes(setor);
+        const costas = setor>=13 && setor<=23;
         assert.deepEqual(boca, costas ? [] : [ponto], `${crista}, setor ${setor}`);
       }
     }

@@ -87,3 +87,11 @@ campanha e o treino. Agora cada olho visível mantém o contraste: o mais
 distante estreita e é encoberto primeiro; nas costas o rosto fica encoberto.
 A boca segue a mesma âncora do projétil mesmo quando a membrana a cobre.
 A pintura, as quatro cristas, o combate e a progressão não mudaram.
+
+### Perspectiva facial da Influenza
+
+Depois de comparar dois novos quadros, a inclinação e a posição das pálpebras
+passaram a seguir a curvatura do corpo. De perfil há um olho inteiro legível;
+na diagonal traseira ele acompanha a borda e se encobre. A boca desaparece
+antes, sem alterar a âncora, o ritmo ou o dano do disparo. Comparação em Canvas
+de oito ângulos na escala da arena e testes das quatro cristas.

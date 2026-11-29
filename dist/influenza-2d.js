@@ -191,59 +191,74 @@ function haste(ctx, encaixe, curva, { tipo, escala, recolhimento, luz }) {
 
 function vistaDaMembrana(loc) {
   const lado = loc?.ladoVisual ?? loc?.lado ?? 1;
-  return [(loc?.olharX ?? lado) * lado, loc?.olharY ?? 0];
+  // Cartas e ecos sem direção usam uma vista frontal em três quartos.
+  return loc ? [Math.abs(loc.olharX ?? lado), loc.olharY ?? 0] : [.6, .8];
 }
 
 function pontoNaFace([x, y], perfil, vertical) {
+  // A boca e o ponto do disparo viajam juntos. Depois da tangente,
+  // o ponto de soltura continua a acompanhar a direção, mesmo atrás da casca.
   return [x * perfil, y + vertical * 5];
 }
 
+// Projetamos uma face sobre a parte visível de um volume arredondado.
+// A tangente da membrana oculta a feição de trás; o olho não fica no meio do casco.
+export function projetarRostoInfluenza(perfil, vertical) {
+  const rumo = Math.atan2(perfil, vertical);
+  const olhos = [-.66, .34].flatMap((offset, i) => {
+    const angulo = rumo + offset;
+    const vista = Math.cos(angulo);
+    if (vista <= .08) return [];
+    const borda = Math.min(1, (vista - .08) / .23);
+    return [{
+      x: 40 * Math.sin(angulo),
+      y: -8 + vertical * 5 - 2 * (1-vista),
+      // A pálpebra encurta perto do contorno, em vez de esticar um olho inteiro.
+      largura: (i ? 9.3 : 10.3) * (.58 + .42 * vista) * borda,
+      altura: (i ? 9.2 : 10) * (.8 + .2 * borda),
+      borda, vista, inclinacao: (i ? -1 : 1) * .7 + Math.sin(angulo) * .32,
+    }];
+  });
+  const boca = Math.max(0, Math.min(1, (Math.cos(rumo - .33) - .12) / .20));
+  return { olhos, boca };
+}
+
 function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertical = 0) {
-  // A membrana encobre o rosto pela geometria, não pela opacidade.
-  // O olho distante estreita antes do próximo, sem deixar um segundo rosto fantasma.
-  const exposto = (destino, inicio) => {
-    const u = Math.max(0, Math.min(1, (vertical - destino) / (inicio - destino)));
-    return u * u * (3 - 2 * u);
-  };
+  const face = projetarRostoInfluenza(perfil, vertical);
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
-  for (const [x, y, rx, ry, lado, visivel] of [
-    [1, -8, 11.1, 10.6, 1, exposto(-.65, -.19)],
-    [26, -8, 8.7, 10.2, -1, exposto(-.95, -.66)],
-  ]) {
-    if (visivel < .025) continue;
-    ctx.save();
-    ctx.translate(x - 13*(1-perfil), vertical*5);
-    ctx.scale(visivel, 1);
+  for (const olho of face.olhos) {
+    const { x, y, largura: rx, altura: ry, borda, inclinacao } = olho;
     const abertura = ry * (1 - olhos * .91);
-    const inclina = (3.8 + expressao * 5) * lado;
+    const inclina = (3.6 + expressao * 4) * inclinacao * borda;
+    ctx.save();
+    ctx.translate(x, y);
     ctx.beginPath();
-    ctx.moveTo(-rx, y - abertura * .62 - inclina);
-    ctx.lineTo(rx, y - abertura * .62 + inclina);
-    ctx.quadraticCurveTo(rx * .62, y + abertura * 1.43, 0, y + abertura);
-    ctx.quadraticCurveTo(-rx * .70, y + abertura, -rx, y - abertura * .62 - inclina);
+    ctx.moveTo(-rx, -abertura * .52 - inclina);
+    ctx.quadraticCurveTo(-rx * .1, -abertura * .72, rx, -abertura * .52 + inclina);
+    ctx.quadraticCurveTo(rx * .64, abertura * 1.3, 0, abertura);
+    ctx.quadraticCurveTo(-rx * .72, abertura * .88, -rx, -abertura * .52 - inclina);
     ctx.closePath();
-    pintar(ctx, '#fff3d5', tinta, 2.8);
-    if (olhos < .62) {
+    pintar(ctx, '#fff3d5', tinta, 2.2 * borda);
+    if (olhos < .62 && borda > .38) {
       ctx.save();
       ctx.clip();
-      elipse(ctx, perfil*rx * .32, y + .5, rx * .38, abertura * .78, tinta);
-      elipse(ctx, perfil*rx * .28, y - abertura * .25, 1.6, 1.6, '#fffbee');
+      elipse(ctx, rx * .19, .5, rx * .43, abertura * .75, tinta);
+      elipse(ctx, rx * .11, -abertura * .23, 1.5*borda, 1.5*borda, '#fffbee');
       ctx.restore();
     }
     ctx.beginPath();
-    ctx.moveTo(-rx - 2, y - abertura * .62 - inclina - 2);
-    ctx.lineTo(rx + 1, y - abertura * .62 + inclina);
+    ctx.moveTo(-rx, -abertura * .52 - inclina - 1);
+    ctx.quadraticCurveTo(-rx * .1, -abertura * .72 - 1, rx, -abertura * .52 + inclina - 1);
     ctx.strokeStyle = tinta;
-    ctx.lineWidth = 5.4;
+    ctx.lineWidth = 3.8 * borda;
     ctx.stroke();
     ctx.restore();
   }
 
-  const bocaVisivel = exposto(-.92, -.52);
-  if (bocaVisivel < .025) return;
+  if (face.boca < .025) return;
   ctx.save();
   ctx.translate(...pontoNaFace(pontoDisparo, perfil, vertical));
-  ctx.scale(bocaVisivel, 1);
+  ctx.scale(face.boca, 1);
   if (boca > .13) {
     elipse(ctx, 0, 0, 3.4 + boca * 5.5, 1.4 + boca * 7, tinta, '#38615e', 1.6, -.17);
     elipse(ctx, .5, 2.5, 1.6 + boca * 2.5, 1.4, '#df9469');
