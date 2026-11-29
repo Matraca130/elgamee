@@ -67,6 +67,19 @@ No ataque, marque primeiro o instante em que o motor solta o efeito. Distribua o
 
 Compare as duas versões lado a lado na velocidade da partida, com o mesmo percurso, direção, equipamento e escala. Se houver um tranco, pause no quadro em que o pé desliza, a peça perde o encaixe ou a orientação salta. No modo de movimento reduzido, confira se o aviso e o contato continuam legíveis com menor balanço e menos efeitos secundários. Guarde a comparação na ficha da forma e registre a ação e os comandos usados.
 
+## Referência do Oocisto para virada e ataque em movimento
+
+O criador aprovou a virada e o tiro normal das três cascas em 29/11/2026, depois de ver o comparativo da v49. O [PR #59](https://github.com/Matraca130/elgamee/pull/59) registra a entrega e a [ficha do Oocisto](../../art/elenco/personagens/oocisto/README.md#aprovação-e-medidas-da-v49) guarda as medidas do piloto.
+
+| Critério | Como repetir e registrar |
+| --- | --- |
+| Uma silhueta por quadro | Fixe o pivô e a altura do apoio nas poses. Passe pela frente, flanco e costas nos dois sentidos e inverta uma curva em andamento. Compare a largura, o apoio e a posição das peças imediatamente antes e depois de cada troca de vista. Confira que a íris equipada ocupa a área da íris original na pose e fica ocluída no dorso. |
+| Passada contínua durante a ação | Componha preparo, golpe e recuperação em cima da fase de locomoção em curso. Atire de perfil, na curva e recuando. Pause no fim da ação e confira se o personagem retoma o deslocamento a partir do mesmo apoio e posição da passada. |
+| Mesmo instante e ponto de saída | No evento de soltura, compare a origem do projétil com a âncora visível transformada pela pose ativa. Use essa mesma pose e âncora para o efeito e, quando houver, para a mira. Confira um único evento de golpe, o lampejo no instante da soltura e a recuperação. Com movimento reduzido, confira o instante e a leitura do impacto. |
+| Comparação reproduzível | Repita percurso, comandos, câmera, escala, estágio e equipamento. Veja lado a lado na velocidade do jogo e pause no apoio e na soltura. Guarde o antes e depois na ficha e declare as dimensões e quadros por segundo da captura, além dos controles e aparelhos usados no teste. |
+
+Para outras formas, determine setores de visão, poses, âncoras e tempo de soltura a partir da silhueta e do clipe próprios. A marca de 180 ms e os setores de 24° e 112° pertencem ao Oocisto. O vídeo de referência foi exportado em 1920 × 1080 a 60 fps.
+
 ## Quando reavaliar o 3D
 
 Experimente **3D pré-renderizado para sprites** se produzir e revisar combinações de ações e direções passar a dominar o trabalho. Compare o resultado com a pintura aprovada na escala real da arena e considere o custo dos sprites exportados. Uma futura câmera livre ou iluminação dinâmica indispensável à jogabilidade justificaria avaliar 3D em tempo real.
