@@ -1,14 +1,14 @@
 const pixelsMaximos = 8_388_608;
 const ladoMaximo = 4096;
-// Até 16 MiB RGBA no bitmap principal para elevar a densidade acima de 2×.
-const pixelsAltaDensidade = 4_194_304;
+// Até 24 MiB RGBA para a densidade extra, dentro do limite total de 32 MiB.
+const pixelsAltaDensidade = 6_291_456;
 
 export function arenaResolution(width, height, deviceRatio = 1) {
   if (!(Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0)) return null;
   const area = width * height;
   const density = Number.isFinite(deviceRatio) && deviceRatio > 0 ? deviceRatio : 1;
-  // Telefones 3× não precisam ampliar o bitmap 2× quando a área cabe no orçamento.
-  // Acima de 4 MP a elevação cede lugar ao teto anterior, sem afetar desktop 4K.
+  // As telas 3× aproveitam até 6 MP. A resolução nativa de desktops 4K
+  // e de telas 2× continua disponível sob o teto global.
   const densityLimit = Math.max(2, Math.min(3, Math.sqrt(pixelsAltaDensidade / area)));
   const ratio = Math.min(densityLimit, density, ladoMaximo / width, ladoMaximo / height,
     Math.sqrt(pixelsMaximos / area));
@@ -19,11 +19,14 @@ export function arenaResolution(width, height, deviceRatio = 1) {
   };
 }
 
-export function roomRasterPlan(size, scale, ratio) {
+export function roomRasterPlan(size, scale, ratio, sourcePixels = Infinity) {
   const displayPixels = Math.max(1, Math.round(size * scale * ratio));
   // Cenário pintado fica no orçamento anterior de cache; não cresce junto
   // do bitmap principal acima de 2×. Sprites e efeitos conservam o DPR novo.
-  const rasterPixels = Math.min(displayPixels, Math.max(1, Math.round(size * scale * 2)));
+  const cacheLimit = Math.max(1, Math.round(size * scale * 2));
+  // Se for necessário ampliar na tela, guarde a pintura até o seu tamanho
+  // original. Isso evita redimensionar a mesma imagem em duas etapas.
+  const rasterPixels = displayPixels <= cacheLimit ? displayPixels : Math.min(cacheLimit, sourcePixels);
   return { displayPixels, rasterPixels };
 }
 

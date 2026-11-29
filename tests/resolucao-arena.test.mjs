@@ -11,7 +11,8 @@ test('preserva a resolução nativa em tela cheia e usa a densidade extra quando
   assert.deepEqual(arenaResolution(390,740,3),{ratio:3,pixelWidth:1170,pixelHeight:2220});
   assert.deepEqual(arenaResolution(740,390,3),{ratio:3,pixelWidth:2220,pixelHeight:1170});
   assert.deepEqual(arenaResolution(430,932,3),{ratio:3,pixelWidth:1290,pixelHeight:2796});
-  assert.deepEqual(arenaResolution(1280,720,3),{ratio:Math.sqrt(4_194_304/(1280*720)),pixelWidth:2730,pixelHeight:1536});
+  assert.deepEqual(arenaResolution(1024,768,3),{ratio:Math.sqrt(8),pixelWidth:2896,pixelHeight:2172});
+  assert.deepEqual(arenaResolution(1280,720,3),{ratio:Math.sqrt(6_291_456/(1280*720)),pixelWidth:3344,pixelHeight:1881});
   assert.deepEqual(arenaResolution(1920,1080,3),{ratio:2,pixelWidth:3840,pixelHeight:2160});
   assert.deepEqual(arenaResolution(3840,2160,3),arenaResolution(3840,2160,2));
   assert.equal(arenaResolution(0,540,2),null);
@@ -26,6 +27,10 @@ test('densidade da tela não multiplica a memória do cache de pintura do cenár
   assert.deepEqual(roomRasterPlan(760,1.13,1),{displayPixels:859,rasterPixels:859});
   assert.deepEqual(roomRasterPlan(760,1.13,2),{displayPixels:1718,rasterPixels:1718});
   assert.deepEqual(roomRasterPlan(760,1.13,3),{displayPixels:2576,rasterPixels:1718});
+  // A pintura hepática tem 1254 px e os recortes respiratórios têm 596 px.
+  assert.deepEqual(roomRasterPlan(760,1.13,3,1254),{displayPixels:2576,rasterPixels:1254});
+  assert.deepEqual(roomRasterPlan(760,1.13,3,596),{displayPixels:2576,rasterPixels:596});
+  assert.deepEqual(roomRasterPlan(760,1.13,2,596),{displayPixels:1718,rasterPixels:1718});
 });
 
 test('mudanças de densidade reconfiguram o Canvas sem recriar o bitmap quando as dimensões coincidem', t => {

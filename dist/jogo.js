@@ -1,8 +1,9 @@
 import { estadoArteInfluenza } from './estado-arte-influenza.js';
 import { varianteEstilete, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
 import { hepaticGuide } from './guia-hepatica.js';
+import { desenharPulsoSecretado, duracaoPulsoSecretado, posePulsoSecretado } from './pulso-secretado.js';
 import { hepaticChapter, hepaticLabStage } from './capitulo-hepatico.js';
-import { atualizarLancetas, desenharLancetas, desenharAliadoHepatico, desenharHepatocito } from './arte-hepatica.js';
+import { atualizarLancetas, desenharLancetas, desenharViajanteFerido, desenharHepatocito } from './arte-hepatica.js';
 import { partidaArena, chegadaArena } from './transicao-arena.js';
 import { desenharOndaAnticorpos } from './onda-anticorpos.js';
 import { desenharSolturaDefesa } from './onda-defesa.js';
@@ -563,14 +564,15 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
   addEffect({type:'pulse',x:p.x,y:p.y,r,color:pulsoDourado?'#ffcc63':'#ffe7a7',life:.34});
   for(const enemy of S.enemies)if(distance(enemy,p)<r+enemy.r)hit(enemy,pulsoDourado?18:11);
  }
- if(S.hepatic)hepaticAttack(p,targets[0]);
+ if(S.hepatic)hepaticAttack(p,targets[0],ray);
  if(!S.parasite&&!S.hepatic?.lab)assistShots(nearby,ray);
 }
 
-function hepaticAttack(p,target){
+function hepaticAttack(p,target,ray){
  if(traitRank('hbe')&&S.casts%3===0){
   const r=103;
-  addEffect({type:'pulse',x:p.x,y:p.y,r,color:'#ff9ccc',life:.4});
+  S.hepatic.pulsoEm=S.clock;
+  addEffect({type:'pulso-secretado',x:p.x,y:p.y,r,angle:Math.atan2(ray.y,ray.x),life:duracaoPulsoSecretado});
   for(const enemy of S.enemies)if(distance(enemy,p)<r+enemy.r)hit(enemy,20);
  }
  if(!traitRank('hbx')||!target||++S.hepatic.xHits%4)return;
@@ -813,11 +815,15 @@ function updateHepaticAlly(dt){
  const state=S.hepatic;
  if(!state?.ally||!state.met||(!state.revealed&&S.step>0))return;
  const ally=state.ally,p=S.p,d=distance(ally,p);
+ const {x,y}=ally;
  if(d>49){
   const travel=Math.min(d-49,88*dt)/d;
   ally.x+=(p.x-ally.x)*travel;
   ally.y+=(p.y-ally.y)*travel;
  }
+ atualizarLocomocao(ally.locomocao,ally.x-x,ally.y-y,dt,{
+  comprimento:arenaArt.auxiliares.hbv.passada,velocidade:88,reduzido:reduce
+ });
  if(!state.revealed||S.roomCleared||S.clock-state.allyShotAt<1.7)return;
  const enemy=attackTargets(ally,140)[0];
  if(!enemy)return;
@@ -892,7 +898,7 @@ function enterArena(step) {
  S.pressure=null;S.studySeen=false;
  if(S.hepatic){
   S.hepatic.enteredAt=S.clock;
-  S.hepatic.ally=room().ally?{...room().ally}:null;
+  S.hepatic.ally=room().ally?{...room().ally,locomocao:criarLocomocao()}:null;
  }
  if(S.parasite){
   S.parasite.shield=Boolean(evolucoesToxocara[S.parasite.companheiro]?.shield);
@@ -1098,6 +1104,7 @@ function setPanel(phase) {
  $('crewHud').hidden=testing;
  $('crewPause').hidden=testing;
  $('hepaticLabExit').hidden=!testing;
+ $('compararPulso').hidden=S?.hepatic?.lab?.id!=='hbe';
  $('arenaActions').hidden=phase!=='play';
  $('travelNote').hidden=phase!=='travel'&&phase!=='crest';
  $('touchLegend').hidden=phase!=='play'||!controls.hasTouch();
@@ -1852,7 +1859,9 @@ function makeRoom() {
 
 function drawRoom() {
  const size=respiratory.size;
- const {displayPixels,rasterPixels:pixels}=roomRasterPlan(size,scale,dpr);
+ const atlas=S.hepatic?hepaticAtlas:S.parasite?parasiteAtlas:roomAtlas;
+ const sourcePixels=atlas.naturalWidth?(S.hepatic?atlas.naturalWidth:atlas.naturalWidth/2-4):undefined;
+ const {displayPixels,rasterPixels:pixels}=roomRasterPlan(size,scale,dpr,sourcePixels);
  if(mapCache.width!==pixels){
   mapCache.width=mapCache.height=pixels;
   mapDirty=true;
@@ -2256,6 +2265,11 @@ function drawPlayer() {
  const pose={clock:reduce?0:S.clock,stride,lift,facing:p.facing,temper,
   streak:p.dash>0&&!reduce ? .15 : 0,flash:S.clock-p.hitAt<.18,
   antennaLit:S.superState!=='empty'};
+ if(look.secretion){
+  const intervalo=S.stats.interval-traitRank('ha')*.025;
+  const carga=S.casts%3===2?1-S.nextAttack/intervalo:0;
+  pose.pulso=posePulsoSecretado(carga,S.clock-(S.hepatic.pulsoEm??-Infinity),reduce);
+ }
  if(p.dash>0&&!reduce) {
   ctx.globalAlpha=.26;
   arenaArt.drawVirus(ctx,p.x-p.fx*18,p.y-p.fy*24,21,look,pose);
@@ -2304,6 +2318,9 @@ function drawEffects() {
   }else if(effect.type==='patada'){
    ctx.globalAlpha=1;
    desenharPatada(ctx,effect,t,reduce);
+  }else if(effect.type==='pulso-secretado'){
+   ctx.globalAlpha=1;
+   desenharPulsoSecretado(ctx,effect,t,reduce);
   }else if(effect.type==='pulse') {
    if(effect.antibody){
     ctx.globalAlpha=1;
@@ -2410,7 +2427,8 @@ function draw() {
   if(!S.hepatic.met||area.reveal&&!S.hepatic.revealed){
    arenaArt.marker(ctx,{...ally,tone:'#f8d3a3'},ally.label,true,S.clock,reduce,'study');
   }
-  desenharAliadoHepatico(ctx,ally,S.clock-S.hepatic.enteredAt,{revelado:S.hepatic.revealed,reduzido:reduce});
+  if(S.hepatic.revealed)crew.drawAlly('hbv',1,ally,ally.r);
+  else desenharViajanteFerido(ctx,ally,S.clock-S.hepatic.enteredAt,reduce);
  }
  for(const orb of S.orbs)arenaArt.drawFragment(ctx,orb,reduce);
  for(const enemy of S.enemies){
@@ -3076,10 +3094,13 @@ function drawEscort(){
   if(!a||S.phase==='intro')return;
   const id=state.escort;
   if(escoltaVisual?.jogador!==S.p||escoltaVisual.id!==id||escoltaVisual.arena!==S.step)updateEscort(0);
-  const {x,y,locomocao,coletaEm}=escoltaVisual;
-  const coleta=arenaArt.intensidadeColeta(S.clock,coletaEm);
+  const coleta=arenaArt.intensidadeColeta(S.clock,escoltaVisual.coletaEm);
+  drawAlly(id,a.level,escoltaVisual,12,coleta);
+}
+
+function drawAlly(id,level,{x,y,locomocao},radius,coleta=0){
   const pose=arenaArt.poseAuxiliar(id,S.clock,locomocao.intensidade,locomocao.lado,reduce,locomocao,{coleta});
-  arenaArt.drawActor(ctx,spriteCanvas(byId[id],a.level),x,y,12,pose);
+  arenaArt.drawActor(ctx,spriteCanvas(byId[id],level),x,y,radius,pose);
 }
 hub.addEventListener('click',e=>{
   const button=e.target.closest('button');
@@ -3142,7 +3163,7 @@ globalThis.AtlasElenco?.pronto.then(pronto=>{
  }
 });
 state=readSave();
-return {open,isOpen:()=>!hub.hidden,drawEscort,updateEscort,signalEscort,extraReach:()=>{const a=escort();return a?12+3*a.level:0;},
+return {open,isOpen:()=>!hub.hidden,drawEscort,drawAlly,updateEscort,signalEscort,extraReach:()=>{const a=escort();return a?12+3*a.level:0;},
   fusionsFound:()=>Array.isArray(state.fusions)?state.fusions.filter(id=>Object.hasOwn(FUSIONS,id)):[],
   discoverFusion:id=>transact(data=>{
     const found=Array.isArray(data.fusions)?data.fusions:[];

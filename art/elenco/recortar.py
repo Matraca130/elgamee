@@ -60,7 +60,7 @@ def preparar_quadro(saida):
     quadro.paste(saida, (2, 2))
     return quadro
 
-def pintar_recorte(im, nome):
+def pintar_recorte(im, nome, *, tamanho_original=False):
     rgb = np.asarray(im.convert("RGB"), dtype=np.int16)
     r, g, b = rgb.transpose(2, 0, 1)
 
@@ -114,7 +114,7 @@ def pintar_recorte(im, nome):
     limites = saida.getbbox()
     if not limites:
         raise ValueError(f"Sem silhueta em {nome}")
-    return preparar_quadro(saida)
+    return saida.crop(limites) if tamanho_original else preparar_quadro(saida)
 
 def gatos_finais():
     # Há apenas quatro silhuetas contínuas no alfa. A separação por componente

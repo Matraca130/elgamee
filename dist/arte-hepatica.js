@@ -123,12 +123,12 @@ export function desenharLancetas(g, arena, tempo, reduzido = false) {
   }
 }
 
-function olhos(g, piscar, revelado) {
+function olhosDoViajante(g, piscar) {
   for (const x of [-6, 6]) {
     if (piscar) {
       pintura(g, `M${x - 4} -5 q4 2 8 0`, tinta, tinta, 1.5);
     } else {
-      const altura = revelado ? 3.8 : 2.2;
+      const altura = 2.2;
       oval(g, x, -5, 3.7, altura, '#fff2c7', tinta, 1.3);
       oval(g, x + .55, -4.8, 1.35, altura * .58, tinta);
     }
@@ -145,26 +145,10 @@ function viajante(g) {
   pintura(g, 'M11 8 l2 7 M8 10 l8 3', '#926a60', '#926a60', .9);
 }
 
-function partícula(g) {
-  g.save();
-  g.rotate(Math.PI / 12);
-  for (let i = 0; i < 8; i++) {
-    g.rotate(volta / 8);
-    pintura(g, 'M-3 -15 L-3 -22 -6 -24 -3 -27 3 -27 6 -24 3 -22 3 -15Z', '#dab971');
-  }
-  g.restore();
-  const envoltorio = g.createRadialGradient(-9, -10, 3, 1, 1, 23);
-  envoltorio.addColorStop(0, '#c8eea4');
-  envoltorio.addColorStop(.55, '#5ba994');
-  envoltorio.addColorStop(1, '#446179');
-  oval(g, 0, 0, 20, 19, envoltorio, tinta, 2.4);
-  pintura(g, 'M0 -15 L13 -8 14 5 5 15 -9 12 -15 2 -12 -10Z', '#a68ab7', '#533666', 1.5);
-  pintura(g, 'M-14 -5 Q-13 -13 -4 -15 Q-11 -11 -12 -5Z M8 9 L14 5 13 10 6 14Z', '#f7deab', null);
-  pintura(g, 'M-5 5 Q-3 9 1 6 Q4 4 6 7 M-5 9 Q-1 7 4 10', '#55346a', '#55346a', 1.2);
-}
-
-export function desenharAliadoHepatico(g, { x, y, r = 25 }, tempo, { revelado = false, reduzido = false } = {}) {
-  const balanco = reduzido ? 0 : Math.sin(tempo * 4) * (revelado ? 2 : .9);
+export function desenharViajanteFerido(g, { x, y, r = 25, locomocao }, tempo, reduzido) {
+  const ritmo = locomocao.faseAssinada * volta;
+  const passo = reduzido ? 0 : locomocao.intensidade;
+  const folego = reduzido ? 0 : Math.sin(tempo * 3.2);
   const piscar = !reduzido && tempo % 3.7 > 3.56;
   g.save();
   g.translate(x, y);
@@ -172,10 +156,13 @@ export function desenharAliadoHepatico(g, { x, y, r = 25 }, tempo, { revelado = 
   g.lineJoin = 'round';
   oval(g, 0, 12, 22, 7, '#291c34b3');
   oval(g, 0, 12, 25, 12, '#f6d79412', '#ffdfab', 1.5);
-  g.translate(0, -7 + balanco);
-  if (revelado) partícula(g);
-  else viajante(g);
-  olhos(g, piscar, revelado);
+  // A barra do manto apoia no chão. O viajante manca de um lado durante a escolta.
+  g.translate(0, 13 - passo * (1 - Math.cos(ritmo)) * 1.25);
+  g.rotate((folego * .014 + Math.sin(ritmo) * passo * .065) * locomocao.ladoVisual);
+  g.scale(1 - folego * .012, 1 + folego * .018);
+  g.translate(0, -20);
+  viajante(g);
+  olhosDoViajante(g, piscar);
   g.restore();
 }
 

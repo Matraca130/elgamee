@@ -22,4 +22,8 @@ for (const entry of await readdir(dist, { withFileTypes: true })) {
     await copyFile(from, to);
   }
 }
+await copyFile(
+  new URL('../docs/arte/elenco/dane-pulso-hd.mp4', import.meta.url),
+  join(output, 'dane-pulso-hd.mp4'),
+);
 await writeFile(join(output, '.nojekyll'), '');

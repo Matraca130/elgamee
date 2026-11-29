@@ -405,6 +405,7 @@ label.talent-item{cursor:pointer}
   color:var(--mut);font-size:13px;line-height:1.3;border-top:1px solid var(--line);padding-top:4px
 }
 .arena-roster b{color:var(--ink)}
+#compararPulso{padding-block:4px;color:var(--ink);font-weight:700;text-underline-offset:3px}
 #loadoutEnd{display:flex;gap:4px 12px;flex-wrap:wrap;margin:10px 0 14px}
 #loadoutEnd li{padding:3px 7px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:6px}
 #stage .arena-card>h2{margin-bottom:5px}
