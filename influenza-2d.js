@@ -1,6 +1,6 @@
 import { Personagem2D, pintarVolume } from './personagem-2d.js';
 import { carregarEstilete, desenharEstilete } from './arte-estilete.js';
-import { carregarBrotoB, desenharBrotoB, carregarBrotoVivo, desenhoBrotoVivo } from './broto-piloto.js';
+import { varianteEstilete, carregarBrotoB, desenharBrotoB, carregarBrotoVivo, desenhoBrotoVivo } from './broto-piloto.js';
 
 const tinta = '#18313b';
 const pontoDisparo = [28, 11.5];
@@ -561,13 +561,12 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
           ctx.save();ctx.translate(27*(perfil-1),5*vertical);espiral(ctx,pose.hastes,antennaLit);ctx.restore();
         }
         if(defense||flash)elipse(ctx,0,0,55,43,null,flash?'#ffe0ac':'#a5e1d9',2.6);
-        const piloto=crista==='base'?aparencia?.brotoPiloto:null;
+        const piloto=varianteEstilete(crista,aparencia?.brotoPiloto);
         const temVivo=piloto==='vivo'&&desenhoBrotoVivo(ctx,brotoVivo,voo,pose);
-        if(!temVivo && !desenharBrotoB(ctx,brotoB,voo,pose,piloto)) {
-          desenharEstilete(ctx,estilete,crista,voo,pose);
-        }
+        const temBroto=temVivo || desenharBrotoB(ctx,brotoB,voo,pose,piloto);
+        if(!temBroto) desenharEstilete(ctx,estilete,crista,voo,pose);
         const janela=1-pesoDaFrente(perfil,vertical);
-        if(janela>.08 && vertical>-.70 && !aparencia?.brotoPiloto){
+        if(janela>.08 && vertical>-.70 && !temBroto){
           ctx.save();ctx.translate(-17*perfil,23);ctx.scale(.38*janela,.40);
           nucleo(ctx,pose.pulso,aparencia);ctx.restore();
         }

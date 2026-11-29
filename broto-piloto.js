@@ -1,5 +1,11 @@
+export const BROTO_PADRAO='vivo';
+
+// As variantes históricas só são escolhidas explicitamente no treino.
 export function varianteBroto(valor){
- return valor==='b100'||valor==='b115'||valor==='vivo' ? valor : null;
+ return valor==='b100'||valor==='b115'||valor==='atual' ? valor : BROTO_PADRAO;
+}
+export function varianteEstilete(crista='base', comparacao=null, hepatica=false){
+ return !hepatica && crista==='base' ? varianteBroto(comparacao) : null;
 }
 export function enquadrarBroto(variante,loc,pose){
  const reduzido=loc?.reduzido;
@@ -46,7 +52,7 @@ export function vistaBroto(loc){
 }
 // Atlas deduplicado: uma única pintura por frame; olhos jamais atravessam a nuca.
 export function desenharBrotoB(ctx,atlas,loc,pose,variante){
- if(!atlas||!variante)return false;
+ if(!atlas||(variante!=='b100'&&variante!=='b115'))return false;
  const {i,desvio}=vistaBroto(loc);
  const e=enquadrarBroto(variante,loc,pose);
  const modulo=.64*e.tamanho*(1-.07*Math.min(1,Math.abs(desvio)/23));
