@@ -37,3 +37,5 @@ Use a guia para definir o corpo, as formas por estádio, os ambientes, as transi
 No banco, associe cada questão a espécie, tema, dificuldade e página impressa. Escreva o enunciado, a resposta correta, as alternativas e a explicação a partir da guia. Cubra morfologia, ciclo, patogenia, diagnóstico, epidemiologia e profilaxia conforme o material de cada espécie. A cada pergunta, sorteie entre itens elegíveis para a forma, arena ou recompensa, com variação de tema e dificuldade e sem repetir itens enquanto houver alternativas elegíveis na partida.
 
 Na etapa de arte, compare pranchas estáticas com as mesmas formas, a mesma pose e a mesma câmera, em vista ampliada e numa prévia da escala da arena. A opção **Tinta e contraluz** explora pintura 2D com recortes de luz e sombras profundas inspirados em Hades. Aguarda a escolha do criador antes da prévia de animação.
+
+O primeiro estudo de chefe dessa direção é o [Ascaris lumbricoides](../../art/elenco/personagens/ascaris/README.md), com pranchas de morfologia e uma proposta de desafio especial para a obstrução intestinal.
