@@ -17,3 +17,23 @@ O ciclo de *T. canis* dispensa vetor. No humano, as larvas podem migrar para dif
 - Dê uma função de jogo fixa ao hospedeiro definitivo de cada espécie. A escolha de combate usa um espaço de companheiro, mesmo quando a ficha lista vários hospedeiros.
 - Reserve um espaço de apoio aéreo para protótipos que ganhem um papel próprio com ele. Separe habitat e via de transmissão no mapa. Use vetor em espécies cujo ciclo envolve vetor.
 - Mude as fases e as formas conforme a espécie. Reserve proglotes para a fase adulta dos cestódeos que as apresentam. Uma rota de *Taenia solium* pode ensinar a diferença entre a tênia adulta no intestino e o cisticerco nos tecidos. [Cisticercose · CDC](https://www.cdc.gov/dpdx/cysticercosis/index.html)
+
+## Guia do elenco intestinal
+
+**Aceita em 29 de novembro de 2026.** A transcrição *Parásitos intestinales*, da Study.Orimed (2025), enviada pelo criador, define as espécies e o conteúdo biológico do capítulo intestinal. A tabela usa a numeração impressa na guia. O anexo se chama `PARÁSITOS INTESTINALES - STUDYORIMED - TRANSCRIPC_251220_212656.PDF`.
+
+| Espécie | Páginas impressas | Referência para a representação |
+| --- | --- | --- |
+| *Ascaris lumbricoides* | 1–3 e 8–9 | Adulto cilíndrico, boca com três lábios e cauda enrolada no macho. Adultos no intestino delgado. |
+| *Trichuris trichiura* | 3–4 e 8–9 | Adulto com anterior fino que se fixa à mucosa e terço posterior mais espesso. A fase adulta se desenvolve no ceco. |
+| *Ancylostoma duodenale* | 4–6 e 8–9 | Adulto com dois pares de dentes que se fixa à mucosa intestinal. |
+| *Necator americanus* | 4–6 e 8–9 | Adulto com placas cortantes que se fixa à mucosa intestinal. |
+| *Strongyloides stercoralis* | 6–9 | Fêmea parasitária na mucosa do delgado. A larva rabditoide que alcança a luz intestinal tem papel próprio no ciclo e no diagnóstico. |
+| *Giardia intestinalis* | 9–12 | Trofozoíto piriforme, dois núcleos, disco ventral e quatro pares de flagelos. O cisto é outra forma do ciclo. |
+| *Enterobius vermicularis* | 12–14 | Adultos no ceco, cauda reta na fêmea e espiralada no macho. Ovo com uma face plana e outra convexa. |
+
+Use a guia para definir o corpo, as formas por estádio, os ambientes, as transições do ciclo e a base biológica das habilidades e dos encontros. Separe a descrição de estudo dos efeitos e atributos fictícios do combate. Por exemplo, a guia sustenta a adesão de *Giardia* pelo disco ventral (p. 10). A ancoragem contra uma corrente pode ser testada como efeito de jogo.
+
+No banco, associe cada questão a espécie, tema, dificuldade e página impressa. Escreva o enunciado, a resposta correta, as alternativas e a explicação a partir da guia. Cubra morfologia, ciclo, patogenia, diagnóstico, epidemiologia e profilaxia conforme o material de cada espécie. A cada pergunta, sorteie entre itens elegíveis para a forma, arena ou recompensa, com variação de tema e dificuldade e sem repetir itens enquanto houver alternativas elegíveis na partida.
+
+Na etapa de arte, compare pranchas estáticas com as mesmas formas, a mesma pose e a mesma câmera, em vista ampliada e numa prévia da escala da arena. A opção **Tinta e contraluz** explora pintura 2D com recortes de luz e sombras profundas inspirados em Hades. Aguarda a escolha do criador antes da prévia de animação.
