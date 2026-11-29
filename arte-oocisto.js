@@ -1,5 +1,5 @@
-import { desenharOocistoAuli, permiteOocistoAuli } from './oocisto-auli-vistas.js';
-import { desenharBocaTiroNormalOocisto, desenharPeloteOocisto } from './oocisto-gesto-tiro.js';
+import { desenharOocistoAuli, permiteOocistoAuli, pontoTiroNormalOocisto } from './oocisto-auli-vistas.js';
+import { desenharBocaTiroNormalOocisto, desenharPeloteOocisto, instanteTiroNormalOocisto } from './oocisto-gesto-tiro.js';
 import { desenharPassadaGato, olharGato, pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { desenharAdaptacao } from './arte-toxocara.js';
 import { desenharPinturaComOlhos, pontoOlhoNoRecorte } from './olhos-do-elenco.js';
@@ -15,7 +15,7 @@ const detalhesFormas = [
   { arte: '01-1', casca: '#6a7449' },
   { arte: '01-4', casca: '#6d7146' }
 ].map(forma => ({ ...forma, olho: pontoOlhoNoRecorte(forma.arte, 47, 52) }));
-const soltura = .18;
+const soltura = instanteTiroNormalOocisto;
 export const poseSolturaOocisto = quadroPose(soltura, { x: 4.6, y: -1.35, giro: .125, sx: 1.14, sy: .87, guarda: 1, luz: .68 });
 export const duracaoMutacao = .64;
 
@@ -35,7 +35,7 @@ function elipse(ctx, x, y, rx, ry, cor, giro = 0) {
 }
 
 function corpo(ctx, pose, nivel, aparencia = {}) {
-  if (permiteOocistoAuli(aparencia) && desenharOocistoAuli(ctx, nivel, aparencia.locomocao)) return;
+  if (permiteOocistoAuli(aparencia) && desenharOocistoAuli(ctx, nivel, aparencia.locomocao, undefined, aparencia.dash)) return;
   const { arte, olho: [x, y], casca } = detalhesFormas[nivel];
   if (!desenharPintura(ctx, arte, 47, 52, null, pose, aparencia) &&
       ((aparencia.laser || aparencia.dash) || !quadro(ctx, nivel, 0, 0, 59))) {
@@ -295,7 +295,7 @@ export const modeloOocisto = {
     if (pose.tiroNormal && !equipado && !aparencia.laser) {
       const loc=aparencia.locomocao;
       const angulo=Math.atan2(loc?.olharY??0,Math.abs(loc?.olharX??1))-pose.giro-(loc?.olharY??0)*.17;
-      desenharBocaTiroNormalOocisto(ctx,pose.tiroNormal,undefined,loc?.reduzido,angulo);
+      desenharBocaTiroNormalOocisto(ctx,pose.tiroNormal,pontoTiroNormalOocisto(loc),loc?.reduzido,angulo);
     } else if (pose.luz > 0 && !equipado && !aparencia.laser) {
       elipse(ctx, 22, -4, 5 + pose.luz * 2, 3 + pose.luz * 1.5, 'rgba(218,255,217,' + pose.luz * .6 + ')');
     }
