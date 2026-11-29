@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { carregarInfluenza, projetarRostoInfluenza } from '../dist/influenza-2d.js';
+import { carregarInfluenza, projetarRostoInfluenza, volumeFrontalInfluenza } from '../dist/influenza-2d.js';
 import { Personagem2D } from '../dist/personagem-2d.js';
 
 test('o rosto da Influenza permanece opaco até a membrana ocultar cada olho', async () => {
  const anterior={Image:globalThis.Image,document:globalThis.document};
- const olhos=[], cores=[];
+ const olhos=[], cores=[], alphas=[];
  const ctx=new Proxy({
   fillStyle:null,globalAlpha:1,
-  save(){},restore(){},
+  save(){alphas.push(this.globalAlpha);},restore(){this.globalAlpha=alphas.pop();},
   createLinearGradient(){return {addColorStop(){}};},
   fill(){if(this.fillStyle==='#fff3d5')olhos.push(this.globalAlpha);cores.push(this.fillStyle);}
  },{get:(o,k)=>o[k]??(()=>{})});
@@ -67,5 +67,17 @@ test('o rosto frontal é centrado e conserva a pose lateral e traseira', () => {
  for(let deg=0;deg<47;deg++){
   const olho=face(deg).olhos[0], depois=face(deg+1).olhos[0];
   assert.ok(Math.abs(depois.x-olho.x)<2);
+ }
+});
+
+test('as aletas de frente recolhem continuamente antes do perfil e não alteram as costas', () => {
+ const volume=deg=>volumeFrontalInfluenza(Math.sin(deg*Math.PI/180),Math.cos(deg*Math.PI/180));
+ assert.equal(volume(0),1);
+ assert.ok(volume(23)>.4&&volume(23)<.8);
+ assert.ok(volume(40)<.12&&volume(40)>0);
+ for(const deg of [50,90,135,180])assert.equal(volume(deg),0);
+ for(let deg=0;deg<50;deg++){
+  assert.ok(volume(deg+1)<=volume(deg));
+  assert.ok(volume(deg)-volume(deg+1)<.05);
  }
 });
