@@ -18,6 +18,8 @@ import { pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { lerTreinoCampanha, criarAlvosTreino, reporAlvosTreino, desenharAlvoTreino } from './treino-campanha.js';
 import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
 import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
+import { trichurisChapter } from './trichuris.js';
+import { modeloOvoTrichuris, pintarCenarioBoca } from './arte-trichuris.js';
 import { pesosRaridade, sortearCartas } from './sorteios.js';
 import { modeloToxocara, modeloOvoToxocara, modeloLarvaToxocara, desenharCompanheiro, duracaoTransicaoToxocara, poseAtaqueToxocara } from './arte-toxocara.js';
 import { oocistoAtlas, modeloOocisto, modeloGato, pontoCrescente, poseDirecionalGato, poseSolturaGato, poseMetamorfoseGato, duracaoMetamorfose,
@@ -31,6 +33,7 @@ const root=document.getElementById('lobulo-game');
 const $=id=>root.querySelector('#'+id);
 const cv=$('cv'), stage=$('stage'), terrain=$('arenaTerrain'), roomAtlas=$('roomAtlas');
 const parasiteAtlas=$('parasiteAtlas'), hepaticAtlas=$('hepaticTerrain');
+const mouthTerrain=$('mouthTerrain');
 const chapters={
  influenza:{
   id:'influenza',title:'Influenza',short:'Influenza',topic:'Influenza',
@@ -42,9 +45,10 @@ const chapters={
  vsr:vsrChapter,
  toxoplasmose:toxoplasmoseChapter,
  toxocara:toxocaraChapter,
+ trichuris:trichurisChapter,
  hepatites:hepaticChapter
 };
-const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmoseChapter;
+const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmoseChapter||chapter===trichurisChapter;
 const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 const parametrosTreino=new URLSearchParams(globalThis.location?.search);
@@ -145,6 +149,7 @@ let influenzaRig=null, influenzaFalhou=false;
 const vsrRig=new Personagem2D(modeloVsr);
 const toxocaraRig=new Personagem2D(modeloToxocara);
 const eggRig=new Personagem2D(modeloOvoToxocara);
+const trichurisRig=new Personagem2D(modeloOvoTrichuris);
 const larvaRig=new Personagem2D(modeloLarvaToxocara);
 const oocistoRig=new Personagem2D(modeloOocisto);
 const gatoRig=new Personagem2D(modeloGato);
@@ -915,7 +920,8 @@ function enterArena(step) {
   S.parasite.casts=0;
   if(room().escapePulse&&!S.parasite.oocisto)S.p.hp=Math.min(S.p.max,S.p.hp+15);
  }else arenaReplication.update(S.replication,S.p,S.clock,1,false);
- S.mucus=-1;S.mucusTime=0;S.mucusAnswered=false;S.nextPatrol=4.8;S.nextAttack=S.stats.delay;
+ S.mucus=-1;S.mucusTime=0;S.mucusAnswered=false;
+ S.nextPatrol=room().patrols===false?Infinity:4.8;S.nextAttack=S.stats.delay;
  addTargets();makeRoom();
 }
 
@@ -938,7 +944,7 @@ function checkpoint() {
  const area=room();
  if(S.hepatic&&(!S.hepatic.met||(area.reveal&&!S.hepatic.revealed)))return false;
  if(S.enemies.some(enemy=>enemy.required))return false;
- if(!S.encounter&&distance(area,S.p)>62)return false;
+ if(!S.encounter&&distance(area,S.p)>(area.checkpointRadius??62))return false;
  if(area.boss&&!S.encounter){spawnBoss(area.boss);return false;}
  arenaReward();return true;
 }
@@ -1146,7 +1152,8 @@ function renderCourseStatus(){
 
 function courseScore(id){
  const entry=atlasProgress.read(id),max=courseLimits[id],correct=entry?.correct??0;
- return (entry?.cleared===max?'Concluído':(entry?.cleared??0)+'/'+max+' arenas')+
+ const arenaLabel=max===1?' arena':' arenas';
+ return (entry?.cleared===max?'Concluído':(entry?.cleared??0)+'/'+max+arenaLabel)+
    ' · '+correct+(correct===1?' acerto':' acertos');
 }
 
@@ -1176,9 +1183,10 @@ function setupCourses(){
 function renderChapter(){
  const chapter=selectedChapter, influenza=chapter.id==='influenza';
  const parasite=isParasiteChapter(chapter),oocisto=chapter===toxoplasmoseChapter,hepatic=chapter===hepaticChapter;
+ const tutorial=chapter===trichurisChapter;
  $('chapterTitle').textContent=chapter.title;
  $('chapterLead').textContent=chapter.lead;
- $('chapterGroup').textContent=parasite?'Atlas Viral · '+(oocisto?'Toxoplasma gondii':'Toxocara canis'):hepatic?chapter.group:'Atlas Viral · Fase respiratória';
+ $('chapterGroup').textContent=chapter.group??(parasite?'Atlas Viral · '+(oocisto?'Toxoplasma gondii':'Toxocara canis'):'Atlas Viral · Fase respiratória');
  $('integrityLabel').textContent=parasite?'Integridade':'Integridade viral';
  $('genomeOption').hidden=parasite||Boolean(chapter.fixedGenome);
  for(const id of ['bodySelect','faceSelect','surfaceSelect','replicationSelect'])$(id).closest('label').hidden=parasite;
@@ -1192,20 +1200,23 @@ function renderChapter(){
  $('toxoplasmoseHelp').hidden=!oocisto;
  $('toxoplasmoseForms').hidden=!oocisto;
  $('toxoplasmoseFormsLink').hidden=!oocisto;
- $('parasiteTerrain').hidden=!parasite;
+ $('trichurisHelp').hidden=!tutorial;
+ mouthTerrain.hidden=!tutorial;
+ $('parasiteTerrain').hidden=!parasite||tutorial;
  $('parasiteTerrain').setAttribute('aria-label',oocisto?
   'Solo sombreado, quintal do felino e passagem intestinal':'Solo sombreado, terra do jardim e passagem intestinal');
- $('routeCaption').textContent=parasite?'Mapa do percurso zoonótico':hepatic?chapter.canto:'Mapa das vias respiratórias';
+ $('routeCaption').textContent=tutorial?'Língua, dentes e passagem para a garganta':
+  parasite?'Mapa do percurso zoonótico':hepatic?chapter.canto:'Mapa das vias respiratórias';
  $('influenzaDefenses').hidden=!influenza;
  $('influenzaPathogenesis').hidden=!influenza;
  $('influenzaCoreHelp').hidden=!influenza;
  $('influenzaLink').hidden=!influenza;
  $('vsrHelp').hidden=chapter.id!=='vsr';
  $('crestStudioLink').hidden=!influenza;
- $('startBtn').textContent=oocisto?'Jogar com Oocisto':'Começar fase';
- $('practiceBtn').textContent=oocisto?'Treinar diagnóstico':parasite?'Revisar · '+chapter.practice[0].topic:'Treinar perguntas';
+ $('startBtn').textContent=tutorial?'Começar tutorial':oocisto?'Jogar com Oocisto':'Começar fase';
+ $('practiceBtn').textContent=parasite&&!tutorial?(oocisto?'Treinar diagnóstico':'Revisar · '+chapter.practice[0].topic):'Treinar perguntas';
  stage.setAttribute('aria-label','Arena · '+chapter.short);
- cv.setAttribute('aria-label','Arena do Atlas Viral, com '+chapter.stages.length+' regiões');
+ cv.setAttribute('aria-label',tutorial?'Arena da boca no Atlas Viral':'Arena do Atlas Viral, com '+chapter.stages.length+' regiões');
  $('campaignRoute').replaceChildren();
  $('regionTrack').replaceChildren();
  for(const area of chapter.stages){
@@ -1258,7 +1269,21 @@ function renderGuideQuestions(){
 }
 
 function startRun() {
- S=createState();lastHud='';clearInput();enterArena(0);
+ S=createState();lastHud='';clearInput();
+ if(S.chapter.entryQuestions){openEntryQuiz();return;}
+ playFirstArena();
+}
+
+function openEntryQuiz() {
+ const question=atlasQuiz.nextQuestion(S.chapter.entryQuestions,S.history);
+ openQuiz(question,'entry',correct=>{
+  if(correct)playFirstArena();
+  else openEntryQuiz();
+ },'Acerte para iniciar com o ovo embrionado de Trichuris.');
+}
+
+function playFirstArena() {
+ S.round=null;S.phase='play';enterArena(0);
  setPanel('play');syncArena();
  if(S)cv.focus({preventScroll:true});
 }
@@ -1567,9 +1592,10 @@ function openQuiz(question,mode,returnTo=null,hint='') {
  const round={kind:'quiz',mode,question,returnTo,answered:false};
  S.round=round;
  const note=mode==='mucus'?'Uma resposta certa protege sua integridade. Um erro custa 26 pontos.':hint;
- const source=question.guide?' · Taller 14, questão '+question.guide:'';
+ const source=question.pagina?' · Study.Orimed, p. '+question.pagina:
+  question.guide?' · Taller 14, questão '+question.guide:'';
  setupChoice(question.q,question.level+' · '+question.topic+source,note);
- if(mode==='practice'){
+ if(mode==='practice'||mode==='entry'){
   $('hud').hidden=true;
   $('leavePractice').hidden=false;
  }
@@ -1631,7 +1657,10 @@ function answerQuiz(round,correct,marks) {
    score.textContent='Treino concluído · '+S.history.filter(answer=>answer.correct).length+' de '+S.history.length+' acertos';
    feedback.append(score);
   }
- }else next.hidden=false;
+ }else{
+  if(mode==='entry')next.textContent=correct?'Entrar como ovo':'Outra pergunta';
+  next.hidden=false;
+ }
  (next.hidden?$('leavePractice'):next).focus({preventScroll:true});
  hud();
 }
@@ -1654,9 +1683,10 @@ function practice() {
 }
 
 function leavePractice() {
- if(S?.round?.mode!=='practice')return;
+ const mode=S?.round?.mode;
+ if(mode!=='practice'&&mode!=='entry')return;
  showIntro();
- $('practiceBtn').focus({preventScroll:true});
+ $(mode==='entry'?'startBtn':'practiceBtn').focus({preventScroll:true});
 }
 
 function saveCourseProgress(){
@@ -1760,7 +1790,12 @@ function resume() {
 
 function finish(won) {
  S.phase='end';clearInput();
- if(won){S.impact=100;S.regions=S.chapter.stages.length;crew.rewardCoins(25);saveCourseProgress();}
+ if(won){
+  S.impact=100;S.regions=S.chapter.stages.length;
+  const coins=S.chapter.winCoins??25;
+  if(coins)crew.rewardCoins(coins);
+  saveCourseProgress();
+ }
  setPanel('end');syncArena();
  const oocisto=S.parasite?.oocisto;
  $('endH').textContent=won?(oocisto?(S.parasite.gato?'Gato · caminho concluído':'Oocisto · caminho concluído'):S.chapter.short+' · capítulo concluído'):
@@ -1769,6 +1804,7 @@ function finish(won) {
   S.hepatic?'Use o dash para sair dos anéis de defesa e do líquido que as lancetas deixam no chão.':
   'Tente outra combinação e use o dash para sair dos anéis de defesa.';
  $('sInf').textContent=S.cells;$('sBoss').textContent=S.regions+'/'+S.chapter.stages.length;
+ $('sInf').parentElement.hidden=S.chapter===trichurisChapter;
  $('sDefensesLabel').textContent=S.parasite?'defesas superadas':'células enfrentadas';
  $('sResultLabel').textContent=S.parasite?'respostas certas':'mal-estar no jogo';
  $('sF').textContent=S.parasite?S.history.filter(answer=>answer.correct).length:S.impact+'%';
@@ -1869,8 +1905,9 @@ function makeRoom() {
 
 function drawRoom() {
  const size=respiratory.size;
- const atlas=S.hepatic?hepaticAtlas:S.parasite?parasiteAtlas:roomAtlas;
- const sourcePixels=atlas.naturalWidth?(S.hepatic?atlas.naturalWidth:atlas.naturalWidth/2-4):undefined;
+ const boca=S.chapter===trichurisChapter;
+ const atlas=boca?mouthTerrain:S.hepatic?hepaticAtlas:S.parasite?parasiteAtlas:roomAtlas;
+ const sourcePixels=atlas.naturalWidth?(boca||S.hepatic?atlas.naturalWidth:atlas.naturalWidth/2-4):undefined;
  const {displayPixels,rasterPixels:pixels}=roomRasterPlan(size,scale,dpr,sourcePixels);
  if(mapCache.width!==pixels){
   mapCache.width=mapCache.height=pixels;
@@ -1881,13 +1918,14 @@ function drawRoom() {
   if(!g)return;
   g.imageSmoothingQuality='high';
   g.setTransform(pixels/size,0,0,pixels/size,pixels/2,0);
-  if(S.hepatic&&hepaticAtlas.complete&&hepaticAtlas.naturalWidth){
+  if(boca&&atlas.naturalWidth)pintarCenarioBoca(g,atlas,size);
+  else if(S.hepatic&&hepaticAtlas.complete&&hepaticAtlas.naturalWidth){
    g.drawImage(hepaticAtlas,-size/2,0,size,size);
    if(S.step){
     g.fillStyle='rgba(86,29,87,.16)';
     g.fillRect(-size/2,0,size,size);
    }
-  }else respiratory.paintRoom(g,S.parasite?parasiteAtlas:roomAtlas,room());
+  }else respiratory.paintRoom(g,boca?{}:atlas,room());
   if(S.chapter.id==='vsr'){
    g.fillStyle='rgba(35,131,122,.13)';
    g.fillRect(-size/2,0,size,size);
@@ -1925,11 +1963,13 @@ function resize() {
  if(!viewport)return false;
  ({width:W,height:H,ratio:dpr}=viewport);
  scale=treino?Math.max(.78,Math.min(1.5,W/345,H/345)):Math.max(.57,Math.min(1.16,W/470,H/560));
+ if(S?.chapter===trichurisChapter)scale=Math.min(1.5,W/respiratory.size,H/(respiratory.size*2/3));
  return true;
 }
 
 function setCamera() {
  const w=W/(2*scale),h=H/(2*scale),half=respiratory.size/2;
+ if(S.chapter===trichurisChapter){ox=W/2;oy=H/2-half*scale;return;}
  const x=w>=half?0:clamp(S.p.x,-half+w,half-w);
  const y=h>=half?half:clamp(S.p.y,h,respiratory.size-h);
  ox=W/2-x*scale;oy=H/2-y*scale;
@@ -1996,7 +2036,7 @@ function appearance(card=null) {
  if(S.parasite){
   const {adaptacao,companheiro,oocisto,ovo}=S.parasite;
   const form=card?.kind==='parasite-form'?card:formasOocisto[S.parasite.morfologia];
-  return {parasite:true,fase:S.step,adaptacao,companheiro,oocisto,ovo,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
+  return {parasite:true,trichuris:S.chapter===trichurisChapter,fase:S.step,adaptacao,companheiro,oocisto,ovo,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
    oocistoAuli:oocisto&&oocistoAuli&&oocistoAuliCarregado(rank('dash')>1),nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),laser:Boolean(rank('laser')),
    gato:card?.kind==='gato'?card.gato:S.parasite.gato,
    defesa:rank('shell')?'shell':rank('veil')?'veil':null,
@@ -2028,6 +2068,7 @@ function parasiteRig(oocisto,fase,ovo,gato) {
 }
 
 function activePlayerRig() {
+ if(S.chapter===trichurisChapter)return trichurisRig;
  return S.parasite?parasiteRig(S.parasite.oocisto,S.step,S.parasite.ovo,S.parasite.gato):
   S.chapter.id==='vsr'?vsrRig:S.hepatic?null:influenzaRig;
 }
@@ -2038,8 +2079,8 @@ function playerPosition(rig,x,y,r,side) {
 }
 
 function playerPose(rig,pose,body,loc,auli=false) {
- const toxocara=rig===eggRig||rig===toxocaraRig||rig===larvaRig;
- if(toxocara&&loc?.acao==='shoot'&&loc.intensidade>0&&!reduce){
+ const sobreporPassada=rig===eggRig||rig===toxocaraRig||rig===larvaRig||rig===trichurisRig;
+ if(sobreporPassada&&loc?.acao==='shoot'&&loc.intensidade>0&&!reduce){
   return poseAtaqueToxocara(poseDeDeslocamento(rig,loc),pose);
  }
  if(rig===gatoRig&&loc)return poseDirecionalGato(reduce?rig.modelo.neutra:pose,loc);
@@ -2070,7 +2111,7 @@ function drawParasite(g,local,look,pose,rig) {
  const loc=rig!==gatoRig||usarPassadaGato(look.locomocao,look)?look.locomocao:null;
  const auli=rig===oocistoRig&&permiteOocistoAuli(look);
  const corpo=playerPose(rig,pose,undefined,loc,auli);
- const casca=rig===eggRig||rig===toxocaraRig||rig===oocistoRig;
+ const casca=rig===eggRig||rig===toxocaraRig||rig===oocistoRig||rig===trichurisRig;
  const lift=casca&&!reduce?Math.max(0,-corpo.y):0;
  const spread=Math.max(.62,1-lift*.023);
  oval(g,x,y+escala*23,escala*21*spread,escala*5.5*spread,'rgba(37,29,53,'+Math.max(.12,.34-lift*.018)+')');
@@ -2117,7 +2158,7 @@ function paintPortrait(canvas,look) {
  g.clearRect(0,0,canvas.width,canvas.height);
  if(look.parasite){
   pendingPortraits.delete(canvas);
-  const rig=parasiteRig(look.oocisto,look.fase,look.ovo??'a',look.gato);
+  const rig=look.trichuris?trichurisRig:parasiteRig(look.oocisto,look.fase,look.ovo??'a',look.gato);
   drawParasite(g,playerPosition(rig,canvas.width/2,canvas.height*.52,canvas.width*.25,1),look,rig.modelo.neutra,rig);
   return;
  }
@@ -2243,7 +2284,7 @@ function poseDeDeslocamento(rig,andar) {
  if(mistura===0)return rig.pose(S.clock,'idle');
  // O quadro A do ovo conserva seu ataque original, mas usa o apoio comum às três cascas.
  const movimento=rig===toxocaraRig?eggRig:rig;
- const fase=movimento===eggRig||rig===larvaRig?andar.faseAssinada:andar.fase;
+ const fase=movimento===eggRig||rig===larvaRig||rig===trichurisRig?andar.faseAssinada:andar.fase;
  const pose=movimento.pose(fase*movimento.modelo.clipes.move.duracao,'move');
  if(mistura===1)return pose;
  const repouso=rig.pose(S.clock,'idle');
@@ -3282,6 +3323,9 @@ roomAtlas.addEventListener('load',()=>{
 hepaticAtlas.addEventListener('load',()=>{
  if(S?.hepatic){makeRoom();if(frameId!==null)draw();}
 });
+mouthTerrain.addEventListener('load',()=>{
+ if(S?.chapter===trichurisChapter){makeRoom();if(frameId!==null)draw();}
+});
 parasiteAtlas.addEventListener('load',()=>{
  makeParasitePreview();
  if(S?.parasite){makeRoom();if(frameId!==null)draw();}
@@ -3297,17 +3341,21 @@ function fillSelect(select,choices) {
 function updateKit() {
  const morph=chapterMorph(),stats=chapterStats(selectedChapter,morph),parasite=isParasiteChapter(selectedChapter);
  const oocisto=selectedChapter===toxoplasmoseChapter;
+ const tutorial=selectedChapter===trichurisChapter;
  const armor=stats.damageTaken<1?' · recebe 6% menos dano':'';
  $('morphStats').textContent=(stats.note?stats.note+' ':'')+stats.hp+' de integridade · '+stats.attack+
   ' de dano · velocidade '+stats.speed+' · recarga do dash '+stats.cooldown.toLocaleString('pt-BR')+' s'+armor;
  const profile=arenaReplication.profiles[startingMorph.replication];
  const count=profile.capacity===1?'1 eco por '+profile.duration+' s':
   'Até '+profile.capacity+' ecos por '+profile.duration+' s cada';
- const parasiteHint=oocisto?'Após cada arena de solo, escolha entre cinco desenvolvimentos sorteados.':
+ const parasiteHint=tutorial?'O ovo permanece inteiro durante a passagem pela boca.':
+  oocisto?'Após cada arena de solo, escolha entre cinco desenvolvimentos sorteados.':
   'Ovo no ambiente · evolua ao concluir cada arena.';
  $('replicationNote').textContent=parasite?parasiteHint:count+'. Um aliado a cada '+arenaReplication.cost+' fragmentos.';
- $('controlsHelp').textContent=atlasControls.instructions(startingMorph.control);
- paintPortrait($('virusPortrait'),parasite?{parasite:true,fase:0,oocisto,ovo:eggLook}:{morph,vsr:selectedChapter.id==='vsr',hepatic:selectedChapter===hepaticChapter});
+ $('controlsHelp').textContent=tutorial?
+  'Arraste à esquerda para mover ou use WASD ou as setas. Espaço ou o botão Dash ativa a esquiva.':
+  atlasControls.instructions(startingMorph.control);
+ paintPortrait($('virusPortrait'),parasite?{parasite:true,trichuris:tutorial,fase:0,oocisto,ovo:eggLook}:{morph,vsr:selectedChapter.id==='vsr',hepatic:selectedChapter===hepaticChapter});
  if(oocisto){
   for(const canvas of $('toxoplasmoseForms').querySelectorAll('canvas')){
    desenharPreviaToxo(canvas,Number(canvas.dataset.form));
