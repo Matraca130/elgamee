@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { desenharCompanheiro } from '../dist/arte-toxocara.js';
-import { modeloVsr } from '../dist/arte-vsr.js';
+import { modeloVsr, vistaPintadaVsr } from '../dist/arte-vsr.js';
 
 function bancada() {
   const chamadas = [];
@@ -119,5 +119,19 @@ test('VSR e Confluência distinguem tiro alto e deslize baixo sem alterar o temp
   for (const loc of [{olharX:1,olharY:0},{olharX:0,olharY:1}]) {
     const ponto=modeloVsr.pontoOrientado(modeloVsr.pontos.disparo,loc);
     assert.deepEqual(ponto,[25*loc.olharX,1+25*loc.olharY*.49]);
+  }
+});
+
+test('as vistas pintadas do VSR mantêm escala e âncora de rosto ao trocar de pose', () => {
+  for(const sinal of [-1,1]){
+    assert.equal(vistaPintadaVsr(sinal*.399).quadro,-1);
+    const obliqua=vistaPintadaVsr(sinal*.93499), axial=vistaPintadaVsr(sinal*.935);
+    assert.equal(obliqua.quadro,sinal>0?0:2);
+    assert.equal(axial.quadro,sinal>0?1:3);
+    for(const chave of ['largura','altura','centro','giro']){
+      assert.ok(Math.abs(obliqua[chave]-axial[chave])<.001);
+    }
+    const frenteOuCostas=vistaPintadaVsr(sinal);
+    assert.deepEqual([frenteOuCostas.largura,frenteOuCostas.centro],[39,.5]);
   }
 });

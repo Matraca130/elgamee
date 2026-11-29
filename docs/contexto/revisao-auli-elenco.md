@@ -61,3 +61,13 @@ Compare o [treino da Confluência](https://lobulo-hepatico-atlas-viral.matraca13
 de perfil, na diagonal, de frente e de costas, parado e enquanto prepara o
 disparo. O ensaio visual compara a arte real em Canvas, na escala de arena,
 sobre um fundo claro e sobre um fundo escuro.
+
+### Revisão após teste do criador em tela de toque
+
+A sobreposição da v34 destoou da pintura e achatava partes do corpo em
+diagonais. A correção troca o relevo sobreposto por quatro pinturas completas
+(¾ frontal, frente, ¾ traseiro e costas) preparadas a partir da arte original.
+Cada quadro usa uma fonte só; a compressão da crista respeita a junção da
+testa. As poses usam a mesma escala e âncora de face na passagem entre ângulos.
+O perfil original, o núcleo encoberto, os ecos e o tempo de soltura continuam.
+Sem a nova folha carregada, a renderização usa a pintura de perfil anterior.
