@@ -30,6 +30,12 @@ description: Criar e revisar personagens do Atlas Viral, preservar a identidade 
 - Reutilizar a fase de `dist/locomocao.js`, conduzida pela distância percorrida depois das colisões. Preservar o apoio ao mudar de direção e ao recuar. Fazer a mira responder ao comando enquanto a orientação visual passa pelas poses intermediárias. Usar a preparação de vistas em `art/elenco/README.md` quando o perfil e a frente mudarem bastante a silhueta.
 - Separar estágio, forma do corpo e peças equipadas. Ler as ofertas e vagas da família. Marcar na pintura onde cada peça se prende e em quais vistas fica encoberta. Animar preparação, soltura e recuperação. Ligar o efeito e o contato à marca real do golpe. Para tiro em marcha, conservar o ciclo dos apoios sob o recuo do tronco. Na evolução, manter as peças compatíveis e mostrar o antes e o depois da escolha.
 
+### Ritmo e continuidade no Método de Auli
+
+- Escolher a pose que comunica o contato, a coleta ou a soltura. Distribuir as poses vizinhas pelo tempo da ação no motor. Deixar o corpo iniciar o gesto e as partes flexíveis chegarem depois, respeitando seu encaixe. Desenhar uma única silhueta coerente por quadro.
+- Começar a virada ou a recuperação a partir da pose visível naquele instante. Experimentar inverter o comando a meio da curva e retomar a marcha a partir do pé que sustenta o peso.
+- Gravar antes e depois com os mesmos comandos, câmera e tamanho na arena. Ver a sequência em velocidade normal e conferir o quadro exato do apoio ou da soltura. Em movimento reduzido, diminuir balanço e efeitos secundários e conservar o aviso e o instante de contato.
+
 ## Conferir e deixar o trabalho retomável
 
 - Observar no estúdio e **jogar na arena** no tamanho em que o personagem aparece. Testar virada perfil → frente, inversão, parada na parede e, quando a forma permitir, recuo com mira fixa, disparo durante a curva e esquiva. Experimentar teclado, dois toques e movimento reduzido. Para cada peça, testar sozinha, em conjunto e atravessando a evolução. Usar o Gato final com laser, asas e manto como referência de composição.
@@ -42,8 +48,7 @@ description: Criar e revisar personagens do Atlas Viral, preservar a identidade 
 - Reabra a forma-base aprovada e suas variantes. Mostre uma prancha com
   opções de poses e silhuetas antes de refazer o personagem. Guarde o desenho
   escolhido, frente, perfil, costas e diagonais, paleta e traços que não mudam.
-- Deixe um dossiê curto em `art/elenco/<personagem>/` ou junto da pasta já
-  existente: fonte aprovada, atlas e ordem dos quadros, âncora de chão/soltura,
+- Registre na ficha `art/elenco/personagens/<id>/README.md` a fonte aprovada, atlas e ordem dos quadros, âncora de chão/soltura,
   lista de gestos (repouso, arrancada, curva, freada, ataque, esquiva,
   impacto e evolução), duração, encaixes e o que fica encoberto. Se houver
   rig ou modelo 3D, registre caminho, escala, eixos, materiais e exportação.

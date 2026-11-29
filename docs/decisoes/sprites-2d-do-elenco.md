@@ -59,6 +59,14 @@ que deve ficar fixa de um personagem ou efeito que parou por erro. Para
 experimentar mira ou ataque, mantenha a referência atual disponível e
 apresente as variações como opções de teste até a escolha do criador.
 
+## Ritmo e continuidade entre poses
+
+Na passada, acompanhe o pé plantado em relação ao chão enquanto o peso do corpo passa sobre ele. O outro pé ganha altura antes do próximo contato. Numa virada interrompida ou numa freada, use a orientação e a fase da passada que o personagem já alcançou. Faça a próxima pose sair desse apoio. A silhueta deve continuar legível com uma única pintura por quadro.
+
+No ataque, marque primeiro o instante em que o motor solta o efeito. Distribua o preparo antes dessa marca, acelere o gesto até a soltura e faça o corpo recuperar o equilíbrio depois. Uma peça flexível pode terminar o movimento depois do corpo se o ponto em que ela se prende continuar acompanhando a mesma pose. Escolha a peça a partir do desenho da forma.
+
+Compare as duas versões lado a lado na velocidade da partida, com o mesmo percurso, direção, equipamento e escala. Se houver um tranco, pause no quadro em que o pé desliza, a peça perde o encaixe ou a orientação salta. No modo de movimento reduzido, confira se o aviso e o contato continuam legíveis com menor balanço e menos efeitos secundários. Guarde a comparação na ficha da forma e registre a ação e os comandos usados.
+
 ## Quando reavaliar o 3D
 
 Experimente **3D pré-renderizado para sprites** se produzir e revisar combinações de ações e direções passar a dominar o trabalho. Compare o resultado com a pintura aprovada na escala real da arena e considere o custo dos sprites exportados. Uma futura câmera livre ou iluminação dinâmica indispensável à jogabilidade justificaria avaliar 3D em tempo real.
