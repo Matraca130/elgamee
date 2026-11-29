@@ -242,16 +242,17 @@ export const modeloVsr = {
       pose={...pose,vela:pose.vela+carga*(arrastoY*.25+cauda*.14)};
     }
     const visual={...aparencia,morph:{...viralMorphology.defaults,...aparencia.morph},vsr:true};
-    const vertical=voo?.olharY??0, frente=proporcaoFrontal(vertical);
-    const lado=voo?.ladoVisual??voo?.lado??1;
-    const perfil=(voo?.olharX??1)*lado;
-    const oclusao=Math.min(1,Math.max(0,(-vertical-.42)/.58));
+    const vertical=voo?.olharY??0;
+    const perfil=Math.min(1,Math.abs(voo?.olharX??1));
+    // A abertura só existe no flanco traseiro. Ela se estreita quando
+    // a carapaça vira de frente ou de costas, sem migrar para o rosto.
+    const t=Math.max(0,Math.min(1,(perfil-.54)/.46));
+    const exposicao=t*t*(3-2*t);
     arenaArt.drawVirus(ctx,0,0,24,visual,{
       clock:aparencia.clock??0,flash:aparencia.flash,antennaLit:aparencia.antennaLit,
       temper:aparencia.temper,corpoVsr:g=>pintarVela(g,pose,visual),
-      // A janela do genoma continua visível, mas abaixo da expressão na vista frontal.
-      origemNucleoVsr:[-7*perfil,3.2-7*vertical+11.4*frente+3.4*Math.max(0,vertical)*(1-frente)],
-      escalaNucleoVsr:[(.61-.27*frente)*(1-oclusao),(.57-.26*frente)*(1-oclusao)]
+      origemNucleoVsr:[-13*perfil,3.2+2.2*vertical],
+      escalaNucleoVsr:[.59*exposicao,.54*Math.sqrt(exposicao)]
     });
   }
 };

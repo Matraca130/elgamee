@@ -589,11 +589,15 @@ const arenaArt = (() => {
    }
   }
   if(variation?.cooldownFactor)oval(g,0,19,13,3,null,variation.color,1.7);
-  g.save();
-  if(ilustrado){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(...(pose.escalaNucleoVsr??[.61,.57]));}
-  if(segmented)segmentedNucleocapsid(g,segmented,core);
-  else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
-  g.restore();
+  const janelaVsr=vsr&&pose.corpoVsr;
+  const escalaNucleo=pose.escalaNucleoVsr??[.61,.57];
+  if(!janelaVsr || (escalaNucleo[0]>0 && escalaNucleo[1]>0)){
+   g.save();
+   if(janelaVsr){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(...escalaNucleo);}
+   if(segmented)segmentedNucleocapsid(g,segmented,core);
+   else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
+   g.restore();
+  }
   if(!ilustrado)expression(g,temper,.4);
   if(magnet)oval(g,-17,9,3.2,3.2,'#ffda94',ink,1.3);
   if(reserve)oval(g,17,9,3.2,3.2,'#ffadc8',ink,1.3);
