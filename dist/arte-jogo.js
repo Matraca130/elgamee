@@ -465,8 +465,44 @@ const arenaArt = (() => {
  }
 
  const estudos = new Map();
- function desenharEstudo(g,id,tamanho,pose,preparo=0,soltura=0) {
+ function transformarEstudo(g, pose) {
+  g.translate(pose.x,pose.y);
+  g.scale(pose.lado,1);
+  g.rotate(pose.giro);
+  g.scale(pose.sx,pose.sy);
+ }
+
+ function sinalEstudoAuli(g,esferico,tamanho,pose,preparo,soltura) {
+  if (preparo <= 0 && soltura <= 0) return;
+  const [u,v] = pose.vistaAuli.ponta;
+  g.translate((u-.5)*tamanho*pose.lado,(v-.5)*tamanho);
+  g.globalAlpha *= Math.min(1,.62*preparo + soltura);
+  if (esferico) {
+   g.beginPath();
+   const raio = tamanho*(.34+.12*soltura);
+   const arco = -Math.PI/2;
+   g.arc(0,0,raio,arco,arco+turn*(soltura > 0 ? 1 : preparo));
+   g.strokeStyle=soltura > 0 ? '#ffeaaf' : '#d9b178';
+   g.lineWidth=Math.max(1,tamanho*.028);
+   g.stroke();
+   return;
+  }
+  const raio=tamanho*(.033+.05*soltura);
+  polygon(g, [[0,-raio*1.6],[raio,0],[0,raio*1.6],[-raio,0]],
+   soltura > 0 ? '#fff3ca' : '#dfad78', '#6f3a49', Math.max(.65,tamanho*.012));
+ }
+
+ function desenharEstudo(g,id,tamanho,pose,preparo=0,soltura=0,pintarAuli) {
   const esferico=id==='02-3';
+  if (pose.vistaAuli && pintarAuli) {
+   g.save();
+   transformarEstudo(g,pose);
+   g.imageSmoothingQuality='high';
+   const pintou=pintarAuli(g,id,tamanho,pose);
+   if (pintou) sinalEstudoAuli(g,esferico,tamanho,pose,preparo,soltura);
+   g.restore();
+   if (pintou) return;
+  }
   let pintura=estudos.get(id);
   if (!pintura) {
    pintura=document.createElement('canvas');
@@ -477,10 +513,7 @@ const arenaArt = (() => {
    estudos.set(id,pintura);
   }
   g.save();
-  g.translate(pose.x,pose.y);
-  g.scale(pose.lado,1);
-  g.rotate(pose.giro);
-  g.scale(pose.sx,pose.sy);
+  transformarEstudo(g,pose);
   const vista=vistaDirecional(pintura,pose.setor,pose.lado);
   g.drawImage(vista,-tamanho/2,-tamanho/2,tamanho,tamanho);
   // O brilho na parte ativa também informa o contato com movimento reduzido.

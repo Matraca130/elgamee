@@ -1,5 +1,40 @@
 # Movimento e soltura dos estudos de Toxoplasmose
 
+## Virada e ataque Auli
+
+Esta revisão aplica às três formas experimentais os [critérios do Oocisto](../decisoes/sprites-2d-do-elenco.md#referência-do-oocisto-para-virada-e-ataque-em-movimento).
+Cada quadro usa uma pintura orientada no mesmo apoio. A origem do
+efeito e do contato segue a ponta visível dos Taquizoítos ou o centro da
+casca do Cisto. O brilho se concentra no ponto do golpe. As três formas
+continuam andando durante o preparo e a recuperação.
+
+O [atlas do treino](../../dist/estudos-toxo-auli.webp) tem 1024 × 768 px,
+com quatro vistas de 256 px por forma e apoio no y = 252 da célula. O
+[preparo do atlas](../../art/elenco/preparar-estudos-toxo-auli.py) reúne os
+perfis de origem e as vistas pintadas de cada personagem. A largura da
+vista e a posição da ponta acompanham o ângulo. A arte foi conferida
+nas 360 direções inteiras das três formas, em recortes de 256 px.
+
+| Forma | Gesto e marca no motor | Ficha |
+| --- | --- | --- |
+| Taquizoíto I | Preparação baixa, estocada aos 160 ms e recuperação sobre a marcha. | [Arte e teste](../../art/elenco/personagens/taquizoito/README.md) |
+| Taquizoíto II | Dois gestos distintos, com recolhimento entre os contatos de 160 ms e 340 ms. | [Arte e teste](../../art/elenco/personagens/taquizoito-ii/README.md) |
+| Cisto tecidual | Compressão da casca e pulso central aos 160 ms. | [Arte e teste](../../art/elenco/personagens/cisto/README.md) |
+
+Abra cada forma no [seletor do treino](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html#taquizoito).
+Use **Comparar animação** para trocar entre Auli e a versão anterior sem
+mudar o tamanho da arena. Repita a passagem de perfil para frente e
+costas, com ataque em movimento. No Taquizoíto II, abra o estúdio para
+pausar em cada soltura. Em movimento reduzido, procure o sinal breve
+na ponta ou ao redor da casca.
+
+Os [testes de movimento e soltura](../../tests/viradas-elenco.test.mjs)
+conferem o recuo, a origem do efeito no instante do contato e o pulso
+com movimento reduzido. A prévia navegada com teclado mostrou as duas
+marcas de estocada no estúdio e dois acertos do Taquizoíto II no treino.
+
+## Ensaio anterior
+
 O PR #19 estava aberto em `jogo/revisao-do-elenco` (`82e43a1`), com o lote felino do PR #20 integrado. O ensaio no navegador usou a revisão `ca3dbbc` da outra frente em uma cópia local. Os 20 arquivos de execução comparados coincidem com os do Site oficial v23 (`5c8dd415`). A prévia de elenco do GitHub Pages registra `e1eb304`. A outra frente já tem as vistas dos estudos, o relógio do ataque e a integração com o estúdio. O registro abaixo comprova o problema sem alterar esses arquivos compartilhados.
 
 ## Treino jogável em Chromium

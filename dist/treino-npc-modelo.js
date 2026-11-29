@@ -1,5 +1,6 @@
 import { criarLocomocao, atualizarLocomocao } from './locomocao.js';
-import { alturaEstudoTreino, pontoEstudo, poseEstudo, tamanhoEstudoTreino } from './estudo-animacao.js';
+import { alturaEstudoTreino, opcoesPoseEstudo, pontoEstudo, poseEstudo, tamanhoEstudoTreino, tempoGolpeEstudo } from './estudo-animacao.js';
+export { tempoGolpeEstudo } from './estudo-animacao.js';
 // O treino dirige atores que na campanha respondem à IA ou aparecem apenas como estudos.
 const defesa = (nome, modelo, acao) => ({ nome, modelo, acao, papel:'defesa' });
 const estudo = (nome, pintura, acao) => ({ nome, pintura, acao, papel:'estudo' });
@@ -25,17 +26,13 @@ const direcao = (a,b) => {
   return d ? {x:(b.x-a.x)/d,y:(b.y-a.y)/d} : {x:1,y:0};
 };
 const TAU = Math.PI*2;
-const golpeSimples=Object.freeze({preparo:.16,segunda:null,duracao:.42,recarga:.57});
-const golpeDuplo=Object.freeze({preparo:.16,segunda:.34,duracao:.52,recarga:.78});
-export function tempoGolpeEstudo(id) {
-  return id==='taquizoito-ii' ? golpeDuplo : golpeSimples;
-}
 
-export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='alternar',passada}={}) {
+export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='alternar',passada,estudoAuli=true}={}) {
   const perfil = figurasTreino[id];
   if (!perfil) throw new Error('Figura de treino desconhecida.');
   const boss = bosses[perfil.modelo];
   const estudo = perfil.papel==='estudo';
+  const modoAuli = estudo && estudoAuli;
   const experimental = estudo || id==='celula';
   const coletor = perfil.papel==='coleta', broto = id==='broto';
   const raioPulso = boss?.wave ?? (id==='cisto' ? 87 : 0);
@@ -43,9 +40,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
   const nivel = [1,2,4,6][patente] ?? 1;
   const alcance = 65 + (id==='farejador' ? (companheiros.farejo?.reach ?? 30) : 12+3*nivel);
   const jogador = {x:0,y:0,lado:1,movimento:0,vetor:{x:1,y:0}};
-  const s = {tempo:0,total:0,ondas:0,escudo:!!companheiros.broto?.shield,jogador,
-    recarga:0,cargaDash:0,dash:0,passo:null,efeitos:[],alvos:[],fragmentos:[],campos:[],
-    projeteis:[],mensagem:'',avisoAte:0,soltura:-2,tipoSoltura:null,impacto:-2};
+  const s = {jogador,estudo:estudo?id:null};
   let largura=500,altura=310;
   const alvosIniciais = [[53,0],[126,-36],[-84,43]];
   function informar(mensagem) {s.mensagem=mensagem;s.avisoAte=s.tempo+1.7;}
@@ -65,7 +60,8 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
   function reiniciar(){
     Object.assign(jogador,{x:0,y:0,lado:1,movimento:0,vetor:{x:1,y:0},locomocao:criarLocomocao()});
     Object.assign(s,{tempo:0,total:0,ondas:0,escudo:!!companheiros.broto?.shield,recarga:0,cargaDash:0,dash:0,
-      passo:null,efeitos:[],campos:[],fragmentos:[],projeteis:[],mensagem:'',avisoAte:0,soltura:-2,tipoSoltura:null,impacto:-2});
+      passo:null,efeitos:[],campos:[],fragmentos:[],projeteis:[],mensagem:'',avisoAte:0,soltura:-2,tipoSoltura:null,
+      segundaSoltura:false,impacto:-2});
     s.alvos=alvosIniciais.map(([x,y],i)=>({x,y,origemX:x,origemY:y,indice:i,direcao:1,hp:60,acordar:0,impacto:-2,ultimoContato:-2,lento:false}));
     if(coletor)reporFragmentos();
   }
@@ -101,6 +97,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     const golpe=tempoGolpeEstudo(id);
     const preparo = boss ? .85 : golpe.preparo;
     s.passo={idade:0,preparo,vetor,tipo:boss?padraoAtual():id,segunda:golpe.segunda,duracao:boss?preparo+.26:golpe.duracao,liberado:false};
+    s.segundaSoltura=false;
     s.recarga=boss?preparo+2.65:golpe.recarga;
   }
   function esquivar(mira){
@@ -110,9 +107,10 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     jogador.vetor=mira??jogador.vetor;
     if(Math.abs(jogador.vetor.x)>.12)jogador.lado=Math.sign(jogador.vetor.x);
   }
-  function atacarAlvos(passo,reduzido){
+  function atacarAlvos(passo,reduzido,segundo=false){
     s.soltura=s.tempo;
     s.tipoSoltura=passo.tipo;
+    s.segundaSoltura=segundo;
     const campo=passo.tipo==='campo';
     if(id==='patrulha'){
       // O avanço manual leva a patrulha até o alvo. O dano ocorre no contato físico.
@@ -126,12 +124,11 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
       const raio=raioPulso||(id==='celula'?52:68);
       const dano=boss?(boss.rank===1?14:19):id==='cisto'?14:11;
       const origem=estudo ? pontoEstudo(perfil.pintura,tamanhoEstudoTreino,
-        poseEstudo(perfil.pintura,jogador.x,jogador.y+alturaEstudoTreino,tamanhoEstudoTreino,{
-          tempo:s.tempo,soltura:1,locomocao:jogador.locomocao,reduzido
-        })) : jogador;
+        poseEstudo(perfil.pintura,jogador.x,jogador.y+alturaEstudoTreino,tamanhoEstudoTreino,
+          opcoesPoseEstudo(s,modoAuli,reduzido))) : jogador;
       s.efeitos.push({tipo:radial?'onda':'estocada',x:origem.x,y:origem.y,r:raio,vetor:passo.vetor,
-        estudo,ondaDefesa:Boolean(boss),
-        inicio:s.tempo,duracao:radial ? .36 : .22,violeta:perfil.modelo==='lungs'});
+        estudo,auli:modoAuli,segundo,ondaDefesa:Boolean(boss),
+        inicio:s.tempo,duracao:radial ? .36 : modoAuli ? .15 : .22,violeta:perfil.modelo==='lungs'});
       for(const a of s.alvos){
         if(a.hp<=0)continue;
         const dx=a.x-origem.x,dy=a.y-origem.y-(estudo&&!radial?4:0),longe=dx*passo.vetor.x+dy*passo.vetor.y;
@@ -166,7 +163,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     if(passo){
       passo.idade+=dt;
       if(!passo.liberado&&passo.idade>=passo.preparo){passo.liberado=true;atacarAlvos(passo,reduzido);}
-      if(passo.segunda!==null&&passo.idade>=passo.segunda){passo.segunda=null;atacarAlvos(passo,reduzido);}
+      if(passo.segunda!==null&&passo.idade>=passo.segunda){passo.segunda=null;atacarAlvos(passo,reduzido,true);}
       if(passo.idade>=passo.duracao)s.passo=null;
     }
     s.campos=s.campos.filter(c=>c.ate>s.tempo);
@@ -214,5 +211,5 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     s.efeitos=s.efeitos.filter(e=>s.tempo<e.inicio+e.duracao);
   }
   reiniciar();
-  return {s,perfil,boss,alcance,raioPulso,coletor,broto,experimental,reiniciar,dimensionar,padraoAtual,usar,esquivar,avancar};
+  return {s,perfil,boss,alcance,raioPulso,coletor,broto,experimental,modoAuli,reiniciar,dimensionar,padraoAtual,usar,esquivar,avancar};
 }

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { criarTreinoNpc, figurasTreino, tempoGolpeEstudo } from '../dist/treino-npc-modelo.js';
-import { alturaEstudoTreino, pontoEstudo, poseEstudo, tamanhoEstudoTreino } from '../dist/estudo-animacao.js';
+import { alturaEstudoTreino, opcoesClipeEstudo, opcoesPoseEstudo, pontoEstudo, poseEstudo, tamanhoEstudoTreino } from '../dist/estudo-animacao.js';
 
 function abrirArte() {
   const celulas=[], recortes=[], luzes=[];
@@ -115,14 +115,20 @@ test('as estocadas e o pulso conservam o recuo e soltam o efeito da pintura em a
     for (const reduzido of [false,true]) {
       const m=criarTreinoNpc(id), j=m.s.jogador;
       m.usar(mira);
-      for(let i=0;i<40&&m.s.soltura<0;i++) m.avancar(dt,{mira,movimento,reduzido});
+      let solturas=0;
+      for(let i=0;i<60;i++){
+        m.avancar(dt,{mira,movimento,reduzido});
+        const efeito=m.s.efeitos.find(e=>e.auli&&e.inicio===m.s.tempo);
+        if(!efeito) continue;
+        const opcoes=opcoesPoseEstudo(m.s,m.modoAuli,reduzido);
+        const pose=poseEstudo(f.pintura,j.x,j.y+alturaEstudoTreino,tamanhoEstudoTreino,opcoes);
+        assert.deepEqual({x:efeito.x,y:efeito.y},pontoEstudo(f.pintura,tamanhoEstudoTreino,pose),id);
+        assert.equal(opcoes.soltura,1,id);
+        assert.equal(efeito.segundo,solturas===1,id);
+        solturas++;
+      }
+      assert.equal(solturas,id==='taquizoito-ii'?2:1,id);
       assert.ok(j.x<-18 && j.locomocao.recuando && j.locomocao.andando,id);
-      const pose=poseEstudo(f.pintura,j.x,j.y+alturaEstudoTreino,tamanhoEstudoTreino,{
-        tempo:m.s.tempo,soltura:1,locomocao:j.locomocao,reduzido
-      });
-      const origem=pontoEstudo(f.pintura,tamanhoEstudoTreino,pose);
-      const efeito=m.s.efeitos.find(e=>e.tipo==='estocada'||e.tipo==='onda');
-      assert.deepEqual({x:efeito.x,y:efeito.y},origem,id);
       for(let i=0;i<90;i++) m.avancar(dt,{mira,movimento,reduzido});
       m.dimensionar(270,220);
       for(let i=0;i<80;i++) m.avancar(dt,{mira,movimento,reduzido});
@@ -132,4 +138,17 @@ test('as estocadas e o pulso conservam o recuo e soltam o efeito da pintura em a
       assert.equal(j.locomocao.fase,fase,id);
     }
   }
+});
+
+test('o clipe do estúdio reproduz cada marca de contato e o preparo da segunda estocada',()=>{
+  const opcoes={auli:true};
+  const marcar=idade=>opcoesClipeEstudo('taquizoito-ii',idade,opcoes);
+  assert.equal(marcar(.159).soltura,0);
+  assert.equal(marcar(.16).soltura,1);
+  assert.equal(marcar(.27).soltura,0);
+  assert.ok(marcar(.29).preparo>0);
+  assert.equal(marcar(.339).soltura,0);
+  assert.equal(marcar(.34).soltura,1);
+  assert.equal(marcar(.34).segundo,true);
+  assert.equal(marcar(.52).extensao,0);
 });

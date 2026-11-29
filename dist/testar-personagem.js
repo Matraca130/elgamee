@@ -64,6 +64,8 @@ function configuracao(ator) {
     if(id==='influenza')itens.push(select('brotoPiloto','Comparar o Broto', [[BROTO_PADRAO,'Auli · padrão (15% maior)'],['atual','Estilete I anterior'],['b100','Comparativo B · escala original'],['b115','Comparativo B · 15% maior']]));
   } else if (tipo === 'vsr') {
     itens = [marca('confluencia','Confluência · pulso com um eco',id === 'confluencia')];
+  } else if (tipo === 'estudo') {
+    itens = [select('estudoVisual','Comparar animação', [['auli','Auli · virada e ataque'],['anterior','Versão anterior']])];
   } else if (tipo === 'larva') {
     itens = [select('companheiro','Companheiro',[['nenhum','Sem companheiro'],['farejo','Farejador'],['broto','Broto do jardim']])];
   } else if (tipo === 'rancho' && !['senhora','armadilha'].includes(id)) {
@@ -239,6 +241,7 @@ function iniciarArena(focar = false) {
     for (const chave of ['arma','asas','manto','pulso']) estudo.searchParams.set(chave,opcoes[chave]);
   }
   if(opcoes.oocistoVisual)estudo.searchParams.set('oocistoVisual',opcoes.oocistoVisual);
+  if(opcoes.estudoVisual)estudo.searchParams.set('estudoVisual',opcoes.estudoVisual);
   ui.estudio.href = estudo.href;
   // Um novo quadro reinicia a partida sem acrescentar as salas anteriores ao histórico do navegador.
   const frame = ui.arena.cloneNode(false);

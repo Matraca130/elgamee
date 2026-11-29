@@ -3,7 +3,8 @@ import { permiteOocistoAuli, oocistoAuliCarregado, oocistoAuliPronto, pontoTiroN
 import { registros } from './elenco-personagens.js';
 import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 import { tempoGolpeEstudo } from './treino-npc-modelo.js';
-import { poseEstudo } from './estudo-animacao.js';
+import { opcoesClipeEstudo, poseEstudo } from './estudo-animacao.js';
+import { estudosAuliProntos, pintarEstudoAuli } from './estudos-toxo-vistas.js';
 import { Personagem2D } from './personagem-2d.js';
 import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
 import { passadaGatoPronta, usarPassadaGato } from './gato-passada.js';
@@ -19,6 +20,8 @@ import { CLIPS } from './rancho-quadros.js';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(el => [el.id, el]));
 const oocistoAuli = new URLSearchParams(location.search).get('oocistoVisual') !== 'atual';
+const estudoAuliSolicitado = new URLSearchParams(location.search).get('estudoVisual') !== 'anterior';
+let estudoAuli = false;
 const rig = {
   oocisto: new Personagem2D(modeloOocisto), gato: new Personagem2D(modeloGato),
   ovo: new Personagem2D(modeloOvoToxocara), ovoOriginal: new Personagem2D(modeloToxocara),
@@ -126,17 +129,20 @@ const rumos = { leste:[1,0],oeste:[-1,0],sul:[0,1],norte:[0,-1],sudeste:[1,1],su
 let prePassada, passadaEmReproducao = null;
 function emDeslocamento() { return acao === 'move' || acao === 'patrulhar'; }
 function tiroOocisto() { return ator.tipo === 'oocisto' && acao === 'shoot'; }
-function mostraPassada() { return emDeslocamento() || tiroOocisto(); }
+function ataqueEmMovimento() { return tiroOocisto() || (estudoAuli && ator.tipo === 'estudo' && acao === 'shoot'); }
+function mostraPassada() { return emDeslocamento() || ataqueEmMovimento(); }
 function comprimentoDoPasso() {
   if (ator.tipo === 'auxiliar') return arenaArt.auxiliares[ator.aparencia.especie].passada;
+  if (ator.tipo === 'estudo' && estudoAuli) return 37;
   return comprimentosPassada[ator.tipo] ?? (['vsr','influenza'].includes(ator.tipo) ? comprimentosPassada.flutuante : 56);
 }
-function velocidadeDoPasso() { return 160*Number(ui['velocidade-passo'].value); }
+function velocidadeBaseDoPasso() { return ator.tipo === 'estudo' && estudoAuli ? 132 : 160; }
+function velocidadeDoPasso() { return velocidadeBaseDoPasso()*Number(ui['velocidade-passo'].value); }
 function avancarPassada(estado, dt) {
   const [x,y] = rumos[ui.rumo.value];
   const distancia = velocidadeDoPasso()*dt/Math.hypot(x,y);
   atualizarLocomocao(estado,x*distancia,y*distancia,dt,{
-    comprimento:comprimentoDoPasso(),velocidade:160,reduzido:movimentoReduzido.matches,
+    comprimento:comprimentoDoPasso(),velocidade:velocidadeBaseDoPasso(),reduzido:movimentoReduzido.matches,
     mira:ator.tipo === 'gato' && ui['mira-passo'].checked ? {x:1,y:0} : null
   });
 }
@@ -253,6 +259,14 @@ function desenharOutros(ctx,t,tamanho,locomocao) {
     return;
   }
   if (tipo === 'estudo') {
+    if (estudoAuli) {
+      const opcoes = opcoesClipeEstudo(ator.id, acao === 'shoot' ? tempo : -1,{
+        tempo,locomocao,reduzido:movimentoReduzido.matches,auli:true
+      });
+      const pose=poseEstudo(aparencia.celula,0,0,tamanho,opcoes);
+      arenaArt.desenharEstudo(ctx,aparencia.celula,tamanho,pose,opcoes.preparo,opcoes.soltura,pintarEstudoAuli);
+      return;
+    }
     const golpe=tempoGolpeEstudo(ator.id);
     const atacando=acao === 'shoot';
     const preparo=atacando && tempo<golpe.preparo ? tempo/golpe.preparo : 0;
@@ -287,7 +301,7 @@ function piso(ctx,width,height,area,t) {
   const escala=area/(unidades[ator.tipo] ?? 60)/escalaArena;
   const passo=comprimentoDoPasso()*escala;
   const [x,y]=rumos[ui.rumo.value], norma=Math.hypot(x,y);
-  const percurso = tiroOocisto() ? velocidadeDoPasso()*duracao*escala : passo;
+  const percurso = ataqueEmMovimento() ? velocidadeDoPasso()*duracao*escala : passo;
   const dx=percurso*x/norma*t, dy=percurso*y/norma*t;
   ctx.save();
   ctx.strokeStyle='#edc7a533'; ctx.lineWidth=1.25;
@@ -311,7 +325,7 @@ function pintar(canvas,progresso,uso,anterior=false) {
   ctx.save();
   ctx.translate(width/2,height*(uso === 'palco' ? .49 : .50));
   const passo=(uso !== 'pose' && passadaEmReproducao) || passadaNoQuadro(progresso);
-  const locomocao=passo && {...passo,lado:passo.ladoVisual,acao:tiroOocisto()?'shoot':'move',reduzido:movimentoReduzido.matches};
+  const locomocao=passo && {...passo,lado:passo.ladoVisual,acao:ataqueEmMovimento()?'shoot':'move',reduzido:movimentoReduzido.matches};
   if (uso === 'palco' && locomocao) piso(ctx,width,height,area,progresso);
   if (uso === 'palco' && !['auxiliar','defesa'].includes(ator.tipo)) {
     const chao = ator.tipo === 'gato' || ator.tipo === 'rancho' ? .32 : .47;
@@ -361,7 +375,7 @@ function reproduzir() {
   if (inicio !== null) { parar(); return; }
   if (frame === total || primeiraReproducao) {
     frame = 0;
-    if (tiroOocisto()) passadaEmReproducao=null;
+    if (ataqueEmMovimento()) passadaEmReproducao=null;
   }
   primeiraReproducao = false;
   const duracaoReal = 1000*duracao/Number(ui.ritmo.value);
@@ -414,19 +428,22 @@ function configurarSequencia() {
     const quadro = ator.id === 'senhora' ? CLIPS.ladyAttack : ator.id === 'armadilha' ? CLIPS.trapHit : CLIPS.playerAttack;
     soltura = quadro.event/quadro.fps;
   }
+  const duasEstocadas = estudoAuli && acao === 'shoot' && ator.id === 'taquizoito-ii';
   const fases = emDeslocamento() ? [0,.25,.5,.75] : [...marcaTempo];
   if (soltura !== undefined) {
     fases[2] = soltura/duracao;
     fases[1] = fases[2]*.70;
   }
+  if (duasEstocadas) fases[3] = tempoGolpeEstudo(ator.id).segunda/duracao;
   if (acao === 'antecipar') fases[2]=.61;
   if (acao === 'transformar') { fases[1]=.35; fases[2]=.68; }
   total = emDeslocamento() ? 32 : Math.max(6,Math.ceil(duracao*30));
-  marcas = fases.map((t,i) => i === 2 && soltura !== undefined ? Math.ceil(t*total) : Math.round(t*total));
+  marcas = fases.map((t,i) => (i === 2 && soltura !== undefined) || (i === 3 && duasEstocadas) ? Math.ceil(t*total) : Math.round(t*total));
   frame = ator.tipo === 'gato' && acao === 'transformar' ? total : 0;
   ui.cursor.max = total;
   ui['titulo-sequencia'].textContent=nomeDaAcao(acao);
-  const nomes=acao==='move'&&ator.tipo==='gato'? ['Primeiro apoio','Passagem','Apoio oposto','Passagem oposta'] : acoes[acao][1];
+  const nomes = duasEstocadas ? ['Início','Preparo','Primeira estocada','Segunda estocada'] :
+    acao==='move'&&ator.tipo==='gato' ? ['Primeiro apoio','Passagem','Apoio oposto','Passagem oposta'] : acoes[acao][1];
   botoesP=nomes.map((nome,i) => {
     const botao=document.createElement('button');
     botao.type='button';
@@ -467,6 +484,7 @@ function atualizarLinkDoTreino(gravar=false) {
   }
   if (ator.tipo === 'auxiliar') opcoes.set('patente', String(patente));
   if (ator.tipo === 'oocisto' && !oocistoAuli) opcoes.set('oocistoVisual','atual');
+  if (ator.tipo === 'estudo' && !estudoAuliSolicitado) opcoes.set('estudoVisual','anterior');
   const busca = opcoes.toString();
   if (gravar) {
     const estudo=new URLSearchParams(location.search);
@@ -509,7 +527,9 @@ function selecionar(id,atualizarUrl=true) {
 }
 
 async function iniciar() {
-  const [sprites, influenza] = await Promise.all([globalThis.AtlasElenco.pronto,carregarInfluenza(),passadaGatoPronta,viradasRanchoProntas,arenaArt.viradasProntas,oocistoAuliPronto]);
+  const [sprites, influenza, estudos] = await Promise.all([globalThis.AtlasElenco.pronto,carregarInfluenza(),estudosAuliProntos,
+    passadaGatoPronta,viradasRanchoProntas,arenaArt.viradasProntas,oocistoAuliPronto]);
+  estudoAuli = estudoAuliSolicitado && estudos;
   if (!sprites) throw Error('As ilustrações do elenco estão indisponíveis.');
   rig.influenza=new Personagem2D(influenza);
   trocaCrista=criarTrocaCrista(influenza);
