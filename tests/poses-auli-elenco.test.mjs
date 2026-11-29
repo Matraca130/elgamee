@@ -100,3 +100,21 @@ test('na frente do VSR a janela do núcleo cede espaço aos olhos sem mudar a sa
     }
   }
 });
+
+test('VSR e Confluência distinguem tiro alto e deslize baixo sem alterar o tempo de soltura', () => {
+  const { shoot, dash } = modeloVsr.clipes;
+  const saida = shoot.quadros.find(pose => pose.tempo === .16);
+  const preparo = shoot.quadros.find(pose => pose.tempo === .125);
+  const pique = dash.quadros.find(pose => pose.tempo === .12);
+  assert.equal(shoot.duracao,.43);
+  assert.equal(dash.duracao,.30);
+  assert.deepEqual(shoot.eventos,[{nome:'disparo',tempo:.16}]);
+  assert.ok(preparo.y<0 && preparo.baixarVela<0 && preparo.recolher>=.9);
+  assert.ok(saida.sy>1 && pique.sy<.7 && pique.y>0);
+  assert.ok(saida.baixarVela<0 && pique.baixarVela>=.9);
+  assert.equal(pique.pulso,0);
+  for (const loc of [{olharX:1,olharY:0},{olharX:0,olharY:1}]) {
+    const ponto=modeloVsr.pontoOrientado(modeloVsr.pontos.disparo,loc);
+    assert.deepEqual(ponto,[25*loc.olharX,1+25*loc.olharY*.49]);
+  }
+});
