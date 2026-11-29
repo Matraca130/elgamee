@@ -82,3 +82,9 @@ O número da linha segue a ordem do atlas: final frente (0–6), final costas
 as linhas são 15°, 30°, 45°, 60°, 75°, 105° e 120° a partir do perfil.
 A vista de 45° vem diretamente da prancha oblíqua; as vistas axiais vêm da
 folha da passada. O fluxo só aceita retoques nas células interpoladas.
+
+No Gato final, a faixa dianteira de 60° a 75° usa uma mistura progressiva
+no interior do rosto, limitada à área em que as duas pinturas têm cobertura.
+Isso suaviza a troca do desenho interno sem modificar a malha dos apoios ou
+a silhueta. É o primeiro recurso para um salto de pintura entre vistas já
+alinhadas; se a própria silhueta precisar mudar, use o retoque guiado acima.

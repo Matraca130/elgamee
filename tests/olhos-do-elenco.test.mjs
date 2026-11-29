@@ -96,12 +96,30 @@ test('a virada usa o quadro inteiro em alta definição e mantém a saída do la
       const [{pintura,args}]=quadros;
       const passo=reduzido ? 4 : 7;
       const [sx,sy,w,h, , ,fw,fh,cx,cy]=olhosPintados[`v${linha}-${passo}`];
-      assert.match(pintura[0].args[0].url,/gato-virada\.webp\?v=2$/);
+      assert.match(pintura[0].args[0].url,/gato-virada\.webp\?v=3$/);
       assert.deepEqual(pintura[0].args.slice(1,5),[passo*160,linha*116,160,116]);
       assert.deepEqual(pintura[1].args.slice(1,5),[sx,sy,w,h]);
       const [,x,y,largura,altura]=args;
       assert.deepEqual([largura,altura],[160*.45,116*.45]);
       assert.deepEqual(pontoOlhoGato(modeloGato.neutra,loc,final),[x+cx*largura/fw,y+cy*altura/fh]);
+    }
+  }
+});
+
+test('o laser do Gato mantém a saída na íris nas duas poses refinadas e em todas as fases', () => {
+  for (const [setor,linha] of [[4,3],[5,4]]) {
+    const angulo=setor*Math.PI/12;
+    for (let fase=0;fase<8;fase++) {
+      const loc={lado:1, olharX:Math.cos(angulo), olharY:Math.sin(angulo), vista:'frente',
+        setorVisual:setor, acao:'shoot', faseAssinada:fase/8, reduzido:false};
+      const {quadros,ctx}=gravar();
+      desenharPassadaGato(ctx,true,loc,modeloGato.neutra,{laser:true});
+      const [{pintura,args}]=quadros;
+      const [sx,sy,w,h, , ,fw,fh,cx,cy]=olhosPintados[`v${linha}-${fase}`];
+      assert.deepEqual(pintura[0].args.slice(1,5),[fase*160,linha*116,160,116]);
+      assert.deepEqual(pintura[1].args.slice(1,5),[sx,sy,w,h]);
+      const [,x,y,largura,altura]=args;
+      assert.deepEqual(pontoOlhoGato(modeloGato.neutra,loc,true),[x+cx*largura/fw,y+cy*altura/fh]);
     }
   }
 });

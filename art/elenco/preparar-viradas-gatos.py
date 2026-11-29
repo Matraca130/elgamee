@@ -108,7 +108,7 @@ def mapas(a,b,t):
     return coordenadas(a),coordenadas(b)
 
 
-def misturar(a,b,ma,mb,t):
+def misturar(a,b,ma,mb,t, transicao_frontal=False):
     mapa=lambda img,m:map_coordinates(img,m,order=1,mode='nearest')
     cor_a,dist_a=a; cor_b,dist_b=b
     da,db=mapa(dist_a,ma),mapa(dist_b,mb)
@@ -119,6 +119,15 @@ def misturar(a,b,ma,mb,t):
     principal=np.argmax(np.bincount(grupos.ravel())[1:])+1
     alfa[(grupos!=0)&(grupos!=principal)]=0
     peso=.1 if t<.5 else .9
+    if transicao_frontal:
+        # Entre 45° e 90°, o salto de dez para noventa por cento da
+        # pintura frontal faz o focinho trocar de pose de uma vez. Use
+        # uma mistura progressiva apenas onde ambas as pinturas cobrem
+        # o mesmo volume; não misture as costas da cauda nem as bordas.
+        suporte = np.clip(np.minimum(da, db)/3, 0, 1)
+        yy, xx = np.indices(da.shape)
+        rosto = np.clip((xx-70)/12, 0, 1) * np.clip((89-yy)/12, 0, 1)
+        peso = peso + suporte*rosto*(t-peso)
     cor=[(1-peso)*mapa(cor_a[:,:,i],ma)+peso*mapa(cor_b[:,:,i],mb) for i in range(3)]
     return Image.fromarray(np.dstack([*cor,alfa*255]).astype('uint8'))
 
@@ -175,7 +184,8 @@ def gerar(correcoes=None, destino=RAIZ/'dist/gato-virada.webp'):
                     if t and aprovado is None:
                         outro=linhas[b][f]
                         if espelho: outro=outro.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                        im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t)
+                        im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t,
+                                    transicao_frontal=forma==0 and sentido==0 and j in (3,4))
                     nitida=im.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1,percent=65,threshold=2))
                     nitida.putalpha(im.getchannel('A'))
                     folha.paste(nitida,(f*W,linha*H))
