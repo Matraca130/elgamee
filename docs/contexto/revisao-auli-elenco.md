@@ -126,3 +126,23 @@ da silhueta persistem em todos os ângulos em que aparecem. A regra de arte
 se estende ao elenco: volume frontal/lateral e silhueta expressiva, sem
 transformar todos os personagens no mesmo desenho. Alcance, dano,
 equipamentos e curso de hepatites não mudam.
+
+### Laboratório Broto B: volume e apoio no chão
+
+Artista: opção B de placas sobrepostas, escolhida pelo criador para ensaio.
+Arte 2D: `dist/influenza-broto-b.webp`, células de 192 × 176. Ordem de
+0 a 5: frente, 23°, três quartos frontal, perfil, três quartos traseiro,
+costas. Olho amarelo e três hastes são invariantes. Atlas em uma camada por
+quadro; não há modelo 3D neste piloto.
+
+Treino da Estilete I tem Atual, B em escala de referência e B com 15% a mais
+no sprite. A sombra não sobe com a pintura e ganha densidade quando o
+corpo baixa; flutuação tem inclinação na virada, flexão da silhueta com
+atraso, reação à aceleração e dois traços breves no chão em arrancada/freada.
+O estado físico é só leitura; projéteis, colisão, velocidade e campanha são
+os mesmos. Movimento reduzido conserva o apoio e remove os traços transitórios.
+Ainda é ensaio, não padrão aprovado para as outras formas.
+
+Reproduza: no treino, alterne as três variantes, mova em L e pare, inverta
+de direção, ataque e esquive. Compare leitura em tela pequena com o chão
+parado e registre a escolha antes de estender para o elenco.

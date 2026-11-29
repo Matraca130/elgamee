@@ -55,6 +55,7 @@ function configuracao(ator) {
       marca('na','Neuraminidase · pulso no terceiro ataque',id !== 'influenza'),
       marca('ressonancia','Ressonância violeta · combina HA e NA'),
       marca('eco','Eco inflamatório · habilita o Super')];
+    if(id==='influenza')itens.push(select('brotoPiloto','Comparar o Broto', [['atual','Atual'],['b100','Piloto B · tamanho atual'],['b115','Piloto B · 15% maior']]));
   } else if (tipo === 'vsr') {
     itens = [marca('confluencia','Confluência · pulso com um eco',id === 'confluencia')];
   } else if (tipo === 'larva') {

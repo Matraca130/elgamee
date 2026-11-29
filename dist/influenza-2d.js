@@ -1,5 +1,6 @@
 import { Personagem2D, pintarVolume } from './personagem-2d.js';
 import { carregarEstilete, desenharEstilete } from './arte-estilete.js';
+import { carregarBrotoB, desenharBrotoB } from './broto-piloto.js';
 
 const tinta = '#18313b';
 const pontoDisparo = [28, 11.5];
@@ -510,7 +511,7 @@ function espiral(ctx, movimento, acesa) {
 export async function carregarInfluenza(fonte = new URL('./influenza-membrana.webp', import.meta.url)) {
   const membrana = new Image();
   membrana.src = fonte;
-  const [estilete]=await Promise.all([carregarEstilete(),membrana.decode()]);
+  const [estilete,brotoB]=await Promise.all([carregarEstilete(),carregarBrotoB(),membrana.decode()]);
   const ressonante = document.createElement('canvas');
   ressonante.width = membrana.naturalWidth;
   ressonante.height = membrana.naturalHeight;
@@ -556,9 +557,11 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
           ctx.save();ctx.translate(27*(perfil-1),5*vertical);espiral(ctx,pose.hastes,antennaLit);ctx.restore();
         }
         if(defense||flash)elipse(ctx,0,0,55,43,null,flash?'#ffe0ac':'#a5e1d9',2.6);
-        desenharEstilete(ctx,estilete,crista,voo,pose);
+        if(!(crista==='base' && desenharBrotoB(ctx,brotoB,voo,pose,aparencia?.brotoPiloto))) {
+          desenharEstilete(ctx,estilete,crista,voo,pose);
+        }
         const janela=1-pesoDaFrente(perfil,vertical);
-        if(janela>.08 && vertical>-.70){
+        if(janela>.08 && vertical>-.70 && !aparencia?.brotoPiloto){
           ctx.save();ctx.translate(-17*perfil,23);ctx.scale(.38*janela,.40);
           nucleo(ctx,pose.pulso,aparencia);ctx.restore();
         }
