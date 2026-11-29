@@ -1,6 +1,6 @@
 # Ascaris lumbricoides
 
-**Desenho da fêmea escolhido e Especial em estudo · 29 de novembro de 2026.** Identificador proposto `ascaris`. A fêmea adulta é a figura central de um chefe do capítulo intestinal e de uma transformação Especial que o jogador pode assumir. O criador escolheu o desenho da adulta na prancha **Tinta e contraluz**. As novas imagens comparam o desenho da bola que ela forma no Especial **Obstrução**.
+**Desenho da fêmea e evolução visual escolhidos · 29 de novembro de 2026.** Identificador proposto `ascaris`. A fêmea adulta é a figura central de um chefe do capítulo intestinal e de uma transformação Especial que o jogador pode assumir. O criador escolheu a adulta de **Tinta e contraluz** e a progressão de **Espiral em camadas** até **Emaranhado vivo** para **Obstrução**. A prancha de crescimento é uma prévia estática dessa progressão.
 
 ## Desenho e morfologia
 
@@ -33,30 +33,35 @@ O marco adulto também pode sortear uma pergunta sobre a obstrução mecânica d
 | --- | --- |
 | Bote | A parte da frente do corpo avança na direção da mira e se recolhe. Golpe rápido de curto alcance. |
 | Varredura de cauda | A fêmea apoia a frente do corpo e varre um arco com a cauda. Acerta várias defesas próximas à frente. |
-| Obstrução · Especial principal | A fêmea se comprime e chama outros Ascaris adultos. Eles se enrolam com ela numa bola que gira, causa dano alto por contato e se desfaz no fim. |
+| Obstrução · Especial principal | A fêmea chama outros Ascaris adultos e começa a rolar com eles. Enquanto gira, ela continua chamando adultos próximos até preencher as vagas da bola. A borda causa dano por contato. |
 
 ## Bola de Obstrução
 
-![Três desenhos da bola de Ascaris em vista ampliada e na escala da arena](obstrucao-desenhos-a-b-c.webp)
+### Chamado
 
-| Opção de arte | Silhueta da bola |
-| --- | --- |
-| A · Trança compacta | Três corpos bem justos e contorno redondo, com cruzamentos grandes em marfim, rosa e ocre. |
-| B · Espiral em camadas | A fêmea fica no centro, com curvas largas de recrutas no perímetro. Cada nova camada pode mostrar o aumento da capacidade. |
-| C · Emaranhado vivo | Sobreposições irregulares com pontas de cauda à vista. A forma lembra mais um emaranhado de indivíduos. |
+A [prancha original da fêmea](ascaris-tinta-e-contraluz.webp) serve como primeiro quadro do chamado. Use o corpo longo em S, a boca de três lábios e a cauda única com as proporções da pose aprovada. O chamado aparece no chão como um pulso breve. A fêmea começa a fechar as curvas do corpo ao receber os primeiros recrutas.
 
-![Estudo do chamado, do encaixe, do giro e da dispersão do Ascaris e dos aliados](obstrucao-chamado-ao-giro.webp)
+### Crescimento no giro
 
-1. **Chamado.** A fêmea se encolhe e atrai adultos da mesma espécie que já estão na arena.
-2. **Encaixe.** Os aliados chegam pelos lados e se enrolam ao redor dela. O marfim identifica o corpo do jogador, e o rosa e o ocre identificam os recrutas.
-3. **Giro.** A bola formada causa dano alto em pulsos de contato. Para o primeiro teste, o direcional guia a rolagem e a borda visível marca seu alcance.
-4. **Dispersão.** No fim do giro, os adultos se desenrolam e a fêmea volta à silhueta normal.
+![A Espiral em camadas cresce com a entrada de recrutas até formar o Emaranhado vivo](obstrucao-crescimento-no-giro.webp)
 
-Para o primeiro balanceamento, testar o limite de dois recrutas além da fêmea. A carta **Recrutamento** adiciona uma vaga por nível, com três e quatro recrutas como os dois passos seguintes. Uma bola maior alcança mais alvos e faz curvas mais abertas. **Chamado amplo** aumenta a distância de atração e **Impacto** aumenta o dano por contato. Os números e os bônus são valores de teste.
+Cada adulto que atende ao chamado se enrola numa bola pequena e se encaixa na borda. O marfim identifica a fêmea no centro. Os aliados chegam por fora enquanto o jogador continua dirigindo a rolagem. A bola ganha diâmetro no momento do encaixe, e o alcance do contato acompanha a borda. Ao terminar o Especial, os adultos se desenrolam e se dispersam.
+
+| Nível para o primeiro teste | Recrutas além da fêmea | Como a forma cresce |
+| --- | --- | --- |
+| 1 | Até 2 | **Espiral em camadas** começa compacta, com os primeiros adultos enrolados ao redor do centro. |
+| 2 | Até 3 | A entrada de um terceiro recruta acrescenta uma volta visível na parte de fora. |
+| 3 | Até 4 | Com as vagas preenchidas, os corpos cruzados formam o **Emaranhado vivo**, maior e mais irregular. |
+
+As vagas indicam capacidade. O diâmetro acompanha a quantidade de adultos que já se encaixaram. Os limites são valores para o primeiro teste de balanceamento.
 
 A postura abundante inspira um medidor de ovos na interface. Cada ícone corresponde a uma vaga na bola, incluindo a da fêmea. Na guia Study.Orimed, p. 1–3, o emaranhado de adultos ilustra a obstrução intestinal. Os ovos férteis amadurecem no ambiente. O chamado e a rolagem são a adaptação para o jogo.
 
-A prancha de formas e a sequência ilustrada são prévias estáticas. A escolha do desenho da bola orienta o teste de movimento, com atenção ao encaixe de cada recruta e à leitura da borda na escala do celular.
+### Melhorias que mudam o ataque
+
+O princípio de *The Binding of Isaac* entra nas melhorias que alteram o jeito de usar o golpe. **Recrutamento** dá mais voltas ao aumentar a capacidade. **Órbita** faz o recruta dar uma volta por fora, atingindo alvos no caminho antes do encaixe. **Ricochete** faz a Obstrução rebater na primeira parede que tocar. Como exemplo de combinação para testar, **Órbita + Ricochete** faz a bolinha auxiliar sair pelo flanco no rebote e voltar à bola principal. Essa combinação dá ao jogador um motivo para escolher a parede e o ângulo de entrada. Cada comportamento pede um efeito que mostre o caminho real do ataque.
+
+A primeira prova de movimento deve comparar o chamado na pose aprovada, o encaixe em movimento e o giro nos três tamanhos na escala da arena. A [prancha de alternativas](obstrucao-desenhos-a-b-c.webp) e o [estudo inicial de poses](obstrucao-chamado-ao-giro.webp) registram a etapa anterior.
 
 ## Cinco opções de Obstrução
 
