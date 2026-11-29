@@ -1,6 +1,6 @@
 # Ascaris lumbricoides
 
-**Proposta de arte, combate e desbloqueio · 29 de novembro de 2026.** Identificador proposto `ascaris`. A fêmea adulta é a figura central de um chefe do capítulo intestinal e de uma transformação Especial que o jogador pode assumir. As imagens de combate são estudos estáticos para escolher o comportamento de Obstrução.
+**Desenho da fêmea escolhido e Especial em estudo · 29 de novembro de 2026.** Identificador proposto `ascaris`. A fêmea adulta é a figura central de um chefe do capítulo intestinal e de uma transformação Especial que o jogador pode assumir. O criador escolheu o desenho da adulta na prancha **Tinta e contraluz**. As novas imagens comparam o desenho da bola que ela forma no Especial **Obstrução**.
 
 ## Desenho e morfologia
 
@@ -33,11 +33,34 @@ O marco adulto também pode sortear uma pergunta sobre a obstrução mecânica d
 | --- | --- |
 | Bote | A parte da frente do corpo avança na direção da mira e se recolhe. Golpe rápido de curto alcance. |
 | Varredura de cauda | A fêmea apoia a frente do corpo e varre um arco com a cauda. Acerta várias defesas próximas à frente. |
-| Obstrução · Especial | A fêmea se comprime e recruta outros Ascaris adultos. Os corpos se enrolam numa bola que gira, causa dano alto e volta a se desenrolar no fim. |
+| Obstrução · Especial principal | A fêmea se comprime e chama outros Ascaris adultos. Eles se enrolam com ela numa bola que gira, causa dano alto por contato e se desfaz no fim. |
+
+## Bola de Obstrução
+
+![Três desenhos da bola de Ascaris em vista ampliada e na escala da arena](obstrucao-desenhos-a-b-c.webp)
+
+| Opção de arte | Silhueta da bola |
+| --- | --- |
+| A · Trança compacta | Três corpos bem justos e contorno redondo, com cruzamentos grandes em marfim, rosa e ocre. |
+| B · Espiral em camadas | A fêmea fica no centro, com curvas largas de recrutas no perímetro. Cada nova camada pode mostrar o aumento da capacidade. |
+| C · Emaranhado vivo | Sobreposições irregulares com pontas de cauda à vista. A forma lembra mais um emaranhado de indivíduos. |
+
+![Estudo do chamado, do encaixe, do giro e da dispersão do Ascaris e dos aliados](obstrucao-chamado-ao-giro.webp)
+
+1. **Chamado.** A fêmea se encolhe e atrai adultos da mesma espécie que já estão na arena.
+2. **Encaixe.** Os aliados chegam pelos lados e se enrolam ao redor dela. O marfim identifica o corpo do jogador, e o rosa e o ocre identificam os recrutas.
+3. **Giro.** A bola formada causa dano alto em pulsos de contato. Para o primeiro teste, o direcional guia a rolagem e a borda visível marca seu alcance.
+4. **Dispersão.** No fim do giro, os adultos se desenrolam e a fêmea volta à silhueta normal.
+
+Para o primeiro balanceamento, testar o limite de dois recrutas além da fêmea. A carta **Recrutamento** adiciona uma vaga por nível, com três e quatro recrutas como os dois passos seguintes. Uma bola maior alcança mais alvos e faz curvas mais abertas. **Chamado amplo** aumenta a distância de atração e **Impacto** aumenta o dano por contato. Os números e os bônus são valores de teste.
+
+A postura abundante inspira um medidor de ovos na interface. Cada ícone corresponde a uma vaga na bola, incluindo a da fêmea. Na guia Study.Orimed, p. 1–3, o emaranhado de adultos ilustra a obstrução intestinal. Os ovos férteis amadurecem no ambiente. O chamado e a rolagem são a adaptação para o jogo.
+
+A prancha de formas e a sequência ilustrada são prévias estáticas. A escolha do desenho da bola orienta o teste de movimento, com atenção ao encaixe de cada recruta e à leitura da borda na escala do celular.
 
 ## Cinco opções de Obstrução
 
-As cinco vistas usam a direção **Tinta e contraluz** com a mesma câmera e a fêmea em marfim no centro da bola. Os adultos recrutados têm curvas em ocre e cobre. Os exemplos exploram o disparo do dano e o controle que o jogador terá depois de ativar o Especial.
+São os estudos anteriores de controle e dano, todos com a mesma câmera. A sequência de chamado e giro está registrada na seção [Bola de Obstrução](#bola-de-obstrução).
 
 | Estudo estático | Referência | Como se joga no Atlas Viral |
 | --- | --- | --- |
@@ -47,6 +70,4 @@ As cinco vistas usam a direção **Tinta e contraluz** com a mesma câmera e a f
 | [04 · Giro controlável](obstrucao-04-giro-controlavel.webp) | [Vampire Survivors, dano próximo do Alho](https://vampire.survivors.wiki/w/Garlic) | O jogador continua dirigindo com o controle de movimento enquanto o giro acerta repetidamente quem toca a borda. |
 | [05 · Recrutamento](obstrucao-05-recrutamento.webp) | [Katamari Damacy, rolagem que cresce ao agregar](https://en.bandainamcoent.eu/katamari/news/katamari-damacy-rolls-nintendo-switch-and-pc) | O jogador rola em direção a outros adultos. Cada um que entra aumenta a área do golpe e deixa as curvas mais pesadas, até um limite de tamanho. |
 
-A página 2 da guia associa o estádio adulto à obstrução mecânica. A compressão, o recrutamento e o giro são a adaptação de combate. Os ovos continuam representados na progressão e nas perguntas da ficha científica.
-
-As cinco imagens têm cerca de 1672 × 941 px e representam a aparência desejada durante o combate. O [estudo anterior de bloqueio de corredor](ascaris-obstrucao-esquema.webp) fica no histórico do personagem. O criador escolhe a variante antes da prévia de movimento. Na bancada, confira a aproximação dos aliados, a boca da fêmea visível apenas no lado que cabe na pose, a leitura do contorno enquanto gira e o instante em que o contato causa dano.
+Também está disponível o [estudo inicial de bloqueio de corredor](ascaris-obstrucao-esquema.webp).
