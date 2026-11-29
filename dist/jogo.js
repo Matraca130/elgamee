@@ -1,5 +1,5 @@
 import { estadoArteInfluenza } from './estado-arte-influenza.js';
-import { varianteBroto, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
+import { varianteEstilete, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
 import { hepaticGuide } from './guia-hepatica.js';
 import { hepaticChapter, hepaticLabStage } from './capitulo-hepatico.js';
 import { atualizarLancetas, desenharLancetas, desenharAliadoHepatico, desenharHepatocito } from './arte-hepatica.js';
@@ -46,7 +46,7 @@ const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 const parametrosTreino=new URLSearchParams(globalThis.location?.search);
 const treino=lerTreinoCampanha(parametrosTreino);
-const brotoPiloto=treino?.crista==='base'?varianteBroto(parametrosTreino.get('brotoPiloto')):null;
+const comparacaoBroto=treino?.crista==='base'?parametrosTreino.get('brotoPiloto'):null;
 const visualMira=atlasControls.aimStyle(treino?parametrosTreino.get('visualMira'):null);
 let selectedChapter=chapters.influenza;
 let eggLook='b';
@@ -1983,9 +1983,10 @@ function appearance(card=null) {
    defesa:rank('shell')?'shell':rank('veil')?'veil':null,
    magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
  }
+ const crista=card?.kind==='crest'?card.id:S.crista;
  return {
-  brotoPiloto,
-  morph:S.morph,ha:rank('ha'),na:rank('na'),core:Math.max(rank('core'),rank('hbc')),crista:card?.kind==='crest'?card.id:S.crista,
+  brotoPiloto:S.chapter.id==='influenza'?varianteEstilete(crista,comparacaoBroto):null,
+  morph:S.morph,ha:rank('ha'),na:rank('na'),core:Math.max(rank('core'),rank('hbc')),crista,
   defense:Boolean(rank('shell')||rank('veil')||rank('hbs')),magnet:Boolean(rank('magnet')),reserve:Boolean(rank('reserve')),
   segmented:influenzaCore.shape(card?.segmented??S.segmented),variation:S.variation,
   hepatic:Boolean(S.hepatic), defenseColor:rank('hbs')?'#ffcc86':undefined,
@@ -2071,7 +2072,7 @@ function influenzaLook(look) {
 
 function drawInfluenza(g,local,look,pose) {
  const {x,y,escala}=local;
- if(look.brotoPiloto && look.locomocao){
+ if(look.brotoPiloto && look.brotoPiloto!=='atual' && look.locomocao){
   const e=enquadrarBroto(look.brotoPiloto,look.locomocao,pose);
   desenharChaoBroto(g,x,y+escala*42,escala,look.locomocao,e);
   // O emissor do projétil continua no rig; variamos só o apoio e a inclinação da pintura.
@@ -2197,7 +2198,7 @@ function drawAnimatedPlayer(p,look,rig) {
   }
   if(dashPose)desenharTrilhaOocisto(ctx,p.x,p.y,p.fx,p.fy);
  }
- if(dashPose&&!reduce&&!look.brotoPiloto){
+ if(dashPose&&!reduce&&(!look.brotoPiloto||look.brotoPiloto==='atual')){
   ctx.save();
   ctx.globalAlpha=.26;
   const trail=playerPosition(rig,p.x-p.fx*18,p.y-p.fy*24,21,lado);
@@ -2228,7 +2229,7 @@ function poseDeDeslocamento(rig,andar) {
 
 function arteDoJogadorInfluenza() {
  return S?.chapter.id==='influenza'
-  ? !treino&&influenzaFalhou?'pronta':estadoArteInfluenza(influenzaRig?.modelo,influenzaFalhou,brotoPiloto,Boolean(treino))
+  ? !treino&&influenzaFalhou?'pronta':estadoArteInfluenza(influenzaRig?.modelo,influenzaFalhou,varianteEstilete(S.crista,comparacaoBroto),Boolean(treino))
   : 'pronta';
 }
 

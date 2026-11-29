@@ -1,12 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atualizarLocomocao, criarLocomocao } from '../dist/locomocao.js';
-import { enquadrarBroto, varianteBroto, vistaBroto, desenharBrotoB } from '../dist/broto-piloto.js';
+import { enquadrarBroto, varianteBroto, varianteEstilete, vistaBroto, desenharBrotoB } from '../dist/broto-piloto.js';
 
-test('piloto é opcional, separa escala de apoio e recolhe o rastro em repouso',()=>{
-  assert.equal(varianteBroto('atual'),null);
+test('Auli é padrão só no Broto; os links de comparação preservam suas versões',()=>{
+  assert.equal(varianteEstilete('base'), 'vivo');
+  assert.equal(varianteEstilete('base', 'invalida'), 'vivo');
+  assert.equal(varianteBroto('atual'), 'atual');
+  assert.equal(varianteEstilete('base', 'b115'), 'b115');
+  assert.equal(varianteEstilete('base', 'b100'), 'b100');
+  assert.equal(varianteEstilete('base', null, true), null);
+  for(const crista of ['jade','expansao','coral']) assert.equal(varianteEstilete(crista,'vivo'), null);
+});
+
+test('escala é visual, conserva o apoio e recolhe o rastro em repouso',()=>{
   const loc=criarLocomocao(), a=enquadrarBroto('b100',loc,{}), b=enquadrarBroto('b115',loc,{});
   assert.equal(b.tamanho/a.tamanho,1.15);
+  assert.equal(enquadrarBroto(varianteEstilete('base'),loc,{}).tamanho,1.15);
   assert.equal(a.sombra,b.sombra);
   atualizarLocomocao(loc,3,0,1/60);
   assert.ok(loc.impulsoVisual>0);
@@ -21,6 +31,8 @@ test('oito setores e diagonais não empilham vistas',()=>{
   const chamadas=[];
   const ctx={save(){},restore(){},translate(){},rotate(){},transform(){},drawImage(...a){chamadas.push(a)}};
   const img={};
+  assert.equal(desenharBrotoB(ctx,img,null,{},'atual'),false);
+  assert.equal(desenharBrotoB(ctx,img,null,{},'vivo'),false);
   for(let i=0;i<24;i++){
     const a=i*Math.PI/12,loc={olharX:Math.sin(a),olharY:Math.cos(a)};
     chamadas.length=0;
