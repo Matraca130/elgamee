@@ -1,7 +1,7 @@
-import { olhosPintados } from './indice-olhos.js?v=3';
+import { olhosPintados } from './indice-olhos.js?v=4';
 
 const atlas = new Image();
-atlas.src = new URL('./olhos-do-elenco.webp?v=3', import.meta.url).href;
+atlas.src = new URL('./olhos-do-elenco.webp?v=4', import.meta.url).href;
 let tela;
 
 export function pontoOlhoPintado(id, x, y, largura, altura) {

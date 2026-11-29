@@ -66,6 +66,13 @@ def recortes():
                 olho = (x * (1 - mistura) + xx * mistura,
                         y * (1 - mistura) + yy * mistura, 12, 8)
                 orientacoes[linha] = VIRADA_FRENTE.get(linha, [olho])
+    # Use as mesmas marcas da pose desenhada e a mesma projeção do atlas.
+    # A ordem da íris próxima continua determinando a origem do feixe.
+    for linha, (vista, espelho, escala, inclinacao) in dados['ROSTO_FINAL'].items():
+        olhos = PASSADA[1] if vista == 2 else VIRADA_FRENTE[2]
+        if linha == 4:  # orientação quase frontal com o olho direito ocultável
+            olhos = olhos[::-1]
+        orientacoes[linha] = [dados['projetar_marca'](*marca, espelho, escala, inclinacao) for marca in olhos]
     yield from quadros('gato-virada.webp', 'v', dados['W'], dados['H'], orientacoes)
 
 
@@ -93,7 +100,7 @@ def separar(imagem, olhos):
     laser = np.stack([r * .64 + 82, g * .32 + 15, b * .55 + 24, 255 * mascara], axis=-1)
     impulso = np.stack([r * .34 + 19, g * .62 + 80, b * .57 + 77, 255 * mascara], axis=-1)
     variantes = [Image.fromarray(np.clip(olho, 0, 255).astype('uint8')).crop(margem) for olho in [laser, impulso]]
-    return margem, variantes, centros[0]
+    return margem, variantes, centros
 
 
 def montar():
@@ -103,9 +110,15 @@ def montar():
     indice = {}
     for nome, imagem, olhos in recortes():
         resultado = separar(imagem, olhos)
+        # Nestes ângulos da frente, sabemos quantos olhos a pose pintada
+        # mostra. Uma máscara parcial não pode voltar a dourar uma das íris.
+        esperadas = {'p1': 2, 'v3': 1, 'v4': 2, 'v5': 2, 'v6': 1}.get(nome.split('-')[0])
+        if esperadas and (not resultado or len(resultado[2]) != esperadas):
+            raise ValueError(f'{nome}: esperadas {esperadas} íris visíveis no Gato final')
         if not resultado:
             continue
-        (esquerda, topo, direita, fundo), variantes, centro = resultado
+        (esquerda, topo, direita, fundo), variantes, centros = resultado
+        centro = centros[0]
         w, h = direita - esquerda, fundo - topo
         if x + w * 2 > largura:
             x, y, altura_faixa = 0, y + altura_faixa + 1, 0
