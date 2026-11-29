@@ -95,3 +95,11 @@ passaram a seguir a curvatura do corpo. De perfil há um olho inteiro legível;
 na diagonal traseira ele acompanha a borda e se encobre. A boca desaparece
 antes, sem alterar a âncora, o ritmo ou o dano do disparo. Comparação em Canvas
 de oito ângulos na escala da arena e testes das quatro cristas.
+
+### Pose frontal da Influenza
+
+A pose de frente tem os dois olhos na mesma linha e a boca centralizada,
+com encaixes que caminham até a vista lateral até 48°. A janela do núcleo
+fica encoberta de frente para não duplicar a leitura da boca. Conservadas as
+vistas de perfil e de costas e a âncora do disparo. Comparação de oito ângulos
+em Canvas com a v38 e verificação automatizada da simetria frontal.

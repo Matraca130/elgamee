@@ -203,31 +203,45 @@ function pontoNaFace([x, y], perfil, vertical) {
 
 // Projetamos uma face sobre a parte visível de um volume arredondado.
 // A tangente da membrana oculta a feição de trás; o olho não fica no meio do casco.
+function suavizar(u) {
+  const t = Math.min(1, Math.max(0, u));
+  return t * t * (3 - 2 * t);
+}
+
 export function projetarRostoInfluenza(perfil, vertical) {
   const rumo = Math.atan2(perfil, vertical);
+  // Pose de frente desenhada com os dois olhos no mesmo eixo e a boca abaixo.
+  // Interpolamos os encaixes, não duas imagens. Aos 48° começa a pose lateral intacta.
+  const frontal = 1 - suavizar(rumo / (48 * Math.PI / 180));
+  const misturar = (valor, alvo) => valor + (alvo - valor) * frontal;
   const olhos = [-.66, .34].flatMap((offset, i) => {
     const angulo = rumo + offset;
     const vista = Math.cos(angulo);
     if (vista <= .08) return [];
     const borda = Math.min(1, (vista - .08) / .23);
     return [{
-      x: 40 * Math.sin(angulo),
-      y: -8 + vertical * 5 - 2 * (1-vista),
+      x: misturar(40 * Math.sin(angulo), i ? 13.5 : -13.5),
+      y: misturar(-8 + vertical * 5 - 2 * (1-vista), -.5),
       // A pálpebra encurta perto do contorno, em vez de esticar um olho inteiro.
-      largura: (i ? 9.3 : 10.3) * (.58 + .42 * vista) * borda,
-      altura: (i ? 9.2 : 10) * (.8 + .2 * borda),
-      borda, vista, inclinacao: (i ? -1 : 1) * .7 + Math.sin(angulo) * .32,
+      largura: misturar((i ? 9.3 : 10.3) * (.58 + .42 * vista) * borda, 10.5),
+      altura: misturar((i ? 9.2 : 10) * (.8 + .2 * borda), 10.6),
+      borda, vista, inclinacao: misturar((i ? -1 : 1) * .7 + Math.sin(angulo) * .32, i ? -.66 : .66),
+      pupila: misturar(.19, 0), focoBrilho: misturar(.11, i ? -.16 : .16),
     }];
   });
   const boca = Math.max(0, Math.min(1, (Math.cos(rumo - .33) - .12) / .20));
   return { olhos, boca };
 }
 
+function pesoDaFrente(perfil, vertical) {
+  return vertical > 0 ? 1-suavizar((perfil-.08)/.64) : 0;
+}
+
 function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertical = 0) {
   const face = projetarRostoInfluenza(perfil, vertical);
   const expressao = Math.max(0, Math.min(1, foco + (temper - 1) * .28));
   for (const olho of face.olhos) {
-    const { x, y, largura: rx, altura: ry, borda, inclinacao } = olho;
+    const { x, y, largura: rx, altura: ry, borda, inclinacao, pupila, focoBrilho } = olho;
     const abertura = ry * (1 - olhos * .91);
     const inclina = (3.6 + expressao * 4) * inclinacao * borda;
     ctx.save();
@@ -242,8 +256,8 @@ function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertic
     if (olhos < .62 && borda > .38) {
       ctx.save();
       ctx.clip();
-      elipse(ctx, rx * .19, .5, rx * .43, abertura * .75, tinta);
-      elipse(ctx, rx * .11, -abertura * .23, 1.5*borda, 1.5*borda, '#fffbee');
+      elipse(ctx, rx * pupila, .5, rx * .43, abertura * .75, tinta);
+      elipse(ctx, rx * focoBrilho, -abertura * .23, 1.5*borda, 1.5*borda, '#fffbee');
       ctx.restore();
     }
     ctx.beginPath();
@@ -265,8 +279,9 @@ function rosto(ctx, { olhos, boca, foco, pulso }, temper = 1, perfil = 1, vertic
     if (pulso > .72) elipse(ctx, 0, 0, 2.9 * pulso, 2 * pulso, '#ffe5a5');
   } else {
     ctx.beginPath();
-    ctx.moveTo(-9, -.5);
-    ctx.quadraticCurveTo(-3, 5.5 - foco * 10.5, 4, -2 + foco * 3);
+    const frente = pesoDaFrente(perfil, vertical);
+    ctx.moveTo(-9 + 2*frente, -.5);
+    ctx.quadraticCurveTo(-3 + 3*frente, 5.5 - foco * 10.5, 4 + 3*frente, (-2 + foco * 3)*(1-frente)-.5*frente);
     ctx.strokeStyle = tinta;
     ctx.lineWidth = 2.9;
     ctx.stroke();
@@ -504,8 +519,13 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
         }
       });
       // O núcleo é interno e único. Cada marca acompanha a mesma cápsula em toda vista.
-      ctx.save();ctx.translate(12*(1-perfil),vertical*6);
-      nucleo(ctx,pose.pulso,aparencia);ctx.restore();
+      // De frente, a janela do genoma fica atrás do volume e não parece uma segunda boca.
+      const exposicaoNucleo = 1-pesoDaFrente(perfil, vertical);
+      if (exposicaoNucleo > .04) {
+        ctx.save();ctx.translate(12*(1-perfil),vertical*6);
+        ctx.scale(exposicaoNucleo,1);
+        nucleo(ctx,pose.pulso,aparencia);ctx.restore();
+      }
       rosto(ctx,pose,aparencia?.temper,perfil,vertical);
       if (magnet) elipse(ctx, -35, 13, 5.2, 5.2, '#ffda94', tinta);
       if (reserve) elipse(ctx, 33, 19, 5.4, 4.2, '#ffadc8', tinta);
