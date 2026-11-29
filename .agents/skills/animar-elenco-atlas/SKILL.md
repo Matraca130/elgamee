@@ -11,9 +11,9 @@ description: Criar, revisar ou estender personagens 2D do jogo Atlas Viral. Apli
 2. Localizar o identificador em `dist/elenco-personagens.js` e no seletor `dist/testar-personagem.js`. Abrir a forma no treino e identificar a função na campanha, no rancho ou na escolta. Conferir em `docs/decisoes/produzir-animacoes-do-elenco.md` a prancha, a célula, o desenho e a regra de habilidades da família.
 3. Para uma criação nova, produzir as poses a partir da referência do criador, comparar em escala de arena e integrar o controlador já utilizado pela família. Para uma revisão em lote, usar a lista de formas existente na revisão de partida. Consultar a fila em `docs/contexto/revisao-da-animacao.md`, reservar um grupo de IDs e arquivos e deixar os personagens novos para sua própria frente. Combinar um único responsável por arquivos compartilhados. Retomar a primeira forma pendente após conferir os resultados da rodada anterior.
 
-## Fórmula obrigatória para novos personagens
+## Método de Auli
 
-- Abra a [decisão aprovada no piloto do Gato](../../../docs/decisoes/sprites-2d-do-elenco.md#fórmula-aprovada-no-gato-final-29-de-novembro-de-2026) antes de preparar arte. Use poses-chave 2D nítidas e uma pintura coerente por pose. Projete uma única vista ou desenhe uma pose própria para uma virada difícil; não sobreponha dois rostos nem aumente quadros para disfarçar o desenho.
+- Para criar personagens ou polir o elenco existente, abra a [decisão aprovada no piloto do Gato](../../../docs/decisoes/sprites-2d-do-elenco.md#fórmula-aprovada-no-gato-final-29-de-novembro-de-2026) antes de preparar arte. Use poses-chave 2D nítidas e uma pintura coerente por pose. Projete uma única vista ou desenhe uma pose própria para uma virada difícil; não sobreponha dois rostos nem aumente quadros para disfarçar o desenho.
 - Mantenha o efeito equipado separado da arte-base. Marque oclusão e cobertura dos traços em cada vista. Compare os pixels renderizados nas mesmas fases com o equipamento ativo e inativo. Teste a cor e o ponto de soltura separadamente. Aprove a leitura quadro a quadro em escala de celular, nos dois sentidos, sem e com as peças combinadas.
 
 ## Construir o movimento
