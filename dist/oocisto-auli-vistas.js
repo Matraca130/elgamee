@@ -1,29 +1,53 @@
-const atlas = typeof Image === 'undefined' ? null : new Image();
-if (atlas) atlas.src = new URL('./oocisto-auli-vistas.webp', import.meta.url).href;
+function carregarVistas(arquivo) {
+  if (typeof Image === 'undefined') return null;
+  const imagem = new Image();
+  imagem.src = new URL(arquivo, import.meta.url).href;
+  return imagem;
+}
+
+const atlas = carregarVistas('./oocisto-auli-vistas.webp');
+const atlasAsas = carregarVistas('./oocisto-auli-vistas-asas.webp');
 
 export function vistaOocisto(loc) {
-  const x = Math.abs(loc?.olharX ?? 0), y = loc?.olharY ?? 1;
-  const graus = Math.atan2(x, y) * 180 / Math.PI;
-  const indice = graus <= 21 ? 0 : graus < 71 ? 1 : graus <= 111 ? -1 : 2;
-  const referencia = indice === 0 ? 0 : indice === 1 ? 45 : indice === 2 ? 180 : 90;
-  const delta = Math.max(-.36, Math.min(.36, (graus - referencia) * Math.PI / 180));
-  return { indice, delta };
+  const x = Math.abs(loc?.olharX ?? 0);
+  const angulo = Math.atan2(x, loc?.olharY ?? 1);
+  const graus = angulo * 180 / Math.PI;
+  // A vista pintada do flanco cobre também o perfil. As três pinturas
+  // compartilham altura e pivô, inclusive quando a face fica encoberta.
+  const indice = graus <= 24 ? 0 : graus < 112 ? 1 : 2;
+  const lateral = Math.sin(angulo);
+  const largura = 62 * (1 - .08 * lateral * lateral);
+  const inclinacao = .11 * Math.sin(2 * angulo);
+  return { indice, angulo, largura, inclinacao };
 }
 
 export function permiteOocistoAuli(aparencia) {
-  return aparencia.oocistoAuli && !aparencia.laser && !aparencia.crescente && !aparencia.dash;
+  return Boolean(aparencia.oocistoAuli && !aparencia.laser && !aparencia.crescente);
 }
 
-export function desenharOocistoAuli(ctx, nivel, loc, imagem = atlas) {
-  const { indice, delta } = vistaOocisto(loc);
-  if (indice < 0 || !imagem?.complete || !imagem.naturalWidth) return false;
-  const largura = 62 * (1 - Math.abs(delta) * .1);
+export function oocistoAuliCarregado(asas = false) {
+  const base = atlas?.complete && atlas.naturalWidth;
+  return Boolean(base && (!asas || (atlasAsas?.complete && atlasAsas.naturalWidth)));
+}
+
+export function pontoTiroNormalOocisto(loc) {
+  const { angulo, largura, inclinacao } = vistaOocisto(loc);
+  const y = 13 * Math.cos(angulo) - 1;
+  return [largura * .31 * Math.sin(angulo) + inclinacao * y, y];
+}
+
+export function desenharOocistoAuli(ctx, nivel, loc, imagem = atlas, asas = false) {
+  if (!imagem?.complete || !imagem.naturalWidth) return false;
+  if (asas && !oocistoAuliCarregado(asas)) return false;
+  const { indice, largura, inclinacao } = vistaOocisto(loc);
+  const recorte = [indice * 192, nivel * 192, 192, 192, -largura / 2, -32, largura, 62];
   ctx.save();
-  // A rotação entre desenhos é pequena. Nunca sobrepõe duas silhuetas.
-  ctx.transform(1, 0, Math.sin(delta) * .16, 1, 0, 0);
-  ctx.drawImage(imagem, indice * 192, nivel * 192, 192, 192, -largura / 2, -32, largura, 62);
+  ctx.transform(1, 0, inclinacao, 1, 0, 0);
+  ctx.drawImage(imagem, ...recorte);
+  if (asas && indice !== 2) ctx.drawImage(atlasAsas, ...recorte);
   ctx.restore();
   return true;
 }
 
-export const oocistoAuliPronto = atlas?.decode?.().then(() => true, () => false) ?? Promise.resolve(false);
+const carregar = imagem => imagem?.decode?.().then(() => true, () => false) ?? Promise.resolve(false);
+export const oocistoAuliPronto = Promise.all([carregar(atlas), carregar(atlasAsas)]).then(([pronto]) => pronto);
