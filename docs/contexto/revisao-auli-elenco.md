@@ -47,3 +47,17 @@ há uma breve pose de preparo e o corpo recupera do recuo; a soltura
 continua em 0,16 s no clipe. No dash, a crista dobra e o corpo entra
 imediatamente num deslize baixo. A passagem entre ações deve ser legível
 só pela silhueta, mesmo sem projétil, brilho ou rastro.
+
+## Volume da Confluência nas viradas
+
+A pintura de perfil já tem luz e sombra, mas a projeção dela de frente ou de
+costas criava uma faixa estreita no centro do corpo. O VSR e a Confluência
+agora pintam a superfície próxima à medida que viram, com preenchimento
+opaco e contorno curvo. O núcleo se encobre por trás dessa superfície. Os
+elos e ecos da Confluência ficam atrás do corpo, sem trocar de camada durante
+a curva. Campo visual, disparo, recarga, mira e regras do combate não mudam.
+
+Compare o [treino da Confluência](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html#confluencia)
+de perfil, na diagonal, de frente e de costas, parado e enquanto prepara o
+disparo. O ensaio visual compara a arte real em Canvas, na escala de arena,
+sobre um fundo claro e sobre um fundo escuro.
