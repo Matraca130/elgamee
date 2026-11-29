@@ -96,7 +96,7 @@ test('a virada usa o quadro inteiro em alta definição e mantém a saída do la
       const [{pintura,args}]=quadros;
       const passo=reduzido ? 4 : 7;
       const [sx,sy,w,h, , ,fw,fh,cx,cy]=olhosPintados[`v${linha}-${passo}`];
-      assert.match(pintura[0].args[0].url,/gato-virada\.webp\?v=3$/);
+      assert.match(pintura[0].args[0].url,/gato-virada\.webp\?v=4$/);
       assert.deepEqual(pintura[0].args.slice(1,5),[passo*160,linha*116,160,116]);
       assert.deepEqual(pintura[1].args.slice(1,5),[sx,sy,w,h]);
       const [,x,y,largura,altura]=args;

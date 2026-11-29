@@ -83,8 +83,15 @@ as linhas são 15°, 30°, 45°, 60°, 75°, 105° e 120° a partir do perfil.
 A vista de 45° vem diretamente da prancha oblíqua; as vistas axiais vêm da
 folha da passada. O fluxo só aceita retoques nas células interpoladas.
 
-No Gato final, a faixa dianteira de 60° a 75° usa uma mistura progressiva
-no interior do rosto, limitada à área em que as duas pinturas têm cobertura.
-Isso suaviza a troca do desenho interno sem modificar a malha dos apoios ou
-a silhueta. É o primeiro recurso para um salto de pintura entre vistas já
-alinhadas; se a própria silhueta precisar mudar, use o retoque guiado acima.
+No Gato final, entre 60° e 120°, a pose usa **uma única pintura**
+projetada a partir da frente ou do três-quartos. Não misture o focinho, as
+íris nem o medalhão de desenhos diferentes. A projeção preserva a fase
+inteira da passada e a altura do apoio. Ela não altera as asas nem o manto.
+
+As duas íris ficam vermelhas com o laser quando ambas estão visíveis.
+A preparação exige duas máscaras nas vistas 75°, 90° e 105° e uma nas
+vistas 60° e 120°. Reveja os recortes no tamanho real do celular e sem
+equipamento antes de conferi-los com laser, asas e manto. O teste visual
+`tests/gato-rosto-render.html` (sirva a raiz do repositório em HTTP) renderiza
+a arte real em Canvas nos dois lados e nas oito fases. É separado dos
+testes de coordenadas da saída do feixe.

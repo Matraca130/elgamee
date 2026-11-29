@@ -108,7 +108,7 @@ def mapas(a,b,t):
     return coordenadas(a),coordenadas(b)
 
 
-def misturar(a,b,ma,mb,t, transicao_frontal=False):
+def misturar(a,b,ma,mb,t):
     mapa=lambda img,m:map_coordinates(img,m,order=1,mode='nearest')
     cor_a,dist_a=a; cor_b,dist_b=b
     da,db=mapa(dist_a,ma),mapa(dist_b,mb)
@@ -119,17 +119,37 @@ def misturar(a,b,ma,mb,t, transicao_frontal=False):
     principal=np.argmax(np.bincount(grupos.ravel())[1:])+1
     alfa[(grupos!=0)&(grupos!=principal)]=0
     peso=.1 if t<.5 else .9
-    if transicao_frontal:
-        # Entre 45° e 90°, o salto de dez para noventa por cento da
-        # pintura frontal faz o focinho trocar de pose de uma vez. Use
-        # uma mistura progressiva apenas onde ambas as pinturas cobrem
-        # o mesmo volume; não misture as costas da cauda nem as bordas.
-        suporte = np.clip(np.minimum(da, db)/3, 0, 1)
-        yy, xx = np.indices(da.shape)
-        rosto = np.clip((xx-70)/12, 0, 1) * np.clip((89-yy)/12, 0, 1)
-        peso = peso + suporte*rosto*(t-peso)
     cor=[(1-peso)*mapa(cor_a[:,:,i],ma)+peso*mapa(cor_b[:,:,i],mb) for i in range(3)]
     return Image.fromarray(np.dstack([*cor,alfa*255]).astype('uint8'))
+
+
+# Na passagem dianteira do Gato final, a pintura de 3/4 e a de frente
+# discordam no contorno dos olhos e do focinho. Não misture os dois rostos.
+# (vista original, espelhar, largura relativa, inclinação ancorada no chão)
+ROSTO_FINAL = {
+    3: (1, False, .87, -.075),  # 60°: aproximação a partir de 45°
+    4: (2, False, .96, .16),    # 75°: frontal com leve projeção lateral
+    5: (2, False, .96, -.16),   # 105°: mantém a identidade da frontal
+    6: (1, True,  .87, .075),   # 120°: aproximação a partir de 135°
+}
+
+
+def projetar_rosto(imagem, espelho, escala, inclinacao):
+    """Projeção de uma única pintura; não fabrica um segundo focinho."""
+    if espelho:
+        imagem = imagem.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    return imagem.transform(
+        (W, H), Image.Transform.AFFINE,
+        (1/escala, inclinacao/escala,
+         (W/2)*(1-1/escala)-CHAO*inclinacao/escala, 0, 1, 0),
+        resample=Image.Resampling.BICUBIC,
+    )
+
+
+def projetar_marca(x, y, rx, ry, espelho, escala, inclinacao):
+    if espelho:
+        x = W-1-x
+    return ((x-W/2)*escala+W/2+inclinacao*(CHAO-y), y, rx*escala+1, ry)
 
 
 def carregar_correcoes(pasta):
@@ -181,11 +201,13 @@ def gerar(correcoes=None, destino=RAIZ/'dist/gato-virada.webp'):
                     linha = forma*14+sentido*7+j
                     aprovado = correcoes.get((linha, f))
                     im=aprovado if aprovado is not None else linhas[a][f]
-                    if t and aprovado is None:
+                    if aprovado is None and linha in ROSTO_FINAL:
+                        vista, esp, escala, inclinacao = ROSTO_FINAL[linha]
+                        im = projetar_rosto(linhas[vista][f], esp, escala, inclinacao)
+                    elif t and aprovado is None:
                         outro=linhas[b][f]
                         if espelho: outro=outro.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                        im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t,
-                                    transicao_frontal=forma==0 and sentido==0 and j in (3,4))
+                        im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t)
                     nitida=im.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1,percent=65,threshold=2))
                     nitida.putalpha(im.getchannel('A'))
                     folha.paste(nitida,(f*W,linha*H))
