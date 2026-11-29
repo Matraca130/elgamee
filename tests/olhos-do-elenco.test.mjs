@@ -123,3 +123,27 @@ test('o laser do Gato mantém a saída na íris nas duas poses refinadas e em to
     }
   }
 });
+
+test('a muda do Oocisto conserva um único olho equipado antes e depois da troca da casca', () => {
+  const origem = {};
+  globalThis.AtlasElenco = {
+    obter(id) {
+      const dados = olhosPintados[id];
+      return dados ? { imagem:origem, x:0, y:0, w:dados[6], h:dados[7] } : null;
+    }
+  };
+  try {
+    for (const [de, para] of [[0,1],[1,2]]) {
+      for (const [t, nivel] of [[0,de],[.24,de],[.49,de],[.5,para],[.64,para],[.89,para],[1,para]]) {
+        const { quadros, ctx } = gravar();
+        modeloOocisto.desenharCamadas(ctx,modeloOocisto.neutra,{laser:true,nivelMorfologia:para,mudanca:{de,t}});
+        assert.equal(quadros.length,1);
+        const [sx,sy,w,h] = olhosPintados[['02-1','01-1','01-4'][nivel]];
+        assert.deepEqual(quadros[0].pintura[1].args.slice(1,5),[sx,sy,w,h]);
+        assert.equal(quadros[0].pintura[1].alpha,1);
+      }
+    }
+  } finally {
+    delete globalThis.AtlasElenco;
+  }
+});
