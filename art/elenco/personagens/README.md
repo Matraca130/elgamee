@@ -6,6 +6,9 @@ Procure o nome ou o ID do elenco. Abra a ficha para ver a forma usada no jogo, o
 | --- | --- | --- |
 | Dane · `dane` · auxiliar HBV | Corpo verde, pés curtos e aro dourado inclinado com uma ficha | [Ficha e movimentos de Dane](dane/README.md) |
 | Oocisto · base, I e II | Casca oval verde e dourada com evolução por camadas | [Ficha, viradas e tiro normal](oocisto/README.md) |
+| Taquizoíto I · `taquizoito` | Corpo curvo que se estende numa estocada | [Ficha de locomoção e estocada](taquizoito/README.md) |
+| Taquizoíto II · `taquizoito-ii` | Corpo alongado com duas estocadas | [Ficha da dupla estocada](taquizoito-ii/README.md) |
+| Cisto tecidual · `cisto` | Corpo redondo com pulso ao redor da casca | [Ficha de locomoção e pulso](cisto/README.md) |
 
 Para localizar personagens que ainda aguardam ficha, consulte o [elenco por ID](../../../dist/elenco-personagens.js) e a [galeria de pranchas](../../../docs/arte/elenco/README.md). Os [estudos de passada dos Gatos](../gatos-vistas.webp), o [vídeo de locomoção](../../../docs/arte/elenco/gato-locomocao.mp4) e o [rig 2D do Rancho feito em Blender](../../rancho/rancho-animacoes.blend) são exemplos existentes de materiais reaproveitáveis.
 

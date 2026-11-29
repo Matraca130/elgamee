@@ -12,7 +12,7 @@ Esta frente cobre as 51 opções do [treino de personagens](https://lobulo-hepat
 | Família ou função | IDs no treino desta revisão | O que conferir na próxima revisão |
 | --- | --- | --- |
 | Oocisto e Gatos | `oocisto-base`, `oocisto-i`, `oocisto`, `laser`, `crescente`, `gato-base`, `gato` | Referência aprovada de marcha, virada e disparo. Conferir regressões. |
-| Estudos de Toxoplasmose | `taquizoito`, `taquizoito-ii`, `cisto` | Revisar estocadas, pulso e mudança de direção no treino. |
+| Estudos de Toxoplasmose | `taquizoito`, `taquizoito-ii`, `cisto` | [Versão Auli no treino e no estúdio](revisao-estudos-toxoplasmose.md#virada-e-ataque-auli). Comparar as duas estocadas do Taquizoíto II, o pulso do Cisto e as viradas durante o ataque. |
 | Toxocaríase | `toxocara`, `ovo-original`, `ovo-fosco`, `ovo-larvado`, `larva`, `larva-folha`, `larva-sulco`, `farejador`, `broto` | Revisar o apoio nos ovos, a ondulação da larva e a escolta. |
 | Influenza e VSR | `influenza`, `jade`, `expansao`, `coral`, `vsr`, `confluencia` | Revisar cristas, aletas e origem do disparo na virada. |
 | Rancho | `chagasico`, `amastigota`, `tripomastigota`, `epimastigota`, `barbeiro`, `senhora`, `armadilha` | Revisar a mudança de rumo das cinco formas, o apoio da senhora e a articulação da armadilha. |

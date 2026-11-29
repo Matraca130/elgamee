@@ -1,7 +1,8 @@
 import { desenharOndaAnticorpos } from './onda-anticorpos.js';
 import { desenharSolturaDefesa } from './onda-defesa.js';
 import { criarTreinoNpc, figurasTreino } from './treino-npc-modelo.js';
-import { alturaEstudoTreino, poseEstudo, tamanhoEstudoTreino } from './estudo-animacao.js';
+import { alturaEstudoTreino, opcoesPoseEstudo, pontoEstudo, poseEstudo, tamanhoEstudoTreino } from './estudo-animacao.js';
+import { estudosAuliProntos, pintarEstudoAuli } from './estudos-toxo-vistas.js';
 import { desenharCompanheiro } from './arte-toxocara.js';
 import { evolucoesToxocara } from './toxocara.js';
 import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
@@ -19,15 +20,17 @@ const nomesPatentes = ['Recruta','Explorador','Especialista','Veterano'];
 let largura=1, altura=1, escala=1;
 let pausa=false, anterior=null, sprite=null;
 
-function iniciar(){
+async function iniciar(){
   if(!Object.hasOwn(figurasTreino,id)){
     ui.nome.textContent='Personagem indisponível';ui.aviso.textContent='Escolha um personagem no seletor de testes.';
     for(const botao of document.querySelectorAll('button'))botao.disabled=true;
     return;
   }
+  const estudo = figurasTreino[id].papel==='estudo';
+  const estudoAuli = estudo && opcoes.get('estudoVisual')!=='anterior' && await estudosAuliProntos;
   const modelo = criarTreinoNpc(id,{
     bosses:{...respiratory.bosses,...vsrChapter.bosses},companheiros:evolucoesToxocara,
-    patente,padrao:opcoes.get('padrao'),passada:arenaArt.auxiliares[figurasTreino[id].modelo]?.passada
+    patente,padrao:opcoes.get('padrao'),passada:arenaArt.auxiliares[figurasTreino[id].modelo]?.passada,estudoAuli
   });
   const {s,perfil,boss,coletor,broto,experimental}=modelo;
   const j=s.jogador;
@@ -121,7 +124,7 @@ function iniciar(){
     if(a.lento){circulo(0,4,16,'#ffc76a',null,1.8);}
     ctx.restore();
   }
-  function desenharJogador(){
+  function desenharJogador(poseEstudoAtual, gestoEstudo){
     const tempo=reduzido.matches?0:s.tempo;
     const prep=s.passo&&!s.passo.liberado?s.passo.idade/s.passo.preparo:0;
     const soltura=Math.max(0,1-(s.tempo-s.soltura)/.32);
@@ -154,11 +157,11 @@ function iniciar(){
         esquiva:s.dash/.16,lado:j.lado,reduzir:reduzido.matches,locomocao:j.locomocao});
       arenaArt.drawActor(ctx,sprite,j.x,j.y+6,boss?.r??18,pose);
     }else{
-      ctx.fillStyle='#32243470';ctx.beginPath();ctx.ellipse(j.x,j.y+15,22,5,0,0,TAU);ctx.fill();
-      const pose=poseEstudo(perfil.pintura,j.x,j.y+alturaEstudoTreino,tamanhoEstudoTreino,{
-        tempo,preparo:prep,soltura,locomocao:j.locomocao,reduzido:reduzido.matches
-      });
-      arenaArt.desenharEstudo(ctx,perfil.pintura,tamanhoEstudoTreino,pose,prep,soltura);
+      const altura = poseEstudoAtual.salto ?? 0;
+      ctx.fillStyle='#32243470';ctx.beginPath();
+      ctx.ellipse(j.x,j.y+15,22*(1-altura),5*(1-altura),0,0,TAU);ctx.fill();
+      arenaArt.desenharEstudo(ctx,perfil.pintura,tamanhoEstudoTreino,poseEstudoAtual,
+        gestoEstudo.preparo,gestoEstudo.soltura,pintarEstudoAuli);
     }
   }
   function desenhar(){
@@ -172,11 +175,18 @@ function iniciar(){
     if(!coletor)for(const a of s.alvos)desenharAlvo(a);
     for(const o of s.fragmentos)arenaArt.drawFragment(ctx,o,reduzido.matches);
     for(const p of s.projeteis)circulo(p.x,p.y,5,'#743732','#ffd0a0',1.5);
+    const gestoEstudo = estudo ? opcoesPoseEstudo(s,estudoAuli,reduzido.matches) : null;
+    const poseEstudoAtual = gestoEstudo && poseEstudo(perfil.pintura,j.x,j.y+alturaEstudoTreino,
+      tamanhoEstudoTreino,gestoEstudo);
     const mira=controles.aim();
-    if(mira&&!coletor&&!broto)atlasControls.drawAim(ctx,j,s.passo?.vetor??mira,{
-      offset:22,reach:id==='celula'?52:id==='patrulha'?64:68,radius:modelo.raioPulso,style:opcoes.get('visualMira')
-    });
-    desenharJogador();
+    if(mira&&!coletor&&!broto){
+      const origem = estudoAuli ? pontoEstudo(perfil.pintura,tamanhoEstudoTreino,poseEstudoAtual) : j;
+      atlasControls.drawAim(ctx,origem,s.passo?.vetor??mira,{
+        offset:estudoAuli?0:22,reach:id==='celula'?52:id==='patrulha'?64:68,
+        radius:modelo.raioPulso,style:opcoes.get('visualMira')
+      });
+    }
+    desenharJogador(poseEstudoAtual,gestoEstudo);
     for(const e of s.efeitos){
       const t=(s.tempo-e.inicio)/e.duracao;
       ctx.save();ctx.globalAlpha=1-t;
@@ -186,8 +196,11 @@ function iniciar(){
         ctx.strokeText('−'+e.valor,e.x,y);ctx.fillText('−'+e.valor,e.x,y);
       }else if(e.tipo==='onda'){
         if(e.estudo){
-          circulo(e.x,e.y,e.r,'#ebd3fff0','#b888da18',1.6);
-          if(!reduzido.matches)circulo(e.x,e.y,e.r*(.27+.73*t),'#d9a8ff',null,3);
+          circulo(e.x,e.y,e.r,e.auli?'#e5c8ffbb':'#ebd3fff0','#b888da18',1.6);
+          if(!reduzido.matches){
+            const fase=e.auli ? 1-(1-t)*(1-t) : t;
+            circulo(e.x,e.y,e.r*(.27+.73*fase),'#d9a8ff',null,3);
+          }
         }else if(e.violeta){
           ctx.globalAlpha=1;
           desenharOndaAnticorpos(ctx,e.x,e.y,e.r,t,'soltura',reduzido.matches);
@@ -198,7 +211,7 @@ function iniciar(){
       }
       else{
         ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(e.vetor.y,e.vetor.x));
-        ctx.strokeStyle='#ffe1ab';ctx.lineWidth=3;ctx.beginPath();
+        ctx.strokeStyle=e.auli&&e.segundo?'#ffeebd':'#ffe1ab';ctx.lineWidth=e.auli?3.6-t*1.8:3;ctx.beginPath();
         ctx.moveTo(e.estudo?0:15,e.estudo?0:7);ctx.quadraticCurveTo(e.r*.6,2,e.r,-5);ctx.stroke();
       }
       ctx.restore();
