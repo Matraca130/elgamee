@@ -1,4 +1,6 @@
 import { registros } from './elenco-personagens.js';
+import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
+let pinturaEstilete=null;
 
 const personagens = new Map(registros);
 const oocisto = personagens.get('oocisto');
@@ -168,6 +170,10 @@ function controle(campo) {
 function desenharRetrato() {
   const {width:w,height:h} = ui.retrato, ctx = ui.retrato.getContext('2d');
   ctx.clearRect(0,0,w,h);
+  if(ator?.tipo==="influenza"&&pinturaEstilete){
+    ctx.save();ctx.translate(w/2,h*.61);ctx.scale(w/125,h/125);
+    desenharEstilete(ctx,pinturaEstilete,ator.aparencia.crista,null,{});ctx.restore();return;
+  }
   globalThis.AtlasElenco?.desenhar(ctx,ator.aparencia.celula || fotos[ator.id],w/2,h/2,w-4,h-6);
 }
 function arquivoArena() {
@@ -282,3 +288,5 @@ window.addEventListener('hashchange',() => lerEndereco('replace',true));
 mostrarSelect(ui.familia,familias.map(nome=>[nome,nome]),familias[0]);
 lerEndereco('replace',true);
 globalThis.AtlasElenco?.pronto.then(desenharRetrato);
+
+carregarEstilete().then(arte=>{pinturaEstilete=arte;if(arte)desenharRetrato();});

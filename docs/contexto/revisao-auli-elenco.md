@@ -110,3 +110,19 @@ A vista frontal recupera a sombra na parte de baixo e a luz onde a membrana
 se curva por cima. As duas aletas angulosas ficam atrás do corpo e recolhem
 dentro do contorno na virada; elas acompanham o movimento sem duplicar a
 silhueta. Mantidos rosto, cristas, equipamentos, perfil, costas e combate.
+
+### Influenza Estilete (opção A)
+
+Broto, Lâmina, Talho e Serrilha substituem as quatro aparências existentes,
+com o visor serrilhado da opção A no estágio final. Antes de mudar de sala
+na campanha respiratória, pode equipar a etapa seguinte ou manter a atual.
+Na bancada, os quatro IDs anteriores continuam válidos como links diretos.
+
+O atlas combina as vistas frontal e de perfil da prancha escolhida com
+pinturas complementares para três quartos e costas. Cada quadro usa uma
+pintura inteira, sem misturar rostos, com repouso, voo, recuo, esquiva e
+transformação conduzidos pelos clipes existentes. Olhos amarelos e traços
+da silhueta persistem em todos os ângulos em que aparecem. A regra de arte
+se estende ao elenco: volume frontal/lateral e silhueta expressiva, sem
+transformar todos os personagens no mesmo desenho. Alcance, dano,
+equipamentos e curso de hepatites não mudam.

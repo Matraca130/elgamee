@@ -1399,10 +1399,11 @@ function showDraft(cards,title,label,note,topic=null,questionFor=null,{kind='dra
 
 function showCrestOffer() {
  S.cristaOferecida=S.step;
- const cards=opcoesCrista(S.crista).map(card=>({...card,kind:'crest',kicker:'Antenas · Aparência'}));
- showDraft(cards,'Escolha as antenas',room().name+' · arena concluída',
-  'Compare as peças antes de equipar. A troca é visual.',null,null,{
-   kind:'crest',choose:selectCrest,skip:'Manter as antenas atuais'
+ const cards=opcoesCrista(S.crista).map(card=>({...card,kind:'crest',kicker:'Formas · Aparência'}));
+ if(!cards.length){continueRun();return;}
+ showDraft(cards,'Escolha a forma da Influenza',room().name+' · arena concluída',
+  'Compare as formas da Estilete. A troca é visual.',null,null,{
+   kind:'crest',choose:selectCrest,skip:'Manter a forma atual'
   });
  selectCrest(cards[0]);
 }
@@ -1700,7 +1701,7 @@ function describeBuild(list) {
  list.append(replication);
  if(S.chapter.id==='influenza'){
   const crista=document.createElement('li');crista.className='none';
-  crista.textContent='Antenas · '+cristasInfluenza[S.crista].name;
+  crista.textContent='Forma · '+cristasInfluenza[S.crista].name;
   list.append(crista);
  }
  for(const id of S.fusions){
