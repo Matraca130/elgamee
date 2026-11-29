@@ -1,3 +1,4 @@
+import { estadoArteInfluenza } from './estado-arte-influenza.js';
 import { varianteBroto, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
 import { hepaticGuide } from './guia-hepatica.js';
 import { hepaticChapter, hepaticLabStage } from './capitulo-hepatico.js';
@@ -136,7 +137,7 @@ mapCache.width=mapCache.height=1;
 let mapDirty=true;
 
 let S=null, ctx=null, frameId=null, stopObservingSize=null;
-let influenzaRig=null;
+let influenzaRig=null, influenzaFalhou=false;
 const vsrRig=new Personagem2D(modeloVsr);
 const toxocaraRig=new Personagem2D(modeloToxocara);
 const eggRig=new Personagem2D(modeloOvoToxocara);
@@ -2105,7 +2106,8 @@ function paintPortrait(canvas,look) {
    drawInfluenza(g,local,look,influenzaRig.pose(0,'idle'));
    return;
   }
-  pendingPortraits.set(canvas,look);
+  if(!influenzaFalhou)pendingPortraits.set(canvas,look);
+  return;
  }else{
   pendingPortraits.delete(canvas);
   drawVsr(g,playerPosition(vsrRig,canvas.width/2,canvas.height*.53,canvas.width*.30,1),look,modeloVsr.neutra);
@@ -2224,7 +2226,22 @@ function poseDeDeslocamento(rig,andar) {
  return transicao;
 }
 
+function arteDoJogadorInfluenza() {
+ return S?.chapter.id==='influenza'
+  ? !treino&&influenzaFalhou?'pronta':estadoArteInfluenza(influenzaRig?.modelo,influenzaFalhou,brotoPiloto,Boolean(treino))
+  : 'pronta';
+}
+
+function atualizarAvisoDeArte(){
+ if(treino?.capitulo!=='influenza')return;
+ const status=$('arenaArtStatus'), estado=arteDoJogadorInfluenza();
+ status.hidden=estado==='pronta';
+ status.textContent=estado==='erro'?'A arte desta forma não carregou. Recarregue o treino.':
+  estado==='carregando'?'Carregando a forma escolhida…':'';
+}
+
 function drawPlayer() {
+ if(arteDoJogadorInfluenza()!=='pronta')return;
  const p=S.p,look=appearance();
  const rig=activePlayerRig();
  if(rig){
@@ -2247,6 +2264,7 @@ function drawPlayer() {
 }
 
 function drawReplicas() {
+ if(arteDoJogadorInfluenza()!=='pronta')return;
  const influenza=influenzaRig&&S.chapter.id==='influenza';
  const look=influenza?{morph:{...S.morph,face:'calm'},segmented:influenzaCore.shape(S.segmented),
   crista:S.crista}:companionLook;
@@ -3209,7 +3227,7 @@ function frame(time) {
   nextFrameAt=Math.max(nextFrameAt+FRAME_MS,time);
   if(S.phase==='travel')travel(dt);
   else if(S.phase==='crest')advanceCrest(dt);
-  else update(dt);
+  else if(arteDoJogadorInfluenza()==='pronta')update(dt);
   if(!S||!animatedPhase(S.phase))return;
   if(S.clock>=toastUntil)$('toast').classList.remove('show');
   draw();hud();
@@ -3318,6 +3336,7 @@ if(treino){
  const modo=$('pauseControl');fillSelect(modo,viralMorphology.controls);
  modo.addEventListener('change',()=>{if(S?.phase==='pause'){S.control=modo.value;clearInput();}});
  iniciarTreino();
+ atualizarAvisoDeArte();
 }else{
  makeRoutePreview();makeParasitePreview();
  setupMorphology();setupEggLooks();setupGuide();setupCourses();showIntro();
@@ -3337,9 +3356,12 @@ globalThis.AtlasElenco?.pronto.then(pronto=>{
 });
 carregarInfluenza().then(modelo=>{
  influenzaRig=new Personagem2D(modelo);
+ atualizarAvisoDeArte();
  for(const [canvas,look] of pendingPortraits)paintPortrait(canvas,look);
  pendingPortraits.clear();
 }).catch(()=>{
+ influenzaFalhou=true;
+ atualizarAvisoDeArte();
  pendingPortraits.clear();
 });
 }

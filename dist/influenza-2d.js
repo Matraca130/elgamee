@@ -524,6 +524,10 @@ export async function carregarInfluenza(fonte = new URL('./influenza-membrana.we
   return {
     neutra,
     clipes,
+    arteSelecionadaDisponivel(variante) {
+      return Boolean(estilete && (variante==='vivo'?brotoVivo:
+        variante==='b100'||variante==='b115'?brotoB:true));
+    },
     pontos: { disparo: pontoDisparo },
     pontoOrientado(ponto, loc) {
       return pontoNaFace(ponto, ...vistaDaMembrana(loc));

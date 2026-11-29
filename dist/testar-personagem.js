@@ -1,5 +1,7 @@
 import { registros } from './elenco-personagens.js';
 import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
+import { carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
+let pinturaBroto=null,pinturaVivo=null;
 let pinturaEstilete=null;
 
 const personagens = new Map(registros);
@@ -171,9 +173,14 @@ function controle(campo) {
 function desenharRetrato() {
   const {width:w,height:h} = ui.retrato, ctx = ui.retrato.getContext('2d');
   ctx.clearRect(0,0,w,h);
-  if(ator?.tipo==="influenza"&&pinturaEstilete){
+  if(ator?.tipo==='influenza'){
+    const modo=opcoes?.brotoPiloto;
     ctx.save();ctx.translate(w/2,h*.61);ctx.scale(w/125,h/125);
-    desenharEstilete(ctx,pinturaEstilete,ator.aparencia.crista,null,{});ctx.restore();return;
+    if(modo==='vivo')desenhoBrotoVivo(ctx,pinturaVivo,null,{});
+    else if(modo==='b100'||modo==='b115')desenharBrotoB(ctx,pinturaBroto,null,{},modo);
+    else desenharEstilete(ctx,pinturaEstilete,ator.aparencia.crista,null,{});
+    ctx.restore();
+    return;
   }
   globalThis.AtlasElenco?.desenhar(ctx,ator.aparencia.celula || fotos[ator.id],w/2,h/2,w-4,h-6);
 }
@@ -204,6 +211,7 @@ function iniciarArena(focar = false) {
     nomeAtivo = {crescente:'Oocisto com Crescente',laser:'Oocisto com olho laser',disparo:'Oocisto II'}[opcoes.arma];
   }
   ui.nome.textContent = nomeAtivo;
+  desenharRetrato();
   ui.habilidade.textContent = nomeAcao();
   ui.papel.textContent = papel(ator);
   ui.arena.title = 'Arena de treino · ' + nomeAtivo;
@@ -291,3 +299,5 @@ lerEndereco('replace',true);
 globalThis.AtlasElenco?.pronto.then(desenharRetrato);
 
 carregarEstilete().then(arte=>{pinturaEstilete=arte;if(arte)desenharRetrato();});
+carregarBrotoB().then(arte=>{pinturaBroto=arte;if(arte)desenharRetrato();});
+carregarBrotoVivo().then(arte=>{pinturaVivo=arte;if(arte)desenharRetrato();});
