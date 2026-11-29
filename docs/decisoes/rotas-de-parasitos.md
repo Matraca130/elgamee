@@ -38,7 +38,7 @@ No banco, associe cada questão a espécie, tema, dificuldade e página impressa
 
 Na etapa de arte, compare pranchas estáticas com as mesmas formas, a mesma pose e a mesma câmera, em vista ampliada e numa prévia da escala da arena. A opção **Tinta e contraluz** explora pintura 2D com recortes de luz e sombras profundas inspirados em Hades. Aguarda a escolha do criador antes da prévia de animação.
 
-O primeiro estudo de chefe dessa direção é o [Ascaris lumbricoides](../../art/elenco/personagens/ascaris/README.md), com pranchas de morfologia e uma proposta de desafio especial para a obstrução intestinal.
+O primeiro estudo de chefe dessa direção é o [Ascaris lumbricoides](../../art/elenco/personagens/ascaris/README.md). O personagem também pode virar um avatar Especial após uma sequência de acertos. Sua habilidade Obstrução reúne outros adultos numa bola que gira. O movimento e o alcance do golpe estão em escolha.
 
 ## Entrada do Trichuris no tutorial
 
