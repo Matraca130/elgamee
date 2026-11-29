@@ -108,6 +108,8 @@ function nomeAcao() {
     senhora:'Arremesso do chinelo', armadilha:'Estalo de proximidade'
   };
   if (ator.tipo === 'corte-mucosa' && ator.aparencia.capsula) {
+    if(opcoes.corteEvolucoes?.split(',').includes('formaRubra'))
+      return 'Abra a ferida com Super ou E. Absorva o sangue e, com a carapaça rubra, mire e use Atacar ou J para soltar o arco.';
     return 'Aproxime-se de um ponto marcado. Toque em Super ou pressione E para abrir a ferida e chegue perto para recuperar vida.';
   }
   if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
