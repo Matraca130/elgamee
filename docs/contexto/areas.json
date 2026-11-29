@@ -1,9 +1,9 @@
 [
   {
     "tema": "elenco",
-    "busca": ["remodelagem", "remodelação", "elenco", "ossito", "oocisto combinável", "olho laser", "asas", "proteína em volta", "manto", "avatar gato", "pranchas", "mascotes", "morfologia combinável", "morfologia modular"],
+    "busca": ["sprites 2D", "quadros intermediários", "remodelagem", "remodelação", "elenco", "ossito", "oocisto combinável", "olho laser", "asas", "proteína em volta", "manto", "avatar gato", "pranchas", "mascotes", "morfologia combinável", "morfologia modular"],
     "resumo": "O mesmo estágio aceita combinações de traços. Oito pranchas cobrem protagonistas, defesas, chefes, ameaças e auxiliares.",
-    "arquivos": ["docs/decisoes/produzir-animacoes-do-elenco.md", "dist/estudio-elenco.html", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/arte/elenco/index.html", "docs/decisoes/previa-ovo-e-antenas.md", "docs/decisoes/caminhos-da-morfologia.md", "AGENTS.md"]
+    "arquivos": ["docs/decisoes/sprites-2d-do-elenco.md", "docs/decisoes/produzir-animacoes-do-elenco.md", "dist/estudio-elenco.html", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/arte/elenco/index.html", "docs/decisoes/previa-ovo-e-antenas.md", "docs/decisoes/caminhos-da-morfologia.md", "AGENTS.md"]
   },
   {
     "tema": "chagasico",

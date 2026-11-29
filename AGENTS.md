@@ -46,6 +46,7 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 ## Continuidade do projeto
 
 - Use o [README](README.md) para retomar o projeto e consulte o [registro de decisões](docs/decisoes/README.md) antes de mudar uma área já documentada.
+- Para animações do elenco, siga a [decisão de sprites 2D com poses e camadas](docs/decisoes/sprites-2d-do-elenco.md) e registre os resultados que podem ser reaproveitados.
 - Em uma nova sessão, use `npm run contexto` para ler o estado atual. Quando já souber o assunto, use `npm run contexto -- retomar "tema"` para recuperar as decisões, os arquivos e os commits recentes. Se estiver procurando pelo sentido da pergunta, use `npm run contexto -- semantica "pergunta"` e confira a decisão original.
 - Antes de desenvolver uma arena ou um protótipo, consulte as decisões no MemPalace e confira a versão jogável e o código da revisão correspondente no GitHub. Veja quais módulos, artes e regras atendem à mudança e indique onde cada adaptação entra.
 - Identifique a versão jogável como protótipo enquanto estiver em avaliação. No registro versionado, mostre como o jogo funciona hoje, aponte os arquivos que serão reutilizados e diga onde adaptar a arena. Identifique cada imagem pelo nome exato ou link do original e pelo caminho da arte carregada pelo jogo. Use o [rancho de Chagasico](docs/decisoes/arena-rancho-chagasico.md) como referência.
