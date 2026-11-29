@@ -283,15 +283,10 @@ export const modeloOocisto = {
   desenharCamadas(ctx, pose, aparencia) {
     const { nivelMorfologia = 0, adaptacao, mudanca, flash = 0, crescente: equipado, encaixe = 0 } = aparencia;
     if (aparencia.dash) asas(ctx, pose, aparencia.novoTraco === 'dash' ? aparencia.montagem : 1);
-    if (mudanca) {
-      corpo(ctx, pose, mudanca.de, aparencia);
-      ctx.save();
-      ctx.globalAlpha *= mudanca.t;
-      corpo(ctx, pose, nivelMorfologia, aparencia);
-      ctx.restore();
-    } else {
-      corpo(ctx, pose, nivelMorfologia, aparencia);
-    }
+    // Na metade da troca o brilho da muda cobre a passagem para a próxima
+    // casca. Até lá há um único rosto, sem uma segunda íris semitransparente.
+    const aro = mudanca && mudanca.t < .5 ? mudanca.de : nivelMorfologia;
+    corpo(ctx, pose, aro, aparencia);
     desenharAdaptacao(ctx, adaptacao);
     desenharTracos(ctx, aparencia, pose);
     if (pose.luz > 0 && !equipado && !aparencia.laser) {

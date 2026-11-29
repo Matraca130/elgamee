@@ -1,0 +1,40 @@
+# Revisão do elenco pelo Método de Auli
+
+29 de novembro de 2026. Revisão de partida `c3dae35`; primeiro lote
+integrado em `c6f4f3f` e publicado no Site v29. Âmbito: 51 IDs já existentes no
+seletor, que incluem algumas formas de treino e variantes de equipamento.
+Não foram criados personagens. A mira continua com a opção atual como padrão.
+
+## Resultado por família
+
+| Família | IDs examinados | Resultado visual e decisão |
+| --- | --- | --- |
+| Gatos e cascas | `gato`, `gato-base`, `oocisto-base`, `oocisto-i`, `oocisto`, `laser`, `crescente` | Gato aprovado preservado. Segundo lote: a muda das cascas mostra uma única pintura e íris de cada vez, trocando no auge do brilho existente. As vistas traseiras das cascas ainda reaproveitam a pintura lateral; uma pintura-base de costas é uma melhoria artística separada. |
+| Estudos de Toxoplasmose | `taquizoito`, `taquizoito-ii`, `cisto` | Estocadas/pulso acionados; frente, perfil e costas conservam a leitura da lâmina ou da casca. Sem retoque neste lote. |
+| Toxocaríase e companhia | `toxocara`, `ovo-original`, `ovo-fosco`, `ovo-larvado`, `larva`, `larva-folha`, `larva-sulco`, `farejador`, `broto` | Retirado o corpo duplicado do Farejador nas diagonais. Preservados ovos, onda da larva e gesto do Broto. O perfil e a frente do Farejador ainda usam pinturas diferentes; a curva ganharia uma pose intermediária pintada se a troca de silhueta incomodar na arena. |
+| Influenza e VSR | `influenza`, `jade`, `expansao`, `coral`, `vsr`, `confluencia` | A mira e a boca das quatro cristas da Influenza conservam as marcas. VSR e Confluência: olhos em camada única na diagonal e ocultos nas costas, sem deslocar o disparo. |
+| Rancho | `chagasico`, `amastigota`, `tripomastigota`, `epimastigota`, `barbeiro`, `senhora`, `armadilha` | Viradas preservam as formas e os apoios de referência; armadilha fixa por intenção, não como NPC travado. Sem retoque neste lote. |
+| Defesas de treino e chefes | `celula`, `patrulha`, `vigia`, `traqueia`, `macrofago`, `correntes`, `bronquiolar` | Cobertura da bancada inclui o grupo. A onda do Macrófago e seus sinais de anticorpo são tratados no lote próprio; a célula e outras barreiras fixas respeitam o propósito da campanha. |
+| Auxiliares da base | `dane`, `eco`, `iris`, `zizi`, `pingo`, `cora`, `delta`, `nilo`, `brisa`, `nimbo`, `prisma`, `halo` | Diferenciação preservada nas direções e apoio demonstrado na coleta. O ensaio visual consultou a patente inicial; os testes de código também cobrem a identidade nas quatro patentes. Sem retoque neste lote. |
+
+## Reproduzir o ensaio
+
+1. Na raiz, sirva o repositório por HTTP e abra
+   [`scripts/revisar-animacao.html`](../../scripts/revisar-animacao.html).
+   Comece em uma aba recém-carregada, marque **Testar a habilidade na arena**
+   e pressione **Verificar**. Deixe a aba visível até o fim.
+2. Resultado local em Chromium, na revisão de partida com os retoques de
+   VSR/Confluência e Farejador: **51 opções, 0 falhas, movimento normal**.
+   A bancada acionou um ataque, coleta ou defesa em cada arena e verificou
+   resposta no placar, as quatro poses por sequência, miniatura de estúdio
+   e as âncoras nos modelos que as expõem, a 390 e 880 px.
+3. Inspeção separada: miniaturas de aproximadamente 50 px nas oito direções
+   no estúdio. Comparação antes/depois do VSR, da Confluência e do Farejador
+   com o mesmo enquadramento, usando o atlas real em Canvas. O ensaio de
+   movimento e o placar não substituem essa verificação de sobreposição.
+4. Na muda do Oocisto, abra
+   [a sequência de evolução](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/estudio-elenco.html?acao=evoluir#oocisto),
+   pause antes e depois da metade: deve haver uma única pintura nos quadros
+   anteriores e posteriores. O teste automatizado cobre 14 quadros distribuídos
+   nas duas mudanças, com laser ativo. O roteiro da arena não mediu essa
+   evolução numa campanha completa nem verificou toque em aparelho físico.

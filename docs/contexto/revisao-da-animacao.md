@@ -97,6 +97,4 @@ elenco por lotes; manter o personagem não equivale a retocar seu desenho.
 - Os [visuais de mira em teste](../decisoes/testar-visuais-da-mira.md) ficam
   disponíveis no treino. A campanha conserva o visual atual até a escolha.
 
-As outras famílias ainda precisam de revisão específica de arte em
-escala de jogo. Não usar o ensaio geral de abertura e funcionamento como
-certificação de polimento de todos os personagens.
+O [relatório Auli por família](revisao-auli-elenco.md) registra a revisão das 51 opções e o segundo lote, incluindo a correção da muda das cascas do Oocisto. O ensaio geral de abertura e funcionamento não significa que todas as poses foram retocadas.
