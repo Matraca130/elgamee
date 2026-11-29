@@ -544,7 +544,7 @@ const arenaArt = (() => {
  }
 
  function drawVirus(g,x,y,r,appearance,pose={}) {
-  const {morph,ha=0,na=0,core=0,defense=false,magnet=false,reserve=false,fused=false,segmented,variation,antenna=false,vsr=false,confluence=false}=appearance;
+  const {morph,ha=0,na=0,core=0,defense=false,defenseColor='#e0fff2',secretion=false,rupture=false,magnet=false,reserve=false,fused=false,segmented,variation,antenna=false,vsr=false,confluence=false}=appearance;
   const {clock=0,stride=0,lift=0,facing=1,streak=0,flash=false,antennaLit=false,temper=viralMorphology.faces[morph.face].intensity}=pose;
   const unit=r/24;
   g.save();g.translate(x,y);g.scale(unit,unit);g.lineCap=g.lineJoin='round';
@@ -561,6 +561,14 @@ const arenaArt = (() => {
   if(morph.surface&&morph.surface!=='float'){
    surfaceFibers(g,morph.body,morph.surface==='long',clock,vsr?'#bdf7d6':'#c2eef1');
   }
+  if(secretion){
+   for(const side of [-1,1]){
+    const rise=Math.sin(clock*3.5+side)*1.7;
+    oval(g,side*23,-5+rise,3.6,5.2,'#f4a3c9',ink,1.5,side*.37);
+    oval(g,side*19,-15-rise,2.7,3.7,'#ffcfde',ink,1.2,side*.35);
+   }
+  }
+  if(rupture)polygon(g,[[0,-30],[5,-24],[0,-18],[-5,-24]],'#d9acff',ink,1.5);
   if(na)neuraminidase(g,clock,na,fused);
   if(ha)hemagglutinin(g,ha);
   if(antenna)spiralAntenna(g,clock,antennaLit);
@@ -577,7 +585,7 @@ const arenaArt = (() => {
    coat.addColorStop(1,vsr?'#3b7985':fused?'#533f87':'#407ea7');
    outlineBody(g,morph.body,coat,fused?'#302044':'#232d4d');
    if(defense){
-    g.save();g.scale(.86,.86);g.lineWidth=2.4;g.strokeStyle='#e0fff2';g.stroke(shells[morph.body]);g.restore();
+    g.save();g.scale(.86,.86);g.lineWidth=2.4;g.strokeStyle=defenseColor;g.stroke(shells[morph.body]);g.restore();
    }
    oval(g,-14,-12,3.2,1.5,'#effff8',null,0,-.62);
    oval(g,14,2,2.8,1.6,'rgba(44,70,104,.38)',null,0,-.54);
@@ -589,11 +597,15 @@ const arenaArt = (() => {
    }
   }
   if(variation?.cooldownFactor)oval(g,0,19,13,3,null,variation.color,1.7);
-  g.save();
-  if(ilustrado){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(.61,.57);}
-  if(segmented)segmentedNucleocapsid(g,segmented,core);
-  else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
-  g.restore();
+  const janelaVsr=vsr&&pose.corpoVsr;
+  const escalaNucleo=pose.escalaNucleoVsr??[.61,.57];
+  if(!janelaVsr || (escalaNucleo[0]>0 && escalaNucleo[1]>0)){
+   g.save();
+   if(janelaVsr){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(...escalaNucleo);}
+   if(segmented)segmentedNucleocapsid(g,segmented,core);
+   else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
+   g.restore();
+  }
   if(!ilustrado)expression(g,temper,.4);
   if(magnet)oval(g,-17,9,3.2,3.2,'#ffda94',ink,1.3);
   if(reserve)oval(g,17,9,3.2,3.2,'#ffadc8',ink,1.3);

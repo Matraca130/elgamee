@@ -130,7 +130,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
           tempo:s.tempo,soltura:1,locomocao:jogador.locomocao,reduzido
         })) : jogador;
       s.efeitos.push({tipo:radial?'onda':'estocada',x:origem.x,y:origem.y,r:raio,vetor:passo.vetor,
-        estudo,
+        estudo,ondaDefesa:Boolean(boss),
         inicio:s.tempo,duracao:radial ? .36 : .22,violeta:perfil.modelo==='lungs'});
       for(const a of s.alvos){
         if(a.hp<=0)continue;
