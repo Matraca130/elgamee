@@ -162,3 +162,10 @@ Teste: na arena do Broto, use "Auli · Virada e gestos"; desloque para baixo,
 gire na diagonal e então de perfil; solte para observar a volta à pose de
 repouso. Attack/Dash/Testar defesa exercitam os demais gestos. A campanha
 e as outras formas não usam esta variante.
+
+**Aprovado como padrão em 29/11/2026.** O Estilete I · Broto usa a arte Auli
+15% maior, as oito vistas, os gestos e a sombra ancorada na campanha e no
+treino, sem configurar o endereço. O seletor no treino conserva as versões
+anteriores só para comparação. A troca para as formas II, III e IV restaura
+seus desenhos e efeitos próprios. Projétil, ponto de soltura, colisão, dano,
+progressão e as demais famílias não mudam.

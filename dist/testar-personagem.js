@@ -1,6 +1,6 @@
 import { registros } from './elenco-personagens.js';
 import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
-import { carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
+import { BROTO_PADRAO, carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
 let pinturaBroto=null,pinturaVivo=null;
 let pinturaEstilete=null;
 
@@ -57,7 +57,7 @@ function configuracao(ator) {
       marca('na','Neuraminidase · pulso no terceiro ataque',id !== 'influenza'),
       marca('ressonancia','Ressonância violeta · combina HA e NA'),
       marca('eco','Eco inflamatório · habilita o Super')];
-    if(id==='influenza')itens.push(select('brotoPiloto','Comparar o Broto', [['atual','Atual'],['b100','Piloto B · tamanho atual'],['b115','Piloto B · 15% maior'],['vivo','Auli · Virada e gestos']]));
+    if(id==='influenza')itens.push(select('brotoPiloto','Comparar o Broto', [[BROTO_PADRAO,'Auli · padrão (15% maior)'],['atual','Estilete I anterior'],['b100','Comparativo B · escala original'],['b115','Comparativo B · 15% maior']]));
   } else if (tipo === 'vsr') {
     itens = [marca('confluencia','Confluência · pulso com um eco',id === 'confluencia')];
   } else if (tipo === 'larva') {
