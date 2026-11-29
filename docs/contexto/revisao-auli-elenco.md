@@ -38,3 +38,12 @@ Não foram criados personagens. A mira continua com a opção atual como padrão
    anteriores e posteriores. O teste automatizado cobre 14 quadros distribuídos
    nas duas mudanças, com laser ativo. O roteiro da arena não mediu essa
    evolução numa campanha completa nem verificou toque em aparelho físico.
+
+## VSR e Confluência: ataque e esquiva distinguíveis
+
+O piloto usa o mesmo rosto e a mesma pintura aprovados, sem trocar o
+controle nem o comportamento do projétil. No ataque, a crista se ergue,
+há uma breve pose de preparo e o corpo recupera do recuo; a soltura
+continua em 0,16 s no clipe. No dash, a crista dobra e o corpo entra
+imediatamente num deslize baixo. A passagem entre ações deve ser legível
+só pela silhueta, mesmo sem projétil, brilho ou rastro.

@@ -1,7 +1,7 @@
 import { pintarVolume } from './personagem-2d.js';
 
 // A face fica ancorada enquanto a parte traseira da vela ganha ou perde altura.
-const neutra = {x:0, y:0, sx:1, sy:1, giro:0, vela:0, recolher:0, pulso:0};
+const neutra = {x:0, y:0, sx:1, sy:1, giro:0, vela:0, recolher:0, pulso:0, baixarVela:0};
 const q = (tempo, pose = {}) => ({...neutra, ...pose, tempo});
 
 const clipes = {
@@ -13,13 +13,18 @@ const clipes = {
     q(.39,{x:-.3,y:.7,sy:.96,vela:.2}), q(.56,{giro:.025,vela:.12})
   ]},
   dash: {duracao:.30, quadros:[
-    q(0), q(.055,{x:-3,sx:.88,sy:1.10,vela:-.09}), q(.12,{x:5,y:-1,sx:1.26,sy:.74,vela:.26}),
-    q(.21,{x:2,giro:-.05,vela:.15}), q(.30)
+    // O corpo já entra baixo no deslize; a recuperação acontece depois.
+    q(0), q(.040,{x:1.5,y:3,sx:1.10,sy:.79,vela:.16,baixarVela:.73}),
+    q(.12,{x:5,y:4,sx:1.26,sy:.65,vela:.22,baixarVela:1}),
+    q(.21,{x:3,y:2.6,sx:1.11,sy:.78,vela:.12,baixarVela:.59}), q(.30)
   ]},
   shoot: {duracao:.43, quadros:[
-    q(0), q(.11,{x:-4,giro:-.09,sx:.88,sy:1.13,vela:-.21,recolher:1}),
-    q(.16,{x:4,sx:1.18,sy:.83,vela:.22,recolher:.12,pulso:1}),
-    q(.25,{x:-2,sx:.94,sy:1.06,vela:.13,pulso:.34}), q(.43)
+    // O tiro ergue a crista, segura o ar e recua. Não usa a pose baixa do dash.
+    q(0), q(.085,{x:-3,y:-2,giro:-.065,sx:.93,sy:1.15,vela:-.24,recolher:.86,baixarVela:-.22}),
+    q(.11,{x:-3,y:-2,giro:-.065,sx:.93,sy:1.15,vela:-.24,recolher:1,baixarVela:-.22}),
+    q(.125,{x:-3,y:-2,giro:-.065,sx:.93,sy:1.15,vela:-.24,recolher:1,baixarVela:-.22}),
+    q(.16,{x:4,sx:1.18,sy:1.06,vela:-.11,recolher:.12,pulso:1,baixarVela:-.18}),
+    q(.235,{x:-2.5,y:-1,sx:.94,sy:1.10,vela:.12,pulso:.34,baixarVela:-.09}), q(.43)
   ],eventos:[{nome:'disparo',tempo:.16}]},
   hurt: {duracao:.30,quadros:[
     q(0), q(.07,{x:-4,y:-1,giro:-.17,sy:.82,vela:.17,recolher:.85}),
@@ -76,10 +81,10 @@ function proporcaoFrontal(vertical) {
   return t*t*(3-2*t);
 }
 
-function cristaDeFrente(ctx,perfil,vertical,vela) {
+function cristaDeFrente(ctx,perfil,vertical,vela,baixar) {
   const abertura=vertical*vertical;
   if(abertura<.025)return;
-  ctx.save();ctx.translate(-5*perfil,0);ctx.scale(abertura,1);
+  ctx.save();ctx.translate(-5*perfil,0);ctx.scale(abertura,1-.60*baixar);
   const ponta=perfil*4+vela*3;
   const frente=proporcaoFrontal(vertical), alto=-17-frente*6;
   ctx.beginPath();ctx.moveTo(-11,1);ctx.quadraticCurveTo(-9,-6,ponta,alto);
@@ -138,11 +143,23 @@ function pintarVela(ctx,pose,aparencia) {
   if (ecosAtras) confluencia(ctx,pose,aparencia.clock??0,loc);
   const temper=aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity;
   const olhosArticulados=temper!==1 || Boolean(loc && (Math.abs(vertical)>.01 || perfil<.998));
-  cristaDeFrente(ctx,perfil,vertical,pose.vela);
+  cristaDeFrente(ctx,perfil,vertical,pose.vela,pose.baixarVela??0);
   pintarVolume(ctx,loc,54,42,.69,g => {
     g.save();g.translate(cx,0);
     g.transform(1,pose.vela,0,1,0,0);
-    g.drawImage(imagem,x,y,w*junta,h,-largura*junta,topo,largura*junta,altura);
+    const baixar=pose.baixarVela??0;
+    if (Math.abs(baixar)<.015) {
+      g.drawImage(imagem,x,y,w*junta,h,-largura*junta,topo,largura*junta,altura);
+    } else {
+      // Aperta a borda traseira sem separar a pintura na junta com a cabeça.
+      const faixas=14, larguraFaixa=largura*junta/faixas, fonteFaixa=w*junta/faixas;
+      for(let i=0;i<faixas;i++){
+        const t=1-(i+1)/faixas, compressao=1-.48*baixar*t*t;
+        const margem=i===faixas-1?0:.22;
+        g.drawImage(imagem,x+fonteFaixa*i,y,fonteFaixa+margem*w/largura,h,
+          -largura*junta+larguraFaixa*i,topo*compressao,larguraFaixa+margem,altura*compressao);
+      }
+    }
     g.restore();
     g.drawImage(imagem,x+w*junta,y,w*(1-junta),h,cx,topo,largura*(1-junta),altura);
     if(aparencia.morph.body==='facets')apararFacetas(g);
