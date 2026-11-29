@@ -10,7 +10,7 @@ Antes de desenhar, abra o lote na bancada e na entrada em que o jogador realment
 
 | Lote | Opções do treino | Primeiro trabalho e cena para conferir |
 | --- | --- | --- |
-| 1 · Oocisto, Gatos e estudos de Toxoplasmose | `oocisto-base`, `oocisto-i`, `oocisto`, `laser`, `crescente`, `gato-base`, `gato`, `taquizoito`, `taquizoito-ii`, `cisto` | Comparar a [virada e o tiro normal do Oocisto Auli](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?oocistoVisual=auli#oocisto) nas três cascas. O Auli é optativo no treino e, neste estudo, entra com tiro normal e asas desativadas. Conferir a arte em uso com laser, Crescente, asas, manto e pulso. Usar o [Gato final equipado](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato) como referência de encaixe. Repetir a Marca do Gato com as peças compatíveis. Nos três estudos, observar a estocada simples, a dupla e o pulso da casca durante uma virada. |
+| 1 · Oocisto, Gatos e estudos de Toxoplasmose | `oocisto-base`, `oocisto-i`, `oocisto`, `laser`, `crescente`, `gato-base`, `gato`, `taquizoito`, `taquizoito-ii`, `cisto` | Virada e tiro normal aprovados nas três cascas na [v49](../../art/elenco/personagens/oocisto/README.md#aprovação-e-medidas-da-v49). Para laser e Crescente, conferir o encaixe e a soltura com as peças da vista ativa. Usar o [Gato final equipado](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato) como referência de encaixe. Repetir a Marca do Gato com as peças compatíveis. Nos três estudos, observar a estocada simples, a dupla e o pulso da casca durante uma virada. |
 | 2 · Respiratórios | `influenza`, `jade`, `expansao`, `coral`, `vsr`, `confluencia` | Usar [Estilete I · Broto](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html#influenza), já aprovado na campanha e no treino, como referência de flutuação, apoio visual e virada. Conferir as quatro formas na troca de arena, mira manual e disparo em voo com HA, NA, Ressonância e Super conforme as ofertas. No VSR e na Confluência, comparar rosto, oclusão do genoma, tiro, esquiva e o pulso com eco em Bronquíolos. |
 | 3 · Hepatites | Bancada própria e duas arenas. Dane também aparece no lote 7. | Abrir separadamente Manto de superfície, Carapaça do núcleo, [Pulso Secretado](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/?curso=hepatites&evolucao=hbe) e Marca X. Usar o [Pulso aprovado](../../art/elenco/personagens/pulso-secretado/README.md) para conferir carga no segundo tiro, onda no terceiro e recuperação. Na campanha, conferir lancetas e poças, sinais de ataque da Sentinela e de Kupffer, e a marcha do viajante antes e depois da revelação de [Dane](../../art/elenco/personagens/dane/README.md). |
 | 4 · Toxocaríase | `toxocara`, `ovo-original`, `ovo-fosco`, `ovo-larvado`, `larva`, `larva-folha`, `larva-sulco`, `farejador`, `broto` | Conferir o apoio e a altura do ovo quando atira durante o salto. Na eclosão, conferir passagem da soltura à cabeça da larva, onda até a cauda e visibilidade das adaptações. Testar Casca de folha e Trilha do sulco com Farejador e Broto do jardim, incluindo coleta, proteção e curvas em escolta. |
@@ -24,6 +24,8 @@ Ao retomar um lote, confira os [PRs abertos](https://github.com/Matraca130/elgam
 ## Padrões de movimento
 
 Recupere a pintura aprovada e as poses vizinhas. Estabeleça pivô, apoio, proporções e direção da luz. Pinte frente, perfil, costas e os três quartos que o corpo exigir. Use uma pintura coerente por quadro e conserve as marcas de identidade, inclusive as que ficam ocluídas em determinados ângulos. Inspecione as duas direções nos corpos assimétricos. Use uma vista nova quando o volume ou a silhueta pedir.
+
+Para aplicar o que foi aprovado no Oocisto, use os [critérios de virada e ataque em movimento](../decisoes/sprites-2d-do-elenco.md#referência-do-oocisto-para-virada-e-ataque-em-movimento) durante a comparação de cada lote.
 
 | Corpo | Padrão reutilizável | Demonstração |
 | --- | --- | --- |
@@ -54,9 +56,9 @@ Parta do [modelo de ficha existente](../../art/elenco/personagens/MODELO.md) e l
 | Comparação | Prévia anterior e atual com o mesmo tamanho de arena, câmera, equipamento e sequência de comandos. Ligue os testes, a revisão e a próxima ação. |
 | 3D disponível | Fonte, exportação, materiais, escala, eixos, rig e clipes com vista ou rotação. Registre a finalidade junto da forma 2D. |
 
-Exemplo de linha a usar para o próximo quadro de rosto do Oocisto.
+Exemplo de linha usando o registro aprovado.
 
-`oocisto-i / virada perfil → frente / tiro normal / comparar vista atual e Auli / validar íris, pivô e origem do tiro / treino com oocistoVisual=auli / em comparação`
+`oocisto-i / virada e tiro normal em marcha / comparar versão anterior e Auli / avaliar pivô, íris e soltura / aprovado no Site v49`
 
 A prévia HD de [Dane e do Pulso Secretado](../../docs/arte/elenco/dane-pulso-hd.mp4) serve de exemplo de captura direta em 1920 × 1080 a 60 fps. Guarde a fonte na maior resolução disponível e as dimensões reais da captura e do Canvas. Defina a quantidade de poses por legibilidade e resposta na arena. Quando adicionar quadros ou aumentar o atlas, compare tempo de quadro e fluidez em arena carregada num aparelho representativo.
 
@@ -67,4 +69,4 @@ A prévia HD de [Dane e do Pulso Secretado](../../docs/arte/elenco/dane-pulso-hd
 3. Atualize a ficha e a [fila de revisão](revisao-da-animacao.md) por ID e ação. Registre o que foi observado, a versão atual ou candidata aprovada, o link da evidência e a próxima pendência. Um estudo pode ficar em comparação no treino até a escolha visual.
 4. Rode `npm test` e `npm run build`. Siga [a sequência GitHub → Site](../decisoes/entrega-jogavel.md) para cada lote jogável. Registre o PR, o commit, a versão publicada e a prova entrando pelo menu do [Site oficial](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/).
 
-**Primeira sessão proposta.** Abrir `oocisto-base`, `oocisto-i` e `oocisto` no comparativo Auli. Repetir a sequência de frente → perfil → costas, inverter a curva e atirar em movimento. Colocar as três comparações lado a lado em escala de arena e preparar os encaixes de laser, Crescente e asas para a próxima avaliação. Usar o Gato final como controle da composição.
+**Retomar o primeiro lote.** Use as três cascas aprovadas como referência da virada e do tiro normal. Compare em escala de arena os encaixes de laser e Crescente durante a virada, a saída do golpe e a compatibilidade com asas e manto. Abra o Gato final equipado como referência de composição.
