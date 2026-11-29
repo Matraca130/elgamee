@@ -1,3 +1,5 @@
+import { desenharOndaAnticorpos } from './onda-anticorpos.js';
+import { desenharSolturaDefesa } from './onda-defesa.js';
 import { carregarInfluenza, criarTrocaCrista, cristasInfluenza, opcoesCrista, poseInfluenza, sobreporTiroAoVoo } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
 import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
@@ -35,7 +37,9 @@ const chapters={
 const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmoseChapter;
 const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
-const treino=lerTreinoCampanha(new URLSearchParams(globalThis.location?.search));
+const parametrosTreino=new URLSearchParams(globalThis.location?.search);
+const treino=lerTreinoCampanha(parametrosTreino);
+const visualMira=atlasControls.aimStyle(treino?parametrosTreino.get('visualMira'):null);
 let selectedChapter=chapters.influenza;
 let eggLook='b';
 const courseButtons=new Map();
@@ -494,6 +498,7 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
  const origin=releasePose?pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,p.locomocao.ladoVisual),releasePose):p;
  S.casts++;
  p.castAt=S.clock;
+ if(S.treino&&visualMira!=='atual')S.treino.marcaDisparo={origin:{x:origin.x,y:origin.y},ray,clock:S.clock};
  if(p.walk<.18)p.facing=shot.side;
  const crescent=traitRank('crescente');
  const color=ha||S.parasite?'#ffe5a5':'#b8f8fd';
@@ -621,7 +626,7 @@ function moverUmaDefesa(enemy,p,patrolRange,dt) {
     announce('Campo dourado · saia do círculo para recuperar a velocidade.');
    }else{
     addEffect({type:'pulse',x:enemy.x,y:enemy.y,r:boss.wave,
-     color:antibody?'#e2c4ff':'#ff8e9e',antibody,life:.36});
+     color:antibody?'#e2c4ff':'#ffc4b2',antibody,ondaDefesa:true,life:.36});
     if(d<boss.wave+p.r){
      if(p.dash>0&&S.fusions.has('eco')&&S.superState==='empty'){
       S.superState='ready';
@@ -1729,21 +1734,6 @@ function oval(g,x,y,rx,ry,fill,edge) {
  if(edge){g.strokeStyle=edge;g.lineWidth=2.4;g.stroke();}
 }
 
-function drawAntibodies(x,y,radius) {
- ctx.save();
- ctx.lineJoin=ctx.lineCap='round';
- ctx.beginPath();
- for(let i=0;i<6;i++){
-  const a=i*TAU/6+Math.PI/6;
-  const px=x+Math.cos(a)*radius,py=y+Math.sin(a)*radius;
-  ctx.moveTo(px,py+5);ctx.lineTo(px,py);
-  ctx.lineTo(px-4.5,py-5);ctx.moveTo(px,py);ctx.lineTo(px+4.5,py-5);
- }
- ctx.strokeStyle='#623f76';ctx.lineWidth=5.2;ctx.stroke();
- ctx.strokeStyle='#ebcef7';ctx.lineWidth=2.8;ctx.stroke();
- ctx.restore();
-}
-
 function drawPressureRings(x,y,radius,phase) {
  ctx.save();
  ctx.lineCap='round';ctx.lineWidth=2.7;
@@ -1761,12 +1751,14 @@ function drawDefense(e) {
  const pressure=e.windup>0&&Boolean(pressurePattern(e));
  if(boss&&e.windup>0){
   const antibody=e.type==='lungs'&&!pressure;
-  const fill=pressure?'rgba(255,181,93,.23)':antibody?'rgba(207,149,251,.21)':'rgba(252,92,117,.17)';
-  const edge=pressure?'#ffe194':antibody?'#edc9ff':'#ffcab7';
-  oval(ctx,e.x,e.y,boss.wave,boss.wave,fill,edge);
-  ctx.beginPath();ctx.arc(e.x,e.y,boss.wave,-Math.PI/2,-Math.PI/2+TAU*anticipation);
-  ctx.strokeStyle='#fff1d0';ctx.lineWidth=4;ctx.stroke();
-  if(antibody)drawAntibodies(e.x,e.y,boss.wave);
+  if(antibody)desenharOndaAnticorpos(ctx,e.x,e.y,boss.wave,anticipation,'preparo',reduce);
+  else {
+   const fill=pressure?'rgba(255,181,93,.23)':'rgba(252,92,117,.17)';
+   const edge=pressure?'#ffe194':'#ffcab7';
+   oval(ctx,e.x,e.y,boss.wave,boss.wave,fill,edge);
+   ctx.beginPath();ctx.arc(e.x,e.y,boss.wave,-Math.PI/2,-Math.PI/2+TAU*anticipation);
+   ctx.strokeStyle='#fff1d0';ctx.lineWidth=4;ctx.stroke();
+  }
   if(pressure)drawPressureRings(e.x,e.y,boss.wave,reduce?0:1-anticipation);
  }
  const release=Math.max(0,1-(S.clock-(e.waveAt??-1))/.32);
@@ -2083,9 +2075,16 @@ function drawEffects() {
    ctx.globalAlpha=1;
    desenharPatada(ctx,effect,t,reduce);
   }else if(effect.type==='pulse') {
-   const r=Math.max(1,effect.r*(reduce?1:.44+.56*t));
-   oval(ctx,effect.x,effect.y,r,r,null,effect.color);
-   if(effect.antibody)drawAntibodies(effect.x,effect.y,r);
+   if(effect.antibody){
+    ctx.globalAlpha=1;
+    desenharOndaAnticorpos(ctx,effect.x,effect.y,effect.r,t,'soltura',reduce);
+   }else if(effect.ondaDefesa){
+    ctx.globalAlpha=1;
+    desenharSolturaDefesa(ctx,effect.x,effect.y,effect.r,t,effect.color,reduce);
+   }else{
+    const r=Math.max(1,effect.r*(reduce?1:.44+.56*t));
+    oval(ctx,effect.x,effect.y,r,r,null,effect.color);
+   }
   }else if(effect.type==='beam'||effect.type==='echo'){
    const echo=effect.type==='echo';
    ctx.beginPath();ctx.moveTo(effect.x,effect.y);ctx.lineTo(effect.x2,effect.y2);
@@ -2188,12 +2187,14 @@ function draw() {
    const origin=pontoAtaque(rig,playerPosition(rig,p.x,p.y,24,side),pose);
    const target=oocistoAimPoint(p,aim,reach);
    const {dx,dy,restante}=criarDisparoOocisto(origin,p,target,aim,{alcance:reach});
-   atlasControls.drawAim(ctx,origin,{x:dx,y:dy},{offset:0,reach:restante});
-  }else atlasControls.drawAim(ctx,p,aim,{reach});
+   atlasControls.drawAim(ctx,origin,{x:dx,y:dy},{offset:0,reach:restante,style:visualMira});
+  }else atlasControls.drawAim(ctx,p,aim,{reach,style:visualMira});
  }
  drawEffects();
  for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce);
  drawPlayer();
+ const marcaDisparo=S.treino?.marcaDisparo;
+ if(S.phase==='play'&&marcaDisparo)atlasControls.drawAttackMark(ctx,marcaDisparo.origin,marcaDisparo.ray,S.clock-marcaDisparo.clock,visualMira,reduce);
  drawWind();drawControls();
 }
 

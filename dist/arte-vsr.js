@@ -57,20 +57,6 @@ function apararFacetas(ctx) {
   ctx.lineTo(9,10);ctx.strokeStyle='#365e70';ctx.lineWidth=1.1;ctx.stroke();
 }
 
-function ajustarOlhar(ctx,temper) {
-  if(temper===1)return;
-  for(const [x,y,rx,ry,lado] of [[15.3,4.6,2.7,2.45,1],[20.8,4.3,1.9,1.95,-1]]){
-    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
-    ctx.fillStyle='#f5efbe';ctx.fill();
-    ctx.beginPath();ctx.ellipse(x+.55,y-.3,rx*.42,ry*(temper===0?.72:.84),0,0,Math.PI*2);
-    ctx.fillStyle='#222934';ctx.fill();
-    ctx.beginPath();
-    const alta=temper===0?-.12:1.2;
-    ctx.moveTo(x-rx,y-ry-lado*alta);ctx.quadraticCurveTo(x,y-ry-.35,x+rx,y-ry+lado*alta);
-    ctx.lineWidth=temper===0?.73:1.3;ctx.strokeStyle='#23323b';ctx.stroke();
-  }
-}
-
 function dobra(ctx,t) {
   if(t<=.04)return;
   const r=globalThis.AtlasElenco?.obter('04-6');
@@ -98,27 +84,29 @@ function cristaDeFrente(ctx,perfil,vertical,vela) {
   ctx.restore();
 }
 
-function transferirOlhos(ctx,vertical) {
-  const peso=Math.min(1,Math.abs(vertical)*3.2);
-  if(!peso)return;
-  ctx.save();ctx.globalAlpha*=peso;
+function cobrirOlhosPintados(ctx) {
   const tinta=ctx.createLinearGradient(11,-1,19,10);
   tinta.addColorStop(0,'#c9efa1');tinta.addColorStop(1,'#9cdb99');
   ctx.beginPath();ctx.moveTo(10.9,-.2);ctx.quadraticCurveTo(16,-.25,20.5,-.8);
   ctx.lineTo(22.9,1.8);ctx.quadraticCurveTo(24,7.1,19.7,8.3);
-  ctx.quadraticCurveTo(14,9.2,11,6);ctx.closePath();ctx.fillStyle=tinta;ctx.fill();ctx.restore();
+  ctx.quadraticCurveTo(14,9.2,11,6);ctx.closePath();ctx.fillStyle=tinta;ctx.fill();
 }
 
-function olharDeFrente(ctx,perfil,vertical,temper) {
-  if(!vertical)return;
-  ctx.save();ctx.globalAlpha*=Math.min(1,Math.abs(vertical)*3.2)*Math.max(0,Math.min(1,1+vertical*1.36));
-  ctx.translate(17.6*perfil,4.5+vertical*4.8);
+function desenharOlhos(ctx,perfil,vertical,temper) {
+  // Recolocamos a única dupla de olhos depois de projetar o corpo; fechar
+  // o olho é ocluir, não deixar dois rostos semitransparentes na diagonal.
+  const visivel=Math.max(0,1+vertical*1.36);
+  if(visivel<=.025)return;
+  const abertura=Math.min(1,Math.abs(vertical)), meio=18.05*perfil;
+  const y=4.45+vertical*4.85, separacao=2.75+.38*abertura;
+  ctx.save();ctx.translate(meio,y);
   for (const lado of [-1,1]) {
-    const x=lado*3.13,rx=2.35-lado*.33*perfil;
-    ctx.beginPath();ctx.ellipse(x,0,rx,2.3,0,0,Math.PI*2);
-    ctx.fillStyle='#fbefbf';ctx.fill();ctx.lineWidth=.95;ctx.strokeStyle='#232c37';ctx.stroke();
-    ctx.beginPath();ctx.ellipse(x+.53*perfil,.1,1.05,1.55,0,0,Math.PI*2);ctx.fillStyle='#252a34';ctx.fill();
-    ctx.beginPath();ctx.moveTo(x-lado*rx,-1.35);ctx.lineTo(x+lado*rx,-2.1-(temper??1)*.23);ctx.stroke();
+    const x=lado*separacao, rx=2.38-lado*.35*perfil, ry=2.3*Math.min(1,visivel);
+    ctx.beginPath();ctx.ellipse(x,0,rx,ry,0,0,Math.PI*2);
+    ctx.fillStyle='#fbefbf';ctx.fill();ctx.lineWidth=.85;ctx.strokeStyle='#232c37';ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x+.53*perfil,.1,rx*.42,ry*(temper===0?.64:.73),0,0,Math.PI*2);
+    ctx.fillStyle='#252a34';ctx.fill();
+    ctx.beginPath();ctx.moveTo(x-lado*rx,-ry*.6);ctx.lineTo(x+lado*rx,-ry*.92-(temper??1)*.17);ctx.stroke();
   }
   ctx.restore();
 }
@@ -135,6 +123,8 @@ function pintarVela(ctx,pose,aparencia) {
   const perfil=(loc?.olharX??1)*(loc?.ladoVisual??loc?.lado??1),vertical=loc?.olharY??0;
   const ecosAtras=aparencia.confluence && (loc?.olharY??0)<-.1;
   if (ecosAtras) confluencia(ctx,pose,aparencia.clock??0,loc);
+  const temper=aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity;
+  const olhosArticulados=temper!==1 || Boolean(loc && (Math.abs(vertical)>.01 || perfil<.998));
   cristaDeFrente(ctx,perfil,vertical,pose.vela);
   pintarVolume(ctx,loc,54,42,.69,g => {
     g.save();g.translate(cx,0);
@@ -143,11 +133,10 @@ function pintarVela(ctx,pose,aparencia) {
     g.restore();
     g.drawImage(imagem,x+w*junta,y,w*(1-junta),h,cx,topo,largura*(1-junta),altura);
     if(aparencia.morph.body==='facets')apararFacetas(g);
-    ajustarOlhar(g,aparencia.temper??viralMorphology.faces[aparencia.morph.face].intensity);
-    transferirOlhos(g,vertical);
+    if(olhosArticulados)cobrirOlhosPintados(g);
     if(aparencia.confluence)dobra(g,pose.recolher);
   });
-  olharDeFrente(ctx,perfil,vertical,aparencia.temper);
+  if(olhosArticulados)desenharOlhos(ctx,perfil,vertical,temper);
   if(aparencia.confluence && !ecosAtras)confluencia(ctx,pose,aparencia.clock??0,loc);
   if(pose.pulso>.25){
     const [px,py]=saidaVsr([25,1],loc);

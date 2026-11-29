@@ -24,6 +24,7 @@ const habilidadesRancho = [
 ];
 const padroesChefe = [['alternar','Alternar os dois golpes'],['pulso','Onda ou pulso'],['campo','Campo dourado']];
 const mira = [['manual','Manual'],['auto','Automática']];
+const visualMira = [['atual','Atual'],['faixa','Faixa de trajetória · teste'],['alvo','Círculo de alcance · teste']];
 const patentes = [['0','Recruta'],['1','Explorador'],['2','Especialista'],['3','Veterano']];
 const salaNpcs = new Set(['estudo','companheiro','defesa','auxiliar']);
 const tratados = new Map();
@@ -63,7 +64,7 @@ function configuracao(ator) {
   } else if (['macrofago','bronquiolar'].includes(id)) {
     itens = [select('padrao','Sequência de ataque',padroesChefe)];
   }
-  return [...itens,select('mira','Mira',mira)];
+  return [...itens,select('mira','Mira',mira),select('visualMira','Visual da mira',visualMira)];
 }
 
 function valorPermitido(campo, recebido) {
@@ -186,7 +187,7 @@ function iniciarArena(focar = false) {
   const url = new URL('./' + arquivoArena(),window.location.href);
   url.searchParams.set('treino',ator.id);
   for (const [chave,valor] of Object.entries(opcoes)) {
-    if (chave === 'companheiro' && valor === 'nenhum') continue;
+    if ((chave === 'companheiro' && valor === 'nenhum') || (chave === 'visualMira' && valor === 'atual')) continue;
     if (valor !== '') url.searchParams.set(chave,valor);
   }
   const destino = url.href;
@@ -235,7 +236,8 @@ function selecionar(id, params, navegacao, focar) {
     opcoesPersonagens.sort((a,b) => ordem.indexOf(a.id)-ordem.indexOf(b.id));
   }
   mostrarSelect(ui.personagem,opcoesPersonagens.map(p=>[p.id,p.nome]),ator.id);
-  ui.opcoes.replaceChildren(...campos.map(controle));
+  mostrarSelect(ui['cfg-visualMira'],visualMira,opcoes.visualMira);
+  ui.opcoes.replaceChildren(...campos.filter(c=>c.chave!=='visualMira').map(controle));
   const endereco = enderecoExterno();
   if (navegacao && endereco.href !== location.href) history[navegacao+'State'](null,'',endereco);
   desenharRetrato();
@@ -245,7 +247,7 @@ function lerEndereco(navegacao, focar) {
   const url = new URL(window.location.href);
   selecionar(url.hash.slice(1) || url.searchParams.get('personagem'),url.searchParams,navegacao,focar);
 }
-ui.opcoes.addEventListener('change',({target}) => {
+function alterarOpcao({target}) {
   const campo = campos.find(c => c.chave === target.name);
   if (!campo) return;
   if (campo.tipo === 'select') opcoes[campo.chave] = target.value;
@@ -265,7 +267,9 @@ ui.opcoes.addEventListener('change',({target}) => {
   tratados.set(ator.id,{...opcoes});
   history.replaceState(null,'',enderecoExterno());
   iniciarArena(true);
-});
+}
+ui.opcoes.addEventListener('change',alterarOpcao);
+ui['cfg-visualMira'].addEventListener('change',alterarOpcao);
 document.addEventListener('keydown',() => { entradaPorTeclado = true; },true);
 document.addEventListener('pointerdown',() => { entradaPorTeclado = false; },true);
 ui.personagem.addEventListener('change',() => selecionar(ui.personagem.value,null,'push',true));

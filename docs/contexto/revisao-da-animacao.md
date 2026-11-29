@@ -78,3 +78,25 @@ Na campanha, o ensaio preparou o equipamento e a posição do jogador na terceir
 Para repetir os quatro casos na campanha de Toxoplasmose, equipe asas e manto. No posto de ataque da segunda arena, faça uma partida com o olho laser e outra com o Crescente dourado. Em cada uma dessas configurações, experimente a Marca do Gato na terceira arena com a casca inicial ou I para obter o Gato comum, e com a casca II para obter o Gato final. Escolha a carta do Gato, acerte a pergunta e continue. Acompanhe as peças nas três poses intermediárias, depois mova o Gato e dispare a arma que ele carregava antes da mudança. Na revisão integrada, os quatro casos passaram em Chromium com o ponto de partida preparado na terceira arena.
 
 Verificação local com `npm test` e `npm run build`. Ficaram fora do ensaio uma campanha completa desde a primeira arena e aparelhos de toque físicos.
+
+## Método de Auli · rodada de polimento do elenco existente
+
+A referência aprovada é o Gato final (Site v28). Esta rodada melhora o
+elenco por lotes; manter o personagem não equivale a retocar seu desenho.
+
+- Macrófago: os seis sinais de anticorpos movem-se no aviso e a soltura
+  marca o limite onde o golpe realmente alcança. Os sinais são parte da
+  onda, não seis inimigos independentes. O modo reduzido mantém o aviso
+  estático. Célula: fica fixa na campanha por função. Patrulha: desloca-se
+  e ataca por contato, sem projétil.
+- Vigia da mucosa, Defesa da traqueia, Vigia das correntes e Defesa
+  bronquiolar: o primeiro clarão marca o alcance real do pulso. O campo
+  dourado permanece distinto, sem alteração de dano ou tempo.
+- VSR e Confluência: uma só face por pose, com visibilidade dos olhos
+  acompanhando a orientação. Farejador: uma só silhueta durante a virada.
+- Os [visuais de mira em teste](../decisoes/testar-visuais-da-mira.md) ficam
+  disponíveis no treino. A campanha conserva o visual atual até a escolha.
+
+As outras famílias ainda precisam de revisão específica de arte em
+escala de jogo. Não usar o ensaio geral de abertura e funcionamento como
+certificação de polimento de todos os personagens.

@@ -1,3 +1,5 @@
+import { desenharOndaAnticorpos } from './onda-anticorpos.js';
+import { desenharSolturaDefesa } from './onda-defesa.js';
 import { criarTreinoNpc, figurasTreino } from './treino-npc-modelo.js';
 import { alturaEstudoTreino, poseEstudo, tamanhoEstudoTreino } from './estudo-animacao.js';
 import { desenharCompanheiro } from './arte-toxocara.js';
@@ -124,10 +126,14 @@ function iniciar(){
     const prep=s.passo&&!s.passo.liberado?s.passo.idade/s.passo.preparo:0;
     const soltura=Math.max(0,1-(s.tempo-s.soltura)/.32);
     if(boss&&prep){
-      const cor=s.passo.tipo==='campo'?'#ffcf78':perfil.modelo==='lungs'?'#f3c7ff':'#ffd2b8';
-      circulo(j.x,j.y,boss.wave,cor,s.passo.tipo==='campo'?'#f8b76327':'#e9829138');
-      ctx.beginPath();ctx.arc(j.x,j.y,boss.wave,-Math.PI/2,-Math.PI/2+TAU*prep);
-      ctx.strokeStyle='#fff3ca';ctx.lineWidth=3;ctx.stroke();
+      if(perfil.modelo==='lungs'&&s.passo.tipo==='pulso'){
+        desenharOndaAnticorpos(ctx,j.x,j.y,boss.wave,prep,'preparo',reduzido.matches);
+      }else{
+        const cor=s.passo.tipo==='campo'?'#ffcf78':'#ffd2b8';
+        circulo(j.x,j.y,boss.wave,cor,s.passo.tipo==='campo'?'#f8b76327':'#e9829138');
+        ctx.beginPath();ctx.arc(j.x,j.y,boss.wave,-Math.PI/2,-Math.PI/2+TAU*prep);
+        ctx.strokeStyle='#fff3ca';ctx.lineWidth=3;ctx.stroke();
+      }
     }
     if(coletor) {
       ctx.save();ctx.setLineDash([4,8]);circulo(j.x,j.y,modelo.alcance,'#d8f6cb95',null,1);ctx.restore();
@@ -168,7 +174,7 @@ function iniciar(){
     for(const p of s.projeteis)circulo(p.x,p.y,5,'#743732','#ffd0a0',1.5);
     const mira=controles.aim();
     if(mira&&!coletor&&!broto)atlasControls.drawAim(ctx,j,s.passo?.vetor??mira,{
-      offset:22,reach:id==='celula'?52:id==='patrulha'?64:68,radius:modelo.raioPulso
+      offset:22,reach:id==='celula'?52:id==='patrulha'?64:68,radius:modelo.raioPulso,style:opcoes.get('visualMira')
     });
     desenharJogador();
     for(const e of s.efeitos){
@@ -182,7 +188,13 @@ function iniciar(){
         if(e.estudo){
           circulo(e.x,e.y,e.r,'#ebd3fff0','#b888da18',1.6);
           if(!reduzido.matches)circulo(e.x,e.y,e.r*(.27+.73*t),'#d9a8ff',null,3);
-        }else circulo(e.x,e.y,e.r*(reduzido.matches?1:.72+.28*t),e.violeta?'#ecc4ff':'#ffe3a8','#ffdcaa19',4);
+        }else if(e.violeta){
+          ctx.globalAlpha=1;
+          desenharOndaAnticorpos(ctx,e.x,e.y,e.r,t,'soltura',reduzido.matches);
+        }else if(e.ondaDefesa){
+          ctx.globalAlpha=1;
+          desenharSolturaDefesa(ctx,e.x,e.y,e.r,t,'#ffc4b2',reduzido.matches);
+        }else circulo(e.x,e.y,e.r*(reduzido.matches?1:.72+.28*t),'#ffe3a8','#ffdcaa19',4);
       }
       else{
         ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(e.vetor.y,e.vetor.x));
