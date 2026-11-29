@@ -13,6 +13,7 @@ import {
   desenharMudaOocisto, desenharLaserOcular, desenharPatada, pontoOlhoGato
 } from './arte-oocisto.js';
 import { modeloToxocara, modeloOvoToxocara, modeloLarvaToxocara, desenharCompanheiro, duracaoTransicaoToxocara } from './arte-toxocara.js';
+import { modeloOvoTrichuris } from './arte-trichuris.js';
 import { carregarInfluenza, criarTrocaCrista } from './influenza-2d.js';
 import { modeloVsr } from './arte-vsr.js';
 import { desenharAtorRancho, duracaoAcaoRancho, viradasRanchoProntas } from './rancho-animacao.js';
@@ -25,6 +26,7 @@ let estudoAuli = false;
 const rig = {
   oocisto: new Personagem2D(modeloOocisto), gato: new Personagem2D(modeloGato),
   ovo: new Personagem2D(modeloOvoToxocara), ovoOriginal: new Personagem2D(modeloToxocara),
+  trichuris: new Personagem2D(modeloOvoTrichuris),
   larva: new Personagem2D(modeloLarvaToxocara),
   vsr: new Personagem2D(modeloVsr)
 };
@@ -120,7 +122,7 @@ function caixa(canvas) {
   ctx.clearRect(0,0,width,height);
   return { ctx, width, height };
 }
-const unidades = { oocisto:55, gato:61, ovo:51, larva:67, vsr:57, influenza:105 };
+const unidades = { oocisto:55, gato:61, ovo:51, trichuris:67, larva:67, vsr:57, influenza:105 };
 function rigDo(ator) {
   if (ator.tipo === 'ovo' && ator.aparencia.ovo === 'a' && acao !== 'move') return rig.ovoOriginal;
   return rig[ator.tipo];
@@ -132,6 +134,7 @@ function tiroOocisto() { return ator.tipo === 'oocisto' && acao === 'shoot'; }
 function ataqueEmMovimento() { return tiroOocisto() || (estudoAuli && ator.tipo === 'estudo' && acao === 'shoot'); }
 function mostraPassada() { return emDeslocamento() || ataqueEmMovimento(); }
 function comprimentoDoPasso() {
+  if (ator.tipo === 'trichuris') return comprimentosPassada.ovo;
   if (ator.tipo === 'auxiliar') return arenaArt.auxiliares[ator.aparencia.especie].passada;
   if (ator.tipo === 'estudo' && estudoAuli) return 37;
   return comprimentosPassada[ator.tipo] ?? (['vsr','influenza'].includes(ator.tipo) ? comprimentosPassada.flutuante : 56);
@@ -297,7 +300,7 @@ function desenharOutros(ctx,t,tamanho,locomocao) {
 }
 
 function piso(ctx,width,height,area,t) {
-  const escalaArena = ator.tipo === 'influenza' ? 24/54 : ['gato','ovo','larva'].includes(ator.tipo) ? 24/27 : 1;
+  const escalaArena = ator.tipo === 'influenza' ? 24/54 : ['gato','ovo','larva','trichuris'].includes(ator.tipo) ? 24/27 : 1;
   const escala=area/(unidades[ator.tipo] ?? 60)/escalaArena;
   const passo=comprimentoDoPasso()*escala;
   const [x,y]=rumos[ui.rumo.value], norma=Math.hypot(x,y);
@@ -332,7 +335,7 @@ function pintar(canvas,progresso,uso,anterior=false) {
     ctx.fillStyle = '#190f1d70';
     ctx.beginPath();
     const rigSombra = rigDo(ator);
-    const alturaSalto = locomocao && !locomocao.reduzido && ['ovo','oocisto'].includes(ator.tipo) ?
+    const alturaSalto = locomocao && !locomocao.reduzido && ['ovo','oocisto','trichuris'].includes(ator.tipo) ?
       Math.max(0,-rigSombra.pose(locomocao.fase*rigSombra.modelo.clipes.move.duracao,'move').y) : 0;
     const sombra = Math.max(.68,1-alturaSalto*.025);
     ctx.ellipse(0,area*chao,area*.42*sombra,area*.042*sombra,0,0,Math.PI*2);

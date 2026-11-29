@@ -29,6 +29,7 @@ registrar('Toxocaríase', 'larva', [
 registrar('Toxocaríase', 'companheiro', [
   ['farejador', 'Farejador', { nome: 'farejo' }], ['broto', 'Broto do jardim', { nome: 'broto' }]
 ]);
+registrar('Tricuríase', 'trichuris', [['ovo-trichuris', 'Trichuris · ovo embrionado']]);
 registrar('Influenza', 'influenza', [
   ['influenza', 'Estilete I · Broto', { crista: 'base' }], ['jade', 'Estilete II · Lâmina', { crista: 'jade', ha: 1, na: 1 }],
   ['expansao', 'Estilete III · Talho', { crista: 'expansao', ha: 1, na: 1 }],
