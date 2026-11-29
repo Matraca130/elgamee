@@ -22,6 +22,37 @@ Registre na revisão do personagem a data, a forma e a ação, o commit ou a ver
 
 O [piloto de retoque das viradas do Gato final](https://github.com/Matraca130/elgamee/pull/27) já registrou como corrigir setores específicos e validar a mira na arena. A comparação controlada de quadros extras e resposta ao toque em aparelho físico continua pendente.
 
+## Fórmula aprovada no Gato final (29 de novembro de 2026)
+
+**Padrão obrigatório para todo novo personagem do Atlas Viral.** O criador
+aprovou o Gato corrigido em [PR #30](https://github.com/Matraca130/elgamee/pull/30)
+e no [treino oficial](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato)
+(Site v28). Reaproveite o método, não a arte, o número de ângulos ou a anatomia do Gato.
+
+1. Comece pelas poses-chave 2D nítidas da arte aprovada: frente, perfil, costas
+   e três-quartos nas direções que a forma realmente usa. Preserve identidade,
+   volume, apoios e pivôs entre elas.
+2. **Uma pose coerente por quadro.** Nas viradas, projete uma única pintura
+   coerente ou desenhe uma pose intermediária própria. Pode interpolar posição
+   e movimento de partes que preservam seu contorno; nunca use mistura de duas
+   pinturas para esconder olhos, focinhos ou silhuetas duplicados. Se a forma
+   perder leitura, corrija o desenho que falhou antes de gerar mais quadros.
+3. Separe corpo, equipamentos e efeitos. Cada olho visível tem marca e máscara
+   na pose ativa. A cor vem do traço equipado e não muda com direção ou fase:
+   no Gato, o laser deixa toda íris visível vermelha, e o disparo só muda o brilho.
+   Um olho ocluído não deve aparecer. Valide a cor e a origem do disparo como
+   requisitos separados. Aplique o mesmo princípio a outras marcas de estado.
+4. Antes de publicar, compare a sequência quadro a quadro e em movimento,
+   no tamanho real da arena em tela pequena, com traços desligados, isolados
+   e combinados. Confira as duas direções, as fases da passada, a virada e o
+   ataque. Use pixels renderizados no navegador para verificar cor e oclusão,
+   além dos testes de lógica; um tiro que acerta não aprova a arte. Registre o
+   resultado e o que não foi testado fisicamente.
+
+O [ensaio em Canvas usado no piloto](https://github.com/Matraca130/elgamee/blob/e20aa92a92e6fc8302196e76ae166c9de82cb28a/tests/gato-rosto-render.html)
+validou 128 amostras de cor nas íris em ambos os lados e nas oito fases relevantes.
+Ele é um modelo de teste, não uma exigência de copiar a contagem para outros personagens.
+
 ## Quando reavaliar o 3D
 
 Experimente **3D pré-renderizado para sprites** se produzir e revisar combinações de ações e direções passar a dominar o trabalho. Compare o resultado com a pintura aprovada na escala real da arena e considere o custo dos sprites exportados. Uma futura câmera livre ou iluminação dinâmica indispensável à jogabilidade justificaria avaliar 3D em tempo real.
