@@ -27,6 +27,7 @@ test('o rosto da Influenza permanece opaco até a membrana ocultar cada olho', a
      modelo.desenharCamadas(ctx,pose,{crista,locomocao:loc});
      assert.deepEqual(olhos,Array(total).fill(.72),[lado,acao,vertical]);
      assert.equal(cores.includes('#df9469'),vertical>=0);
+     assert.equal(cores.includes('#1b4c64'),vertical!==1);
      const ponto=modelo.pontos.disparo;
      assert.deepEqual(modelo.pontoOrientado(ponto,loc),[ponto[0]*loc.olharX*lado,ponto[1]+vertical*5]);
     }
@@ -52,4 +53,19 @@ test('o olho do perfil se desloca para a borda antes de sumir; não fica espremi
  assert.ok(virando.olhos[0].largura<perfil.olhos[0].largura);
  assert.equal(virando.boca,0);
  assert.deepEqual(traseira,{olhos:[],boca:0});
+});
+
+test('o rosto frontal é centrado e conserva a pose lateral e traseira', () => {
+ const face=deg=>projetarRostoInfluenza(Math.sin(deg*Math.PI/180),Math.cos(deg*Math.PI/180));
+ const [a,b]=face(0).olhos;
+ assert.equal(a.x,-b.x);
+ for(const k of ['y','largura','altura','pupila'])assert.equal(a[k],b[k]);
+ assert.equal(a.inclinacao,-b.inclinacao);
+ assert.equal(face(0).boca,1);
+ assert.equal(face(90).olhos.length,1);
+ assert.deepEqual(face(180),{olhos:[],boca:0});
+ for(let deg=0;deg<47;deg++){
+  const olho=face(deg).olhos[0], depois=face(deg+1).olhos[0];
+  assert.ok(Math.abs(depois.x-olho.x)<2);
+ }
 });
