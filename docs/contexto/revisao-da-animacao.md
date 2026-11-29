@@ -1,5 +1,7 @@
 # Revisão da animação do elenco existente
 
+O [plano de animação](plano-de-animacao.md) tem a ordem dos próximos lotes, os padrões por tipo de corpo e ação e o roteiro para registrar e validar as melhorias.
+
 Esta frente cobre as 51 opções do [treino de personagens](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html) presentes na revisão de partida `e1eb304f`. O estúdio reúne o Oocisto I e a lente entre as configurações do Oocisto. São 49 entradas no catálogo de arte. Personagens acrescentados depois dessa revisão seguem na branch de quem os cria.
 
 | Família ou função | IDs no treino desta revisão | O que conferir na próxima revisão |
