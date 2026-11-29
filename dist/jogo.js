@@ -1,3 +1,4 @@
+import { varianteBroto, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
 import { hepaticGuide } from './guia-hepatica.js';
 import { hepaticChapter, hepaticLabStage } from './capitulo-hepatico.js';
 import { atualizarLancetas, desenharLancetas, desenharAliadoHepatico, desenharHepatocito } from './arte-hepatica.js';
@@ -44,6 +45,7 @@ const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 const parametrosTreino=new URLSearchParams(globalThis.location?.search);
 const treino=lerTreinoCampanha(parametrosTreino);
+const brotoPiloto=treino?.crista==='base'?varianteBroto(parametrosTreino.get('brotoPiloto')):null;
 const visualMira=atlasControls.aimStyle(treino?parametrosTreino.get('visualMira'):null);
 let selectedChapter=chapters.influenza;
 let eggLook='b';
@@ -1981,6 +1983,7 @@ function appearance(card=null) {
    magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
  }
  return {
+  brotoPiloto,
   morph:S.morph,ha:rank('ha'),na:rank('na'),core:Math.max(rank('core'),rank('hbc')),crista:card?.kind==='crest'?card.id:S.crista,
   defense:Boolean(rank('shell')||rank('veil')||rank('hbs')),magnet:Boolean(rank('magnet')),reserve:Boolean(rank('reserve')),
   segmented:influenzaCore.shape(card?.segmented??S.segmented),variation:S.variation,
@@ -2067,7 +2070,11 @@ function influenzaLook(look) {
 
 function drawInfluenza(g,local,look,pose) {
  const {x,y,escala}=local;
- oval(g,x,y+escala*48,escala*47,escala*11,'rgba(37,29,53,.34)');
+ if(look.brotoPiloto && look.locomocao){
+  const e=enquadrarBroto(look.brotoPiloto,look.locomocao,pose);
+  desenharChaoBroto(g,x,y+escala*42,escala,look.locomocao,e);
+  // O emissor do projétil continua no rig; variamos só o apoio e a inclinação da pintura.
+ }else oval(g,x,y+escala*48,escala*47,escala*11,'rgba(37,29,53,.34)');
  influenzaRig.desenhar(g,local,playerPose(influenzaRig,pose,look.morph.body,look.locomocao),influenzaLook(look));
 }
 
@@ -2188,7 +2195,7 @@ function drawAnimatedPlayer(p,look,rig) {
   }
   if(dashPose)desenharTrilhaOocisto(ctx,p.x,p.y,p.fx,p.fy);
  }
- if(dashPose&&!reduce){
+ if(dashPose&&!reduce&&!look.brotoPiloto){
   ctx.save();
   ctx.globalAlpha=.26;
   const trail=playerPosition(rig,p.x-p.fx*18,p.y-p.fy*24,21,lado);

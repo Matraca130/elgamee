@@ -28,3 +28,20 @@ description: Criar, revisar ou estender personagens 2D do jogo Atlas Viral. Apli
 - Executar `npm test` e `npm run build`. Registrar por ID a revisão, os resultados observados e os pontos pendentes no acompanhamento do elenco. Guardar uma captura ou trecho jogável que comprove a alteração. Atualizar a memória versionada quando houver uma decisão nova e entregar o link da revisão verificada. Se houver um conflito entre a proposta e uma decisão aprovada, levar ao criador a diferença concreta e seu efeito na partida.
 
 - Siga a [sequência de entrega do projeto](../../../docs/decisoes/entrega-jogavel.md). O subagente entrega o SHA, o PR e os testes ao integrador. O integrador publica a revisão no Site oficial, joga a ação alterada e registra no PR a versão e o link direto.
+
+### Registre a identidade antes de animar (Método de Auli)
+
+- Reabra a forma-base aprovada e suas variantes. Mostre uma prancha com
+  opções de poses e silhuetas antes de refazer o personagem. Guarde o desenho
+  escolhido, frente, perfil, costas e diagonais, paleta e traços que não mudam.
+- Deixe um dossiê curto em `art/elenco/<personagem>/` ou junto da pasta já
+  existente: fonte aprovada, atlas e ordem dos quadros, âncora de chão/soltura,
+  lista de gestos (repouso, arrancada, curva, freada, ataque, esquiva,
+  impacto e evolução), duração, encaixes e o que fica encoberto. Se houver
+  rig ou modelo 3D, registre caminho, escala, eixos, materiais e exportação.
+  Referência 3D é opcional; não invente um arquivo que não existe.
+- Em flutuantes, ancore a sombra no piso, não no sprite. Compare no tamanho
+  da arena; teste mesma escala contra uma alternativa só visual, sem mudar
+  colisão. Sinais no piso devem responder à aceleração/freada e desaparecer
+  em repouso; respeite movimento reduzido. Registre o teste jogável e o
+  resultado antes de usar o tratamento como padrão para o elenco.
