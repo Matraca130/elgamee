@@ -6,7 +6,7 @@ Revisado em 28 de novembro de 2026.
 
 - **Tela cheia.** O botão **Tela cheia** está na campanha, no treino e no Rancho. Quando o navegador bloqueia a tela cheia nativa, a arena ocupa a área disponível da página. Esc volta à vista anterior.
 
-- **Mira manual.** A campanha, o Rancho e o treino usam o mesmo retículo de quatro marcas com guias contínuas. Ataques circulares do treino mostram o raio, e ações de apoio sem tiro dispensam a mira. Na Toxoplasmose, o retículo do disparo acompanha a origem da arma e o alcance do projétil.
+- **Mira manual.** A campanha, o Rancho e o treino usam por padrão o Círculo de alcance: uma guia curta e o círculo na ponta, sem travar alvos. No treino, o seletor permite voltar ao retículo anterior ou testar a faixa. Ataques circulares do treino mostram o raio, e ações de apoio sem tiro dispensam a mira. Na Toxoplasmose, o retículo do disparo acompanha a origem da arma e o alcance do projétil.
 
 - **Nitidez da arena.** A [resolução compartilhada](../../dist/resolucao-arena.js) acompanha o tamanho e a densidade da tela: pode usar 3× em telas pequenas sob orçamento de 4 MP, sem ampliar o teto anterior de 4K. Sprites, mira e efeitos ganham densidade; o cache de terreno mantém o teto de 2× para evitar duplicar memória, e o treino conserva a proporção da pintura. As viradas do Gato, dos estudos, das defesas e dos auxiliares têm mais pixels por pose a partir das artes aprovadas. Os recortes de terreno da campanha e do treino ainda partem das pinturas de 572–596 px por arena.
 

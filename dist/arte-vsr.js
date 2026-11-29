@@ -71,16 +71,22 @@ function dobra(ctx,t) {
   ctx.restore();
 }
 
+function proporcaoFrontal(vertical) {
+  const t=Math.max(0,Math.min(1,(vertical-.47)/.53));
+  return t*t*(3-2*t);
+}
+
 function cristaDeFrente(ctx,perfil,vertical,vela) {
   const abertura=vertical*vertical;
   if(abertura<.025)return;
   ctx.save();ctx.translate(-5*perfil,0);ctx.scale(abertura,1);
   const ponta=perfil*4+vela*3;
-  ctx.beginPath();ctx.moveTo(-11,1);ctx.quadraticCurveTo(-9,-6,ponta,-17);
-  ctx.quadraticCurveTo(8,-11,11,1);ctx.closePath();ctx.fillStyle='#75cbb0';ctx.fill();
+  const frente=proporcaoFrontal(vertical), alto=-17-frente*6;
+  ctx.beginPath();ctx.moveTo(-11,1);ctx.quadraticCurveTo(-9,-6,ponta,alto);
+  ctx.quadraticCurveTo(8,-11-frente*2,11,1);ctx.closePath();ctx.fillStyle='#75cbb0';ctx.fill();
   ctx.lineWidth=1.4;ctx.strokeStyle='#213443';ctx.stroke();
-  ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(ponta,-15.5);ctx.lineTo(-2,-5);ctx.closePath();ctx.fillStyle='#d6ef9c';ctx.fill();
-  ctx.beginPath();ctx.moveTo(-2,-5);ctx.lineTo(ponta,-15.5);ctx.lineTo(6,-3);ctx.closePath();ctx.fillStyle='#4b9e9b';ctx.fill();
+  ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(ponta,alto+1.5);ctx.lineTo(-2,-5);ctx.closePath();ctx.fillStyle='#d6ef9c';ctx.fill();
+  ctx.beginPath();ctx.moveTo(-2,-5);ctx.lineTo(ponta,alto+1.5);ctx.lineTo(6,-3);ctx.closePath();ctx.fillStyle='#4b9e9b';ctx.fill();
   ctx.restore();
 }
 
@@ -97,16 +103,23 @@ function desenharOlhos(ctx,perfil,vertical,temper) {
   // o olho é ocluir, não deixar dois rostos semitransparentes na diagonal.
   const visivel=Math.max(0,1+vertical*1.36);
   if(visivel<=.025)return;
-  const abertura=Math.min(1,Math.abs(vertical)), meio=18.05*perfil;
-  const y=4.45+vertical*4.85, separacao=2.75+.38*abertura;
+  const frente=proporcaoFrontal(vertical);
+  const abertura=Math.min(1,Math.abs(vertical)), meio=(18.05-7.4*frente)*perfil;
+  const y=4.45+vertical*4.85-9.1*frente, separacao=2.75+.38*abertura+2.45*frente;
   ctx.save();ctx.translate(meio,y);
   for (const lado of [-1,1]) {
-    const x=lado*separacao, rx=2.38-lado*.35*perfil, ry=2.3*Math.min(1,visivel);
+    const x=lado*separacao, rx=2.38-lado*.35*perfil+frente*.88, ry=(2.3+frente*.58)*Math.min(1,visivel);
     ctx.beginPath();ctx.ellipse(x,0,rx,ry,0,0,Math.PI*2);
     ctx.fillStyle='#fbefbf';ctx.fill();ctx.lineWidth=.85;ctx.strokeStyle='#232c37';ctx.stroke();
     ctx.beginPath();ctx.ellipse(x+.53*perfil,.1,rx*.42,ry*(temper===0?.64:.73),0,0,Math.PI*2);
     ctx.fillStyle='#252a34';ctx.fill();
     ctx.beginPath();ctx.moveTo(x-lado*rx,-ry*.6);ctx.lineTo(x+lado*rx,-ry*.92-(temper??1)*.17);ctx.stroke();
+  }
+  if(frente>.28){
+    ctx.globalAlpha*=Math.min(1,(frente-.28)/.38);
+    ctx.beginPath();
+    ctx.moveTo(-1.95,4.7);ctx.quadraticCurveTo(.2,5.2,2.05,4.5);
+    ctx.strokeStyle='#324757';ctx.lineWidth=1.12;ctx.stroke();
   }
   ctx.restore();
 }
@@ -164,10 +177,15 @@ export const modeloVsr = {
       pose={...pose,vela:pose.vela+carga*(arrastoY*.25+cauda*.14)};
     }
     const visual={...aparencia,morph:{...viralMorphology.defaults,...aparencia.morph},vsr:true};
+    const vertical=voo?.olharY??0, frente=proporcaoFrontal(vertical);
+    const lado=voo?.ladoVisual??voo?.lado??1;
+    const perfil=(voo?.olharX??1)*lado;
     arenaArt.drawVirus(ctx,0,0,24,visual,{
       clock:aparencia.clock??0,flash:aparencia.flash,antennaLit:aparencia.antennaLit,
       temper:aparencia.temper,corpoVsr:g=>pintarVela(g,pose,visual),
-      origemNucleoVsr:[-7*(voo?.olharX??1)*(voo?.ladoVisual??voo?.lado??1),3.2-7*(voo?.olharY??0)]
+      // A janela do genoma continua visível, mas abaixo da expressão na vista frontal.
+      origemNucleoVsr:[-7*perfil,3.2-7*vertical+11.4*frente],
+      escalaNucleoVsr:[.61-.27*frente,.57-.26*frente]
     });
   }
 };

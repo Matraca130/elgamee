@@ -590,7 +590,7 @@ const arenaArt = (() => {
   }
   if(variation?.cooldownFactor)oval(g,0,19,13,3,null,variation.color,1.7);
   g.save();
-  if(ilustrado){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(.61,.57);}
+  if(ilustrado){g.translate(...(pose.origemNucleoVsr??[-7,3.2]));g.scale(...(pose.escalaNucleoVsr??[.61,.57]));}
   if(segmented)segmentedNucleocapsid(g,segmented,core);
   else nucleocapsid(g,viralMorphology.genomes[morph.genome],core,clock);
   g.restore();

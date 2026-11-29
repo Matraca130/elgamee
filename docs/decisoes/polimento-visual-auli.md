@@ -21,8 +21,9 @@ A [revisão das 51 opções do elenco](../contexto/revisao-auli-elenco.md)
   Ampliar um fundo existente não cria detalhe novo; a troca de arte
   precisa preservar o enquadramento e ser verificada separadamente.
 - **Fora do escopo:** dano, inimigos ou progressão por motivos cosméticos.
-  A mira padrão se mantém e as alternativas continuam apenas no treino
-  até nova escolha do criador.
+  Após o teste, o criador autorizou substituir a mira manual da arena. O
+  [círculo de alcance](testar-visuais-da-mira.md) passa a ser o padrão; o
+  retículo anterior e a faixa continuam disponíveis para comparar no treino.
 
 Registrar cada lote, evidência visual, versão publicada e limitações.
 Um teste automatizado de lógica não substitui a avaliação dos quadros nem

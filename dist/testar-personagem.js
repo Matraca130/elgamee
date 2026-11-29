@@ -24,7 +24,7 @@ const habilidadesRancho = [
 ];
 const padroesChefe = [['alternar','Alternar os dois golpes'],['pulso','Onda ou pulso'],['campo','Campo dourado']];
 const mira = [['manual','Manual'],['auto','Automática']];
-const visualMira = [['atual','Atual'],['faixa','Faixa de trajetória · teste'],['alvo','Círculo de alcance · teste']];
+const visualMira = [['alvo','Círculo de alcance · padrão'],['atual','Retículo anterior'],['faixa','Faixa de trajetória · teste']];
 const patentes = [['0','Recruta'],['1','Explorador'],['2','Especialista'],['3','Veterano']];
 const salaNpcs = new Set(['estudo','companheiro','defesa','auxiliar']);
 const tratados = new Map();
@@ -187,7 +187,7 @@ function iniciarArena(focar = false) {
   const url = new URL('./' + arquivoArena(),window.location.href);
   url.searchParams.set('treino',ator.id);
   for (const [chave,valor] of Object.entries(opcoes)) {
-    if ((chave === 'companheiro' && valor === 'nenhum') || (chave === 'visualMira' && valor === 'atual')) continue;
+    if ((chave === 'companheiro' && valor === 'nenhum') || (chave === 'visualMira' && valor === visualMira[0][0])) continue;
     if (valor !== '') url.searchParams.set(chave,valor);
   }
   const destino = url.href;

@@ -65,3 +65,38 @@ test('a íris do VSR e da Confluência aparece numa única camada e se oculta na
     for (const chave of ['AtlasElenco','document','viralMorphology','arenaArt']) delete globalThis[chave];
   }
 });
+
+test('na frente do VSR a janela do núcleo cede espaço aos olhos sem mudar a saída do ataque', () => {
+  const {ctx,chamadas,procurar,contexto}=bancada();
+  const anterior=Object.fromEntries(['AtlasElenco','document','viralMorphology','arenaArt'].map(chave=>[chave,globalThis[chave]]));
+  globalThis.AtlasElenco={obter:procurar};
+  globalThis.document={createElement:()=>({getContext:contexto})};
+  globalThis.viralMorphology={defaults:{body:'base',face:'base'},faces:{base:{intensity:1}}};
+  let quadro;
+  globalThis.arenaArt={drawVirus:(g,x,y,r,visual,state)=>{quadro=state;return state.corpoVsr(g);}};
+  try {
+    for(const confluence of [false,true]){
+      for(const vertical of [-1,0,.71,1]){
+        const olharX=Math.sqrt(1-vertical**2);
+        const loc={olharX,olharY:vertical,ladoVisual:1};
+        chamadas.length=0;
+        modeloVsr.desenharCamadas(ctx,modeloVsr.neutra,{locomocao:loc,confluence,core:2});
+        if(vertical<=0){
+          assert.deepEqual(quadro.escalaNucleoVsr,[.61,.57]);
+          assert.deepEqual(quadro.origemNucleoVsr,[-7*olharX,3.2-7*vertical]);
+        }else{
+          assert.ok(quadro.escalaNucleoVsr[0]<.61);
+          assert.equal(chamadas.filter(([,cor])=>cor==='#fbefbf').length,2);
+          if(vertical===1)assert.ok(quadro.origemNucleoVsr[1]>7);
+        }
+        assert.deepEqual(modeloVsr.pontoOrientado(modeloVsr.pontos.disparo,loc),[25*olharX,1+25*vertical*.49]);
+      }
+    }
+    assert.deepEqual(modeloVsr.clipes.shoot.eventos,[{nome:'disparo',tempo:.16}]);
+  }finally{
+    for(const [chave,valor] of Object.entries(anterior)){
+      if(valor===undefined)delete globalThis[chave];
+      else globalThis[chave]=valor;
+    }
+  }
+});
