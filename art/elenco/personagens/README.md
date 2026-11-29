@@ -8,6 +8,8 @@ Procure o nome ou o ID do elenco. Abra a ficha para ver a forma usada no jogo, o
 
 Para localizar personagens que ainda aguardam ficha, consulte o [elenco por ID](../../../dist/elenco-personagens.js) e a [galeria de pranchas](../../../docs/arte/elenco/README.md). Os [estudos de passada dos Gatos](../gatos-vistas.webp), o [vídeo de locomoção](../../../docs/arte/elenco/gato-locomocao.mp4) e o [rig 2D do Rancho feito em Blender](../../rancho/rancho-animacoes.blend) são exemplos existentes de materiais reaproveitáveis.
 
+O [Pulso Secretado](pulso-secretado/README.md) tem uma ficha de habilidade para comparar sua animação no jogador que o equipa. O [vídeo de Dane e do Pulso Secretado](../../../docs/arte/elenco/dane-pulso-hd.mp4) mostra as versões anterior e atual lado a lado em 1920 × 1080 a 60 fps. O pulso se repete em câmera lenta.
+
 ## Registrar uma criação ou melhoria
 
 1. Abra a arte utilizada na revisão do jogo. Para um personagem novo, registre a arte escolhida pelo criador. Copie o [modelo de ficha](MODELO.md) para `art/elenco/personagens/<id>/README.md` e ligue a ficha a este índice. Se a mesma forma já tiver ficha, atualize-a.

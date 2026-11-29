@@ -6,12 +6,15 @@ import { criarTreinoNpc, figurasTreino, tempoGolpeEstudo } from '../dist/treino-
 import { alturaEstudoTreino, pontoEstudo, poseEstudo, tamanhoEstudoTreino } from '../dist/estudo-animacao.js';
 
 function abrirArte() {
-  const celulas=[], luzes=[];
+  const celulas=[], recortes=[], luzes=[];
   class Imagem {set src(_) { this.onload?.(); }}
   function contexto() {
     const g={};
     g.drawImage=(fonte,...args)=>{
-      if (fonte instanceof Imagem) celulas.push(args.slice(0,2));
+      if (fonte instanceof Imagem) {
+        celulas.push(args.slice(0,2));
+        recortes.push(args);
+      }
       if (g.globalCompositeOperation==='screen') luzes.push(g.globalAlpha);
     };
     return new Proxy(g,{get:(obj,chave)=>obj[chave]??(()=>{})});
@@ -23,7 +26,7 @@ function abrirArte() {
   for (const nome of ['arte-jogo','arte-defesas']) {
     vm.runInContext(readFileSync(new URL('../dist/'+nome+'.js',import.meta.url),'utf8'),ambiente);
   }
-  return {...vm.runInContext('({arena:arenaArt,defesas:defenseIllustration})',ambiente),celulas,luzes,contexto};
+  return {...vm.runInContext('({arena:arenaArt,defesas:defenseIllustration})',ambiente),celulas,recortes,luzes,contexto};
 }
 
 test('cada pintura abre sua própria frente e costas mantendo os 24 setores do elenco alinhados', () => {
@@ -35,6 +38,9 @@ test('cada pintura abre sua própria frente e costas mantendo os 24 setores do e
   assert.equal(ordenados.length,22);
   const arquivo=readFileSync(new URL('../dist/figuras-viradas.webp',import.meta.url));
   assert.equal(arquivo.toString('ascii',12,16),'VP8X');
+  const dane=readFileSync(new URL('../dist/dane-viradas.webp',import.meta.url));
+  assert.equal(dane.readUIntLE(24,3)+1,8*256);
+  assert.equal(dane.readUIntLE(27,3)+1,6*288);
   const celula=116;
   assert.equal(arquivo.readUIntLE(24,3)+1,24*celula);
   assert.equal(arquivo.readUIntLE(27,3)+1,ordenados.length*celula);
@@ -47,8 +53,34 @@ test('cada pintura abre sua própria frente e costas mantendo os 24 setores do e
         const pose=f.papel==='defesa'?defesas.pose(f.modelo,{locomocao:loc}):arena.poseAuxiliar(f.modelo,0,0,1,false,loc);
         arena.drawActor(g,imagem,0,0,18,pose);
       }
-      assert.deepEqual(celulas.at(-1),[setor*celula,linha*celula],f.nome);
+      if (f.modelo==='hbv') {
+        const direcao=setor*2;
+        assert.deepEqual(celulas.at(-1),[direcao%8*256,Math.floor(direcao/8)*288],f.nome);
+      } else {
+        assert.deepEqual(celulas.at(-1),[setor*celula,linha*celula],f.nome);
+      }
     }
+  }
+});
+
+test('os 48 ângulos HD de Dane reconstituem tronco e pés na mesma escala de mundo', () => {
+  const {arena,recortes,contexto}=abrirArte();
+  const g=contexto(), imagem=arena.creature({id:'hbv'});
+  const raio=20, tamanho=raio*3.15, escala=tamanho/256;
+  for (let direcao=0;direcao<48;direcao++) {
+    recortes.length=0;
+    const pose=arena.poseAuxiliar('hbv',0,0,1,false,{intensidade:0});
+    arena.drawActor(g,imagem,0,0,raio,{...pose,direcaoDane:direcao});
+    const x=direcao%8*256, y=Math.floor(direcao/8)*288;
+    assert.deepEqual(recortes.map(r=>r.slice(0,4)),[
+      [x,y+208,128,80],[x+128,y+208,128,80],[x,y,256,208]
+    ]);
+    for (const r of recortes) {
+      assert.equal(r[6],r[2]*escala);
+      assert.equal(r[7],r[3]*escala);
+    }
+    assert.equal(recortes[0][5],tamanho*(.32-1)+144*escala);
+    assert.equal(recortes[1][5],recortes[0][5]);
   }
 });
 

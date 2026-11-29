@@ -1,4 +1,5 @@
 import { registros } from './elenco-personagens.js';
+import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 import { tempoGolpeEstudo } from './treino-npc-modelo.js';
 import { poseEstudo } from './estudo-animacao.js';
 import { Personagem2D } from './personagem-2d.js';
@@ -105,16 +106,11 @@ function preencherSelect(el, itens) {
   el.replaceChildren(...itens.map(([valor,nome]) => new Option(nome,valor)));
 }
 function caixa(canvas) {
-  const { width, height } = canvas.getBoundingClientRect();
-  if (!(width && height)) return null;
-  const dpr = Math.min(2,window.devicePixelRatio || 1);
-  const largura = Math.round(width*dpr), altura = Math.round(height*dpr);
-  if (canvas.width !== largura || canvas.height !== altura) {
-    canvas.width = largura;
-    canvas.height = altura;
-  }
   const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const tamanho = ctx && fitArenaCanvas(canvas,ctx);
+  if (!tamanho) return null;
+  const {width,height} = tamanho;
+  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
   ctx.clearRect(0,0,width,height);
   return { ctx, width, height };
 }
@@ -471,6 +467,7 @@ function selecionar(id,atualizarUrl=true) {
   ui.personagem.value=ator.id;
   preencherSelect(ui.sequencia,acoesDo(ator).map(id => [id,nomeDaAcao(id)]));
   ui.nome.textContent=ator.nome;
+  ui['comparar-dane'].hidden=ator.id !== 'dane';
   ui.tracos.hidden=!tracosPorTipo[ator.tipo];
   const laser=ui.tracos.querySelector('[value="laser"]');
   laser.disabled=Boolean(ator.aparencia.crescente) && !armasImportadas.has(ator.id);
@@ -565,7 +562,7 @@ async function iniciar() {
   document.addEventListener('visibilitychange',() => { if (document.hidden) parar(); });
   window.addEventListener('pagehide',parar);
   window.addEventListener('hashchange',() => selecionar(location.hash.slice(1),false));
-  new ResizeObserver(pintarTudo).observe(ui.lupa);
+  observeArenaSize(ui.lupa,pintarTudo);
 }
 iniciar().catch(erro => {
   ui.aviso.textContent='Não foi possível abrir as poses. Recarregue a página para tentar novamente.';

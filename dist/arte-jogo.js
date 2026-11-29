@@ -101,7 +101,7 @@ const arenaArt = (() => {
   ...['07','08'].flatMap(familia=>Array.from({length:6},(_,i)=>familia+'-'+(i+1)))];
  const folhaViradas=typeof Image==='function'?new Image():null;
  let vistasProntas=false;
- const viradasProntas=new Promise(resolve=>{
+ const figurasProntas=new Promise(resolve=>{
   if (!folhaViradas) {resolve(false);return;}
   folhaViradas.onload=()=>{vistasProntas=true;resolve(true);};
   folhaViradas.onerror=()=>resolve(false);
@@ -109,6 +109,18 @@ const arenaArt = (() => {
   const arquivo='figuras-viradas.webp?v=hd';
   folhaViradas.src=script?new URL(arquivo,script).href:arquivo;
  });
+ const folhaDane=typeof Image==='function' ? new Image() : null;
+ let danePronto=false;
+ const viradasDane=new Promise(resolve=>{
+  if (!folhaDane) {resolve(false);return;}
+  folhaDane.onload=()=>{danePronto=true;resolve(true);};
+  folhaDane.onerror=()=>resolve(false);
+  const script=globalThis.document?.currentScript?.src;
+  const arquivo='dane-viradas.webp?v=256';
+  folhaDane.src=script ? new URL(arquivo,script).href : arquivo;
+ });
+ const viradasProntas=Promise.all([figurasProntas,viradasDane]).then(([figuras])=>figuras);
+
  function patente(g, rank, id) {
   if (!rank) return;
   // O broche acompanha o flanco até nos corpos mais estreitos e nos que flutuam.
@@ -196,7 +208,53 @@ const arenaArt = (() => {
 
  const intensidadeColeta = (tempo, inicio) => Math.max(0, Math.min(1, 1-(tempo-inicio)/.38));
 
+ // Dane apoia os pés no chão. A respiração, a transferência de peso e o
+ // recolhimento após a coleta agem no tronco sem arrastar o pé de apoio.
+ function poseDane(tempo, lado, reduzir, l, coleta, esquiva) {
+  const side=l?.ladoVisual ?? lado;
+  const setor=l?.setorVisual ?? (side<0 ? 12 : 0);
+  const olhar=Number.isFinite(l?.olharX) && Number.isFinite(l?.olharY)
+   ? Math.atan2(l.olharY,l.olharX) : setor*turn/24;
+  const direcao=(Math.round(48*olhar/turn)+48)%48;
+  const intensidade=l?.intensidade ?? 0;
+  const fase=l?.faseAssinada ?? 0;
+  const peso=reduzir ? .22 : 1;
+  const curso=intensidade*peso;
+  const apoio=Math.sin(fase*turn);
+  const passagem=apoio*apoio;
+  const respiracao=reduzir ? 0 : Math.sin(tempo*2.8)*(1-intensidade);
+  const giro=(l?.giro ?? 0)*peso;
+  const pose={side,setor,direcaoDane:direcao,profundidade:l?.olharY ?? 0,coleta,reduzido:reduzir,
+   sx:1-respiracao*.014+curso*(.026-.049*passagem),
+   sy:1+respiracao*.026+curso*(.080*passagem-.039),
+   angle:peso*(respiracao*.016+giro*.065)+curso*apoio*.070,
+   shift:curso*apoio*.065, lift:curso*passagem*.09};
+  if (l && intensidade>.015) {
+   pose.apoios=l;
+   pose.faseApoios=fase;
+  }
+  if (coleta>0) {
+   const t=1-coleta;
+   const preparo=t<.25 ? Math.sin(t/.25*Math.PI) : 0;
+   const alcance=t>.14 && t<.68 ? Math.sin((t-.14)/.54*Math.PI)**2 : 0;
+   const retorno=t>.62 ? Math.sin((t-.62)/.38*Math.PI)**2 : 0;
+   pose.sx+=peso*(.003*coleta+.115*preparo-.079*alcance+.034*retorno);
+   pose.sy+=peso*(-.11*preparo+.14*alcance-.037*retorno);
+   pose.angle+=peso*(.088*preparo-.12*alcance+.035*retorno);
+   pose.shift+=peso*(-.13*preparo+.16*alcance);
+   pose.lift+=peso*(.25*alcance-.07*preparo);
+  }
+  if (esquiva>0) {
+   const impulso=Math.sin(Math.PI*Math.min(1,esquiva))*peso;
+   pose.sx+=.18*impulso; pose.sy-=.14*impulso;
+   pose.angle+=.11*impulso; pose.lift+=.24*impulso;
+   pose.recolherPes=impulso;
+  }
+  return pose;
+ }
+
  function poseAuxiliar(id, tempo, movimento = 0, lado = 1, reduzir = false, locomocao = null, {coleta=0, esquiva=0}={}) {
+  if (id==='hbv') return poseDane(tempo,lado,reduzir,locomocao,coleta,esquiva);
   const {passo, impulso} = auxiliares[id];
   const pose = {side:locomocao?.ladoVisual ?? lado, coleta, reduzido:reduzir, sx:1, sy:1};
   if (locomocao) {
@@ -303,6 +361,41 @@ const arenaArt = (() => {
   }
  }
 
+ function desenharDane(g,imagem,x,y,raio,pose) {
+  const tamanho=raio*3.15;
+  const celula=256, alturaCorpo=208, inicioPes=144, alturaPes=80;
+  const setor=pose.direcaoDane, escala=tamanho/celula;
+  const cx=(setor%8)*celula, cy=Math.floor(setor/8)*(alturaCorpo+alturaPes);
+  const topo=y+tamanho*(.32-1);
+  const l=pose.apoios;
+  const curso=(l?.intensidade ?? 0)*(pose.reduzido ? .25 : 1);
+  // A fase assinada já inverte no recuo. O eixo local conserva o sentido da passada.
+  const sentido=l?.recuando ? -1 : 1;
+  const direcaoX=sentido*(l?.direcaoX ?? 0), direcaoY=sentido*(l?.direcaoY ?? 0);
+  for (let pe=0;pe<2;pe++) {
+   const t=((pose.faseApoios ?? 0)+pe*.5)*turn;
+   const alcance=Math.cos(t)*curso*.105;
+   const levantar=Math.max(0,-Math.sin(t))**2*curso*.092+(pose.recolherPes ?? 0)*.07;
+   const px=x+(pe*.5-.5+alcance*direcaoX)*tamanho;
+   const py=topo+(alcance*direcaoY*.46-levantar)*tamanho;
+   g.drawImage(folhaDane,cx+pe*celula/2,cy+alturaCorpo,celula/2,alturaPes,
+    px,py+inicioPes*escala,tamanho/2,alturaPes*escala);
+  }
+  g.save();
+  // O pivô fica na união do tronco com os pés. O aro acompanha a mesma pintura do rosto.
+  const apoio=.79*tamanho;
+  g.translate(x+pose.shift*raio*pose.side,topo+apoio-raio*pose.lift);
+  g.rotate(pose.angle*pose.side);
+  g.scale(pose.sx,pose.sy);
+  g.drawImage(folhaDane,cx,cy,celula,alturaCorpo,-tamanho/2,-apoio,tamanho,alturaCorpo*escala);
+  if (imagem.distintivo) {
+   g.scale(pose.side,1);
+   const volta=Math.abs(pose.profundidade)*tamanho*.08;
+   g.drawImage(imagem.distintivo,-tamanho/2+volta,-apoio,tamanho,tamanho);
+  }
+  g.restore();
+ }
+
  function drawActor(g, image, x, y, radius, pose = {}, flash = false, anticipation = 0) {
   if (typeof pose === 'number') {
    pose = {lift:pose / radius, flash, sx:1 + .16 * anticipation, sy:1 - .18 * anticipation};
@@ -317,6 +410,10 @@ const arenaArt = (() => {
    const alcance = pose.reduzido ? 1.50 : 1.1+(1-pose.coleta)*1.2;
    oval(g, x, y+radius*.65, radius*alcance, radius*.39*alcance, null, '#c9f4d7', 1.5);
    g.restore();
+  }
+  if (danePronto && image.idVirada==='07-1' && pose.direcaoDane!=null) {
+   desenharDane(g,image,x,y,radius,pose);
+   return;
   }
   g.save();
   g.translate(x, y + size * .32 - radius * lift);
@@ -543,6 +640,36 @@ const arenaArt = (() => {
   g.lineWidth=1.65;g.strokeStyle=ink;g.stroke();
  }
 
+ const sacoHepatico = new Path2D('M-3 -8 Q0 -8 2.1 -5.8 C5.7 -3.2 8.2 .7 6.1 4.3 C4.4 8.1 -1.8 7.9 -3.8 4.1 C-5.1 1.5 -3.1 -1.6 -3.6 -4.3 Q-4.6 -7.4 -3 -8Z');
+ const luzSaco = new Path2D('M-1.5 -4.9 C2.1 -4.5 5.3 -.3 4.1 2.3 Q2.9 4.4 .2 3.8 Q1.5 1.5 -1 -1.3Z');
+
+ function bolsasSecretoras(g, corpo, clock, pulso, frente) {
+  const largura=corpo==='filament'?17:23;
+  const arrasto=pulso?.arrasto??0, pressao=pulso?.pressao??0;
+  for(const lado of [-1,1]){
+   const rise=Math.sin(clock*3.5+lado)*.9;
+   const volume=1+(pulso?.bolsa??0)*(lado===1?1:.82);
+   if(!frente){
+    oval(g,lado*(largura-3),-15.4-rise-lado*arrasto,3.8*volume,4.9,
+     '#e8a3c2',ink,1.4,lado*.35+arrasto*.18);
+    continue;
+   }
+   // O pé da bolsa cruza a borda da membrana; só a ponta avança para fora.
+   g.save();
+   g.translate(lado*(largura-1.3+(volume-1)*2.1),-2.8+rise+lado*arrasto*2.7);
+   g.scale(lado,1);g.rotate(arrasto*lado*.38);
+   g.scale(volume,1+(volume-1)*.63);
+   g.fillStyle='#d57ba5';g.fill(sacoHepatico);
+   g.strokeStyle=ink;g.lineWidth=1.6;g.stroke(sacoHepatico);
+   g.fillStyle='#f6b2ca';g.fill(luzSaco);
+   if(pressao>0){
+    g.globalAlpha*=pressao;
+    oval(g,2.3,-.95,1.55,2.4,'#fff0db',null,0,-.62);
+   }
+   g.restore();
+  }
+ }
+
  function drawVirus(g,x,y,r,appearance,pose={}) {
   const {morph,ha=0,na=0,core=0,defense=false,defenseColor='#e0fff2',secretion=false,rupture=false,magnet=false,reserve=false,fused=false,segmented,variation,antenna=false,vsr=false,confluence=false}=appearance;
   const {clock=0,stride=0,lift=0,facing=1,streak=0,flash=false,antennaLit=false,temper=viralMorphology.faces[morph.face].intensity}=pose;
@@ -558,16 +685,16 @@ const arenaArt = (() => {
   }
   const hover=pose.corpoVsr?0:4+Math.sin(clock*2.7)*1.5;
   g.translate(0,-lift-hover);g.scale(facing*(1+streak),1-streak*.55);g.rotate(stride*.022);
+  const pulso=pose.pulso;
+  if(secretion&&pulso){
+   g.translate(0,pulso.altura);
+   g.rotate(pulso.torcao);
+   g.scale(1+pulso.compressao,1-pulso.compressao);
+  }
   if(morph.surface&&morph.surface!=='float'){
    surfaceFibers(g,morph.body,morph.surface==='long',clock,vsr?'#bdf7d6':'#c2eef1');
   }
-  if(secretion){
-   for(const side of [-1,1]){
-    const rise=Math.sin(clock*3.5+side)*1.7;
-    oval(g,side*23,-5+rise,3.6,5.2,'#f4a3c9',ink,1.5,side*.37);
-    oval(g,side*19,-15-rise,2.7,3.7,'#ffcfde',ink,1.2,side*.35);
-   }
-  }
+  if(secretion)bolsasSecretoras(g,morph.body,clock,pulso,false);
   if(rupture)polygon(g,[[0,-30],[5,-24],[0,-18],[-5,-24]],'#d9acff',ink,1.5);
   if(na)neuraminidase(g,clock,na,fused);
   if(ha)hemagglutinin(g,ha);
@@ -591,6 +718,7 @@ const arenaArt = (() => {
    oval(g,14,2,2.8,1.6,'rgba(44,70,104,.38)',null,0,-.54);
    oval(g,16,-1,1.1,1.2,'#d6faf0');
   }
+  if(secretion)bolsasSecretoras(g,morph.body,clock,pulso,true);
   if(variation?.attackOffset){
    for(const side of [-1,1]){
     polygon(g,[[side*17,-14],[side*22,-20],[side*24,-14],[side*20,-10]],variation.color,ink,1.4);
