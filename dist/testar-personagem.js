@@ -1,6 +1,8 @@
 import { oocistoAuliCarregado, oocistoAuliPronto } from './oocisto-auli-vistas.js';
 import { modeloOocisto } from './arte-oocisto.js';
-import { registros } from './elenco-personagens.js';
+import { registros, tracosCorteMucosa } from './elenco-personagens.js';
+import { evolucoesCorteMucosa } from './corte-mucosa.js';
+import { desenharCorpoCorteMucosa } from './arte-corte-mucosa.js';
 import { modeloOvoTrichuris } from './arte-trichuris.js';
 import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
 import { BROTO_PADRAO, carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
@@ -8,6 +10,9 @@ let pinturaBroto=null,pinturaVivo=null;
 let pinturaEstilete=null;
 
 const personagens = new Map(registros);
+for(const [id,{nome,capsula}] of tracosCorteMucosa){
+  personagens.set(id,{id,nome,familia:'Uncinárias',tipo:'corte-mucosa',aparencia:{capsula}});
+}
 const oocisto = personagens.get('oocisto');
 personagens.set('oocisto', { ...oocisto, nome: 'Oocisto II' });
 personagens.set('oocisto-i', { ...oocisto, id: 'oocisto-i', nome: 'Oocisto I' });
@@ -57,6 +62,8 @@ function configuracao(ator) {
       marca('pulso','Pulso dourado · a cada três disparos')];
     if(tipo==='oocisto')
       itens.push(select('oocistoVisual','Comparar o Oocisto', [['auli','Auli · virada e tiro normal'],['atual','Versão anterior']]));
+  } else if (tipo === 'corte-mucosa' && ator.aparencia.capsula) {
+    itens = [{chave:'corteEvolucoes',titulo:'Evoluções do Super',itens:evolucoesCorteMucosa,inicial:'',tipo:'multi'}];
   } else if (tipo === 'influenza') {
     itens = [marca('ha','Hemaglutinina · fortalece o disparo',id !== 'influenza'),
       marca('na','Neuraminidase · pulso no terceiro ataque',id !== 'influenza'),
@@ -100,6 +107,9 @@ function nomeAcao() {
     macrofago:'Pulso violeta e campo dourado', bronquiolar:'Onda e campo dourado',
     senhora:'Arremesso do chinelo', armadilha:'Estalo de proximidade'
   };
+  if (ator.tipo === 'corte-mucosa' && ator.aparencia.capsula) {
+    return 'Aproxime-se de um ponto marcado. Toque em Super ou pressione E para abrir a ferida e chegue perto para recuperar vida.';
+  }
   if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
     if (opcoes.arma === 'laser') return 'Mire pela lente e ataque para soltar o feixe.';
     if (opcoes.arma === 'crescente') return 'Mire no alvo e ataque para lançar o Crescente dourado.';
@@ -126,6 +136,9 @@ function nomeAcao() {
   return 'Mire e ataque para testar o disparo. Use a esquiva para reposicionar.';
 }
 function papel(ator) {
+  if (ator.tipo === 'corte-mucosa') return ator.aparencia.capsula?
+    'Traço de boca equipado no Corpo-base. Combine as evoluções do Super e use Testar defesa para experimentar o escudo.':
+    'Corpo-base para comparar a silhueta, a virada e a passada no mesmo jejuno.';
   if (ator.tipo === 'estudo') return 'Forma em estudo. O movimento e o golpe são experimentais e podem ser avaliados nesta sala.';
   if (ator.tipo === 'defesa' || ['senhora','armadilha'].includes(ator.id)) {
     return 'Adversário sob seu controle para experimentar o alcance e o tempo do golpe.';
@@ -180,6 +193,14 @@ function controle(campo) {
 function desenharRetrato() {
   const {width:w,height:h} = ui.retrato, ctx = ui.retrato.getContext('2d');
   ctx.clearRect(0,0,w,h);
+  if(ator?.tipo==='corte-mucosa'){
+    const escala=Math.min(w,h)/78;
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
+    desenharCorpoCorteMucosa(ctx,{capsula:ator.aparencia.capsula,
+      locomocao:{olharX:.86,olharY:.51,ladoVisual:1},tempo:0,idadeGolpe:ator.aparencia.capsula ? .14 : null});
+    ctx.restore();
+    return;
+  }
   if(ator?.tipo==='trichuris'){
     const escala=Math.min(w,h)/82;
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
@@ -241,16 +262,17 @@ function iniciarArena(focar = false) {
   ui.papel.textContent = papel(ator);
   ui.arena.title = 'Arena de treino · ' + nomeAtivo;
   ui.ampliar.href = destino;
-  const idEstudio = registros.has(ator.id) ? ator.id : 'oocisto';
+  const idEstudio = ator.tipo==='corte-mucosa'?'oocisto-base':registros.has(ator.id)?ator.id:'oocisto';
   const estudo = new URL('./estudio-elenco.html',window.location.href);
   estudo.hash = idEstudio;
-  if (idEstudio !== ator.id) estudo.searchParams.set('forma',ator.id);
+  if (idEstudio !== ator.id && ator.tipo!=='corte-mucosa') estudo.searchParams.set('forma',ator.id);
   if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
     for (const chave of ['arma','asas','manto','pulso']) estudo.searchParams.set(chave,opcoes[chave]);
   }
   if(opcoes.oocistoVisual)estudo.searchParams.set('oocistoVisual',opcoes.oocistoVisual);
   if(opcoes.estudoVisual)estudo.searchParams.set('estudoVisual',opcoes.estudoVisual);
   ui.estudio.href = estudo.href;
+  ui.estudio.textContent = ator.tipo==='corte-mucosa'?'Ver Corpo-base no estúdio':'Ver poses no estúdio';
   // Um novo quadro reinicia a partida sem acrescentar as salas anteriores ao histórico do navegador.
   const frame = ui.arena.cloneNode(false);
   frame.removeAttribute('src');

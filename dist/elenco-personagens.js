@@ -1,4 +1,9 @@
 export const registros = new Map();
+export const tracosCorteMucosa = new Map([
+ ['ancylostoma-dentes',{nome:'Dentes de Ancylostoma',capsula:'dentes'}],
+ ['necator-placas',{nome:'Placas de Necator',capsula:'placas'}],
+ ['corpo-base-jejuno',{nome:'Corpo-base no jejuno',capsula:null}]
+]);
 function registrar(familia, tipo, linhas) {
   for (const [id, nome, aparencia = {}] of linhas) {
     registros.set(id, { id, nome, familia, tipo, aparencia });

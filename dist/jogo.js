@@ -16,6 +16,10 @@ import { modeloVsr } from './arte-vsr.js';
 import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
 import { pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { lerTreinoCampanha, criarAlvosTreino, reporAlvosTreino, desenharAlvoTreino } from './treino-campanha.js';
+import { absorverComEscudo, atualizarCorteMucosa, criarCorteMucosa, iniciarCorteMucosa,
+ mirarCorteMucosa, pontoMucosaAberto, pontosMucosaTreino, reservasCorteMucosa,
+ temposCorteMucosa } from './corte-mucosa.js';
+import { desenharAlimentacaoMucosa, desenharCorpoCorteMucosa, desenharFeridaMucosa } from './arte-corte-mucosa.js';
 import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
 import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
 import { trichurisChapter } from './trichuris.js';
@@ -53,6 +57,11 @@ const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 const parametrosTreino=new URLSearchParams(globalThis.location?.search);
 const treino=lerTreinoCampanha(parametrosTreino);
+const jejunoAtlas=treino?.corte?new Image():null;
+if(jejunoAtlas){
+ jejunoAtlas.addEventListener('load',()=>{mapDirty=true;});
+ jejunoAtlas.src='./arena-jejuno.webp';
+}
 const oocistoAuli=parametrosTreino.get('oocistoVisual')!=='atual';
 const comparacaoBroto=treino?.crista==='base'?parametrosTreino.get('brotoPiloto'):null;
 const visualMira=atlasControls.aimStyle(treino?parametrosTreino.get('visualMira'):null);
@@ -315,8 +324,22 @@ function dash() {
  S.p.cooldown=recharge*(S.variation?.cooldownFactor??1);
 }
 
+function alvoCorteMucosa() {
+ const corte=S.treino?.corte;
+ return corte?.capsula?mirarCorteMucosa(corte,pontosMucosaTreino,S.p,controls.aim(),S.clock):null;
+}
+
 function armSuper() {
- if(S?.phase!=='play'||S.roomCleared||!S.fusions.has('eco')||S.superState!=='ready')return;
+ if(S?.phase!=='play'||S.roomCleared)return;
+ const corte=S.treino?.corte;
+ if(corte?.capsula){
+  if(!corte.cortesRestantes||corte.golpe)return;
+  const alvo=alvoCorteMucosa();
+  if(!alvo){announce('Aproxime-se de um ponto vascularizado marcado no chão.');return;}
+  if(iniciarCorteMucosa(corte,S.clock,alvo))S.p.shot=null;
+  return;
+ }
+ if(!S.fusions.has('eco')||S.superState!=='ready')return;
  S.superState='armed';
  announce('Eco armado. Mire para lançar o próximo disparo em leque.');
 }
@@ -335,6 +358,10 @@ function comprimentoDoJogador() {
 
 function olharDoJogador() {
  const p=S.p;
+ const corte=S.treino?.corte?.golpe;
+ if(corte&&S.clock-corte.inicio<temposCorteMucosa.impacto+.035){
+  return unit(corte.alvo.x-p.x,corte.alvo.y-p.y)??{x:Math.cos(corte.alvo.angulo),y:Math.sin(corte.alvo.angulo)};
+ }
  if(p.dash>0)return {x:p.fx,y:p.fy};
  const manual=controls.aim();
  if(manual)return manual;
@@ -395,7 +422,8 @@ function harm(amount) {
  }
  const forma=formasOocisto[S.parasite?.morfologia];
  const damage=amount*S.stats.damageTaken*(forma?.defense??1)*(1-traitRank('shell')*.14-traitRank('hbs')*.24);
- p.hp=Math.max(0,p.hp-damage);
+ const corte=S.treino?.corte;
+ p.hp=Math.max(0,p.hp-(corte?absorverComEscudo(corte,damage):damage));
  p.hitAt=S.clock;
  if(S.hepatic?.lab)S.hepatic.lab.received=damage;
 }
@@ -1044,7 +1072,7 @@ function update(dt) {
   if(S.p.hp<=0){finish(false);return;}
   updateHepaticAlly(dt);
  }
- attack(dt);
+ if(!S.treino?.corte?.golpe)attack(dt);
  if(!treino)moveDefenses(dt);
  if(S.projectiles.length){
   S.projectiles=S.projectiles.filter(shot=>avancarDisparoOocisto(shot,dt,S.enemies,(enemy,impact)=>{
@@ -1056,6 +1084,14 @@ function update(dt) {
  S.p.hp=Math.min(S.p.max,S.p.hp+dt*regeneration);
  S.effects=S.effects.filter(effect=>S.clock-effect.born<effect.life);
  if(treino){
+  if(S.treino.corte){
+   const corte=S.treino.corte;
+   corte.vida=S.p.hp;
+   const evento=atualizarCorteMucosa(corte,S.clock,dt,S.p);
+   S.p.hp=corte.vida;
+   if(evento==='corte')announce('Ferida aberta. Aproxime-se para receber a cura.');
+   if(evento==='fora')announce('O ponto saiu de alcance. A carga foi devolvida.');
+  }
   atualizarDefesaTreino();
   reporAlvosTreino(S.enemies,S.clock);
   if(treino.eco&&S.superState==='empty'&&S.clock>=S.treino.recargaSuperEm)S.superState='ready';
@@ -1321,15 +1357,16 @@ function atualizarDefesaTreino() {
  if(!golpe.atingiu&&S.clock>=golpe.impacto){
   golpe.atingiu=true;
   addEffect({type:'pulse',x:golpe.x,y:golpe.y,r:golpe.r,color:'#ffb69d',life:.32});
-  const antes=S.p.hp,protegido=S.parasite?.shield;
+  const antes=S.p.hp,protegido=S.parasite?.shield,escudoAntes=S.treino.corte?.escudo??0;
   if(distance(S.p,golpe)<golpe.r+S.p.r)harm(20);
   if(S.p.hp<antes){
    const dano=(antes-S.p.hp).toLocaleString('pt-BR',{maximumFractionDigits:1});
    announce('Impacto recebido · '+dano+' de dano.');
-  }else if(!protegido||S.parasite.shield)announce('Impacto evitado.');
+  }else if(escudoAntes>(S.treino.corte?.escudo??0))announce('O escudo absorveu o impacto.');
+  else if(!protegido||S.parasite.shield)announce('Impacto evitado.');
  }
  if(S.clock>=golpe.restauro){
-  S.p.hp=S.p.max;
+  if(!S.treino.corte)S.p.hp=S.p.max;
   if(S.parasite?.companheiro==='broto')S.parasite.shield=true;
   S.treino.golpe=null;$('btnGolpeTreino').disabled=false;
  }
@@ -1344,6 +1381,10 @@ function iniciarTreino() {
  S.step=treino.fase??0;
  Object.assign(S.p,{x:0,y:380,fx:1,fy:0});
  S.nextAttack=0;
+ if(treino.corte){
+  if(treino.corte.capsula)S.p.hp=Math.round(S.p.max*(treino.corte.protege ? .88 : .64));
+  S.treino.corte=criarCorteMucosa({...treino.corte,vida:S.p.hp,vidaMax:S.p.max});
+ }
  if(S.parasite){
   Object.assign(S.parasite,{ovo:treino.ovo??'b',gato:treino.gato??null,
    morfologia:treino.forma??null,adaptacao:treino.adaptacao??null,companheiro:treino.companheiro??null,
@@ -1820,6 +1861,7 @@ function finish(won) {
 
 function hud() {
  const p=S.p,area=room(),boss=currentBoss();
+ const corte=S.treino?.corte;
  const {profile,charge,allies}=S.replication;
  const underPressure=Boolean(pressureAtPlayer());
  const hp=Math.ceil(p.hp),dashSeconds=Math.ceil(p.cooldown);
@@ -1828,7 +1870,8 @@ function hud() {
   S.fusions.has('eco'),S.superState,charge,allies.length,underPressure,S.studySeen,
   S.hepatic?.met,S.hepatic?.revealed,S.parasite?.shield,S.parasite?.morfologia,S.parasite?.gato].join('|');
  const lab=S.hepatic?.lab;
- const hudKey=treino?key+'|'+S.treino.acertos:lab?key+'|'+lab.hitCount+'|'+lab.received:key;
+ const chaveCorte=corte?[corte.cortesRestantes,Boolean(corte.golpe),corte.feridas.length,Boolean(corte.alimentando),Math.ceil(corte.escudo)].join('|'):'';
+ const hudKey=treino?key+'|'+S.treino.acertos+'|'+chaveCorte:lab?key+'|'+lab.hitCount+'|'+lab.received:key;
  if(hudKey===lastHud)return;
  lastHud=hudKey;
  $('regionNow').textContent=area.name;$('hpt').textContent=hp+'/'+p.max;
@@ -1884,6 +1927,17 @@ function hud() {
   $('lvt').textContent='Acertos '+S.treino.acertos;
   $('fbt').textContent='Último dano '+S.treino.dano;
   $('arenaTissue').textContent='Alvos derrubados '+S.treino.alvos;
+  if(corte?.capsula){
+   superButton.hidden=false;
+   superButton.disabled=Boolean(corte.golpe)||!corte.cortesRestantes;
+   superButton.dataset.state=corte.golpe?'armed':corte.cortesRestantes?'ready':'empty';
+   $('superStatus').textContent=corte.golpe?'Cortando':corte.cortesRestantes?
+    corte.cortesRestantes+'/'+corte.cortesMax+' cargas':'Recarregando';
+   $('lvt').textContent='Feridas '+corte.feridas.length;
+   $('fbt').textContent='Escudo '+Math.ceil(corte.escudo);
+   $('arenaTissue').textContent=corte.alimentando?'Alimentação ativa':corte.feridas.some(ferida=>ferida.reserva>0)?
+    'Aproxime-se de uma ferida aberta':'Jejuno · use Super perto de um ponto marcado';
+  }
  }
  if(lab){
   $('regionNow').textContent=TRAITS[lab.id].name;
@@ -1907,7 +1961,8 @@ function drawRoom() {
  const size=respiratory.size;
  const boca=S.chapter===trichurisChapter;
  const atlas=boca?mouthTerrain:S.hepatic?hepaticAtlas:S.parasite?parasiteAtlas:roomAtlas;
- const sourcePixels=atlas.naturalWidth?(boca||S.hepatic?atlas.naturalWidth:atlas.naturalWidth/2-4):undefined;
+ const jejuno=jejunoAtlas?.naturalWidth?Math.min(jejunoAtlas.naturalWidth,jejunoAtlas.naturalHeight):0;
+ const sourcePixels=jejuno||(atlas.naturalWidth?(boca||S.hepatic?atlas.naturalWidth:atlas.naturalWidth/2-4):undefined);
  const {displayPixels,rasterPixels:pixels}=roomRasterPlan(size,scale,dpr,sourcePixels);
  if(mapCache.width!==pixels){
   mapCache.width=mapCache.height=pixels;
@@ -1918,7 +1973,9 @@ function drawRoom() {
   if(!g)return;
   g.imageSmoothingQuality='high';
   g.setTransform(pixels/size,0,0,pixels/size,pixels/2,0);
-  if(boca&&atlas.naturalWidth)pintarCenarioBoca(g,atlas,size);
+  if(jejuno){
+   g.drawImage(jejunoAtlas,(jejunoAtlas.naturalWidth-jejuno)/2,0,jejuno,jejuno,-size/2,0,size,size);
+  }else if(boca&&atlas.naturalWidth)pintarCenarioBoca(g,atlas,size);
   else if(S.hepatic&&hepaticAtlas.complete&&hepaticAtlas.naturalWidth){
    g.drawImage(hepaticAtlas,-size/2,0,size,size);
    if(S.step){
@@ -2310,6 +2367,22 @@ function atualizarAvisoDeArte(){
 function drawPlayer() {
  if(arteDoJogadorInfluenza()!=='pronta')return;
  const p=S.p,look=appearance();
+ const corte=S.treino?.corte;
+ if(corte){
+  const golpe=corte.golpe;
+  if(p.dash>0&&!reduce)desenharTrilhaOocisto(ctx,p.x,p.y,p.fx,p.fy);
+  ctx.save();ctx.translate(p.x,p.y);
+  const boca=desenharCorpoCorteMucosa(ctx,{
+   capsula:corte.capsula,locomocao:p.locomocao,tempo:S.clock,
+   idadeGolpe:golpe?S.clock-golpe.inicio:null,
+   alvo:golpe?{x:golpe.alvo.x-p.x,y:golpe.alvo.y-p.y}:null,
+   alimentando:Boolean(corte.alimentando),escudo:corte.escudo,
+   idadeEscudo:S.clock-corte.escudoDesde,reduzido:reduce
+  });
+  ctx.restore();
+  if(boca&&corte.alimentando)desenharAlimentacaoMucosa(ctx,corte.alimentando,{x:p.x+boca.x,y:p.y+boca.y},S.clock,{reduzido:reduce});
+  return;
+ }
  const rig=activePlayerRig();
  if(rig){
   drawAnimatedPlayer(p,look,rig);
@@ -2455,6 +2528,19 @@ function draw() {
  drawRoom();
  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
  const area=room();
+ const corte=S.treino?.corte;
+ if(corte?.capsula){
+  const alvo=alvoCorteMucosa();
+  for(const ponto of pontosMucosaTreino){
+   if(pontoMucosaAberto(corte,ponto,S.clock))continue;
+   const ativo=alvo?.x===ponto.x&&alvo?.y===ponto.y&&corte.cortesRestantes;
+   oval(ctx,ponto.x,ponto.y,ativo?13:9,ativo?8:5,
+    ativo?'#b05c62aa':'#aa31486c',ativo?'#ffd3a6':'#e886815e');
+  }
+  for(const ferida of corte.feridas){
+   desenharFeridaMucosa(ctx,ferida,S.clock,{reduzido:reduce,disponivel:reservasCorteMucosa(corte,ferida)});
+  }
+ }
  if(!treino)respiratory.drawMucus(ctx,area,S.clock,S.mucus,reduce);
  if(S.hepatic&&!S.roomCleared)desenharLancetas(ctx,area,S.clock-S.hepatic.enteredAt,reduce);
  const golpe=S.treino?.golpe;
@@ -3232,7 +3318,7 @@ return {open,isOpen:()=>!hub.hidden,drawEscort,drawAlly,updateEscort,signalEscor
 })();
 
 window.addEventListener('keydown',event=>{
- if(!crew.isOpen()&&S?.phase==='play'&&event.key?.toLowerCase()==='e'&&S.fusions.has('eco')){
+ if(!crew.isOpen()&&S?.phase==='play'&&event.key?.toLowerCase()==='e'&&(S.fusions.has('eco')||S.treino?.corte?.capsula)){
   event.preventDefault();if(!event.repeat)armSuper();
  }
 });
@@ -3253,7 +3339,7 @@ $('reviewBtn').addEventListener('click',reviewTrait);
 $('practiceBtn').addEventListener('click',practice);
 $('leavePractice').addEventListener('click',leavePractice);
 $('resumeBtn').addEventListener('click',resume);
-$('restartBtn').addEventListener('click',()=>S?.hepatic?.lab?startHepaticLab(S.hepatic.lab.id):showIntro());
+$('restartBtn').addEventListener('click',()=>S?.treino?.corte?iniciarTreino():S?.hepatic?.lab?startHepaticLab(S.hepatic.lab.id):showIntro());
 $('pauseBtn').addEventListener('click',()=>{if(S?.phase==='pause')resume();else pauseGame();});
 $('dashBtn').addEventListener('click',()=>{
  dash();
