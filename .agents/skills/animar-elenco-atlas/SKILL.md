@@ -1,6 +1,6 @@
 ---
 name: animar-elenco-atlas
-description: Criar, revisar ou estender personagens 2D do jogo Atlas Viral. Aplicar ao animar locomoção, viradas, ataques, metamorfoses e peças equipáveis, ao abrir formas no treino ou ao distribuir a revisão do elenco existente entre trabalhos paralelos.
+description: Criar e revisar personagens do Atlas Viral, preservar a identidade 2D e 3D e organizar seu acervo de animações por forma e ação. Aplicar a pranchas, locomoção, viradas, ataques, metamorfoses, peças equipáveis, modelos 3D, treino e revisão paralela do elenco.
 ---
 
 # Animar o elenco do Atlas Viral
@@ -10,6 +10,14 @@ description: Criar, revisar ou estender personagens 2D do jogo Atlas Viral. Apli
 1. Localizar a cópia do projeto `Matraca130/elgamee` e ler `AGENTS.md`. Consultar `docs/contexto/estado.md` e executar `npm run contexto -- retomar elenco` a partir da raiz. Abrir a decisão original e o código vigentes. Conferir qual revisão alimenta a prévia jogável antes de criar uma branch.
 2. Localizar o identificador em `dist/elenco-personagens.js` e no seletor `dist/testar-personagem.js`. Abrir a forma no treino e identificar a função na campanha, no rancho ou na escolta. Conferir em `docs/decisoes/produzir-animacoes-do-elenco.md` a prancha, a célula, o desenho e a regra de habilidades da família.
 3. Para uma criação nova, produzir as poses a partir da referência do criador, comparar em escala de arena e integrar o controlador já utilizado pela família. Para uma revisão em lote, usar a lista de formas existente na revisão de partida. Consultar a fila em `docs/contexto/revisao-da-animacao.md`, reservar um grupo de IDs e arquivos e deixar os personagens novos para sua própria frente. Combinar um único responsável por arquivos compartilhados. Retomar a primeira forma pendente após conferir os resultados da rodada anterior.
+
+## Manter a ficha visual de cada personagem
+
+1. Abrir o índice `art/elenco/personagens/README.md` e a ficha `art/elenco/personagens/<id>/README.md`. Para uma criação ou um personagem já existente sem ficha, partir de `art/elenco/personagens/MODELO.md`, usar o ID do elenco e ligar a ficha ao índice. Abrir a imagem base e conferir o desenho usado no jogo antes de gerar poses. Para personagem inédito, partir da referência do criador e identificar a base escolhida.
+2. Mostrar a base junto às alternativas de movimento. Identificar a origem e a função de cada imagem como desenho do elenco, referência de estilo ou conceito em avaliação. Conservar os traços que identificam a forma. Relacionar cada evolução à forma de origem e registrar a habilidade equipável na forma que a demonstra. Apresentar a prancha antes da aplicação. Levar a alternativa escolhida à bancada, mostrar a comparação com a versão anterior e registrar a aprovação do movimento pelo criador.
+3. Acrescentar à ficha cada ação criada ou revista, por estágio e direção, incluindo repouso, caminhada, virada e as demais ações disponíveis. Ligar fonte editável, poses ou intervalos de quadros e prévia reproduzível (clipe, sequência ou treino). Para movimento calculado pelo jogo, indicar arquivo, função, fases e como reproduzir, com uma captura ou sequência do movimento real. Registrar revisão e situação de cada ação. Guardar versões anteriores acessíveis e indicar qual está em uso.
+4. Para uma forma com material 3D, ligar a mesma ficha ao arquivo-fonte, ao modelo exportado, às texturas e aos materiais. Registrar escala, eixos, frente, rig e nomes e intervalos dos clipes disponíveis. Incluir vistas ou um vídeo de rotação para comparação com o 2D e indicar se o 3D serve de referência ou entra no jogo. Marcar itens ausentes pelo estado real. Ligar arquivos grandes à sua versão em armazenamento durável.
+5. Antes de entregar, reabrir a ficha a partir do índice, conferir os links da base, das animações e dos materiais 3D existentes e deixar a próxima ação pendente. Usar referências estáveis do projeto, acessíveis a outra IA sem o histórico da conversa.
 
 ## Método de Auli
 
