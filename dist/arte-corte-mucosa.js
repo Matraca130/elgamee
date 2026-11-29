@@ -1,8 +1,12 @@
 import { desenharOocistoAuli, pontoTiroNormalOocisto, vistaOocisto } from './oocisto-auli-vistas.js';
 import { temposCorteMucosa } from './corte-mucosa.js';
+import { atlasFormaRubra } from './arte-forma-rubra.js';
 
 const limitar = valor => Math.max(0, Math.min(1, valor));
 const volta = 2 * Math.PI;
+const bordaSangue = '#61152e';
+const sangue = '#bd294b';
+const reflexoSangue = '#ff91a0';
 
 function suavizar(valor) {
   const t = limitar(valor);
@@ -44,7 +48,7 @@ function gestoCorte(idade) {
   };
 }
 
-function pintarCapsula(ctx, capsula, abrir, angulo) {
+function pintarCapsula(ctx, capsula, abrir, angulo, rubra, brilho) {
   // A fenda segue a borda inferior do corpo e encobre a base dos dentes e placas.
   ctx.rotate(angulo);
   ctx.scale(1, .35 + .65 * abrir);
@@ -52,7 +56,7 @@ function pintarCapsula(ctx, capsula, abrir, angulo) {
   ctx.moveTo(-8.6, .6);
   ctx.bezierCurveTo(-4.5, -2.7, 3.6, -3.6, 8.2, -2.35);
   ctx.bezierCurveTo(5.45, 2.95, -2.6, 4.25, -8.6, .6);
-  ctx.fillStyle = '#101827';
+  ctx.fillStyle = `rgb(${16 + 25 * rubra},${24 - 8 * rubra},${39 - 6 * rubra})`;
   ctx.fill();
 
   ctx.save();
@@ -81,13 +85,13 @@ function pintarCapsula(ctx, capsula, abrir, angulo) {
   ctx.beginPath();
   ctx.moveTo(-8.3, .5);
   ctx.quadraticCurveTo(-.93, -4.8, 8.1, -2.43);
-  ctx.strokeStyle = '#557f77';
+  ctx.strokeStyle = `rgb(${85 + 106 * rubra + 28 * brilho},${127 - 56 * rubra + 12 * brilho},${119 - 24 * rubra + 9 * brilho})`;
   ctx.lineWidth = .8 + .22 * abrir;
   ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(-5.9, 1.94);
   ctx.quadraticCurveTo(.64, 4.13, 6.43, -.69);
-  ctx.strokeStyle = '#253e46';
+  ctx.strokeStyle = `rgb(${37 + 67 * rubra},${62 - 25 * rubra},${70 - 12 * rubra})`;
   ctx.lineWidth = .62;
   ctx.stroke();
 }
@@ -130,9 +134,8 @@ function desenharEscudo(ctx, x, y, idade, reduzido) {
   ctx.restore();
 }
 
-export function desenharCorpoCorteMucosa(ctx, {
-  capsula, locomocao, tempo = 0, idadeGolpe = null, alvo = null, alimentando = false,
-  escudo = 0, idadeEscudo = 0, reduzido = false, atlas
+function calcularPoseCorteMucosa({
+  locomocao, tempo = 0, idadeGolpe = null, alvo = null, reduzido = false
 } = {}) {
   const vista = vistaOocisto(locomocao);
   const { angulo } = vista;
@@ -166,19 +169,35 @@ export function desenharCorpoCorteMucosa(ctx, {
   }
   const y = apoio + salto;
   const boca = { x: x + baseBocaX, y: y + baseBocaY };
+  return { vista, x, y, apoio, giro, sx, sy, encaixeX, encaixeY, preparo, contato, boca };
+}
+
+export function pontoBocaCorteMucosa(opcoes) {
+  return calcularPoseCorteMucosa(opcoes).boca;
+}
+
+export function desenharCorpoCorteMucosa(ctx, {
+  capsula, locomocao, tempo = 0, idadeGolpe = null, alvo = null, alimentando = false,
+  escudo = 0, idadeEscudo = 0, reduzido = false, atlas, forma = null
+} = {}) {
+  const { vista, x, y, apoio, giro, sx, sy, encaixeX, encaixeY, preparo, contato, boca } =
+    calcularPoseCorteMucosa({ locomocao, tempo, idadeGolpe, alvo, reduzido });
 
   elipse(ctx, x, apoio + 21, 21 + 1.5 * preparo, 5, '#180f1a68');
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(giro);
   ctx.scale(sx, sy);
-  const pintado = desenharOocistoAuli(ctx, 0, locomocao, atlas);
+  const pintura = atlasFormaRubra(ctx, atlas, vista.indice, forma, reduzido);
+  const pintado = desenharOocistoAuli(ctx, 0, locomocao, pintura);
   if (pintado && vista.indice !== 2 && (capsula === 'dentes' || capsula === 'placas')) {
     const sucao = alimentando ? (reduzido ? .41 : .42 + .15 * Math.sin(tempo * 22)) : 0;
     const abrir = limitar(.27 + .42 * preparo + .72 * contato + sucao);
+    const rubra = Math.max(.36 * limitar(forma?.carga ?? 0), limitar(forma?.intensidade ?? 0));
+    const brilho = forma && !reduzido ? rubra * (1 - suavizar((forma.idade ?? 0) / .36)) : 0;
     ctx.translate(encaixeX, encaixeY);
-    ctx.scale(1 - .17 * Math.sin(angulo), 1);
-    pintarCapsula(ctx, capsula, abrir, -.39 * Math.sin(angulo));
+    ctx.scale(1 - .17 * Math.sin(vista.angulo), 1);
+    pintarCapsula(ctx, capsula, abrir, -.39 * Math.sin(vista.angulo), rubra, brilho);
   }
   ctx.restore();
   if (escudo > 0) desenharEscudo(ctx, x, y, idadeEscudo, reduzido);
@@ -202,9 +221,7 @@ function impactoFerida(ctx, idade, reduzido) {
   ctx.restore();
 }
 
-export function desenharFeridaMucosa(ctx, ferida, tempo, { reduzido = false, disponivel = 1 } = {}) {
-  const idade = tempo - ferida.criadaEm;
-  if (idade < 0 || tempo >= ferida.fechaEm) return;
+function pintarCorteRecente(ctx, ferida, tempo, idade, reduzido, disponivel) {
   const fim = suavizar((ferida.fechaEm - tempo) / .48);
   const pulso = reduzido ? 1 : .84 + .16 * Math.cos(idade * 7.5);
   const energia = limitar(disponivel);
@@ -245,25 +262,179 @@ export function desenharFeridaMucosa(ctx, ferida, tempo, { reduzido = false, dis
   ctx.restore();
 }
 
-export function desenharAlimentacaoMucosa(ctx, ferida, boca, tempo, { reduzido = false, pulso = 0 } = {}) {
-  const dx = boca.x - ferida.x, dy = boca.y - ferida.y;
-  const distancia = Math.hypot(dx, dy);
-  if (distancia < 5) return;
-  const arco = Math.min(8, distancia * .31);
-  const quantidade = reduzido ? 1 : 4;
-  for (let i = 0; i < quantidade; i++) {
-    const avance = (tempo * (reduzido ? 2.4 : 3.25) + i / quantidade) % 1;
-    const curva = Math.sin(avance * Math.PI) * arco;
-    const x = ferida.x + dx * avance + dy / distancia * curva * .52;
-    const y = ferida.y + dy * avance - curva;
-    const raio = (reduzido ? 2.25 : 1.75 + avance * .55) + .37 * limitar(pulso);
+export function desenharFeridaMucosa(ctx, ferida, tempo, { reduzido = false, disponivel = 1 } = {}) {
+  const idade = tempo - ferida.criadaEm;
+  if (idade < 0 || tempo >= ferida.fechaEm) return;
+  const transicao = suavizar((idade - .18) / .16);
+  if (transicao < 1) {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.atan2(dy, dx));
-    ctx.globalAlpha *= suavizar(avance / .16) * (1 - suavizar((avance - .82) / .18));
-    elipse(ctx, 0, 0, raio * 1.33, raio, '#671831');
-    elipse(ctx, .26, -.24, raio * .96, raio * .73, '#eb4a60');
-    elipse(ctx, .43, -.71, raio * .37, raio * .27, '#ffd1ac');
+    ctx.globalAlpha *= 1 - transicao;
+    pintarCorteRecente(ctx, ferida, tempo, idade, reduzido, disponivel);
     ctx.restore();
   }
+  if (!transicao) return;
+  const reserva = limitar(disponivel);
+  const fecha = suavizar((ferida.fechaEm - tempo) / .48);
+  const respira = reduzido ? 1 : 1 + .045 * Math.sin(idade * 9);
+  ctx.save();
+  ctx.translate(ferida.x, ferida.y);
+  ctx.rotate(ferida.angulo + .85);
+  ctx.scale(1, (.46 + .54 * fecha) * respira);
+  ctx.globalAlpha *= transicao * fecha * (.45 + .55 * reserva);
+
+  ctx.beginPath();
+  ctx.moveTo(-19, 3.2);
+  ctx.bezierCurveTo(-8, -4.1, 11, -4.7, 20, -1.9);
+  ctx.bezierCurveTo(9, 1.8, -4, 5.6, -19, 3.2);
+  ctx.fillStyle = '#3e1528';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-16.3, 3.04);
+  ctx.bezierCurveTo(-4, -1.9, 11, -3.3, 18.95, -1.93);
+  ctx.bezierCurveTo(8, 1.1, -4, 4.85, -16.3, 3.04);
+  const cor = ctx.createLinearGradient(0, -3, 0, 3.3);
+  cor.addColorStop(0, bordaSangue);
+  cor.addColorStop(.63, sangue);
+  cor.addColorStop(1, '#ea5362');
+  ctx.fillStyle = cor;
+  ctx.fill();
+
+  if (reserva > .06) {
+    ctx.globalAlpha *= .38 + reserva * .46;
+    ctx.beginPath();
+    ctx.moveTo(-7.5, 2.05);
+    ctx.quadraticCurveTo(1.2, 2.9, 9.1, .19);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = reflexoSangue;
+    ctx.lineWidth = .95;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function criarPercursoDoFluxo(origem, destino) {
+  const dx = destino.x - origem.x, dy = destino.y - origem.y;
+  const relevo = Math.min(2.5, Math.hypot(dx, dy) * .095);
+  const meioChao = dy * .13 + relevo;
+  const meioBoca = dy * .58 + relevo * .7;
+  return t => {
+    const restante = 1 - t;
+    const pesoChao = 3 * restante * restante * t;
+    const pesoBoca = 3 * restante * t * t;
+    return {
+      x: origem.x + dx * (.28 * pesoChao + .73 * pesoBoca + t ** 3),
+      y: origem.y + meioChao * pesoChao + meioBoca * pesoBoca + dy * t ** 3
+    };
+  };
+}
+
+function trilhoDoFluxo(ctx, percurso, inicio, fim) {
+  ctx.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const p = percurso(inicio + (fim - inicio) * i / 12);
+    if (i === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  }
+}
+
+function contornoDoFluxo(ctx, percurso, idade, reduzido) {
+  const bordas = [[], []];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const p = percurso(t);
+    const a = percurso(Math.max(0, t - .015));
+    const b = percurso(Math.min(1, t + .015));
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const comprimento = Math.max(.001, Math.hypot(dx, dy));
+    const pulso = reduzido ? 1 : 1 + .1 * Math.sin(idade * 24 - t * 7.6);
+    const largura = (.24 + 1.26 * (1 - t) ** .92) * pulso;
+    bordas[0].push([p.x - dy / comprimento * largura, p.y + dx / comprimento * largura]);
+    bordas[1].push([p.x + dy / comprimento * largura, p.y - dx / comprimento * largura]);
+  }
+  ctx.beginPath();
+  [...bordas[0], ...bordas[1].reverse()].forEach(([x, y], i) => i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y));
+  ctx.closePath();
+}
+
+export function desenharAlimentacaoMucosa(ctx, ferida, boca, tempo, {
+  reduzido = false, inicio = ferida.criadaEm, intensidade = 1
+} = {}) {
+  const idade = Math.max(0, tempo - inicio);
+  const entrada = (.2 + .8 * suavizar(idade / .10)) * limitar(intensidade);
+  if (entrada <= 0) return;
+  const distancia = Math.hypot(boca.x - ferida.x, boca.y - ferida.y);
+  ctx.save();
+  ctx.globalAlpha *= entrada;
+  if (distancia < 5) {
+    const pulso = reduzido ? 1 : .84 + .16 * Math.cos(idade * 19);
+    ctx.globalAlpha *= pulso;
+    elipse(ctx, (ferida.x + boca.x) / 2, (ferida.y + boca.y) / 2, 2.8, 1.65, sangue);
+    ctx.restore();
+    return;
+  }
+  const percurso = criarPercursoDoFluxo(ferida, boca);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  contornoDoFluxo(ctx, percurso, idade, reduzido);
+  const veio = ctx.createLinearGradient(ferida.x, ferida.y, boca.x, boca.y);
+  veio.addColorStop(0, '#9d2440');
+  veio.addColorStop(.50, '#af2b46e8');
+  veio.addColorStop(1, '#bd3955c0');
+  ctx.fillStyle = veio;
+  ctx.fill();
+
+  trilhoDoFluxo(ctx, percurso, .07, .97);
+  ctx.strokeStyle = '#e4576a75';
+  ctx.lineWidth = .50;
+  ctx.stroke();
+  if (!reduzido) {
+    const brilho = (idade * 2.6) % 1;
+    const comeco = Math.max(.045, brilho - .16);
+    const fim = Math.min(.99, brilho + .027);
+    trilhoDoFluxo(ctx, percurso, comeco, Math.max(comeco, fim));
+    ctx.globalAlpha *= suavizar(brilho / .12) * suavizar((1 - brilho) / .13);
+    ctx.strokeStyle = '#f58088d4';
+    ctx.lineWidth = .82;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function caminhoCrescente(ctx, alcance, abertura, largura) {
+  ctx.beginPath();
+  ctx.arc(0, 0, alcance, -abertura, abertura);
+  for (let i = 16; i >= 0; i--) {
+    const t = i / 16;
+    const angulo = (2 * t - 1) * abertura;
+    const raio = alcance - largura * Math.sin(Math.PI * t);
+    ctx.lineTo(Math.cos(angulo) * raio, Math.sin(angulo) * raio);
+  }
+  ctx.closePath();
+}
+
+export function desenharArcoRubra(ctx, arco, tempo, { reduzido = false } = {}) {
+  const idade = tempo - arco.inicio;
+  if (idade < 0 || idade >= arco.duracao) return;
+  const fase = idade / arco.duracao;
+  const alcance = arco.alcance;
+  const abertura = arco.meiaAbertura;
+  const largura = Math.min(alcance * .33, (reduzido ? 8 : 16) * (1 - .5 * suavizar(fase)));
+  ctx.save();
+  ctx.translate(arco.x, arco.y);
+  ctx.rotate(arco.angulo);
+  ctx.globalAlpha *= 1 - suavizar(fase);
+  caminhoCrescente(ctx, alcance, abertura, largura);
+  const cor = ctx.createLinearGradient(alcance * Math.cos(abertura) - largura, 0, alcance, 0);
+  cor.addColorStop(0, '#82214538');
+  cor.addColorStop(.6, '#c52149');
+  cor.addColorStop(1, '#ffc0c3');
+  ctx.fillStyle = cor;
+  ctx.fill();
+  if (!reduzido) {
+    caminhoCrescente(ctx, alcance - 1.75, abertura * .93, largura * .24);
+    ctx.fillStyle = '#ffe2dfb9';
+    ctx.fill();
+  }
+  ctx.restore();
 }

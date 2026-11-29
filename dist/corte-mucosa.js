@@ -12,23 +12,31 @@ export const evolucoesCorteMucosa = Object.freeze([
  ['duplo','Corte duplo'],
  ['persistente','Ferida persistente'],
  ['rapido','Alimentação rápida'],
- ['protege','Escudo por cura excedente']
+ ['protege','Escudo por cura excedente'],
+ ['formaRubra','Forma Rubra']
 ]);
+
+export const limitesFormaRubra = Object.freeze({
+ meta:24,duracao:5,entrada:.32,retorno:.35,duracaoArco:.34,
+ alcance:114,meiaAbertura:.62,multiplicador:1.65
+});
 
 const reservaDoSuper=32;
 const escudoMaximo=24;
 const distancia=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const limitar01=x=>Math.max(0,Math.min(1,x));
 
 export function criarCorteMucosa({
- capsula='dentes',vida=60,vidaMax=100,duplo=false,persistente=false,rapido=false,protege=false
+ capsula='dentes',vida=60,vidaMax=100,duplo=false,persistente=false,rapido=false,protege=false,formaRubra=false
 }={}) {
  const cortesMax=duplo?2:1;
  return {
   capsula,vida,vidaMax,protege,cortesMax,cortesRestantes:cortesMax,
   reservaPorCorte:reservaDoSuper/cortesMax,
   duracaoFerida:persistente?temposCorteMucosa.feridaPersistente:temposCorteMucosa.ferida,
-  taxaCura:rapido?54:32,recargaEm:0,golpe:null,feridas:[],alimentando:null,
-  escudo:0,escudoDesde:0,escudoAte:0
+  taxaCura:rapido?54:32,recargaEm:0,golpe:null,feridas:[],alimentando:null,alimentandoDesde:null,
+  escudo:0,escudoDesde:0,escudoAte:0,
+  formaRubra:formaRubra&&capsula?{carga:0,inicio:null,ate:0,arco:null}:null
  };
 }
 
@@ -78,11 +86,16 @@ function criarFerida(estado,golpe,posicao) {
 }
 
 function alimentar(estado,agora,dt,posicao) {
+ const feridaAnterior=estado.alimentando,inicioAnterior=estado.alimentandoDesde;
  estado.alimentando=null;
+ estado.alimentandoDesde=null;
  if(dt<=0)return;
  const vagaVida=Math.max(0,estado.vidaMax-estado.vida);
  const vagaEscudo=estado.protege?escudoMaximo-estado.escudo:0;
- if(vagaVida+vagaEscudo<=0)return;
+ const forma=estado.formaRubra;
+ const vagaForma=forma&&forma.inicio===null?limitesFormaRubra.meta-forma.carga:0;
+ const capacidade=Math.max(vagaVida+vagaEscudo,vagaForma);
+ if(capacidade<=0)return;
  let maisPerto=temposCorteMucosa.alimentacao,alimento=null;
  for(const ferida of estado.feridas) {
   if(ferida.reserva<=0)continue;
@@ -92,20 +105,34 @@ function alimentar(estado,agora,dt,posicao) {
  }
  if(!alimento)return;
  const contato=Math.max(0,Math.min(dt,agora-alimento.criadaEm));
- const consumido=Math.min(alimento.reserva,estado.taxaCura*contato,vagaVida+vagaEscudo);
+ const consumido=Math.min(alimento.reserva,estado.taxaCura*contato,capacidade);
  if(consumido<=0)return;
- const cura=Math.min(vagaVida,consumido),protecao=consumido-cura;
+ const cura=Math.min(vagaVida,consumido),protecao=Math.min(vagaEscudo,consumido-cura);
  estado.vida+=cura;
  if(protecao>0) {
   if(estado.escudo<=0)estado.escudoDesde=agora;
   estado.escudo+=protecao;
   estado.escudoAte=agora+temposCorteMucosa.escudo;
  }
+ if(vagaForma>0){
+  forma.carga=Math.min(limitesFormaRubra.meta,forma.carga+consumido);
+  if(forma.carga>=limitesFormaRubra.meta){
+   forma.inicio=agora;
+   forma.ate=agora+limitesFormaRubra.duracao;
+  }
+ }
  alimento.reserva=Math.max(0,alimento.reserva-consumido);
  estado.alimentando=alimento;
+ estado.alimentandoDesde=alimento===feridaAnterior?inicioAnterior:agora-contato;
 }
 
 export function atualizarCorteMucosa(estado,agora,dt,posicao) {
+ const forma=estado.formaRubra;
+ if(forma?.arco&&agora>=forma.arco.inicio+forma.arco.duracao)forma.arco=null;
+ if(forma&&forma.inicio!==null&&agora>=forma.ate){
+  forma.carga=0;
+  if(agora>=forma.ate+limitesFormaRubra.retorno)forma.inicio=null;
+ }
  if(estado.escudo>0&&agora>=estado.escudoAte)estado.escudo=0;
  estado.feridas=estado.feridas.filter(ferida=>ferida.fechaEm>agora);
  const golpe=estado.golpe;
@@ -124,4 +151,46 @@ export function absorverComEscudo(estado,dano) {
  const absorvido=Math.min(Math.max(0,dano),estado.escudo);
  estado.escudo-=absorvido;
  return dano-absorvido;
+}
+
+export function estadoVisualFormaRubra(estado,agora) {
+ const forma=estado?.formaRubra;
+ if(!forma)return null;
+ if(forma.inicio===null)return {carga:limitar01(forma.carga/limitesFormaRubra.meta),intensidade:0,idade:0};
+ const idade=Math.max(0,agora-forma.inicio);
+ const entrada=limitar01(idade/limitesFormaRubra.entrada);
+ const retorno=limitar01(1-(agora-forma.ate)/limitesFormaRubra.retorno);
+ const progresso=Math.min(entrada,retorno);
+ const intensidade=progresso*progresso*(3-2*progresso);
+ return {carga:agora<forma.ate?limitar01(forma.carga/limitesFormaRubra.meta):0,intensidade,idade};
+}
+
+export function formaRubraPronta(estado,agora) {
+ const forma=estado?.formaRubra;
+ return Boolean(forma&&forma.inicio!==null&&agora>=forma.inicio+limitesFormaRubra.entrada&&agora<forma.ate);
+}
+
+export function soltarArcoRubra(estado,agora,origem,direcao) {
+ if(!formaRubraPronta(estado,agora))return null;
+ const forma=estado.formaRubra;
+ const comprimento=Math.hypot(direcao.x,direcao.y);
+ if(!Number.isFinite(comprimento)||comprimento<=0)return null;
+ const {alcance,meiaAbertura,duracaoArco}=limitesFormaRubra;
+ forma.carga=0;
+ forma.ate=agora;
+ forma.arco={x:origem.x,y:origem.y,angulo:Math.atan2(direcao.y,direcao.x),inicio:agora,alcance,meiaAbertura,duracao:duracaoArco};
+ return forma.arco;
+}
+
+export function arcoRubraAtinge(arco,alvo) {
+ if(!arco)return false;
+ const dx=alvo.x-arco.x,dy=alvo.y-arco.y;
+ const raio=alvo.r??0,d=Math.hypot(dx,dy);
+ if(d>arco.alcance+raio)return false;
+ const diferenca=Math.atan2(dy,dx)-arco.angulo;
+ const abertura=Math.abs(Math.atan2(Math.sin(diferenca),Math.cos(diferenca)));
+ if(abertura<=arco.meiaAbertura)return true;
+ const desvio=abertura-arco.meiaAbertura;
+ const projecao=Math.max(0,Math.min(arco.alcance,d*Math.cos(desvio)));
+ return Math.hypot(d*Math.cos(desvio)-projecao,d*Math.sin(desvio))<=raio;
 }

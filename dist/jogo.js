@@ -16,10 +16,12 @@ import { modeloVsr } from './arte-vsr.js';
 import { criarLocomocao, atualizarLocomocao, comprimentosPassada } from './locomocao.js';
 import { pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { lerTreinoCampanha, criarAlvosTreino, reporAlvosTreino, desenharAlvoTreino } from './treino-campanha.js';
-import { absorverComEscudo, atualizarCorteMucosa, criarCorteMucosa, iniciarCorteMucosa,
+import { absorverComEscudo, arcoRubraAtinge, atualizarCorteMucosa, criarCorteMucosa,
+ estadoVisualFormaRubra, formaRubraPronta, iniciarCorteMucosa, limitesFormaRubra,
  mirarCorteMucosa, pontoMucosaAberto, pontosMucosaTreino, reservasCorteMucosa,
- temposCorteMucosa } from './corte-mucosa.js';
-import { desenharAlimentacaoMucosa, desenharCorpoCorteMucosa, desenharFeridaMucosa } from './arte-corte-mucosa.js';
+ soltarArcoRubra, temposCorteMucosa } from './corte-mucosa.js';
+import { desenharAlimentacaoMucosa, desenharArcoRubra, desenharCorpoCorteMucosa,
+ desenharFeridaMucosa, pontoBocaCorteMucosa } from './arte-corte-mucosa.js';
 import { toxocaraChapter, evolucoesToxocara } from './toxocara.js';
 import { toxoplasmoseChapter, perguntasToxo, sortearDesenvolvimentosToxo } from './toxoplasmose.js';
 import { trichurisChapter } from './trichuris.js';
@@ -543,6 +545,7 @@ function pontoAtaque(rig,local,pose,auli=false) {
 }
 
 function alcanceAtaque() {
+ if(formaRubraPronta(S.treino?.corte,S.clock))return limitesFormaRubra.alcance;
  if(S.parasite?.oocisto&&traitRank('laser'))return 210;
  return S.parasite?.gato&&!traitRank('crescente')?alcancePatada:SHOT_REACH+traitRank('ha')*14;
 }
@@ -550,6 +553,20 @@ function alcanceAtaque() {
 function patada(p,ray,damage) {
  atingirComPatada(p,ray,S.enemies,damage,hit);
  addEffect({type:'patada',x:p.x,y:p.y,angle:Math.atan2(ray.y,ray.x),life:.21});
+}
+
+function poseCapsulaCorte(p) {
+ const golpe=S.treino?.corte?.golpe;
+ return {
+  locomocao:p.locomocao,tempo:S.clock,reduzido:reduce,
+  idadeGolpe:golpe?S.clock-golpe.inicio:null,
+  alvo:golpe?{x:golpe.alvo.x-p.x,y:golpe.alvo.y-p.y}:null
+ };
+}
+
+function origemArcoRubra(p) {
+ const boca=pontoBocaCorteMucosa(poseCapsulaCorte(p));
+ return {x:p.x+boca.x,y:p.y+boca.y};
 }
 
 function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
@@ -571,6 +588,17 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
  const effectType=releasePose?'pellet':'strike';
  const shapeDamage=influenzaCore.stats(S.segmented).attackOffset+(S.variation?.attackOffset??0);
  const damage=S.stats.attack+ha*4+core*4+crescent*4+traitRank('hbc')*6+shapeDamage;
+ const corte=S.treino?.corte;
+ if(formaRubraPronta(corte,S.clock)){
+  const arco=soltarArcoRubra(corte,S.clock,origemArcoRubra(p),ray);
+  if(arco){
+   const danoRubra=Math.round(damage*limitesFormaRubra.multiplicador);
+   for(const enemy of S.enemies)if(enemy.hp>0&&arcoRubraAtinge(arco,enemy))hit(enemy,danoRubra);
+   S.treino.marcaDisparo=null;
+   announce('Arco Rubro.');
+   return;
+  }
+ }
  if(S.parasite?.oocisto){
   const target=shot.manual?oocistoAimPoint(p,ray,reach):primary??oocistoAimPoint(p,ray,reach);
   if(traitRank('laser')){
@@ -636,6 +664,8 @@ function attack(dt) {
   }))p.shot=null;
  }
  if(S.nextAttack>0||p.shot)return;
+ const rubra=S.treino?.corte?.formaRubra;
+ if(rubra?.inicio!=null&&S.clock<rubra.inicio+limitesFormaRubra.entrada&&S.clock<rubra.ate)return;
  const rig=activePlayerRig();
  if(S.parasite?.oocisto&&(p.dash>0||S.clock-p.hitAt<rig.modelo.clipes.hurt.duracao))return;
  const aim=controls.aim();
@@ -1086,11 +1116,14 @@ function update(dt) {
  if(treino){
   if(S.treino.corte){
    const corte=S.treino.corte;
+   const formaAnterior=corte.formaRubra?.inicio;
    corte.vida=S.p.hp;
    const evento=atualizarCorteMucosa(corte,S.clock,dt,S.p);
    S.p.hp=corte.vida;
    if(evento==='corte')announce('Ferida aberta. Aproxime-se para receber a cura.');
    if(evento==='fora')announce('O ponto saiu de alcance. A carga foi devolvida.');
+   if(corte.formaRubra?.inicio!=null&&formaAnterior===null)
+    announce('Sangue suficiente. A carapaça rubra está se formando.');
   }
   atualizarDefesaTreino();
   reporAlvosTreino(S.enemies,S.clock);
@@ -1862,6 +1895,9 @@ function finish(won) {
 function hud() {
  const p=S.p,area=room(),boss=currentBoss();
  const corte=S.treino?.corte;
+ const rubra=corte?.formaRubra;
+ const rubraPronta=formaRubraPronta(corte,S.clock);
+ const cargaRubra=rubra?Math.floor(rubra.carga+.001):0;
  const {profile,charge,allies}=S.replication;
  const underPressure=Boolean(pressureAtPlayer());
  const hp=Math.ceil(p.hp),dashSeconds=Math.ceil(p.cooldown);
@@ -1870,7 +1906,8 @@ function hud() {
   S.fusions.has('eco'),S.superState,charge,allies.length,underPressure,S.studySeen,
   S.hepatic?.met,S.hepatic?.revealed,S.parasite?.shield,S.parasite?.morfologia,S.parasite?.gato].join('|');
  const lab=S.hepatic?.lab;
- const chaveCorte=corte?[corte.cortesRestantes,Boolean(corte.golpe),corte.feridas.length,Boolean(corte.alimentando),Math.ceil(corte.escudo)].join('|'):'';
+ const chaveCorte=corte?[corte.cortesRestantes,Boolean(corte.golpe),corte.feridas.length,
+  Boolean(corte.alimentando),Math.ceil(corte.escudo),cargaRubra,rubraPronta].join('|'):'';
  const hudKey=treino?key+'|'+S.treino.acertos+'|'+chaveCorte:lab?key+'|'+lab.hitCount+'|'+lab.received:key;
  if(hudKey===lastHud)return;
  lastHud=hudKey;
@@ -1935,7 +1972,8 @@ function hud() {
     corte.cortesRestantes+'/'+corte.cortesMax+' cargas':'Recarregando';
    $('lvt').textContent='Feridas '+corte.feridas.length;
    $('fbt').textContent='Escudo '+Math.ceil(corte.escudo);
-   $('arenaTissue').textContent=corte.alimentando?'Alimentação ativa':corte.feridas.some(ferida=>ferida.reserva>0)?
+   if(rubra)$('fbt').textContent+=' · Sangue '+cargaRubra+'/'+limitesFormaRubra.meta;
+   $('arenaTissue').textContent=rubraPronta?'Forma Rubra · mire e ataque':corte.alimentando?'Alimentação ativa':corte.feridas.some(ferida=>ferida.reserva>0)?
     'Aproxime-se de uma ferida aberta':'Jejuno · use Super perto de um ponto marcado';
   }
  }
@@ -2369,18 +2407,22 @@ function drawPlayer() {
  const p=S.p,look=appearance();
  const corte=S.treino?.corte;
  if(corte){
-  const golpe=corte.golpe;
   if(p.dash>0&&!reduce)desenharTrilhaOocisto(ctx,p.x,p.y,p.fx,p.fy);
   ctx.save();ctx.translate(p.x,p.y);
   const boca=desenharCorpoCorteMucosa(ctx,{
-   capsula:corte.capsula,locomocao:p.locomocao,tempo:S.clock,
-   idadeGolpe:golpe?S.clock-golpe.inicio:null,
-   alvo:golpe?{x:golpe.alvo.x-p.x,y:golpe.alvo.y-p.y}:null,
+   ...poseCapsulaCorte(p),capsula:corte.capsula,
    alimentando:Boolean(corte.alimentando),escudo:corte.escudo,
-   idadeEscudo:S.clock-corte.escudoDesde,reduzido:reduce
+   idadeEscudo:S.clock-corte.escudoDesde,
+   forma:estadoVisualFormaRubra(corte,S.clock)
   });
   ctx.restore();
-  if(boca&&corte.alimentando)desenharAlimentacaoMucosa(ctx,corte.alimentando,{x:p.x+boca.x,y:p.y+boca.y},S.clock,{reduzido:reduce});
+  if(boca&&corte.alimentando){
+   const ferida=corte.alimentando;
+   desenharAlimentacaoMucosa(ctx,ferida,{x:p.x+boca.x,y:p.y+boca.y},S.clock,{
+    reduzido:reduce,inicio:corte.alimentandoDesde,
+    intensidade:Math.min(1,reservasCorteMucosa(corte,ferida)/.12)
+   });
+  }
   return;
  }
  const rig=activePlayerRig();
@@ -2583,7 +2625,14 @@ function draw() {
  const aim=S.phase==='play'&&!S.roomCleared?controls.aim():null;
  if(aim){
   const p=S.p,reach=alcanceAtaque();
-  if(S.parasite?.oocisto&&(!S.parasite.gato||traitRank('laser')||traitRank('crescente'))){
+  if(formaRubraPronta(corte,S.clock)){
+   const origem=origemArcoRubra(p),angulo=Math.atan2(aim.y,aim.x),abertura=limitesFormaRubra.meiaAbertura;
+   ctx.save();
+   ctx.beginPath();ctx.moveTo(origem.x,origem.y);
+   ctx.arc(origem.x,origem.y,reach,angulo-abertura,angulo+abertura);
+   ctx.closePath();ctx.fillStyle='#be294c42';ctx.strokeStyle='#ffb0ac';ctx.lineWidth=1.2;
+   ctx.fill();ctx.stroke();ctx.restore();
+  }else if(S.parasite?.oocisto&&(!S.parasite.gato||traitRank('laser')||traitRank('crescente'))){
    const side=p.locomocao.ladoVisual;
    const rig=activePlayerRig();
    const pose=rig===gatoRig?poseSolturaGato:poseSolturaOocisto;
@@ -2597,6 +2646,7 @@ function draw() {
  drawEffects();
  for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce,shot.auli);
  drawPlayer();
+ if(corte?.formaRubra?.arco)desenharArcoRubra(ctx,corte.formaRubra.arco,S.clock,{reduzido:reduce});
  const marcaDisparo=S.treino?.marcaDisparo;
  if(S.phase==='play'&&marcaDisparo)atlasControls.drawAttackMark(ctx,marcaDisparo.origin,marcaDisparo.ray,S.clock-marcaDisparo.clock,visualMira,reduce);
  drawWind();drawControls();
