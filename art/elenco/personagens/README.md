@@ -11,6 +11,7 @@ Procure o nome ou o ID do elenco. Abra a ficha para ver a forma usada no jogo, o
 | Cisto tecidual · `cisto` | Corpo redondo com pulso ao redor da casca | [Ficha de locomoção e pulso](cisto/README.md) |
 | *Ascaris lumbricoides* · `ascaris` · chefe e avatar Especial em estudo | Fêmea de corpo cilíndrico, três lábios e cauda reta | [Pranchas, desbloqueio e opções de Obstrução](ascaris/README.md) |
 | Trichuris · `ovo-trichuris` | Casca âmbar em barril com dois tampões claros e a larva no interior | [Ficha do ovo e prévias](ovo-trichuris/README.md) |
+| Corte na Mucosa · traços das uncinárias | Fenda recuada com dois pares de dentes ou duas placas curvas, encaixada no Corpo-base | [Prancha, animações e treino](corte-mucosa/README.md) |
 
 Para localizar personagens que ainda aguardam ficha, consulte o [elenco por ID](../../../dist/elenco-personagens.js) e a [galeria de pranchas](../../../docs/arte/elenco/README.md). Os [estudos de passada dos Gatos](../gatos-vistas.webp), o [vídeo de locomoção](../../../docs/arte/elenco/gato-locomocao.mp4) e o [rig 2D do Rancho feito em Blender](../../rancho/rancho-animacoes.blend) são exemplos existentes de materiais reaproveitáveis.
 

@@ -4,6 +4,8 @@ Revisado em 29 de novembro de 2026.
 
 - **Elenco em revisão.** O [plano de animação](plano-de-animacao.md) reúne a fila de lotes, os padrões de movimento e o roteiro de teste. A [revisão do elenco existente](revisao-da-animacao.md) registra as 51 opções verificadas e as mudanças em cada família. Ao abrir uma nova sessão para criar personagens, use a [habilidade versionada](../../.agents/skills/animar-elenco-atlas/SKILL.md) e os guias da família.
 
+- **Uncinárias no treino.** [Corte na Mucosa](../../art/elenco/personagens/corte-mucosa/README.md) reúne a prancha aprovada, as duas cápsulas do Corpo-base e a comparação de movimento. A arena do jejuno permite combinar corte duplo, ferida persistente, alimentação rápida e escudo.
+
 - **Fluidez de Dane e do Pulso Secretado.** O [acervo de Dane](../../art/elenco/personagens/dane/README.md) mostra sua passada, virada e esquiva em comparação com a revisão anterior. A [ficha do pulso](../../art/elenco/personagens/pulso-secretado/README.md) abre a bancada para testar a carga e a soltura reais do terceiro disparo. O criador aprovou os dois movimentos em 29/11/2026 e pediu mais nitidez no jogo e nas prévias. A [decisão de entrega](../decisoes/entrega-jogavel.md) registra a publicação das versões jogáveis no Site oficial e no GitHub do projeto.
 
 - **Tela cheia.** O botão **Tela cheia** está na campanha, no treino e no Rancho. Quando o navegador bloqueia a tela cheia nativa, a arena ocupa a área disponível da página. Esc volta à vista anterior.
