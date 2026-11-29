@@ -1,6 +1,6 @@
 # Estado do Atlas Viral
 
-Revisado em 28 de novembro de 2026.
+Revisado em 29 de novembro de 2026.
 
 - **Elenco em revisão.** A [revisão do elenco existente](revisao-da-animacao.md) registra as 51 opções verificadas e as mudanças em cada família. Ao abrir uma nova sessão para criar personagens, use a [habilidade versionada](../../.agents/skills/animar-elenco-atlas/SKILL.md) e os guias da família.
 
@@ -22,6 +22,7 @@ Revisado em 28 de novembro de 2026.
 - **Animação 2D** equipa a influenza na campanha com o [modelo do estúdio](../prototipo-influenza.md), poses articuladas e disparo sincronizado.
 - **Prévia do ovo e das antenas** compara três expressões do ovo de Toxocara e implementa o encaixe animado de três configurações além da base de Influenza. Veja as [pranchas originais e o roteiro de teste](../decisoes/previa-ovo-e-antenas.md).
 - **VSR** tem duas arenas, casos de lactente e equipe de saúde e Confluência como recompensa do desafio do sincício.
+- **Fígado** recebe o [capítulo do Estige](../decisoes/arena-hepatica-estige.md), com duas arenas, um aliado ferido identificado pela sorologia e evoluções inspiradas em proteínas do HBV. A **Bancada hepática** permite experimentar cada uma das quatro evoluções individualmente. O percurso respiratório, sangue e fígado está previsto para o mapa interligado da campanha.
 - **Chagasico** tem um protótipo jogável do rancho ao entardecer com pergunta de entrada, duas casas de cura, armadilhas animadas e uma senhora que lança o chinelo. A [decisão da arena](../decisoes/arena-rancho-chagasico.md) mostra o jogo atual, as referências visuais e os pontos de reuso.
 - **Controles de arena** usam o [mesmo módulo](../../dist/controles-arena.js) nos cursos e em Chagasico. O toque esquerdo move e o direito mira e dispara. No computador, o jogador usa teclado e mouse ou J para atacar.
 - **Parasitos zoonóticos** começam com a [rota de Toxocara canis](../decisoes/rotas-de-parasitos.md), no mesmo menu e motor das rotas virais. O ovo atravessa duas arenas ambientais e a larva entra no hospedeiro acidental com as escolhas de adaptação e companheiro.

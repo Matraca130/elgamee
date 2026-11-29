@@ -1,3 +1,6 @@
+import { hepaticGuide } from './guia-hepatica.js';
+import { hepaticChapter, hepaticLabStage } from './capitulo-hepatico.js';
+import { atualizarLancetas, desenharLancetas, desenharAliadoHepatico, desenharHepatocito } from './arte-hepatica.js';
 import { partidaArena, chegadaArena } from './transicao-arena.js';
 import { desenharOndaAnticorpos } from './onda-anticorpos.js';
 import { desenharSolturaDefesa } from './onda-defesa.js';
@@ -22,7 +25,7 @@ import { formasOocisto, proximaFormaOocisto, perguntasCrescente, sortearPergunta
 const root=document.getElementById('lobulo-game');
 const $=id=>root.querySelector('#'+id);
 const cv=$('cv'), stage=$('stage'), terrain=$('arenaTerrain'), roomAtlas=$('roomAtlas');
-const parasiteAtlas=$('parasiteAtlas');
+const parasiteAtlas=$('parasiteAtlas'), hepaticAtlas=$('hepaticTerrain');
 const chapters={
  influenza:{
   id:'influenza',title:'Influenza',short:'Influenza',topic:'Influenza',
@@ -33,7 +36,8 @@ const chapters={
  },
  vsr:vsrChapter,
  toxoplasmose:toxoplasmoseChapter,
- toxocara:toxocaraChapter
+ toxocara:toxocaraChapter,
+ hepatites:hepaticChapter
 };
 const isParasiteChapter=chapter=>chapter===toxocaraChapter||chapter===toxoplasmoseChapter;
 const courseLimits=atlasCourseLimits;
@@ -71,6 +75,15 @@ const RARITIES={
 const UPGRADE_RARITIES={common:['common','rare','epic'],rare:['rare','epic','legendary']};
 const SUPER_STATES={empty:'Faça um dash no anel',ready:'Pronto',armed:'No próximo disparo'};
 const TRAITS={
+ hbs:{slot:'defesa',name:'Manto de superfície',icon:'⬡',color:'#d99759',rarity:'rare',maxRank:1,
+  desc:'O manto âmbar reduz em 24% o dano que você recebe.',study:hepaticGuide.genes.surface.note},
+ hbc:{slot:'nucleo',name:'Carapaça do núcleo',icon:'◇',color:'#e5be82',rarity:'rare',maxRank:1,
+  desc:'O núcleo fica mais firme e cada disparo causa 6 de dano extra.',study:hepaticGuide.genes.core.note},
+ hbe:{slot:'pulso',name:'Pulso secretado',icon:'◎',color:'#e996cb',rarity:'epic',maxRank:1,
+  desc:'Cada terceiro disparo solta um pulso rosa que atinge as defesas próximas.',study:hepaticGuide.genes.precore.note},
+ hbx:{slot:'status',name:'Marca X',icon:'✦',color:'#b289ef',rarity:'special',maxRank:1,
+  desc:'A cada quatro acertos diretos, uma ruptura violeta atinge a defesa marcada e espalha o impacto.',
+  study:hepaticGuide.genes.x.note},
  ha:{slot:'ataque',name:'Hemaglutinina',icon:'✺',color:'#a45826',rarity:'common',
   desc:'Fortalece os disparos. No nível 2, o golpe alcança até dois alvos.',
   study:'A hemaglutinina (HA) é uma proteína do envoltório. Ela ajuda o influenza a se ligar à célula. Anticorpos contra HA podem neutralizar o vírus.'},
@@ -228,7 +241,7 @@ function addTargets() {
 }
 
 function room() {
- return S.chapter.stages[S.step];
+ return S.hepatic?.lab?hepaticLabStage:S.chapter.stages[S.step];
 }
 
 function chapterMorph(){
@@ -247,6 +260,7 @@ function createState() {
   p:{...first.spawn,r:15,hp:stats.hp,max:stats.hp,fx:0,fy:1,facing:1,walk:0,locomocao:criarLocomocao(),dash:0,dashAt:-1,
    cooldown:0,hitAt:-2,castAt:-1,shot:null},
   slots:{movimento:{id:'dash',rank:1}},fusions:new Set(),enemies:[],orbs:[],effects:[],projectiles:[],
+  hepatic:chapter===hepaticChapter?{enteredAt:0,met:false,revealed:false,ally:null,xHits:0,allyShotAt:-2}:null,
   parasite:isParasiteChapter(chapter)?{
    adaptacao:null,companheiro:null,shield:false,casts:0,ovo:eggLook,
    oocisto:chapter===toxoplasmoseChapter,morfologia:null,mudanca:null,encaixe:null,gato:null,metamorfose:null,crescenteAt:-1
@@ -368,8 +382,10 @@ function harm(amount) {
   return;
  }
  const forma=formasOocisto[S.parasite?.morfologia];
- p.hp=Math.max(0,p.hp-amount*S.stats.damageTaken*(forma?.defense??1)*(1-traitRank('shell')*.14));
+ const damage=amount*S.stats.damageTaken*(forma?.defense??1)*(1-traitRank('shell')*.14-traitRank('hbs')*.24);
+ p.hp=Math.max(0,p.hp-damage);
  p.hitAt=S.clock;
+ if(S.hepatic?.lab)S.hepatic.lab.received=damage;
 }
 
 function addEffect(effect) {
@@ -380,6 +396,12 @@ function addEffect(effect) {
 function hit(enemy,damage) {
  if(enemy.hp<=0)return;
  enemy.hp-=damage;enemy.hitAt=S.clock;
+ const lab=S.hepatic?.lab;
+ if(lab){
+  lab.hitCount++;lab.damage=damage;
+  if(enemy.hp<=0)enemy.retornaEm=S.clock+.9;
+  return;
+ }
  if(S.treino){
   S.treino.acertos++;
   S.treino.dano=damage;
@@ -505,7 +527,7 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
  const color=ha||S.parasite?'#ffe5a5':'#b8f8fd';
  const effectType=releasePose?'pellet':'strike';
  const shapeDamage=influenzaCore.stats(S.segmented).attackOffset+(S.variation?.attackOffset??0);
- const damage=S.stats.attack+ha*4+core*4+crescent*4+shapeDamage;
+ const damage=S.stats.attack+ha*4+core*4+crescent*4+traitRank('hbc')*6+shapeDamage;
  if(S.parasite?.oocisto){
   const target=shot.manual?oocistoAimPoint(p,ray,reach):primary??oocistoAimPoint(p,ray,reach);
   if(traitRank('laser')){
@@ -538,7 +560,20 @@ function releaseAttack(shot,releasePose,nearby=attackTargets(S.p,shot.reach)) {
   addEffect({type:'pulse',x:p.x,y:p.y,r,color:pulsoDourado?'#ffcc63':'#ffe7a7',life:.34});
   for(const enemy of S.enemies)if(distance(enemy,p)<r+enemy.r)hit(enemy,pulsoDourado?18:11);
  }
- if(!S.parasite)assistShots(nearby,ray);
+ if(S.hepatic)hepaticAttack(p,targets[0]);
+ if(!S.parasite&&!S.hepatic?.lab)assistShots(nearby,ray);
+}
+
+function hepaticAttack(p,target){
+ if(traitRank('hbe')&&S.casts%3===0){
+  const r=103;
+  addEffect({type:'pulse',x:p.x,y:p.y,r,color:'#ff9ccc',life:.4});
+  for(const enemy of S.enemies)if(distance(enemy,p)<r+enemy.r)hit(enemy,20);
+ }
+ if(!traitRank('hbx')||!target||++S.hepatic.xHits%4)return;
+ const r=80;
+ addEffect({type:'pulse',x:target.x,y:target.y,r,color:'#d9acff',life:.46,ondaDefesa:true});
+ for(const enemy of S.enemies)if(distance(enemy,target)<r+enemy.r)hit(enemy,24);
 }
 
 function attack(dt) {
@@ -618,7 +653,7 @@ function moverUmaDefesa(enemy,p,patrolRange,dt) {
  if(enemy.windup>0) {
   enemy.windup=Math.max(0,enemy.windup-dt);
   if(enemy.windup===0) {
-   const pressure=pressurePattern(enemy),antibody=enemy.type==='lungs'&&!pressure;
+   const pressure=pressurePattern(enemy),antibody=(boss.antibody||enemy.type==='lungs')&&!pressure;
    enemy.waves++;
    enemy.waveAt=S.clock;
    enemy.waveKind=pressure?'campo':'pulso';
@@ -673,8 +708,8 @@ function spawnBoss(id) {
  const {x,y,name}=S.chapter.bosses[id];
  S.enemies.push(actor(id,x,y,true));
  S.encounter=id;
- const cue=id==='lungs'?'Pulmões · desvie do pulso violeta e saia do campo dourado.':
-  name+' entrou na arena. Saia do anel quando ele se acender.';
+ const cue=S.chapter.bosses[id].cue??(id==='lungs'?'Pulmões · desvie do pulso violeta e saia do campo dourado.':
+  name+' entrou na arena. Saia do anel quando ele se acender.');
  announce(cue);
 }
 
@@ -720,6 +755,76 @@ function showToxoDevelopments(area) {
   {depoisDaPergunta:mostrarEncaixesToxo});
 }
 
+const hepaticTraits={hbs:'surface',hbc:'core',hbe:'precore'};
+
+function hepaticDialogue(title,line,onContinue,label='Travessia do Estige'){
+ S.round={kind:'dialogue',returnTo:()=>{
+  S.round=null;
+  onContinue();
+ }};
+ setupChoice(title,label,line);
+ $('contBtn').hidden=false;
+ $('contBtn').focus({preventScroll:true});
+}
+
+function hepaticDevelopments(){
+ const cards=Object.keys(hepaticTraits).filter(canEquip).map(traitCard);
+ showDraft(cards,'Escolha uma evolução',room().name+' · rotas do HBV',
+  'Escolha superfície, capsídeo ou secreção. A pergunta liga o poder da arena à proteína que o inspirou.',
+  null,card=>hepaticGuide.genes[hepaticTraits[card.id]],{
+   choose:card=>openQuiz(hepaticGuide.genes[hepaticTraits[card.id]],'development',correct=>{
+    if(correct){equip(card.id);hepaticX();}
+    else hepaticDevelopments();
+   },'Acerte para equipar '+card.name+'.'),
+   skip:'Seguir com o equipamento atual'
+  });
+}
+
+function hepaticX(){
+ const card=traitCard('hbx');
+ showChallenge(card,'Desafio do gene X','O quarto acerto direto pode romper a armadura da defesa marcada.',
+  resumeAfterChallenge,{question:hepaticGuide.genes.x,unlock:()=>equip('hbx')});
+}
+
+function hepaticEncounter(){
+ const state=S.hepatic, area=room();
+ if(!state?.ally||distance(S.p,state.ally)>52)return false;
+ if(!S.step&&!state.met){
+  state.met=true;
+  hepaticDialogue(area.ally.label,area.ally.line,resumeAfterChallenge);
+  return true;
+ }
+ if(!area.reveal||state.revealed)return false;
+ openQuiz(hepaticGuide.reveal,'story',correct=>{
+  if(!correct){
+   hepaticDialogue('Leia o arquivo novamente','Compare o antígeno de superfície com o anticorpo da fase aguda.',resumeAfterChallenge);
+   return;
+  }
+  state.revealed=true;
+  hepaticDialogue(area.reveal.speaker,area.reveal.line,hepaticDevelopments,'Identidade revelada');
+ },'Identifique o viajante pelo registro do fígado.');
+ return true;
+}
+
+function updateHepaticAlly(dt){
+ const state=S.hepatic;
+ if(!state?.ally||!state.met||(!state.revealed&&S.step>0))return;
+ const ally=state.ally,p=S.p,d=distance(ally,p);
+ if(d>49){
+  const travel=Math.min(d-49,88*dt)/d;
+  ally.x+=(p.x-ally.x)*travel;
+  ally.y+=(p.y-ally.y)*travel;
+ }
+ if(!state.revealed||S.roomCleared||S.clock-state.allyShotAt<1.7)return;
+ const enemy=attackTargets(ally,140)[0];
+ if(!enemy)return;
+ state.allyShotAt=S.clock;
+ addEffect({type:'assist',x:ally.x,y:ally.y-4,x2:enemy.x,y2:enemy.y,color:'#ffd98c',life:.23});
+ hit(enemy,8);
+}
+
+const passageName=()=>S.chapter.passage??(S.parasite?'Passagem':'Corrente de ar');
+
 function arenaReward() {
  const area=room(), reward=area.reward;
  S.roomCleared=true;
@@ -731,6 +836,14 @@ function arenaReward() {
  S.p.hp=Math.min(S.p.max,S.p.hp+14);
  if(reward)equip(reward);
  levelAfterArena();
+ if(S.hepatic){
+  const pool=S.step?Object.values(hepaticGuide.profiles):[hepaticGuide.entry];
+  openQuiz(atlasQuiz.nextQuestion(pool,S.history),'cycle',correct=>{
+   if(correct)S.p.hp=Math.min(S.p.max,S.p.hp+12);
+   resumeAfterChallenge();
+  },'Acerte para recuperar 12 pontos de integridade.');
+  return;
+ }
  if(S.parasite){
   const question=S.parasite.oocisto?sortearPergunta(perguntasToxo[area.banco],S.history):area.question;
   openQuiz(question,'cycle',correct=>{
@@ -764,7 +877,7 @@ function leaveArena() {
  if(!next)return;
  S.phase='travel';
  S.wind={time:0,x:S.p.x,y:S.p.y};
- $('travelNote').textContent=S.parasite?'Passagem para '+next.name:'Corrente de ar para '+next.name;
+ $('travelNote').textContent=passageName()+' · '+next.name;
  clearInput();setPanel('travel');syncArena();
 }
 
@@ -774,6 +887,10 @@ function enterArena(step) {
  S.variation=influenzaCore.roll(S.segmented);
  Object.assign(S.p,{...room().spawn,walk:0,dash:0,dashAt:-1,castAt:-1,shot:null,escoltaToxocara:null});
  S.pressure=null;S.studySeen=false;
+ if(S.hepatic){
+  S.hepatic.enteredAt=S.clock;
+  S.hepatic.ally=room().ally?{...room().ally}:null;
+ }
  if(S.parasite){
   S.parasite.shield=Boolean(evolucoesToxocara[S.parasite.companheiro]?.shield);
   S.parasite.casts=0;
@@ -786,7 +903,7 @@ function enterArena(step) {
 function travel(dt) {
  const wind=S.wind;
  wind.time+=dt;S.clock+=dt;
- const {deriva,avanço,completa}=partidaArena(wind.time,reduce,Boolean(S.parasite));
+ const {deriva,avanço,completa}=partidaArena(wind.time,reduce,Boolean(S.parasite||S.hepatic));
  S.p.x=wind.x+deriva;
  S.p.y=wind.y+avanço;
  if(!S.parasite)arenaReplication.update(S.replication,S.p,S.clock,dt,false);
@@ -800,6 +917,7 @@ function travel(dt) {
 
 function checkpoint() {
  const area=room();
+ if(S.hepatic&&(!S.hepatic.met||(area.reveal&&!S.hepatic.revealed)))return false;
  if(S.enemies.some(enemy=>enemy.required))return false;
  if(!S.encounter&&distance(area,S.p)>62)return false;
  if(area.boss&&!S.encounter){spawnBoss(area.boss);return false;}
@@ -824,7 +942,7 @@ function studyPost() {
  if(treino)return null;
  const area=room();
  if(S.parasite?.oocisto)return area.postoFelino??(!S.slots.ataque?area.postoCrescente:null);
- return area.study;
+ return area.study?.afterReveal&&!S.hepatic?.revealed?null:area.study;
 }
 
 function studyCheckpoint() {
@@ -863,6 +981,14 @@ function studyCheckpoint() {
  return true;
 }
 
+function tickHepaticLab(dt){
+ atualizarLancetas(room(),S.clock-S.hepatic.enteredAt,S.p,harm);
+ if(S.p.hp<=0)S.p.hp=S.p.max;
+ attack(dt);
+ for(const enemy of S.enemies)if(enemy.hp<=0&&S.clock>=enemy.retornaEm)enemy.hp=enemy.max;
+ S.effects=S.effects.filter(effect=>S.clock-effect.born<effect.life);
+}
+
 function update(dt) {
  S.clock+=dt;
  if(S.parasite?.metamorfose!=null){
@@ -870,6 +996,7 @@ function update(dt) {
   S.parasite.metamorfose=null;
  }
  move(dt);
+ if(S.hepatic?.lab){tickHepaticLab(dt);return;}
  if(S.p.saltoGato){
   const {animation,ray}=S.p.saltoGato;
   if(animation.avancar(dt,evento=>{
@@ -886,7 +1013,12 @@ function update(dt) {
   if(room().exit&&distance(room().exit,S.p)<45)leaveArena();
   return;
  }
- if(!treino&&(mucusCheck(dt)||studyCheckpoint()))return;
+ if(!treino&&(hepaticEncounter()||mucusCheck(dt)||studyCheckpoint()))return;
+ if(S.hepatic){
+  atualizarLancetas(room(),S.clock-S.hepatic.enteredAt,S.p,harm);
+  if(S.p.hp<=0){finish(false);return;}
+  updateHepaticAlly(dt);
+ }
  attack(dt);
  if(!treino)moveDefenses(dt);
  if(S.projectiles.length){
@@ -919,6 +1051,7 @@ function rarityBadge(rarity) {
 function mostraMontagem(card) {
  if(!card)return false;
  if(S.parasite?.oocisto||card.kind==='parasite'||card.kind==='fusion'||card.segmented)return true;
+ if(S.hepatic)return hepaticLabTraits.includes(card.id);
  return S.chapter.id==='influenza'&&['ha','na','shell','veil','magnet','reserve'].includes(card.id);
 }
 
@@ -946,7 +1079,7 @@ function buttonCard(card, onChoose, renderForm=false) {
  const body=document.createElement('span');body.className='build-desc';body.textContent=card.desc;
  content.append(meta,title,body);button.append(icon,content);
  button.addEventListener('click',onChoose);
- if(card.kind!=='crest'){
+ if(card.kind!=='crest'&&S.phase!=='hepatic-lab'){
   button.addEventListener('focus',()=>previewEvolution(card));
   button.addEventListener('pointerenter',()=>previewEvolution(card));
  }
@@ -955,8 +1088,13 @@ function buttonCard(card, onChoose, renderForm=false) {
 
 function setPanel(phase) {
  stage.dataset.phase=phase;
- for(const [id,state] of [['intro','intro'],['lv','level'],['pause','pause'],['end','end']])$(id).hidden=phase!==state;
- $('hud').hidden=phase==='intro';
+ const testing=Boolean(S?.hepatic?.lab);
+ for(const [id,state] of [['intro','intro'],['lv','level'],['pause','pause'],['end','end'],['hepaticLab','hepatic-lab']])$(id).hidden=phase!==state;
+ $('hud').hidden=phase==='intro'||phase==='hepatic-lab';
+ $('regionTrack').hidden=testing;
+ $('crewHud').hidden=testing;
+ $('crewPause').hidden=testing;
+ $('hepaticLabExit').hidden=!testing;
  $('arenaActions').hidden=phase!=='play';
  $('travelNote').hidden=phase!=='travel'&&phase!=='crest';
  $('touchLegend').hidden=phase!=='play'||!controls.hasTouch();
@@ -1017,14 +1155,18 @@ function setupCourses(){
 
 function renderChapter(){
  const chapter=selectedChapter, influenza=chapter.id==='influenza';
- const parasite=isParasiteChapter(chapter),oocisto=chapter===toxoplasmoseChapter;
+ const parasite=isParasiteChapter(chapter),oocisto=chapter===toxoplasmoseChapter,hepatic=chapter===hepaticChapter;
  $('chapterTitle').textContent=chapter.title;
  $('chapterLead').textContent=chapter.lead;
- $('chapterGroup').textContent=parasite?'Atlas Viral · '+(oocisto?'Toxoplasma gondii':'Toxocara canis'):'Atlas Viral · Fase respiratória';
+ $('chapterGroup').textContent=parasite?'Atlas Viral · '+(oocisto?'Toxoplasma gondii':'Toxocara canis'):hepatic?chapter.group:'Atlas Viral · Fase respiratória';
  $('integrityLabel').textContent=parasite?'Integridade':'Integridade viral';
  $('genomeOption').hidden=parasite||Boolean(chapter.fixedGenome);
  for(const id of ['bodySelect','faceSelect','surfaceSelect','replicationSelect'])$(id).closest('label').hidden=parasite;
- for(const id of ['virusSlots','virusFusions','virusGenome','virusGuide','arenaTerrain'])$(id).hidden=parasite;
+ for(const id of ['virusFusions','virusGenome','virusGuide','arenaTerrain'])$(id).hidden=parasite||hepatic;
+ $('virusSlots').hidden=parasite;
+ $('hepaticHelp').hidden=!hepatic;
+ $('hepaticLabBtn').hidden=!hepatic;
+ hepaticAtlas.hidden=!hepatic;
  $('parasiteHelp').hidden=chapter!==toxocaraChapter;
  $('eggLooks').hidden=chapter!==toxocaraChapter;
  $('toxoplasmoseHelp').hidden=!oocisto;
@@ -1033,7 +1175,7 @@ function renderChapter(){
  $('parasiteTerrain').hidden=!parasite;
  $('parasiteTerrain').setAttribute('aria-label',oocisto?
   'Solo sombreado, quintal do felino e passagem intestinal':'Solo sombreado, terra do jardim e passagem intestinal');
- $('routeCaption').textContent=parasite?'Mapa do percurso zoonótico':'Mapa das vias respiratórias';
+ $('routeCaption').textContent=parasite?'Mapa do percurso zoonótico':hepatic?chapter.canto:'Mapa das vias respiratórias';
  $('influenzaDefenses').hidden=!influenza;
  $('influenzaPathogenesis').hidden=!influenza;
  $('influenzaCoreHelp').hidden=!influenza;
@@ -1052,7 +1194,7 @@ function renderChapter(){
   entry.append(name,detail);$('campaignRoute').append(entry);
   const region=document.createElement('li');region.textContent=area.name;$('regionTrack').append(region);
  }
- if(!parasite){$('guideTopic').value=chapter.topic;renderGuideQuestions();}
+ if(!parasite&&!hepatic){$('guideTopic').value=chapter.topic;renderGuideQuestions();}
  renderCourseStatus();
  updateKit();
  renderIntroduction();
@@ -1099,6 +1241,25 @@ function startRun() {
  S=createState();lastHud='';clearInput();enterArena(0);
  setPanel('play');syncArena();
  if(S)cv.focus({preventScroll:true});
+}
+
+const hepaticLabTraits=[...Object.keys(hepaticTraits),'hbx'];
+
+function showHepaticLab(){
+ S=createState();lastHud='';clearInput();
+ S.phase='hepatic-lab';
+ const list=$('hepaticLabCards');
+ list.replaceChildren(...hepaticLabTraits.map(id=>buttonCard(traitCard(id),()=>startHepaticLab(id),true)));
+ setPanel(S.phase);syncArena();
+ list.firstElementChild?.focus({preventScroll:true});
+}
+
+function startHepaticLab(id){
+ S=createState();lastHud='';clearInput();
+ S.hepatic.lab={id,hitCount:0,damage:0,received:0};
+ equip(id);enterArena(0);
+ setPanel('play');syncArena();
+ cv.focus({preventScroll:true});
 }
 
 function pedirGolpeTreino() {
@@ -1507,7 +1668,7 @@ function continueRun() {
   return;
  }
  S.phase='play';clearInput();setPanel('play');syncArena();cv.focus({preventScroll:true});
- if(S.roomCleared)announce(S.parasite?'Chegue à passagem para avançar.':'Chegue à corrente de ar para avançar.');
+ if(S.roomCleared)announce('Rota aberta · '+passageName()+'.');
 }
 
 function parasiteFormName() {
@@ -1582,8 +1743,9 @@ function finish(won) {
  setPanel('end');syncArena();
  const oocisto=S.parasite?.oocisto;
  $('endH').textContent=won?(oocisto?(S.parasite.gato?'Gato · caminho concluído':'Oocisto · caminho concluído'):S.chapter.short+' · capítulo concluído'):
-  S.parasite?'A rota foi interrompida':'A defesa respiratória conteve o vírus';
+  S.parasite?'A rota foi interrompida':S.hepatic?S.chapter.loss:'A defesa respiratória conteve o vírus';
  $('endP').textContent=won?S.chapter.win:
+  S.hepatic?'Use o dash para sair dos anéis de defesa e do líquido que as lancetas deixam no chão.':
   'Tente outra combinação e use o dash para sair dos anéis de defesa.';
  $('sInf').textContent=S.cells;$('sBoss').textContent=S.regions+'/'+S.chapter.stages.length;
  $('sDefensesLabel').textContent=S.parasite?'defesas superadas':'células enfrentadas';
@@ -1606,8 +1768,10 @@ function hud() {
  const hp=Math.ceil(p.hp),dashSeconds=Math.ceil(p.cooldown);
  const key=[hp,p.max,S.step,S.level,S.xp,S.impact,S.mucus,boss?.type,boss?.hp,dashSeconds,
   S.roomCleared,S.phase,S.control,controls.hasTouch(),S.segmented?.segments,S.segmented?.profile,S.segmented?.signature,
-  S.fusions.has('eco'),S.superState,charge,allies.length,underPressure,S.studySeen,S.parasite?.shield,S.parasite?.morfologia,S.parasite?.gato].join('|');
- const hudKey=treino?key+'|'+S.treino.acertos:key;
+  S.fusions.has('eco'),S.superState,charge,allies.length,underPressure,S.studySeen,
+  S.hepatic?.met,S.hepatic?.revealed,S.parasite?.shield,S.parasite?.morfologia,S.parasite?.gato].join('|');
+ const lab=S.hepatic?.lab;
+ const hudKey=treino?key+'|'+S.treino.acertos:lab?key+'|'+lab.hitCount+'|'+lab.received:key;
  if(hudKey===lastHud)return;
  lastHud=hudKey;
  $('regionNow').textContent=area.name;$('hpt').textContent=hp+'/'+p.max;
@@ -1615,10 +1779,13 @@ function hud() {
  $('lvt').textContent='Nível '+S.level;$('fbt').textContent=S.parasite?parasiteFormName():'Mal-estar '+S.impact+'%';
  $('xpb').style.width=Math.min(100,100*S.xp/(4+S.level*2))+'%';
  const guide=$('arenaTissue');
- const exitGuide=area.exit?(S.parasite?'Arena concluída · siga até a passagem.':'Arena concluída · siga até a corrente de ar.'):
+ const exitGuide=area.exit?'Arena concluída · '+passageName()+'.':
   'Arena final concluída.';
  guide.textContent=S.roomCleared?exitGuide:
-  boss?'Defesa ativa · '+S.chapter.bosses[boss.type].name:area.task;
+  S.hepatic&&!S.hepatic.met?'Aproxime-se do viajante ferido.':
+  S.hepatic&&area.reveal&&!S.hepatic.revealed?area.reveal.objective:
+  boss?'Defesa ativa · '+S.chapter.bosses[boss.type].name:
+  S.hepatic&&S.step===0?'Abra caminho até o arquivo sinusoidal.':area.task;
  for(const [index,el] of [...$('regionTrack').children].entries()){
   if(index===S.step)el.setAttribute('aria-current','step');
   else el.removeAttribute('aria-current');
@@ -1661,6 +1828,13 @@ function hud() {
   $('fbt').textContent='Último dano '+S.treino.dano;
   $('arenaTissue').textContent='Alvos derrubados '+S.treino.alvos;
  }
+ if(lab){
+  $('regionNow').textContent=TRAITS[lab.id].name;
+  $('lvt').textContent='Acertos '+lab.hitCount;
+  $('fbt').textContent='Último dano '+lab.damage;
+  $('echoStatus').hidden=true;
+  $('arenaTissue').textContent=area.task+(lab.received?' · Último dano recebido '+Math.round(lab.received):'');
+ }
  const bossBar=$('bossBar');bossBar.hidden=!boss||S.phase!=='play';
  if(boss){
   $('bossName').textContent=S.chapter.bosses[boss.type].name;
@@ -1684,7 +1858,13 @@ function drawRoom() {
   if(!g)return;
   g.imageSmoothingQuality='high';
   g.setTransform(pixels/size,0,0,pixels/size,pixels/2,0);
-  respiratory.paintRoom(g,S.parasite?parasiteAtlas:roomAtlas,room());
+  if(S.hepatic&&hepaticAtlas.complete&&hepaticAtlas.naturalWidth){
+   g.drawImage(hepaticAtlas,-size/2,0,size,size);
+   if(S.step){
+    g.fillStyle='rgba(86,29,87,.16)';
+    g.fillRect(-size/2,0,size,size);
+   }
+  }else respiratory.paintRoom(g,S.parasite?parasiteAtlas:roomAtlas,room());
   if(S.chapter.id==='vsr'){
    g.fillStyle='rgba(35,131,122,.13)';
    g.fillRect(-size/2,0,size,size);
@@ -1754,7 +1934,7 @@ function drawDefense(e) {
  const anticipation=e.windup>0?1-e.windup/BOSS_WINDUP_SECONDS:0;
  const pressure=e.windup>0&&Boolean(pressurePattern(e));
  if(boss&&e.windup>0){
-  const antibody=e.type==='lungs'&&!pressure;
+  const antibody=(boss.antibody||e.type==='lungs')&&!pressure;
   if(antibody)desenharOndaAnticorpos(ctx,e.x,e.y,boss.wave,anticipation,'preparo',reduce);
   else {
    const fill=pressure?'rgba(255,181,93,.23)':'rgba(252,92,117,.17)';
@@ -1765,6 +1945,15 @@ function drawDefense(e) {
   }
   if(pressure)drawPressureRings(e.x,e.y,boss.wave,reduce?0:1-anticipation);
  }
+ if(S.hepatic&&e.type==='cell')desenharHepatocito(ctx,e,S.clock,reduce);
+ else drawStandardDefense(e,anticipation,pressure);
+ if(e.required&&!boss&&e.hp<e.max){
+  ctx.fillStyle='#522645';ctx.fillRect(e.x-14,e.y+13,28,4);
+  ctx.fillStyle='#ffdca3';ctx.fillRect(e.x-14,e.y+13,28*e.hp/e.max,4);
+ }
+}
+
+function drawStandardDefense(e,anticipation,pressure){
  const release=Math.max(0,1-(S.clock-(e.waveAt??-1))/.32);
  const golpe=e.windup>0?(pressure?'campo':'pulso'):release>0?e.waveKind:null;
  const pose=defenseIllustration.pose(e.type,{
@@ -1776,10 +1965,6 @@ function drawDefense(e) {
   ctx.font='900 18px system-ui, sans-serif';ctx.textAlign='center';ctx.lineWidth=4;
   ctx.strokeStyle='#44253c';ctx.fillStyle='#ffdda8';
   ctx.strokeText('!',e.x,e.y-20);ctx.fillText('!',e.x,e.y-20);
- }
- if(e.required&&!boss&&e.hp<e.max){
-  ctx.fillStyle='#522645';ctx.fillRect(e.x-14,e.y+13,28,4);
-  ctx.fillStyle='#ffdca3';ctx.fillRect(e.x-14,e.y+13,28*e.hp/e.max,4);
  }
 }
 
@@ -1795,9 +1980,11 @@ function appearance(card=null) {
    magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
  }
  return {
-  morph:S.morph,ha:rank('ha'),na:rank('na'),core:rank('core'),crista:card?.kind==='crest'?card.id:S.crista,
-  defense:Boolean(rank('shell')||rank('veil')),magnet:Boolean(rank('magnet')),reserve:Boolean(rank('reserve')),
+  morph:S.morph,ha:rank('ha'),na:rank('na'),core:Math.max(rank('core'),rank('hbc')),crista:card?.kind==='crest'?card.id:S.crista,
+  defense:Boolean(rank('shell')||rank('veil')||rank('hbs')),magnet:Boolean(rank('magnet')),reserve:Boolean(rank('reserve')),
   segmented:influenzaCore.shape(card?.segmented??S.segmented),variation:S.variation,
+  hepatic:Boolean(S.hepatic), defenseColor:rank('hbs')?'#ffcc86':undefined,
+  secretion:Boolean(rank('hbe')),rupture:Boolean(rank('hbx')),
   antenna:S.fusions.has('eco')||card?.id==='eco',
   vsr:S.chapter.id==='vsr',confluence:S.fusions.has('confluencia')||card?.id==='confluencia',
   fused:S.fusions.has('resonancia')||card?.id==='resonancia'
@@ -1817,7 +2004,7 @@ function parasiteRig(oocisto,fase,ovo,gato) {
 
 function activePlayerRig() {
  return S.parasite?parasiteRig(S.parasite.oocisto,S.step,S.parasite.ovo,S.parasite.gato):
-  S.chapter.id==='vsr'?vsrRig:influenzaRig;
+  S.chapter.id==='vsr'?vsrRig:S.hepatic?null:influenzaRig;
 }
 
 function playerPosition(rig,x,y,r,side) {
@@ -1898,6 +2085,10 @@ function paintPortrait(canvas,look) {
   pendingPortraits.delete(canvas);
   const rig=parasiteRig(look.oocisto,look.fase,look.ovo??'a',look.gato);
   drawParasite(g,playerPosition(rig,canvas.width/2,canvas.height*.52,canvas.width*.25,1),look,rig.modelo.neutra,rig);
+  return;
+ }
+ if(look.hepatic){
+  arenaArt.drawVirus(g,canvas.width/2,canvas.height*.49,canvas.width*.28,look);
   return;
  }
  if(!look.vsr){
@@ -2135,7 +2326,7 @@ function drawControls() {
 }
 
 function drawWind() {
- const quadro=S.phase==='travel'?partidaArena(S.wind.time,reduce,Boolean(S.parasite)):null;
+ const quadro=S.phase==='travel'?partidaArena(S.wind.time,reduce,Boolean(S.parasite||S.hepatic)):null;
  const opacidade=quadro?.opacidade??chegadaArena(S.clock-S.arrivedAt,reduce);
  if(!opacidade&&!quadro?.rastro)return;
  ctx.save();
@@ -2147,7 +2338,7 @@ function drawWind() {
    const x=(i+.5)*W/8+Math.sin(S.clock*3+i)*22;
    const y=((S.wind.time*385+i*103)%(H+190))-150;
    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-21,y+48,x+16,y+120);
-   ctx.strokeStyle=i%2?'rgba(220,253,250,.74)':'rgba(185,224,246,.57)';
+   ctx.strokeStyle=S.hepatic?(i%2?'#f3b483':'#8f578d'):(i%2?'rgba(220,253,250,.74)':'rgba(185,224,246,.57)');
    ctx.lineWidth=2+i%3;ctx.stroke();
   }
  }
@@ -2164,6 +2355,7 @@ function draw() {
  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*ox,dpr*oy);
  const area=room();
  if(!treino)respiratory.drawMucus(ctx,area,S.clock,S.mucus,reduce);
+ if(S.hepatic&&!S.roomCleared)desenharLancetas(ctx,area,S.clock-S.hepatic.enteredAt,reduce);
  const golpe=S.treino?.golpe;
  if(golpe&&!golpe.atingiu){
   const preparo=clamp(1-(golpe.impacto-S.clock)/.8,0,1);
@@ -2177,20 +2369,28 @@ function draw() {
   drawPressureRings(field.x,field.y,field.r,reduce?0:(field.until-S.clock)*.56);
  }
  if(S.roomCleared&&area.exit&&(S.phase==='play'||S.phase==='travel')){
-  arenaArt.marker(ctx,{...area.exit,tone:'#c7f8f7'},S.parasite?'Passagem':'Corrente de ar',true,S.clock,reduce,
-   S.parasite?'checkpoint':'wind');
- }else if(!treino&&!S.roomCleared&&!currentBoss()){
+  arenaArt.marker(ctx,{...area.exit,tone:S.hepatic?'#ffc694':'#c7f8f7'},passageName(),true,S.clock,reduce,
+   S.parasite||S.hepatic?'checkpoint':'wind');
+ }else if(!treino&&!S.hepatic?.lab&&!S.roomCleared&&!currentBoss()){
   arenaArt.marker(ctx,area,area.label,S.enemies.every(e=>!e.required),S.clock,reduce);
  }
  const post=studyPost();
  if(post&&!S.studySeen&&!S.roomCleared){
   arenaArt.marker(ctx,{...post,tone:post.tone??'#f8d68d'},post.label,true,S.clock,reduce,'study');
  }
+ const ally=S.hepatic?.ally;
+ if(ally){
+  if(!S.hepatic.met||area.reveal&&!S.hepatic.revealed){
+   arenaArt.marker(ctx,{...ally,tone:'#f8d3a3'},ally.label,true,S.clock,reduce,'study');
+  }
+  desenharAliadoHepatico(ctx,ally,S.clock-S.hepatic.enteredAt,{revelado:S.hepatic.revealed,reduzido:reduce});
+ }
  for(const orb of S.orbs)arenaArt.drawFragment(ctx,orb,reduce);
  for(const enemy of S.enemies){
-  if(treino)desenharAlvoTreino(ctx,enemy,S.clock);else drawDefense(enemy);
+  if(treino)desenharAlvoTreino(ctx,enemy,S.clock);
+  else if(enemy.hp>0)drawDefense(enemy);
  }
- crew.drawEscort();
+ if(!S.hepatic?.lab)crew.drawEscort();
  drawReplicas();
  const aim=S.phase==='play'&&!S.roomCleared?controls.aim():null;
  if(aim){
@@ -2937,6 +3137,9 @@ document.addEventListener('visibilitychange',()=>{
  else if(treino&&S?.phase==='play')syncArena();
 });
 $('startBtn').addEventListener('click',startRun);
+$('hepaticLabBtn').addEventListener('click',showHepaticLab);
+$('hepaticLabBack').addEventListener('click',()=>{showIntro();$('hepaticLabBtn').focus();});
+$('hepaticLabExit').addEventListener('click',showHepaticLab);
 $('againBtn').addEventListener('click',showIntro);
 $('contBtn').addEventListener('click',continueRun);
 $('equipPreview').addEventListener('click',equipCrest);
@@ -2944,7 +3147,7 @@ $('reviewBtn').addEventListener('click',reviewTrait);
 $('practiceBtn').addEventListener('click',practice);
 $('leavePractice').addEventListener('click',leavePractice);
 $('resumeBtn').addEventListener('click',resume);
-$('restartBtn').addEventListener('click',showIntro);
+$('restartBtn').addEventListener('click',()=>S?.hepatic?.lab?startHepaticLab(S.hepatic.lab.id):showIntro());
 $('pauseBtn').addEventListener('click',()=>{if(S?.phase==='pause')resume();else pauseGame();});
 $('dashBtn').addEventListener('click',()=>{
  dash();
@@ -3011,6 +3214,9 @@ roomAtlas.addEventListener('load',()=>{
  makeRoom();
  if(frameId!==null)draw();
 });
+hepaticAtlas.addEventListener('load',()=>{
+ if(S?.hepatic){makeRoom();if(frameId!==null)draw();}
+});
 parasiteAtlas.addEventListener('load',()=>{
  makeParasitePreview();
  if(S?.parasite){makeRoom();if(frameId!==null)draw();}
@@ -3036,7 +3242,7 @@ function updateKit() {
   'Ovo no ambiente · evolua ao concluir cada arena.';
  $('replicationNote').textContent=parasite?parasiteHint:count+'. Um aliado a cada '+arenaReplication.cost+' fragmentos.';
  $('controlsHelp').textContent=atlasControls.instructions(startingMorph.control);
- paintPortrait($('virusPortrait'),parasite?{parasite:true,fase:0,oocisto,ovo:eggLook}:{morph,vsr:selectedChapter.id==='vsr'});
+ paintPortrait($('virusPortrait'),parasite?{parasite:true,fase:0,oocisto,ovo:eggLook}:{morph,vsr:selectedChapter.id==='vsr',hepatic:selectedChapter===hepaticChapter});
  if(oocisto){
   for(const canvas of $('toxoplasmoseForms').querySelectorAll('canvas')){
    desenharPreviaToxo(canvas,Number(canvas.dataset.form));
@@ -3107,6 +3313,11 @@ if(treino){
 }else{
  makeRoutePreview();makeParasitePreview();
  setupMorphology();setupEggLooks();setupGuide();setupCourses();showIntro();
+ if(selectedChapter===hepaticChapter){
+  const evolution=parametrosTreino.get('evolucao');
+  if(hepaticLabTraits.includes(evolution))startHepaticLab(evolution);
+  else if(parametrosTreino.get('bancada')==='1')showHepaticLab();
+ }
 }
 oocistoAtlas.addEventListener('load',()=>{if(!S)updateKit();});
 globalThis.AtlasElenco?.pronto.then(pronto=>{

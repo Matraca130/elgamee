@@ -408,6 +408,16 @@ label.talent-item{cursor:pointer}
 #loadoutEnd{display:flex;gap:4px 12px;flex-wrap:wrap;margin:10px 0 14px}
 #loadoutEnd li{padding:3px 7px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:6px}
 #stage .arena-card>h2{margin-bottom:5px}
+#stage #hepaticLab{
+  padding-block:clamp(16px,5vw,54px);
+  background:linear-gradient(120deg,#301626b0,#472033ad),url(./arena-hepatica.webp) center/cover no-repeat;
+}
+#hepaticLab .arena-card{width:min(700px,100%);padding:clamp(14px,4vw,28px)}
+#hepaticLabCards{gap:10px;margin-block:16px}
+#hepaticLabCards>.build-card{height:100%;align-items:start}
+@media(min-width:42rem){
+  #hepaticLabCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(min-width:650px){
   #arsenalChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
   #arsenalChoices .build-card{grid-template-columns:1fr;gap:8px;align-content:start;min-height:126px}
