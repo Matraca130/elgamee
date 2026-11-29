@@ -17,6 +17,7 @@ const personagens = {
  larva:ovo('Larva',2),
  'larva-folha':ovo('Larva com Casca de folha',2,{adaptacao:'folha'}),
  'larva-sulco':ovo('Larva com Trilha do sulco',2,{adaptacao:'sulco'}),
+ 'ovo-trichuris':{capitulo:'trichuris',nome:'Trichuris · ovo embrionado'},
  influenza:gripe('Estilete I · Broto','base'), jade:gripe('Estilete II · Lâmina','jade'),
  expansao:gripe('Estilete III · Talho','expansao'), coral:gripe('Estilete IV · Serrilha','coral'),
  vsr:{capitulo:'vsr',nome:'VSR'}, confluencia:{capitulo:'vsr',nome:'VSR com Confluência',confluencia:true}

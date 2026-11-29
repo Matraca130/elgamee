@@ -1,4 +1,4 @@
-const atlasCourseLimits={influenza:4,vsr:2,toxocara:3,toxoplasmose:3,hepatites:2};
+const atlasCourseLimits={influenza:4,vsr:2,toxocara:3,toxoplasmose:3,trichuris:1,hepatites:2};
 const atlasProgress=(()=>{
  const key='atlas-viral-cursos-v1';
  const localOnly=Boolean(document.querySelector('meta[name="atlas-progresso-local"]'));

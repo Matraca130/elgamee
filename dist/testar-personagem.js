@@ -1,6 +1,7 @@
 import { oocistoAuliCarregado, oocistoAuliPronto } from './oocisto-auli-vistas.js';
 import { modeloOocisto } from './arte-oocisto.js';
 import { registros } from './elenco-personagens.js';
+import { modeloOvoTrichuris } from './arte-trichuris.js';
 import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
 import { BROTO_PADRAO, carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
 let pinturaBroto=null,pinturaVivo=null;
@@ -179,6 +180,13 @@ function controle(campo) {
 function desenharRetrato() {
   const {width:w,height:h} = ui.retrato, ctx = ui.retrato.getContext('2d');
   ctx.clearRect(0,0,w,h);
+  if(ator?.tipo==='trichuris'){
+    const escala=Math.min(w,h)/82;
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
+    modeloOvoTrichuris.desenharCamadas(ctx,modeloOvoTrichuris.neutra);
+    ctx.restore();
+    return;
+  }
   if(ator?.tipo==='influenza'){
     const modo=opcoes?.brotoPiloto;
     ctx.save();ctx.translate(w/2,h*.61);ctx.scale(w/125,h/125);
