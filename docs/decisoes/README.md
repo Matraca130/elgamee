@@ -16,6 +16,7 @@ Use este índice para saber por que o Atlas Viral funciona do jeito atual. As re
 | [Manter um endereço fixo para a prévia jogável](previa-github-pages.md) | Aceita | Publicação |
 | [Criar rotas de parasitos a partir do ciclo de cada espécie](rotas-de-parasitos.md) | Aceita | Jogo e conteúdo |
 | [Criar personagens no mesmo motor e com o mesmo controlador](criacao-de-personagens.md) | Aceita | Arte e jogo |
+| [Combinar evoluções e dar peso ao combate](combate-e-direcao-visual.md) | Aceita para o projeto. Tisulares em proposta | Combate, progressão e arte |
 | [Controlar cada personagem em uma arena de teste](teste-livre-de-personagens.md) | Aceita | Jogabilidade e validação |
 | [Desenvolver primeiro o oocisto](caminhos-da-morfologia.md) | Aceita | Personagens e progressão |
 | [Comparar o ovo e testar antenas intercambiáveis na arena](previa-ovo-e-antenas.md) | Proposta | Arte, animação e progressão |

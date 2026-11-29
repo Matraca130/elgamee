@@ -24,6 +24,8 @@ Mostre referências, esboços ou estudos de direção visual para os elementos e
 
 Diga junto da imagem se o jogador controla a forma ou se ganha um traço morfológico, uma habilidade ou um status. Explique como isso muda o movimento, o combate ou a progressão, incluindo o que acontece na transformação seguinte. Registre a escolha do criador na ficha antes de produzir a arte definitiva e implementar a versão aprovada.
 
+Mostre como o ataque inicial muda com uma evolução isolada e com duas evoluções compatíveis. Use os [princípios de combate e direção visual](combate-e-direcao-visual.md) para comparar a origem do golpe, o movimento e o impacto.
+
 ## Montar o personagem
 
 1. **Desenhe a silhueta.** Trabalhe na escala da arena, cerca de 50 pixels. Use um contorno legível, luz no alto à esquerda e uma paleta que distinga o personagem. Separe corpo e peças que se mexem. Defina o centro do corpo e o ponto de rotação de cada peça.

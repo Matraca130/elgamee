@@ -49,9 +49,9 @@
   },
   {
     "tema": "combate",
-    "busca": ["controles", "mira", "ataque", "dash", "super", "raridade", "patogenia", "eco inflamatório", "replicação", "replicación", "ecos", "aliados"],
-    "resumo": "Disparos, defesas, fusões e aliados temporários.",
-    "arquivos": ["AGENTS.md", "dist/controles-arena.js", "dist/jogo.js", "dist/replicacao.js", "dist/arte-jogo.js", "dist/arte-defesas.js"]
+    "busca": ["controles", "mira", "ataque", "dash", "super", "raridade", "patogenia", "eco inflamatório", "replicação", "replicación", "ecos", "aliados", "binding of isaac", "hollow knight", "sinergia", "direção visual", "tisulares"],
+    "resumo": "Combinações do ataque, controle e leitura do impacto. Disparos, defesas, fusões e aliados temporários.",
+    "arquivos": ["docs/decisoes/combate-e-direcao-visual.md", "AGENTS.md", "dist/controles-arena.js", "dist/jogo.js", "dist/replicacao.js", "dist/arte-jogo.js", "dist/arte-defesas.js"]
   },
   {
     "tema": "perguntas",
