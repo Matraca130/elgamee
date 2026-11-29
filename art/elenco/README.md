@@ -1,5 +1,7 @@
 # Extrair as pinturas para a arena
 
+Consulte o [acervo por personagem](personagens/README.md) para identificar a forma base, as ações registradas e os modelos 3D associados.
+
 Use os [desenhos da galeria](../../docs/arte/elenco/README.md) para identificar a prancha e a posição escolhidas. Cada quadro da arena recebe a identificação da pintura de origem, como `01-5` para o Oocisto II alado e `10-3` para o salto do Gato final.
 
 Com Python 3, Pillow, NumPy e SciPy disponíveis, execute na raiz do projeto:

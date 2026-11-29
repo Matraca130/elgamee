@@ -6,6 +6,8 @@ Todo personagem jogável novo entra no mesmo motor de arena e usa o controlador 
 
 ## Anotar as características
 
+Abra a [ficha da forma no acervo](../../art/elenco/personagens/README.md) ou crie uma a partir do [modelo](../../art/elenco/personagens/MODELO.md). Mantenha a base visível e registre as prévias e as fontes de cada movimento 2D ou 3D conforme forem produzidos.
+
 Receba a descrição por voz ou por escrito e converta em uma ficha curta. Registre as ideias abertas como propostas. Use a guia indicada para o curso e anote a página ou seção para cada afirmação biológica. Quando a fonte não cobrir uma ideia, deixe o dado pendente de revisão.
 
 | Campo | O que registrar |

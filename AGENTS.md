@@ -36,6 +36,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Criação de personagens
 
+- Abra o [acervo visual por personagem](art/elenco/personagens/README.md) antes de criar poses ou revisar uma forma. Para cada personagem novo, guarde na ficha a base escolhida, as ações por estágio com prévia visual e os arquivos 3D existentes. Em revisões, compare a proposta com a arte em uso e registre a opção testada e aprovada.
+
 - Para animar uma arte escolhida pelo criador, siga [o guia de produção e animação do elenco](docs/decisoes/produzir-animacoes-do-elenco.md). Preserve a identidade dos estágios anteriores. O perfil mais baixo e os tufos pontiagudos pertencem à última evolução do Gato. Consulte as poses e o comportamento no estúdio e dentro da campanha antes de alterar duração, encaixe ou ponto de soltura.
 
 - Construa cada personagem a partir de uma forma ativa, do estágio dessa forma e dos traços equipados. No mesmo estágio, duas partidas podem produzir silhuetas, movimentos e ataques diferentes. Identifique a vaga de cada efeito e o ponto de encaixe de cada peça. Ao avançar de estágio, conserve os traços compatíveis. Mostre a transformação especial em Gato como fantasia jogável.
