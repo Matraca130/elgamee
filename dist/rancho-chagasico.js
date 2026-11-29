@@ -565,7 +565,8 @@ function draw(state) {
   drawGround(state);
   drawActors(state);
   if (mode === 'play') atlasControls.drawAim(ctx, state.hero, controls.aim(), {
-    radius: trainingId === 'armadilha' ? TRAP_RADIUS : 0
+    radius: trainingId === 'armadilha' ? TRAP_RADIUS : 0,
+    style: trainingForm ? params.get('visualMira') : null
   });
   drawEffects(state);
   if (controls.hasTouch()) {

@@ -443,9 +443,10 @@ function pintarFarejador(g,r,ciclo,peso,farejo) {
   g.drawImage(imagem,sx+junta,sy,w-junta,h,0,-altura/2,(w-junta)*unidade,altura);
 }
 
-function farejadorAxial(g,perfil,vertical,axial,ciclo,peso,farejo) {
-  if(!axial)return;
-  g.save();g.globalAlpha*=axial;
+function farejadorAxial(g,perfil,vertical,ciclo,peso,farejo) {
+  g.save();
+  // Projeta a única vista axial, mantendo as patas na altura do chão.
+  g.scale(1+.27*Math.abs(perfil),1);
   const frente=vertical>0;
   g.translate(perfil*6,vertical*1.8+farejo*1.2);
   g.beginPath();g.moveTo(-2,-3);g.quadraticCurveTo(-6,-7,-3.8,-11.2);
@@ -487,14 +488,14 @@ export function desenharCompanheiro(ctx,nome,x,y,{escala=1,lado=1,tempo=0,movime
   if(!recorte)companheiroReserva(ctx,nome,0,0);
   else if(fareja) {
     const vertical=locomocao?.olharY??0, perfil=(locomocao?.olharX??ladoVisual)*ladoVisual;
-    const axial=Math.min(1,Math.max(0,(Math.abs(vertical)-.45)/.45));
     ctx.rotate(vertical*perfil*.19);
-    if (axial<1) {
-      ctx.save();ctx.globalAlpha*=1-axial;
+    // Uma pose por quadro: a pintura de perfil e a vista de frente tinham
+    // focinhos independentes, que apareciam juntos durante a diagonal.
+    if (Math.abs(vertical)>=Math.SQRT1_2) {
+      farejadorAxial(ctx,perfil,vertical,ciclo,peso,farejo);
+    } else {
       pintarVolume(ctx,locomocao,34,29,.69,g => {g.save();pintarFarejador(g,recorte,ciclo,peso,farejo);g.restore();});
-      ctx.restore();
     }
-    farejadorAxial(ctx,perfil,vertical,axial,ciclo,peso,farejo);
   } else pintarBroto(ctx,recorte,locomocao,ciclo,peso,guarda);
   ctx.restore();
 }
