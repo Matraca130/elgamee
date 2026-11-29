@@ -18,6 +18,11 @@ Antes de desenhar, anote o personagem, a forma, o estágio, os traços equipados
 
 ## Da prancha até a arena
 
+Antes de criar uma forma, aplique a [fórmula obrigatória aprovada no Gato final](sprites-2d-do-elenco.md#fórmula-aprovada-no-gato-final-29-de-novembro-de-2026).
+Use o [teste visual do piloto](../../tests/gato-rosto-render.html) como referência para
+validar na tela, separadamente da lógica do disparo, cada marca visual de equipamento.
+
+
 1. **Escolher o que identifica o personagem.** Desenhe em tamanho grande e confira a silhueta a cerca de 50 px na escala de jogo. O Oocisto mantém o olho dourado e o corpo oval. O Gato herda o olhar, a marca clara na testa e o ouro da casca. Cada chefe tem um volume e um gesto de ataque reconhecíveis. Nos auxiliares, acompanhe a silhueta do mesmo mascote no retrato e na escolta.
 2. **Produzir poses que expressem a ação.** Fixe direção da luz, lado da mira, cores e marcas do personagem. Desenhe repouso, preparação, soltura e recuperação com articulações e distribuição de peso diferentes. Para o Gato, comprima o quadril, estenda a pata dianteira, plante-a e recupere o equilíbrio. Confira cada quadro espelhado. Deixe espaço nas bordas para cauda, asa ou projétil. Uma peça que muda por escolha do jogador deve poder ser desenhada separadamente do corpo.
 3. **Preparar a folha de sprites.** Use as [pranchas e os recortes de origem](../arte/elenco/) e execute, da raiz, `python3 art/elenco/recortar.py` com as dependências indicadas no [script](../../art/elenco/recortar.py). Revise transparência sobre fundo claro e escuro, pontas, contornos, placas soltas e mãos. Confira se a sombra do chão acompanha o salto e se o objeto lançado foi separado da mão. Mantenha o recorte de origem na revisão para outra IA poder gerar os mesmos quadros.
