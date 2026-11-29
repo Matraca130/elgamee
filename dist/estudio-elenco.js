@@ -1,3 +1,6 @@
+import { poseTiroNormalOocisto } from './oocisto-gesto-tiro.js';
+import { permiteOocistoAuli, oocistoAuliPronto } from './oocisto-auli-vistas.js';
+const oocistoAuli=new URLSearchParams(location.search).get('oocistoVisual')==='auli';
 import { registros } from './elenco-personagens.js';
 import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 import { tempoGolpeEstudo } from './treino-npc-modelo.js';
@@ -155,6 +158,7 @@ function desenharRig(ctx, t, tamanho, anterior, locomocao) {
   if (tracosPorTipo[ator.tipo]) Object.assign(look,aparenciaEquipada());
   if (ator.tipo === 'oocisto') {
     const primeiraForma = anterior || (formaDoTreino === 'oocisto-i' && qual !== 'evoluir');
+    look.oocistoAuli=oocistoAuli;
     look.nivelMorfologia = ator.aparencia.nivelMorfologia ?? (primeiraForma ? 1 : 2);
     if (qual === 'encaixar') montarTracos(look,t);
     if (!anterior && qual === 'evoluir' && t < 1) look.mudanca = { de:1, t };
@@ -184,7 +188,10 @@ function desenharRig(ctx, t, tamanho, anterior, locomocao) {
   const segundos = locomocao ? locomocao.fase*modelo.modelo.clipes.move.duracao : t*duracao;
   let pose = acao === 'transformar' ? poseMetamorfoseGato(t*duracao) : animador.pose(segundos,qual);
   if (ator.tipo === 'oocisto' && look.laser && acao === 'shoot') pose=modeloOocisto.poseLaser(pose,locomocao);
-  if (locomocao?.reduzido) pose=modelo.modelo.neutra;
+  if(ator.tipo==='oocisto'&&qual==='shoot'&&permiteOocistoAuli(look)){
+    look.locomocao={...locomocao,reduzido:movimentoReduzido.matches};
+    pose=poseTiroNormalOocisto(pose,look.locomocao,modelo.modelo.neutra);
+  }else if (locomocao?.reduzido) pose=modelo.modelo.neutra;
   if (ator.tipo === 'gato' && usarPassadaGato(locomocao,look)) pose=poseDirecionalGato(pose,locomocao);
   const escala = tamanho/unidades[ator.tipo];
   animador.desenhar(ctx,{ x:0, y:0, lado:locomocao?.lado ?? 1, escala }, pose,look);
@@ -484,7 +491,7 @@ function selecionar(id,atualizarUrl=true) {
 }
 
 async function iniciar() {
-  const [sprites, influenza] = await Promise.all([globalThis.AtlasElenco.pronto,carregarInfluenza(),passadaGatoPronta,viradasRanchoProntas,arenaArt.viradasProntas]);
+  const [sprites, influenza] = await Promise.all([globalThis.AtlasElenco.pronto,carregarInfluenza(),passadaGatoPronta,viradasRanchoProntas,arenaArt.viradasProntas,oocistoAuliPronto]);
   if (!sprites) throw Error('As ilustrações do elenco estão indisponíveis.');
   rig.influenza=new Personagem2D(influenza);
   trocaCrista=criarTrocaCrista(influenza);

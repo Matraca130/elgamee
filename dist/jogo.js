@@ -1,3 +1,5 @@
+import { poseTiroNormalOocisto } from './oocisto-gesto-tiro.js';
+import { permiteOocistoAuli, oocistoAuliPronto } from './oocisto-auli-vistas.js';
 import { estadoArteInfluenza } from './estado-arte-influenza.js';
 import { varianteEstilete, enquadrarBroto, desenharChaoBroto } from './broto-piloto.js';
 import { hepaticGuide } from './guia-hepatica.js';
@@ -47,6 +49,9 @@ const courseLimits=atlasCourseLimits;
 const courseChoiceKey='atlas-viral-curso-ativo';
 const parametrosTreino=new URLSearchParams(globalThis.location?.search);
 const treino=lerTreinoCampanha(parametrosTreino);
+const oocistoAuli=treino?.capitulo==='toxoplasmose'&&!treino.gato&&parametrosTreino.get('oocistoVisual')==='auli';
+let carregaOocistoAuli=oocistoAuli;
+if(oocistoAuli)oocistoAuliPronto.then(()=>{carregaOocistoAuli=false;});
 const comparacaoBroto=treino?.crista==='base'?parametrosTreino.get('brotoPiloto'):null;
 const visualMira=atlasControls.aimStyle(treino?parametrosTreino.get('visualMira'):null);
 let selectedChapter=chapters.influenza;
@@ -1987,7 +1992,7 @@ function appearance(card=null) {
   const {adaptacao,companheiro,oocisto,ovo}=S.parasite;
   const form=card?.kind==='parasite-form'?card:formasOocisto[S.parasite.morfologia];
   return {parasite:true,fase:S.step,adaptacao,companheiro,oocisto,ovo,...(card?.kind==='parasite'?{[card.slot]:card.id}:{}),
-   nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),laser:Boolean(rank('laser')),
+   oocistoAuli,nivelMorfologia:form?.level??0,crescente:Boolean(rank('crescente')),laser:Boolean(rank('laser')),
    gato:card?.kind==='gato'?card.gato:S.parasite.gato,
    defesa:rank('shell')?'shell':rank('veil')?'veil':null,
    magnet:rank('magnet'),core:rank('core'),dash:rank('dash')>1,reserve:rank('reserve'),pulso:rank('pulsoDourado')};
@@ -2054,7 +2059,10 @@ function playerPose(rig,pose,body,loc) {
 function drawParasite(g,local,look,pose,rig) {
  const {x,y,escala,lado}=local;
  const loc=rig!==gatoRig||usarPassadaGato(look.locomocao,look)?look.locomocao:null;
- const corpo=playerPose(rig,pose,undefined,loc);
+ if(rig===oocistoRig&&carregaOocistoAuli)return;
+ const corpo=rig===oocistoRig&&loc?.acao==='shoot'&&permiteOocistoAuli(look)
+  ?poseTiroNormalOocisto(pose,loc,reduce?rig.modelo.neutra:poseDeDeslocamento(rig,loc))
+  :playerPose(rig,pose,undefined,loc);
  const casca=rig===eggRig||rig===toxocaraRig||rig===oocistoRig;
  const lift=casca&&!reduce?Math.max(0,-corpo.y):0;
  const spread=Math.max(.62,1-lift*.023);
@@ -2207,7 +2215,7 @@ function drawAnimatedPlayer(p,look,rig) {
   }
   if(dashPose)desenharTrilhaOocisto(ctx,p.x,p.y,p.fx,p.fy);
  }
- if(dashPose&&!reduce&&(!look.brotoPiloto||look.brotoPiloto==='atual')){
+ if(dashPose&&!reduce&&!(rig===oocistoRig&&permiteOocistoAuli(look))&&(!look.brotoPiloto||look.brotoPiloto==='atual')){
   ctx.save();
   ctx.globalAlpha=.26;
   const trail=playerPosition(rig,p.x-p.fx*18,p.y-p.fy*24,21,lado);
@@ -2451,7 +2459,7 @@ function draw() {
   }else atlasControls.drawAim(ctx,p,aim,{reach,style:visualMira});
  }
  drawEffects();
- for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce);
+ for(const shot of S.projectiles)desenharDisparoOocisto(ctx,shot,reduce,oocistoAuli&&!traitRank('dash'));
  drawPlayer();
  const marcaDisparo=S.treino?.marcaDisparo;
  if(S.phase==='play'&&marcaDisparo)atlasControls.drawAttackMark(ctx,marcaDisparo.origin,marcaDisparo.ray,S.clock-marcaDisparo.clock,visualMira,reduce);
@@ -3249,7 +3257,7 @@ function frame(time) {
   nextFrameAt=Math.max(nextFrameAt+FRAME_MS,time);
   if(S.phase==='travel')travel(dt);
   else if(S.phase==='crest')advanceCrest(dt);
-  else if(arteDoJogadorInfluenza()==='pronta')update(dt);
+  else if(!carregaOocistoAuli&&arteDoJogadorInfluenza()==='pronta')update(dt);
   if(!S||!animatedPhase(S.phase))return;
   if(S.clock>=toastUntil)$('toast').classList.remove('show');
   draw();hud();
