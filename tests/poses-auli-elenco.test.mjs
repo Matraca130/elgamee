@@ -66,7 +66,7 @@ test('a íris do VSR e da Confluência aparece numa única camada e se oculta na
   }
 });
 
-test('na frente do VSR a janela do núcleo cede espaço aos olhos sem mudar a saída do ataque', () => {
+test('a janela do VSR pertence ao flanco e se oculta de frente e de costas sem mover a saída do ataque', () => {
   const {ctx,chamadas,procurar,contexto}=bancada();
   const anterior=Object.fromEntries(['AtlasElenco','document','viralMorphology','arenaArt'].map(chave=>[chave,globalThis[chave]]));
   globalThis.AtlasElenco={obter:procurar};
@@ -76,23 +76,20 @@ test('na frente do VSR a janela do núcleo cede espaço aos olhos sem mudar a sa
   globalThis.arenaArt={drawVirus:(g,x,y,r,visual,state)=>{quadro=state;return state.corpoVsr(g);}};
   try {
     for(const confluence of [false,true]){
-      for(const vertical of [-1,-.62,0,.71,1]){
-        const olharX=Math.sqrt(1-vertical**2);
-        const loc={olharX,olharY:vertical,ladoVisual:1};
-        chamadas.length=0;
+      for(const lado of [-1,1]) for(const vertical of [-1,-.90,-.71,0,.71,.90,1]){
+        const olharX=lado*Math.sqrt(1-vertical**2);
+        const loc={olharX,olharY:vertical,ladoVisual:lado};
         modeloVsr.desenharCamadas(ctx,modeloVsr.neutra,{locomocao:loc,confluence,core:2});
-        if(vertical<-.42){
-          assert.ok(quadro.escalaNucleoVsr.every(e=>e>=0 && e<.57));
-          if (vertical===-1) assert.deepEqual(quadro.escalaNucleoVsr,[0,0]);
-        }else if(vertical<=0){
-          assert.deepEqual(quadro.escalaNucleoVsr,[.61,.57]);
-          assert.deepEqual(quadro.origemNucleoVsr,[-7*olharX,3.2-7*vertical]);
-        }else{
-          assert.ok(quadro.escalaNucleoVsr[0]<.61);
-          assert.equal(chamadas.filter(([,cor])=>cor==='#fbefbf').length,2);
-          if(vertical===1)assert.ok(quadro.origemNucleoVsr[1]>7);
+        if(Math.abs(vertical)>=.90)assert.deepEqual(quadro.escalaNucleoVsr,[0,0]);
+        else {
+          assert.ok(quadro.origemNucleoVsr[0]<-8);
+          assert.ok(quadro.escalaNucleoVsr.every(e=>e>0 && e<=.59));
+          if(vertical===0){
+            assert.deepEqual(quadro.origemNucleoVsr,[-13,3.2]);
+            assert.deepEqual(quadro.escalaNucleoVsr,[.59,.54]);
+          }
         }
-        assert.deepEqual(modeloVsr.pontoOrientado(modeloVsr.pontos.disparo,loc),[25*olharX,1+25*vertical*.49]);
+        assert.deepEqual(modeloVsr.pontoOrientado(modeloVsr.pontos.disparo,loc),[25*olharX*lado,1+25*vertical*.49]);
       }
     }
     assert.deepEqual(modeloVsr.clipes.shoot.eventos,[{nome:'disparo',tempo:.16}]);

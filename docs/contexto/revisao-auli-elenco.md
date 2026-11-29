@@ -71,3 +71,10 @@ Cada quadro usa uma fonte só; a compressão da crista respeita a junção da
 testa. As poses usam a mesma escala e âncora de face na passagem entre ângulos.
 O perfil original, o núcleo encoberto, os ecos e o tempo de soltura continuam.
 Sem a nova folha carregada, a renderização usa a pintura de perfil anterior.
+
+### Janela lateral do genoma
+
+A pedido do criador, a marca visual do material genético do VSR e da
+Confluência fica no flanco traseiro. Ela se estreita nas diagonais, sem
+deslizar para o rosto, e fica encoberta nas vistas de frente e de costas.
+O ajuste é visual: a morfologia equipada e as regras da partida não mudam.
