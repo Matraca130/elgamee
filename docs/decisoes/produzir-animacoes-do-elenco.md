@@ -2,6 +2,8 @@
 
 **Direção visual aprovada pelo criador · 28 de novembro de 2026**
 
+A [decisão de sprites 2D com poses e camadas](sprites-2d-do-elenco.md) orienta quando acrescentar quadros, como comparar versões e o que guardar na revisão de cada personagem.
+
 O criador aprovou os desenhos dos protagonistas, defesas e auxiliares da [galeria do elenco](../arte/elenco/README.md) e a transformação ilustrada do Gato. Pediu que apenas a última evolução do felino tivesse um perfil mais agressivo, com ângulos agudos. O primeiro Gato conserva os contornos da prancha 09. A [prancha 10](../arte/elenco/pranchas/10.webp) usa orelhas varridas para trás, tufos em ponta, cabeça mais baixa e uma quina na cauda. A direção das formas vem do pedido do criador. Os parâmetros de desbloqueio e combate são decisões de protótipo.
 
 ## O Gato na partida de teste
