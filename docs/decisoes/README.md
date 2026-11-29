@@ -11,6 +11,7 @@ Use este índice para saber por que o Atlas Viral funciona do jeito atual. As re
 | [Animar a influenza com peças articuladas](animacao-influenza.md) | Aceita | Arte e combate |
 | [Versionar a memória com o código](memoria-no-repositorio.md) | Aceita | Colaboração |
 | [Usar sprites 2D no elenco do Atlas Viral](sprites-2d-do-elenco.md) | Aceita | Arte e animação |
+| [Aplicar o Método de Auli ao polimento visual do jogo](polimento-visual-auli.md) | Aceita | Arte, transições e nitidez |
 | [Manter um endereço fixo para a prévia jogável](previa-github-pages.md) | Aceita | Publicação |
 | [Criar rotas de parasitos a partir do ciclo de cada espécie](rotas-de-parasitos.md) | Aceita | Jogo e conteúdo |
 | [Criar personagens no mesmo motor e com o mesmo controlador](criacao-de-personagens.md) | Aceita | Arte e jogo |
