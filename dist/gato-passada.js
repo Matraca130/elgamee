@@ -15,7 +15,7 @@ function carregar(nome) {
   return atlas;
 }
 const passada = carregar('./gato-passada.webp');
-const virada = carregar('./gato-virada.webp?v=2');
+const virada = carregar('./gato-virada.webp?v=3');
 export const passadaGatoPronta = Promise.all([passada.espera,virada.espera]).then(([ok])=>ok);
 
 export function olharGato(loc) {

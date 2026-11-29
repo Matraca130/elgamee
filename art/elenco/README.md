@@ -52,3 +52,39 @@ Os três estudos de Toxoplasmose, sete defesas e doze auxiliares usam `figuras-v
 ## Reproduzir a troca de olhos
 
 Depois de mudar as cascas, os Gatos ou suas folhas de movimento, rode `python3 -B art/elenco/preparar-olhos.py` a partir da raiz. O script gera a folha de cores e os pontos de soltura a partir das áreas pintadas. Abra o olho laser em perfil, diagonal e costas. O feixe deve partir da íris visível, e a transição conserva a pupila e o contorno da pintura.
+
+### Corrigir só as poses intermediárias do Gato
+
+Use este fluxo depois de localizar um salto de silhueta no treino em escala
+real. Comece pela virada do Gato final sem equipamento e revise depois com
+laser, asas e manto. Junkworld é a referência **visual** de leitura em escala
+pequena, não uma afirmação de que a Ironhide use esta técnica.
+
+1. Exporte a pose interpolada do atlas como rascunho. Por exemplo, `v3-4` é
+   Gato final, 60° em direção à frente, fase 4 de 0–7:
+   `python3 art/elenco/preparar-viradas-gatos.py --exportar v3-4 /tmp/v3-4.png`.
+2. Retoque só o que perde volume ou fica encoberto no giro. Use os quadros
+   vizinhos como referência; não redimensione, não recorte nem mova o pivô do
+   chão (y=105 na tela RGBA de 160 × 116 px). Se o olho ou a pata mudarem de
+   posição, confira os pontos de encaixe na fase corrigida.
+3. Salve o PNG aprovado em `art/elenco/gatos-poses-guiadas/`. A correção
+   substitui exclusivamente a célula indicada. Os quadros que já funcionam
+   continuam sendo gerados. Inclua mais uma correção só se o salto ainda
+   aparecer no quadro vizinho; não aumente os setores para mascarar o problema.
+4. Regenere a virada e, em seguida, execute `python3 -B art/elenco/preparar-olhos.py`.
+   Compare o mesmo giro, no mesmo tamanho, dos dois lados (algumas células
+   são espelhadas), em marcha e recuando com a mira fixa. O feixe deve sair da
+   íris visível e o apoio não pode saltar. A aprovação é pelo treino e pela
+   arena, não só pela imagem ampliada.
+
+O número da linha segue a ordem do atlas: final frente (0–6), final costas
+(7–13), comum frente (14–20), comum costas (21–27). Dentro de cada bloco,
+as linhas são 15°, 30°, 45°, 60°, 75°, 105° e 120° a partir do perfil.
+A vista de 45° vem diretamente da prancha oblíqua; as vistas axiais vêm da
+folha da passada. O fluxo só aceita retoques nas células interpoladas.
+
+No Gato final, a faixa dianteira de 60° a 75° usa uma mistura progressiva
+no interior do rosto, limitada à área em que as duas pinturas têm cobertura.
+Isso suaviza a troca do desenho interno sem modificar a malha dos apoios ou
+a silhueta. É o primeiro recurso para um salto de pintura entre vistas já
+alinhadas; se a própria silhueta precisar mudar, use o retoque guiado acima.

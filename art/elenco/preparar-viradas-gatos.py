@@ -1,5 +1,7 @@
 """Prepara vistas oblíquas e as passagens entre pinturas em uma grade comum."""
+import argparse
 from pathlib import Path
+import re
 import runpy
 
 import numpy as np
@@ -11,6 +13,7 @@ PASTA = Path(__file__).resolve().parent
 RAIZ = PASTA.parents[1]
 passagem = runpy.run_path(str(PASTA/'preparar-passada-gatos.py'))['passagem']
 W, H, CHAO = 160, 116, 105
+CORRECOES = PASTA / 'gatos-poses-guiadas'
 # Centros dos dois apoios dianteiros/visíveis, na pintura-fonte em pixels.
 APOIOS = [
     [[(119,210),(177,204)],[(104,208),(171,189)],[(143,208),(180,204)],[(112,202),(160,188)]],
@@ -105,7 +108,7 @@ def mapas(a,b,t):
     return coordenadas(a),coordenadas(b)
 
 
-def misturar(a,b,ma,mb,t):
+def misturar(a,b,ma,mb,t, transicao_frontal=False):
     mapa=lambda img,m:map_coordinates(img,m,order=1,mode='nearest')
     cor_a,dist_a=a; cor_b,dist_b=b
     da,db=mapa(dist_a,ma),mapa(dist_b,mb)
@@ -116,11 +119,55 @@ def misturar(a,b,ma,mb,t):
     principal=np.argmax(np.bincount(grupos.ravel())[1:])+1
     alfa[(grupos!=0)&(grupos!=principal)]=0
     peso=.1 if t<.5 else .9
+    if transicao_frontal:
+        # Entre 45° e 90°, o salto de dez para noventa por cento da
+        # pintura frontal faz o focinho trocar de pose de uma vez. Use
+        # uma mistura progressiva apenas onde ambas as pinturas cobrem
+        # o mesmo volume; não misture as costas da cauda nem as bordas.
+        suporte = np.clip(np.minimum(da, db)/3, 0, 1)
+        yy, xx = np.indices(da.shape)
+        rosto = np.clip((xx-70)/12, 0, 1) * np.clip((89-yy)/12, 0, 1)
+        peso = peso + suporte*rosto*(t-peso)
     cor=[(1-peso)*mapa(cor_a[:,:,i],ma)+peso*mapa(cor_b[:,:,i],mb) for i in range(3)]
     return Image.fromarray(np.dstack([*cor,alfa*255]).astype('uint8'))
 
 
-def gerar():
+def carregar_correcoes(pasta):
+    """Lê somente poses intermediárias, sempre no quadro de coordenadas do jogo."""
+    correcoes = {}
+    for path in sorted(pasta.glob('*.png')):
+        nome = re.fullmatch(r'v(0|[1-9][0-9]?)-([0-7])', path.stem)
+        if not nome:
+            raise ValueError(f'{path.name}: use v<linha>-<fase>.png (fase de 0 a 7)')
+        linha, fase = map(int, nome.groups())
+        if not 0 <= linha < 28 or not PASSAGENS[linha % 7][3]:
+            raise ValueError(f'{path.name}: use uma linha intermediária de 0 a 27; 45° vem da prancha')
+        with Image.open(path) as arquivo:
+            im = arquivo.convert('RGBA')
+        if im.size != (W, H):
+            raise ValueError(f'{path.name}: esperado {W} × {H} px')
+        alfa = im.getchannel('A').point(lambda v: 255 if v > 104 else 0)
+        bbox = alfa.getbbox()
+        if not bbox or bbox[3] - 1 > CHAO + 2:
+            raise ValueError(f'{path.name}: pose vazia ou pintura abaixo do chão (y={CHAO})')
+        correcoes[linha, fase] = im
+    return correcoes
+
+
+def exportar_celula(arquivo, celula, destino):
+    if not re.fullmatch(r'v(0|[1-9][0-9]?)-[0-7]', celula):
+        raise ValueError('use um identificador como v3-4')
+    linha, fase = map(int, celula[1:].split('-'))
+    if linha >= 28 or not PASSAGENS[linha % 7][3]:
+        raise ValueError('escolha uma linha interpolada, não uma pintura de 45°')
+    with Image.open(arquivo) as folha:
+        x, y = fase * W, linha * H
+        folha.crop((x, y, x + W, y + H)).save(destino)
+
+
+def gerar(correcoes=None, destino=RAIZ/'dist/gato-virada.webp'):
+    if correcoes is None:
+        correcoes = carregar_correcoes(CORRECOES)
     folha=Image.new('RGBA',(8*W,28*H))
     for forma,linhas in enumerate(vistas()):
         for sentido in range(2):
@@ -131,16 +178,28 @@ def gerar():
                 if espelho: pb[:,0]=W-1-pb[:,0]
                 if t: ma,mb=mapas(pa,pb,t)
                 for f in range(8):
-                    im=linhas[a][f]
-                    if t:
+                    linha = forma*14+sentido*7+j
+                    aprovado = correcoes.get((linha, f))
+                    im=aprovado if aprovado is not None else linhas[a][f]
+                    if t and aprovado is None:
                         outro=linhas[b][f]
                         if espelho: outro=outro.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                        im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t)
+                        im=misturar(preparar_pixels(im),preparar_pixels(outro),ma,mb,t,
+                                    transicao_frontal=forma==0 and sentido==0 and j in (3,4))
                     nitida=im.convert('RGB').filter(ImageFilter.UnsharpMask(radius=1,percent=65,threshold=2))
                     nitida.putalpha(im.getchannel('A'))
-                    folha.paste(nitida,(f*W,(forma*14+sentido*7+j)*H))
-    folha.save(RAIZ/'dist/gato-virada.webp',quality=90,method=6)
+                    folha.paste(nitida,(f*W,linha*H))
+    folha.save(destino,quality=90,method=6)
 
 
 if __name__=='__main__':
-    gerar()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--exportar', nargs=2, metavar=('CÉLULA', 'PNG'),
+                        help='exporta uma pose interpolada como rascunho para retocar')
+    parser.add_argument('--correcoes', type=Path, default=CORRECOES)
+    parser.add_argument('--saida', type=Path, default=RAIZ/'dist/gato-virada.webp')
+    args = parser.parse_args()
+    if args.exportar:
+        exportar_celula(RAIZ/'dist/gato-virada.webp', *args.exportar)
+    else:
+        gerar(carregar_correcoes(args.correcoes), args.saida)
