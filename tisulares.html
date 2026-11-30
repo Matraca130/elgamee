@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#201924"><title>Arena dos tisulares · Atlas Viral</title>
+<link rel="stylesheet" href="./tisulares.css"><link rel="stylesheet" href="./tela-cheia.css">
+<meta name="atlas-progresso-local">
+</head>
+<body>
+<main data-tela-cheia-container>
+<header class="mast"><a href="./index.html">‹ Atlas Viral</a><span>Arena dos tisulares</span></header>
+<nav id="formas" class="formas" aria-label="Personagem"></nav>
+<section class="palco" aria-label="Arena">
+<canvas id="campo" width="960" height="540" aria-label="Arena interativa dos parasitos" tabindex="0" data-tela-cheia-foco></canvas>
+<div class="legenda"><p id="local"></p><h1 id="nome"></h1></div>
+<div class="status" id="status"></div>
+<button id="tela" class="tela" data-tela-cheia type="button" aria-pressed="false">Tela cheia</button>
+<div class="cortina" id="cortina" hidden><div role="group" aria-labelledby="pergunta"><h2 id="pergunta"></h2><p id="retorno" aria-live="polite"></p><div class="respostas" id="respostas"></div></div></div>
+</section>
+<div class="barra">
+<div class="modos" aria-label="Modo"><button data-modo="demonstracao">Demonstração</button><button data-modo="treino">Treino livre</button><button data-modo="desafio">Desafio</button></div>
+<div class="modos"><button id="lento" type="button" aria-pressed="false" aria-label="Câmera lenta">0,5×</button><button id="pausa" type="button" aria-pressed="false">Pausar</button></div>
+</div>
+<section id="estudo" aria-label="Animações">
+<div id="tomadas" class="tomadas"></div>
+<p id="nota" class="nota"></p>
+</section>
+<section id="oficina" hidden aria-label="Controles de combate">
+<p id="comando" class="acao"></p>
+<div class="acoes"><button id="ataque">Atacar</button><button id="dash">Esquiva</button><button id="especial">Especial</button><button id="acessorio" hidden>Acessório</button><button id="recomecar">Recomeçar</button></div>
+<fieldset id="evolucoes"><legend>Evoluções equipadas</legend><div id="tracos"></div></fieldset>
+<p class="nota">WASD ou setas para mover, mouse para mirar e atacar. J ataca, Espaço esquiva, E usa o especial e Q o acessório. No toque, mova à esquerda e mire à direita.</p>
+</section>
+<p id="carregando" role="status">Carregando a pintura…</p>
+</main>
+<script src="./controles-arena.js"></script><script type="module" src="./tisulares/app.js"></script><script type="module" src="./tela-cheia.js"></script>
+</body></html>

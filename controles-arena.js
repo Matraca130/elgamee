@@ -9,7 +9,7 @@ globalThis.atlasControls = (() => {
   }
 
   function create(canvas, {
-    isActive, controlMode, screenPosition, onDash, onPause, onAimTap, onClear, keyboard = window
+    isActive, controlMode, screenPosition, onDash, onPause, onAimTap, onAimStart, onAimEnd, onClear, keyboard = window
   }) {
     const keys = new Set();
     const move = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
@@ -69,6 +69,7 @@ globalThis.atlasControls = (() => {
       const stick = aiming ? sight : move;
       if (stick.id !== null) return;
       Object.assign(stick, { id: event.pointerId, ox: x, oy: y, x, y, mouse });
+      if (aiming) onAimStart?.(aim());
       try { canvas.setPointerCapture(event.pointerId); } catch {}
       canvas.focus({ preventScroll: true });
       event.preventDefault();
@@ -85,8 +86,10 @@ globalThis.atlasControls = (() => {
         if (event.pointerId === move.id) release(move);
         if (event.pointerId !== sight.id) return;
         const tapped = type === 'pointerup' && !sight.mouse && isActive() && !aim();
+        const lastAim = aim();
         release(sight);
         sight.mouse = false;
+        onAimEnd?.(type === 'pointerup', lastAim);
         if (tapped) onAimTap?.();
       });
     }
