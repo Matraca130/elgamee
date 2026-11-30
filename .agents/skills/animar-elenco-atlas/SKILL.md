@@ -36,6 +36,11 @@ description: Criar e revisar personagens do Atlas Viral, preservar a identidade 
 - Começar a virada ou a recuperação a partir da pose visível naquele instante. Experimentar inverter o comando a meio da curva e retomar a marcha a partir do pé que sustenta o peso.
 - Gravar antes e depois com os mesmos comandos, câmera e tamanho na arena. Ver a sequência em velocidade normal e conferir o quadro exato do apoio ou da soltura. Em movimento reduzido, diminuir balanço e efeitos secundários e conservar o aviso e o instante de contato.
 
+### Replay da arena
+
+- Guardar uma tomada executável por forma com posição inicial, alvos, evoluções, câmera e comandos por passo de simulação. Usar o controlador, o combate e o renderizador do treino. Incluir ações em movimento e comparar a base, um traço e a combinação quando existirem.
+- Repetir a tomada aprovada ao mexer na animação ou no combate. Conferir visualmente apoio, virada e encaixe na escala da arena. Verificar no teste o passo e o ponto de contato ou soltura e os acertos esperados. Ligar na ficha o roteiro, a revisão, a prévia e o teste. Usar os [tisulares como exemplo](../../../docs/decisoes/sprites-2d-do-elenco.md#replay-da-arena).
+
 ## Conferir e deixar o trabalho retomável
 
 - Observar no estúdio e **jogar na arena** no tamanho em que o personagem aparece. Testar virada perfil → frente, inversão, parada na parede e, quando a forma permitir, recuo com mira fixa, disparo durante a curva e esquiva. Experimentar teclado, dois toques e movimento reduzido. Para cada peça, testar sozinha, em conjunto e atravessando a evolução. Usar o Gato final com laser, asas e manto como referência de composição.
