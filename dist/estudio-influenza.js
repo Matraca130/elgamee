@@ -1,5 +1,6 @@
 import { carregarInfluenza, criarTrocaCrista } from './influenza-2d.js';
 import { Personagem2D } from './personagem-2d.js';
+import { fitArenaCanvas, observeArenaSize } from './resolucao-arena.js';
 
 const canvas = document.querySelector('#arena');
 const ctx = canvas.getContext('2d');
@@ -33,6 +34,7 @@ const rastros = [];
 let personagem;
 let largura = 0;
 let altura = 0;
+let densidade = 0;
 let ampliado = true;
 let mira = null;
 let toqueMira = null;
@@ -68,16 +70,19 @@ function limitarHeroi() {
 function redimensionar() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  const tela = fitArenaCanvas(canvas,ctx,{width:w,height:h});
+  if (!tela || (w === largura && h === altura && tela.ratio === densidade)) return;
+  densidade = tela.ratio;
   heroi.x = largura ? heroi.x / largura * w : w * .5;
   heroi.y = altura ? heroi.y / altura * h : h * .52;
   largura = w;
   altura = h;
-  canvas.width = fundo.width = Math.round(w * dpr);
-  canvas.height = fundo.height = Math.round(h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(canvas.width/w, 0, 0, canvas.height/h, 0, 0);
+  const dprFundo = Math.min(2, densidade);
+  fundo.width = Math.max(1, Math.floor(w * dprFundo));
+  fundo.height = Math.max(1, Math.floor(h * dprFundo));
   const g = fundo.getContext('2d');
-  g.scale(dpr, dpr);
+  g.setTransform(fundo.width/w, 0, 0, fundo.height/h, 0, 0);
   const campo = g.createRadialGradient(w * .49, h * .44, 20, w * .5, h * .49, Math.max(w, h) * .72);
   campo.addColorStop(0, '#f9edcb');
   campo.addColorStop(.58, '#e5e6c6');
@@ -355,7 +360,7 @@ carregarInfluenza().then(modelo => {
   if (!ctx) throw new Error('Contexto Canvas indisponível');
   personagem = new Personagem2D(modelo);
   redimensionar();
-  new ResizeObserver(redimensionar).observe(canvas);
+  observeArenaSize(canvas,redimensionar);
   instalarComandos();
   antenas.disabled = false;
   for (const botao of [atirar, esquivar, impacto]) botao.disabled = false;

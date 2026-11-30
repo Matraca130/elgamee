@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Atlas Viral · Meus cursos</title>
-<link rel="stylesheet" href="./jogo.css?v=rotas">
+<link rel="stylesheet" href="./jogo.css?v=arte-treino">
+<link rel="stylesheet" href="./tela-cheia.css">
 </head>
 <body>
 <section id="lobulo-game" lang="pt-BR">
@@ -19,11 +20,13 @@
  </div>
  <div class="arena-tools">
   <button class="arena-base-button" id="crewHud">Base <i class="base-ready" id="crewHudReady" hidden></i></button>
+  <button class="icon" type="button" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button>
   <button class="icon" id="pauseBtn" aria-label="Pausar">II</button>
  </div>
  <div class="arena-roster">
   <ol class="region-track" id="regionTrack" aria-label="Percurso da fase"></ol>
   <p class="round-objective" id="arenaTissue"></p>
+  <a id="compararPulso" href="https://matraca130.github.io/elgamee/dane-pulso-hd.mp4" target="_blank" rel="noopener noreferrer" hidden>Comparar em Full HD</a>
   <span id="echoStatus" class="echo-status"></span>
   <span id="mucusStatus" hidden>Muco · movimento mais lento</span>
   <span id="pressureStatus" hidden>Campo dourado · movimento mais lento</span>
@@ -34,7 +37,8 @@
  </div>
 </header>
 <main id="stage" data-phase="intro" aria-label="Arena respiratória da influenza">
- <canvas id="cv" width="1" height="1" tabindex="0" role="img" aria-label="Arena do Atlas Viral, com quatro regiões respiratórias ligadas por correntes de ar"></canvas>
+ <canvas id="cv" width="1" height="1" tabindex="0" role="img" aria-label="Arena do Atlas Viral, com quatro regiões respiratórias ligadas por correntes de ar" data-tela-cheia-foco></canvas>
+ <p id="arenaArtStatus" class="arena-art-status" role="status" hidden></p>
  <img id="roomAtlas" src="./arenas-respiratorias.webp" alt="" hidden>
  <img id="parasiteAtlas" src="./terrenos-toxocara.webp" alt="" hidden>
  <div id="toast" role="status" aria-live="polite"></div>
@@ -43,6 +47,7 @@
  <div id="bossBar" class="boss-meter" hidden><strong id="bossName"></strong><div class="bar"><i id="bossFill"></i></div></div>
  <div class="arena-actions" id="arenaActions" role="group" aria-label="Habilidades da arena" hidden>
   <button id="superBtn" type="button" hidden>Super <small id="superStatus">Faça um dash no anel</small></button>
+  <button id="hepaticLabExit" type="button" hidden>Trocar evolução</button>
   <button id="dashBtn" type="button">Dash <small id="dashTime">Pronto</small></button>
  </div>
  <div class="ov" id="intro">
@@ -50,11 +55,13 @@
    <section class="courses" aria-labelledby="courseHeading">
     <div class="courses-head">
      <h2 id="courseHeading">Meus cursos</h2>
+     <a href="./guia.html">Guia de microbiologia</a>
      <p id="courseStatus" role="status">Consultando o progresso…</p>
      <a href="/signin-with-chatgpt?return_to=%2F" id="courseSignIn" target="_top" hidden>Entrar com ChatGPT</a>
     </div>
     <div id="courseChoices" class="course-choices" role="group" aria-label="Escolher curso"></div>
     <a class="arena-button" href="./testar-personagem.html">Testar personagens e habilidades</a>
+    <a class="arena-button" href="./tisulares.html?modo=treino">Jogar com Trichinella, Tênia e Echinococcus</a>
     <a class="arena-button ghost" href="./estudio-elenco.html">Estúdio de personagens e animações</a>
     <a class="arena-button ghost ranch-entry" href="./rancho-chagasico.html">Chagasico · Rancho ao entardecer</a>
    </section>
@@ -84,11 +91,13 @@
      </fieldset>
      <p class="mut" id="controlsHelp">Arraste à esquerda para andar e à direita para mirar e atacar. No teclado, use WASD ou setas para andar e segure o mouse para atacar. Espaço ou Dash desvia.</p>
      <p class="areanotice" id="arenaNotice" role="status" hidden></p>
-     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
+     <div class="btns"><button class="arena-button" id="startBtn">Começar fase</button><button class="arena-button ghost" id="hepaticLabBtn" type="button" aria-controls="hepaticLab" hidden>Bancada hepática</button><button class="arena-button ghost" id="practiceBtn" type="button">Treinar perguntas</button><button class="arena-button ghost" type="button" data-tela-cheia aria-pressed="false">Tela cheia</button><a class="arena-button ghost" id="toxoplasmoseFormsLink" href="#toxoplasmoseForms" hidden>Ver formas</a><a class="arena-button ghost" id="crestStudioLink" href="./estudio-influenza.html#antenas">Testar antenas</a><button class="arena-button ghost" id="crewIntro">Base dos auxiliares</button></div>
      <ol class="campaign-route" id="campaignRoute" aria-label="Objetivos da fase"></ol>
     </div>
     <figure class="route-preview">
      <img id="arenaTerrain" src="./terreno-respiratorio.webp" width="863" height="1164" alt="Orofaringe no alto, traqueia larga no centro e brônquios que se dividem em direção aos pulmões">
+     <img id="hepaticTerrain" src="./arena-hepatica.webp" width="1254" height="1254" alt="Arena do fígado com paredes de tecido, dutos âmbar e piso vinho" hidden>
+     <img id="mouthTerrain" src="./arena-boca.webp" width="1536" height="1024" alt="Arena da boca vista sobre a língua, com dentes nas laterais, palato e úvula na entrada da garganta" hidden>
      <canvas id="parasiteTerrain" width="384" height="432" role="img" aria-label="Solo sombreado, terra do jardim e passagem intestinal" hidden></canvas>
      <figcaption id="routeCaption">Mapa das vias respiratórias</figcaption>
     </figure>
@@ -154,11 +163,23 @@
     <p>Os perfis selecionáveis são fictícios. A cor e o número de traços distinguem RNA e DNA. Os benefícios de dano, cadência e resistência servem ao equilíbrio da arena.</p>
     <p class="study-source"><a href="https://www.ncbi.nlm.nih.gov/books/NBK559437/figure/F3/" target="_blank" rel="noopener noreferrer">Classificação de Baltimore · NCBI</a></p>
    </details>
+   <details class="arena-help" id="hepaticHelp" hidden>
+    <summary>Travessia, lancetas e memória imune</summary>
+    <p>Acompanhe o viajante e leia os registros do fígado. As lancetas anunciam o golpe com um anel âmbar. Depois do impacto, o líquido verde continua causando dano até secar.</p>
+    <p>O posto de profilaxia apresenta a vacinação como memória imune. O caso comparativo e o treino de perguntas ajudam a distinguir os marcadores das hepatites A e B.</p>
+    <p class="study-source"><a href="https://www.cdc.gov/hepatitis-b/hcp/diagnosis-testing/" target="_blank" rel="noopener noreferrer">Sorologia da hepatite B · CDC</a> · <a href="https://www.cdc.gov/hepatitis-a/hcp/diagnosis-testing/" target="_blank" rel="noopener noreferrer">Diagnóstico da hepatite A · CDC</a> · <a href="https://www.who.int/es/news-room/fact-sheets/detail/hepatitis-b" target="_blank" rel="noopener noreferrer">Vacinação · OMS</a></p>
+   </details>
    <details class="arena-help" id="parasiteHelp" hidden>
     <summary>Ciclo de <i>Toxocara canis</i></summary>
     <p>O cão é hospedeiro definitivo. Nesta rota, o humano é hospedeiro acidental e ingere um ovo infectante. As larvas podem migrar para diferentes tecidos e ficam na fase larval. O ciclo dispensa vetor.</p>
     <p>As arenas comprimem o tempo do ciclo. O mascote, os disparos e as adaptações são recursos de jogo.</p>
     <p class="study-source"><a href="https://www.cdc.gov/dpdx/toxocariasis/index.html" target="_blank" rel="noopener noreferrer">Ciclo de Toxocara · CDC</a></p>
+   </details>
+   <details class="arena-help" id="trichurisHelp" hidden>
+    <summary>Ciclo de <i>Trichuris trichiura</i></summary>
+    <p>O ovo embrionado entra pela boca. A larva eclode no intestino delgado e segue ao ceco. Ali, a extremidade anterior fina se fixa na mucosa enquanto o verme amadurece. O gesto inspira a habilidade Alinhavar.</p>
+    <p>Os ovos saem nas fezes antes de embrionar. A casca em barril e os dois tampões polares ajudam a reconhecer o ovo no exame.</p>
+    <p class="study-source">Study.Orimed, <i>Parásitos intestinales</i>, p. 3–4 e 8. <a href="https://www.cdc.gov/dpdx/trichuriasis/">Ciclo e diagnóstico · CDC</a></p>
    </details>
    <details class="arena-help" id="toxoplasmoseHelp" hidden>
     <summary>Evoluções da toxoplasmose</summary>
@@ -179,6 +200,14 @@
     <select id="guideTopic" aria-controls="guideQuestions"></select>
     <ol id="guideQuestions" class="guide-questions"></ol>
    </details>
+  </div>
+ </div>
+ <div class="ov dim" id="hepaticLab" hidden>
+  <div class="arena-card" role="dialog" aria-modal="true" aria-labelledby="hepaticLabTitle" aria-describedby="hepaticLabNote">
+   <h2 id="hepaticLabTitle" tabindex="-1">Bancada hepática</h2>
+   <p class="lead" id="hepaticLabNote">Escolha uma evolução para testar por vez, fora da campanha.</p>
+   <div id="hepaticLabCards" class="build-choices" role="group" aria-label="Evoluções hepáticas"></div>
+   <div class="btns"><button class="arena-button ghost" id="hepaticLabBack" type="button">Voltar ao curso</button></div>
   </div>
  </div>
  <div class="ov dim" id="lv" hidden>
@@ -226,6 +255,7 @@
       <div class="crew-brand"><span class="brand-stamp" aria-hidden="true"><i></i></span><span>Atlas Viral</span></div>
       <div class="crew-nav-actions">
         <span class="crew-wallet" title="Moedas da equipe"><span class="coin-mark" aria-hidden="true"></span><strong id="crewCoins">20</strong><span class="wallet-word">moedas</span></span>
+        <button type="button" class="crew-arena" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button>
         <button type="button" class="crew-arena" id="crewReturn"><span id="crewReturnLabel">Ir para a arena</span><span class="crew-arena-short" id="crewReturnShort" aria-hidden="true">Arena</span></button>
       </div>
     </div>
@@ -259,9 +289,10 @@
 <script defer src="./fase-influenza.js"></script>
 <script defer src="./capitulo-vsr.js"></script>
 <script defer src="./guia-respiratoria.js"></script>
-<script defer src="./progresso.js?v=rotas"></script>
+<script defer src="./progresso.js?v=hepatites"></script>
 <script defer src="./perguntas.js"></script>
 <script defer src="./controles-arena.js"></script>
+<script type="module" src="./tela-cheia.js"></script>
 <script type="module" src="./jogo.js"></script>
 </body>
 </html>

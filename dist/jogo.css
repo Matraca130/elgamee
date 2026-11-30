@@ -405,9 +405,20 @@ label.talent-item{cursor:pointer}
   color:var(--mut);font-size:13px;line-height:1.3;border-top:1px solid var(--line);padding-top:4px
 }
 .arena-roster b{color:var(--ink)}
+#compararPulso{padding-block:4px;color:var(--ink);font-weight:700;text-underline-offset:3px}
 #loadoutEnd{display:flex;gap:4px 12px;flex-wrap:wrap;margin:10px 0 14px}
 #loadoutEnd li{padding:3px 7px;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:6px}
 #stage .arena-card>h2{margin-bottom:5px}
+#stage #hepaticLab{
+  padding-block:clamp(16px,5vw,54px);
+  background:linear-gradient(120deg,#301626b0,#472033ad),url(./arena-hepatica.webp) center/cover no-repeat;
+}
+#hepaticLab .arena-card{width:min(700px,100%);padding:clamp(14px,4vw,28px)}
+#hepaticLabCards{gap:10px;margin-block:16px}
+#hepaticLabCards>.build-card{height:100%;align-items:start}
+@media(min-width:42rem){
+  #hepaticLabCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(min-width:650px){
   #arsenalChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
   #arsenalChoices .build-card{grid-template-columns:1fr;gap:8px;align-content:start;min-height:126px}
@@ -613,3 +624,29 @@ body #stage[data-phase=play]{height:auto;min-height:0}
 #lobulo-game[data-treino] .bars .row{justify-content:flex-start;flex-wrap:wrap;gap:2px 12px;font-variant-numeric:tabular-nums}
 #lobulo-game[data-treino] .arena-roster{padding:0}
 #lobulo-game[data-treino] #stage[data-phase=play]{background:#39192f}
+
+html[data-tela-cheia-ativa] #lobulo-game,
+html[data-tela-cheia-ativa] #crewHub{min-height:var(--altura-tela-cheia)}
+html[data-tela-cheia-ativa] #app:has(#stage:is([data-phase=play],[data-phase=travel],[data-phase=crest])){
+ height:var(--altura-tela-cheia)
+}
+@media(max-width:480px){
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])){grid-template-columns:auto minmax(0,1fr)}
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])) .bars{grid-row:2;grid-column:1/-1}
+ #hud:has(.arena-tools [data-tela-cheia]:not([hidden])) .arena-tools{justify-self:end}
+}
+
+@media (prefers-reduced-motion: no-preference){
+ #ups:not([hidden])>.up{animation: entrada-carta-evolucao 150ms ease-out both}
+ @keyframes entrada-carta-evolucao{
+  from{opacity:.92}
+  to{opacity:1}
+ }
+}
+
+.arena-art-status:not([hidden]){
+ position:absolute;z-index:3;top:42%;left:50%;transform:translate(-50%,-50%);
+ max-width:min(84%,24rem);padding:.65rem 1rem;border-radius:.8rem;
+ color:#fff5dc;background:#321a2ef0;font:700 .9rem system-ui;text-align:center;
+ pointer-events:none;
+}

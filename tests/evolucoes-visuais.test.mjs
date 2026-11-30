@@ -5,12 +5,12 @@ import { criarTrocaCrista, opcoesCrista } from '../dist/influenza-2d.js';
 import { modeloVsr } from '../dist/arte-vsr.js';
 import { Personagem2D } from '../dist/personagem-2d.js';
 
-test('a expansão de cinco hastes vem depois da troca jade e o coral é uma alternativa', () => {
+test('a campanha oferece as quatro formas da Estilete em sequência', () => {
   const ids = atual => opcoesCrista(atual).map(({ id }) => id);
-  assert.deepEqual(ids('base'), ['jade', 'coral']);
-  assert.deepEqual(ids('jade'), ['expansao', 'coral']);
-  assert.deepEqual(ids('expansao'), ['jade', 'coral']);
-  assert.deepEqual(ids('coral'), ['jade', 'base']);
+  assert.deepEqual(ids('base'), ['jade']);
+  assert.deepEqual(ids('jade'), ['expansao']);
+  assert.deepEqual(ids('expansao'), ['coral']);
+  assert.deepEqual(ids('coral'), []);
 });
 
 test('a troca começa na pose atual e emite um único encaixe mesmo com salto de quadro', () => {
@@ -66,5 +66,32 @@ test('a soltura acompanha a cabeça erguida da larva nos dois sentidos', () => {
     const soltar = rig => rig.ponto('disparo',local,rig.pose(.15,'shoot'));
     assert.ok(soltar(larva).y < soltar(ovo).y-6);
     assert.ok((soltar(larva).x-local.x)*lado>0);
+  }
+});
+
+test('a cabeça da larva completa uma volta sem trocar de lado ao cruzar a vertical', () => {
+  const rig = new Personagem2D(modeloLarvaToxocara);
+  for (let i=0;i<24;i++) {
+    const angulo=Math.PI*i/12, olharX=Math.cos(angulo), olharY=Math.sin(angulo);
+    const lado=Math.sign(olharX)||1;
+    const loc={olharX,olharY,ladoVisual:lado};
+    const posicao={x:0,y:0,escala:1,lado};
+    const ponta=rig.ponto('disparo',posicao,rig.modelo.neutra,undefined,loc);
+    assert.ok(Math.abs(ponta.x*olharY-ponta.y*olharX)<1e-9);
+    assert.ok(ponta.x*olharX+ponta.y*olharY>23);
+    const eclodindo=rig.ponto('disparo',posicao,rig.modelo.neutra,undefined,{...loc,transicaoFase:.25});
+    assert.ok(Math.hypot(eclodindo.x,eclodindo.y)<Math.hypot(ponta.x,ponta.y));
+  }
+});
+
+test('o emissor da vela passa pelo centro ao mirar para frente e para trás', () => {
+  const rig=new Personagem2D(modeloVsr), pose=rig.modelo.neutra;
+  for(const vertical of [-1,1]) {
+    const saidas=[-1,1].map(lado => {
+      const loc={olharX:0,olharY:vertical,ladoVisual:lado};
+      return rig.ponto('disparo',{x:0,y:0,lado,escala:1},pose,undefined,loc);
+    });
+    assert.ok(saidas.every(p=>Math.abs(p.x)<1e-9 && p.y*vertical>10));
+    assert.equal(saidas[0].y,saidas[1].y);
   }
 });
