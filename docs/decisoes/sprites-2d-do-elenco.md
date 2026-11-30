@@ -59,6 +59,22 @@ que deve ficar fixa de um personagem ou efeito que parou por erro. Para
 experimentar mira ou ataque, mantenha a referência atual disponível e
 apresente as variações como opções de teste até a escolha do criador.
 
+## Replay da arena
+
+O criador aprovou as animações das três formas tisulares na v54. As nove tomadas executam o mesmo passo de simulação, desenho e combate do treino. [PR #74](https://github.com/Matraca130/elgamee/pull/74) · [Arena](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/tisulares.html?modo=demonstracao)
+
+1. **Fixe uma sequência executável.** Guarde o estado inicial, com forma, estágio, evoluções e posições do personagem e dos alvos. Fixe a semente quando houver sorteio. Registre os comandos por passo da simulação, com percurso, mira, ataque, esquiva e soltura quando fizerem parte da ação. Escolha uma sequência que passe da locomoção à ação e volte à locomoção ou ao repouso. Repita com o golpe básico, um traço isolado e a combinação quando existirem.
+2. **Compare a pintura na partida.** Rode a mesma sequência antes e depois, pela câmera do jogo, na mesma escala. Confira a leitura em velocidade normal e, quadro a quadro, o apoio dos pés ou da sombra, a continuidade da silhueta na virada e o encaixe da peça que atinge ou dispara. Guarde a prévia aprovada renderizada pelo motor.
+3. **Confira o resultado no mesmo roteiro.** Verifique as marcas relevantes para a ação, como o passo e o ponto de soltura ou contato, o alvo e a quantidade de acertos. No movimento reduzido, compare também o resultado do combate. Na ficha, vincule a revisão aprovada, o roteiro, o teste e a prévia. Confirme em controle livre as transições em que o jogador pode mudar de ideia.
+
+| Exemplo da v54 | Marca conferida |
+| --- | --- |
+| Trichinella | O soco básico toca aos 150 ms, com o punho estendido. O golpe elástico duplo alcança dois alvos no mesmo passo e conta um contato quando os dois punhos encontram o mesmo alvo. |
+| Tênia adulta | A lâmina volta à proglote de origem. O laço fechado atinge a defesa cercada. |
+| Echinococcus | Com as duas evoluções da terceira tomada, ocorre um ricochete antes da ruptura comandada, que lança três vesículas. |
+
+O [roteiro das nove tomadas](https://github.com/Matraca130/elgamee/blob/184d879fffe9a3c2c878be095c679c3a63182004/dist/tisulares/demonstracao.js) fixa as posições, os traços e os comandos de cada tomada. Os [testes da arena](https://github.com/Matraca130/elgamee/blob/184d879fffe9a3c2c878be095c679c3a63182004/tests/tisulares-arena.test.mjs) executam o roteiro e conferem os acertos, a vida dos alvos e as marcas de cada combinação. Use os tempos e os limites próprios da forma que está animando.
+
 ## Quando reavaliar o 3D
 
 Experimente **3D pré-renderizado para sprites** se produzir e revisar combinações de ações e direções passar a dominar o trabalho. Compare o resultado com a pintura aprovada na escala real da arena e considere o custo dos sprites exportados. Uma futura câmera livre ou iluminação dinâmica indispensável à jogabilidade justificaria avaliar 3D em tempo real.
