@@ -21,6 +21,8 @@ Repita uma linha para cada ação, variante equipada e estágio produzido. Use n
 
 Indique início e fim do ciclo, apoio, pivô e, nos golpes, o instante de soltura ou contato. Em movimento procedural, anote como reproduzir a ação no treino, o trecho de código, os parâmetros relevantes e uma captura ou sequência real. Para peças e evoluções, mostre o antes, o depois e a ligação com a forma base.
 
+- **Replay de referência** · Vincule o roteiro executável, a revisão aprovada, a prévia e o teste. Registre os traços, a câmera e as marcas de contato, soltura ou acerto usadas na comparação.
+
 ## Modelo e animações 3D
 
 | Material | Arquivo ou versão | Correspondência com a forma 2D |
