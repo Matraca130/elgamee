@@ -3,6 +3,8 @@ import { modeloOocisto } from './arte-oocisto.js';
 import { registros, tracosCorteMucosa } from './elenco-personagens.js';
 import { evolucoesCorteMucosa } from './corte-mucosa.js';
 import { desenharCorpoCorteMucosa } from './arte-corte-mucosa.js';
+import { formas as formasTisulares, fichas as fichasTisulares } from './tisulares/catalogo.js';
+import { criarMundo as criarMundoTisular } from './tisulares/mundo.js';
 import { modeloOvoTrichuris } from './arte-trichuris.js';
 import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
 import { BROTO_PADRAO, carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
@@ -10,6 +12,10 @@ let pinturaBroto=null,pinturaVivo=null;
 let pinturaEstilete=null;
 
 const personagens = new Map(registros);
+const retratosTisulares = new Map();
+for (const forma of formasTisulares) {
+  personagens.set(forma.id,{id:forma.id,nome:forma.nome,familia:'Tisulares',tipo:'tisular',aparencia:{},forma});
+}
 for(const [id,{nome,capsula}] of tracosCorteMucosa){
   personagens.set(id,{id,nome,familia:'Uncinárias',tipo:'corte-mucosa',aparencia:{capsula}});
 }
@@ -54,7 +60,10 @@ function marca(chave, titulo, ativa = false) {
 function configuracao(ator) {
   const tipo = ator.tipo, id = ator.id;
   let itens = [];
-  if (tipo === 'gato' || tipo === 'oocisto') {
+  if (tipo === 'tisular') {
+    itens = [{chave:'tracos',titulo:'Evoluções equipadas',tipo:'multi',inicial:'',
+      itens:ator.forma.tracos.map(t => [t.id,t.nome])}];
+  } else if (tipo === 'gato' || tipo === 'oocisto') {
     const armas = [[tipo === 'gato' ? 'patada' : 'disparo', tipo === 'gato' ? 'Patada' : 'Disparo do Oocisto'],
       ['laser','Olho laser'],['crescente','Crescente dourado']];
     itens = [select('arma','Ataque equipado',armas,['laser','crescente'].includes(id) ? id : armas[0][0]),
@@ -101,6 +110,7 @@ function resolverOpcoes(campos, params) {
   return v;
 }
 function nomeAcao() {
+  if (ator.tipo === 'tisular') return fichasTisulares[ator.id].acao;
   const acao = {
     taquizoito:'Estocada', 'taquizoito-ii':'Dupla estocada', cisto:'Pulso da casca', celula:'Escudada',
     patrulha:'Contato', vigia:'Onda', traqueia:'Onda', correntes:'Onda',
@@ -138,6 +148,7 @@ function nomeAcao() {
   return 'Mire e ataque para testar o disparo. Use a esquiva para reposicionar.';
 }
 function papel(ator) {
+  if (ator.tipo === 'tisular') return fichasTisulares[ator.id].corpo;
   if (ator.tipo === 'corte-mucosa') return ator.aparencia.capsula?
     'Traço de boca equipado no Corpo-base. Combine as evoluções do Super e use Testar defesa para experimentar o escudo.':
     'Corpo-base para comparar a silhueta, a virada e a passada no mesmo jejuno.';
@@ -195,6 +206,18 @@ function controle(campo) {
 function desenharRetrato() {
   const {width:w,height:h} = ui.retrato, ctx = ui.retrato.getContext('2d');
   ctx.clearRect(0,0,w,h);
+  if (ator?.tipo === 'tisular') {
+    const {forma} = ator;
+    if (!retratosTisulares.has(forma.id)) {
+      retratosTisulares.set(forma.id,criarMundoTisular(forma));
+      forma.carregar().then(() => {if (ator.forma === forma) desenharRetrato();}).catch(() => {});
+    }
+    const m = retratosTisulares.get(forma.id);
+    const fita = forma.id === 'taenia', escala = Math.min(w,h)/(fita ? 112 : 75);
+    ctx.save();ctx.translate(w*(fita ? .78 : .5),h*.54);ctx.scale(escala,escala);
+    ctx.translate(-m.jogador.x,-m.jogador.y);forma.desenhar(ctx,m,m.estado);ctx.restore();
+    return;
+  }
   if(ator?.tipo==='corte-mucosa'){
     const escala=Math.min(w,h)/78;
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
@@ -233,6 +256,7 @@ function desenharRetrato() {
   globalThis.AtlasElenco?.desenhar(ctx,ator.aparencia.celula || fotos[ator.id],w/2,h/2,w-4,h-6);
 }
 function arquivoArena() {
+  if (ator.tipo === 'tisular') return 'tisulares.html';
   if (ator.tipo === 'rancho') return 'rancho-chagasico.html';
   return salaNpcs.has(ator.tipo) ? 'treino-elenco.html' : 'index.html';
 }
@@ -275,6 +299,10 @@ function iniciarArena(focar = false) {
   if(opcoes.estudoVisual)estudo.searchParams.set('estudoVisual',opcoes.estudoVisual);
   ui.estudio.href = estudo.href;
   ui.estudio.textContent = ator.tipo==='corte-mucosa'?'Ver Corpo-base no estúdio':'Ver poses no estúdio';
+  if (ator.tipo === 'tisular') {
+    ui.estudio.href = './tisulares.html?modo=demonstracao&forma=' + ator.id;
+    ui.estudio.textContent = 'Comparar as três animações';
+  }
   // Um novo quadro reinicia a partida sem acrescentar as salas anteriores ao histórico do navegador.
   const frame = ui.arena.cloneNode(false);
   frame.removeAttribute('src');

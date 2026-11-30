@@ -16,14 +16,22 @@ Use personagens 2D pintados, contornos legíveis, sombra curta e formas que se d
 
 Na prévia de uma forma nova, mostre o ataque inicial, uma evolução isolada e uma combinação. Compare as opções com a mesma câmera e confira a leitura na escala real da arena. Em movimento, observe a resposta à mira e a pose de contato. Na versão jogável, experimente os traços sozinhos e juntos, incluindo o ataque durante o deslocamento.
 
-## Propostas para os três tisulares
+## Animações dos três tisulares
 
-As pranchas desta sessão são estudos em avaliação. O criador escolhe a direção antes da arte definitiva. A referência biológica é a transcrição *Parásitos tisulares*, Study.Orimed (2025), páginas 2–3, 6–7 e 9–11.
+O criador escolheu as três direções e pediu as animações completas. A arena permite comparar as nove tomadas e controlar cada forma com os mesmos movimentos, colisões e traços que aparecem na demonstração. A referência biológica é a transcrição *Parásitos tisulares*, Study.Orimed (2025), páginas 2–3, 6–7 e 9–11. [Abrir a arena](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/tisulares.html) · [Fichas por personagem](../../art/elenco/personagens/README.md)
 
-| Forma proposta | Ataque inicial e evolução | Direção visual |
+| Forma jogável | Ataque inicial e evolução | Direção visual |
 | --- | --- | --- |
 | *Trichinella spiralis*, larva muscular | Um punho empurra. Pernas de fibra dão uma arrancada que fortalece o soco seguinte. Braço extra e fibra elástica combinam dois punhos longos em leque. | Larva clara em espiral sobre feixes oblíquos de músculo. Fibras vermelhas mudam de posição para formar o braço ou as pernas. O pé apoia no chão antes do golpe estendido. |
 | *Taenia solium*, adulta no intestino humano | Uma proglote dispara. Outras proglotes disparam depois da evolução. Com retorno, as lâminas cruzam os alvos em duas direções. Fechar o laço com a fita é o especial. | Uma fita marfim de segmentos achatados que ganha comprimento. A marca azul indica a origem de cada disparo. |
 | *Echinococcus granulosus*, forma inspirada no cisto hidático | Parede e líquido dão acesso ao projétil de cisto. Carregar aumenta a explosão. Vesículas-filhas acrescentam cargas menores e a parede mais espessa pode mudar o comportamento do impacto. | Casca perolada e interior azul em arena hepática. O orbe de ataque se destaca do personagem. Na carga aparecem as vesículas internas e, no impacto, a borda se abre e solta a onda. |
 
 Para representar *Taenia* na arena tisular, desenhe o cisticerco com uma vesícula e um escólex invaginado. Reserve a fita de proglotes para a forma adulta intestinal. Socos, lâminas e orbes explosivos são efeitos de combate do Atlas Viral.
+
+No treino, os traços podem ser ligados durante a ação. No desafio, a defesa avisa a direção do ataque antes de avançar. Após as duas primeiras rodadas, uma pergunta sobre a forma abre a escolha de uma evolução para a rodada seguinte. As perguntas usam a espécie escolhida. [Roteiro dos nove movimentos](../../dist/tisulares/demonstracao.js) · [Renderização do vídeo 1080p60](../../art/elenco/tisulares/renderizar.mjs)
+
+| Perguntas do desafio | Páginas da transcrição |
+| --- | --- |
+| *Trichinella* · tecido do cisto, forma enrolada e localização do adulto | 6–7 para a forma larvária, 7 para o tecido e o adulto |
+| *Taenia* · proglotes, localização do adulto e cisticerco | 9–10 para as proglotes e o adulto, 9–11 para o cisticerco |
+| *Echinococcus* · cisto hidático, vesículas-filhas e membrana germinativa | 2 para os três temas |

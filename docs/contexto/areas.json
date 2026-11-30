@@ -1,5 +1,11 @@
 [
   {
+    "tema": "tisulares",
+    "busca": ["tisulares", "trichinella", "triquinela", "tênia", "taenia solium", "echinococcus", "cisto hidático", "vesículas-filhas", "proglotes", "punho de fibra"],
+    "resumo": "Três formas jogáveis com nove tomadas, treino e evolução por rodada.",
+    "arquivos": ["docs/decisoes/combate-e-direcao-visual.md", "art/elenco/personagens/trichinella/README.md", "art/elenco/personagens/taenia/README.md", "art/elenco/personagens/echinococcus/README.md", "dist/tisulares.html", "dist/tisulares/demonstracao.js", "art/elenco/tisulares/renderizar.mjs"]
+  },
+  {
     "tema": "elenco",
     "busca": ["acervo visual", "ficha visual", "modelo 3D", "animações 3D", "Método de Auli", "Auli", "sprites 2D", "quadros intermediários", "remodelagem", "remodelação", "elenco", "ossito", "oocisto combinável", "olho laser", "asas", "proteína em volta", "manto", "avatar gato", "pranchas", "mascotes", "morfologia combinável", "morfologia modular"],
     "resumo": "O mesmo estágio aceita combinações de traços. Oito pranchas cobrem protagonistas, defesas, chefes, ameaças e auxiliares.",
