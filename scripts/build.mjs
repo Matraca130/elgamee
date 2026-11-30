@@ -1,4 +1,5 @@
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { arquivosPublicos } from './arquivos-publicos.mjs';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,12 +10,9 @@ const types={
  '.css':'text/css; charset=utf-8','.webp':'image/webp'
 };
 const assets={};
-const files=await readdir(dist,{withFileTypes:true});
-for(const file of files.sort((left,right)=>left.name.localeCompare(right.name))){
- const type=types[extname(file.name)];
- if(!file.isFile()||!type)continue;
- const buffer=await readFile(join(dist,file.name));
- assets['/'+file.name]={type,base64:buffer.toString('base64')};
+for(const file of await arquivosPublicos(dist)){
+ const buffer=await readFile(join(dist,file));
+ assets['/'+file]={type:types[extname(file)],base64:buffer.toString('base64')};
 }
 const worker=await readFile(join(root,'worker/index.js'),'utf8');
 await mkdir(join(dist,'server'),{recursive:true});

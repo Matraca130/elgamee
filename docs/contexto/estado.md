@@ -2,6 +2,8 @@
 
 Revisado em 29 de novembro de 2026.
 
+- **Trichinella, tênia adulta e Echinococcus.** A [arena dos tisulares](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/tisulares.html) reúne os nove movimentos, o treino livre e um desafio de três rodadas. O jogador pode carregar o soco com uma esquiva, guiar o retorno das lâminas ou escolher o instante em que o orbe se rompe. As [fichas do elenco](../../art/elenco/personagens/README.md) ligam as pinturas ao combate e às animações.
+
 - **Elenco em revisão.** O [plano de animação](plano-de-animacao.md) reúne a fila de lotes, os padrões de movimento e o roteiro de teste. A [revisão do elenco existente](revisao-da-animacao.md) registra as 51 opções verificadas e as mudanças em cada família. Ao abrir uma nova sessão para criar personagens, use a [habilidade versionada](../../.agents/skills/animar-elenco-atlas/SKILL.md) e os guias da família.
 
 - **Uncinárias no treino.** [Corte na Mucosa](../../art/elenco/personagens/corte-mucosa/README.md) reúne a prancha, as duas cápsulas do Corpo-base e os ensaios de movimento. A arena do jejuno permite combinar corte duplo, ferida persistente, alimentação rápida, escudo e Forma Rubra.

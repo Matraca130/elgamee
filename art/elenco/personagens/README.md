@@ -4,6 +4,9 @@ Procure o nome ou o ID do elenco. Abra a ficha para ver a forma usada no jogo, o
 
 | Personagem | Como reconhecer | Abrir |
 | --- | --- | --- |
+| *Trichinella spiralis* · larva muscular | Espiral clara com pernas de fibra e um ou dois punhos | [Pintura, passada e golpes](trichinella/README.md) |
+| *Taenia solium* · adulta intestinal | Fita de proglotes achatadas que cresce e se dobra no chão | [Pintura, retorno e laço](taenia/README.md) |
+| *Echinococcus granulosus* · forma inspirada no cisto hidático | Parede perolada com olhos azuis e um orbe separado que se enche de vesículas | [Pintura, carga e ruptura](echinococcus/README.md) |
 | Dane · `dane` · auxiliar HBV | Corpo verde, pés curtos e aro dourado inclinado com uma ficha | [Ficha e movimentos de Dane](dane/README.md) |
 | Oocisto · base, I e II | Casca oval verde e dourada com evolução por camadas | [Ficha, viradas e tiro normal](oocisto/README.md) |
 | Taquizoíto I · `taquizoito` | Corpo curvo que se estende numa estocada | [Ficha de locomoção e estocada](taquizoito/README.md) |
