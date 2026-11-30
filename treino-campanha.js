@@ -1,3 +1,6 @@
+import { tracosCorteMucosa } from './elenco-personagens.js';
+import { evolucoesCorteMucosa } from './corte-mucosa.js';
+
 // As chaves são compartilhadas pelos links diretos da sala e pelo estúdio.
 const toxo = (nome, forma = null, extras = {}) => ({ capitulo:'toxoplasmose', nome, forma, ...extras });
 const ovo = (nome, fase, extras = {}) => ({ capitulo:'toxocara', nome, fase, ...extras });
@@ -25,9 +28,16 @@ const personagens = {
 
 export function lerTreinoCampanha(parametros) {
  const id=parametros.get('treino');
+ const traco=tracosCorteMucosa.get(id);
+ const mira=parametros.get('mira')==='auto'?'auto':'manual';
+ if(traco) {
+  const equipadas=(parametros.get('corteEvolucoes')??'').split(',');
+  const corte=Object.fromEntries(evolucoesCorteMucosa.map(([chave])=>[chave,Boolean(traco.capsula)&&equipadas.includes(chave)]));
+  return toxo(traco.nome,null,{mira,corte:{capsula:traco.capsula,...corte}});
+ }
  const chave=id==='oocisto'?'oocisto-ii':id;
  if(!Object.hasOwn(personagens,chave))return null;
- const preset={...personagens[chave],mira:parametros.get('mira')==='auto'?'auto':'manual'};
+ const preset={...personagens[chave],mira};
  if(preset.capitulo==='influenza'){
   const fusao=parametros.get('ressonancia')==='1',base=preset.crista==='base';
   const proteina=id=>fusao||(parametros.has(id)?parametros.get(id)==='1':!base);
