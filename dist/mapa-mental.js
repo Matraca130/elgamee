@@ -1,5 +1,6 @@
 import {createMapSync} from './mapa-sync.js';
 import {tituloDireto} from './mapa-titulo.js';
+import {anchorBranch,revealWord,editorPosition} from './mapa-vista.js';
 import {memoria} from './mapa-memoria.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
@@ -16,6 +17,7 @@ const KEY='atlas-viral-mapas-1';
 let keywords=true;
 try{keywords=localStorage.getItem('atlas-somente-palavras')!=='0'}catch{}
 const write=$('#write'),entry=write.querySelector('input');
+let writingTo,dropAt,editorAt;
 function updateMode(){
  document.body.classList.toggle('keywords',keywords);
  const btn=$('[data-do=keywords]');btn.setAttribute('aria-pressed',String(keywords));
@@ -69,21 +71,21 @@ function flushTitle(){if(pendingTitle)render(autoFit)}
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
  if(pendingTitle)requestAnimationFrame(flushTitle);
 });
-function commit(change,fit=true,defer=false){
+function commit(change,fit=true,defer=false,anchorId){
  const before=JSON.stringify(book);
  change();
  if(before!==JSON.stringify(book)){remember(before);persist()}
- if(defer)pendingTitle=true;else render(fit);
+ if(defer)pendingTitle=true;else render(fit,anchorId);
 }
 function rewind(back){
  const [from,to]=back?[historyStack,future]:[future,historyStack];
  if(!from.length)return;
  memory.stop();
- const answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
+ const previous=book.current,answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
  to.push(JSON.stringify(book));book=JSON.parse(from.pop());chosen=null;
  // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
  for(const p of book.pages)if(answers.has(p.id))p.explanation=answers.get(p.id);
- setTool('select');persist();render(true);
+ setTool('select');persist();render(autoFit||previous!==book.current);
 }
 function openPage(id){
  finishQuick();memory.stop();
@@ -96,7 +98,7 @@ function renderTabs(){
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
 }
-function render(fit=false){
+function render(fit=false,anchorId=dropAt?null:writingTo?.id){
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
@@ -121,10 +123,12 @@ function render(fit=false){
  }).join('');
  sizes.clear();
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
- renderTabs();reflow(fit);memory.draw();
+ renderTabs();reflow(fit,anchorId);memory.draw();
 }
-function reflow(fit){
+function reflow(fit,anchorId){
+ const prior=graph?.map.get(anchorId);
  graph=layout(page(),sizes,compact);
+ if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const {n,el,x,y} of graph.visible){
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
  }
@@ -172,7 +176,7 @@ function drawEdges(){
 function frame(){
  const panel=$('dialog.map-chat[open]');
  const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
- const bottom=write.hidden?(h<=460&&!$('#recall').hidden?8:compact?123:innerHeight<530?63:93):Math.min(198,h*.52);
+ const bottom=h<=460&&!$('#recall').hidden?8:compact?123:innerHeight<530?63:93;
  return {w,h,top,bottom,cx:w/2,cy:(top+h-bottom)/2};
 }
 function fitAll(scale){
@@ -183,12 +187,15 @@ function fitAll(scale){
  view={x:cx-(b.left+b.right)/2*z,y:cy-(b.top+b.bottom)/2*z,z};
  transform();
 }
+let glide;
 function transform(){
+ glide?.cancel();glide=null;
  const {x,y,z}=view;
  plane.style.transform=`translate(${x}px,${y}px) scale(${z})`;
  board.style.backgroundPosition=`${x}px ${y}px,center`;
  $('#pct').textContent=Math.round(z*100)+'%';
  drawMini();positionActions();titles.place();
+ if(!write.hidden)placeEditor();
 }
 function zoom(factor,x,y){
  const f=frame();x??=f.cx;y??=f.cy;
@@ -215,7 +222,7 @@ function drawMini(){
 }
 function positionActions(){
  const q=graph?.map.get(chosen);
- if(!q?.el||tool!=='select'){selection.hidden=true;return}
+ if(!write.hidden||!q?.el||tool!=='select'){selection.hidden=true;return}
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
@@ -649,11 +656,14 @@ const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal
  checkpoint:()=>{remember(JSON.stringify(book));renderTabs()},
  prepareLink:()=>{finishQuick();setTool('select');choose(null);recent=null},
  rememberWord:(parent,word)=>{
+  let child;
+  autoFit=false;
   commit(()=>{
    const existing=page().nodes.find(n=>n.parent===parent.id&&n.title.toLocaleLowerCase()===word.toLocaleLowerCase());
-   const child=existing||makeNode(page(),parent,word);
+   child=existing||makeNode(page(),parent,word);
    parent.collapsed=false;child.forgot=true;
-  });
+  },false,false,parent.id);
+  followWord(child.id);
   notify('Palavra marcada em Memória.');
  },
  fit:()=>requestAnimationFrame(()=>render(true)),
@@ -678,17 +688,55 @@ function mark(n){
  if(n.forgot&&$('#recall').hidden&&innerWidth>=1100)memory.toggle(true);
  else if($('#recall').hidden)notify(n.forgot?'Marcado em Memória.':'Removido das pendências.');
 }
-let writingTo,dropAt;
+// Mesmas coordenadas da tela para o teclado virtual, o título e as barras.
+function writingArea(){
+ const r=board.getBoundingClientRect(),vv=window.visualViewport;
+ const {w,h,top,bottom}=frame();
+ const floor=Math.min(r.top+h-bottom,(vv?vv.offsetTop+vv.height:innerHeight)-10);
+ return {left:r.left+12,right:r.left+w-12,top:Math.max(r.top+top,(vv?.offsetTop||0)+8),bottom:floor};
+}
+const nodeRect=id=>graph?.map.get(id)?.el?.getBoundingClientRect();
+function placeEditor(){
+ const area=writingArea(),r=board.getBoundingClientRect();
+ write.style.maxWidth=Math.max(210,area.right-area.left)+'px';
+ const targets=[nodeRect(chosen),nodeRect(writingTo?.id),miniRect()].filter(Boolean);
+ editorAt=editorPosition(area,write.offsetWidth,write.offsetHeight,targets,editorAt);
+ write.style.left=(editorAt.x-r.left)+'px';
+ write.style.top=(editorAt.y-r.top)+'px';
+}
+function miniRect(){
+ return mini.offsetWidth?mini.getBoundingClientRect():null;
+}
+function followWord(id){
+ const el=graph.map.get(id)?.el;
+ if(!el)return;
+ const area=writingArea();
+ const card=el.getBoundingClientRect(),flag=el.querySelector('.flag').getBoundingClientRect();
+ const full={left:Math.min(card.left,flag.left),right:Math.max(card.right,flag.right),
+  top:Math.min(card.top,flag.top),bottom:Math.max(card.bottom,flag.bottom)};
+ const word=full.right-full.left>area.right-area.left-16||full.bottom-full.top>area.bottom-area.top-16
+  ?el.querySelector('.title-text').getBoundingClientRect():full;
+ const corner=miniRect();
+ if(corner&&word.left<corner.right+8)area.bottom=Math.min(area.bottom,corner.top);
+ const next=revealWord(view,word,{left:area.left+8,right:area.right-8,top:area.top+8,bottom:area.bottom-8});
+ const dx=view.x-next.x,dy=view.y-next.y;
+ if(!dx&&!dy)return;
+ view=next;transform();
+ if(plane.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  glide=plane.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:180,easing:'ease-out'});
+ }
+}
 function quick(parent=selected()||root(),at=null){
  board.classList.remove('from-memory');
- if(!write.hidden){entry.focus();return}
- writingTo=parent;dropAt=at;write.hidden=false;entry.value='';
+ if(!write.hidden){entry.focus({preventScroll:true});return}
+ writingTo=parent;dropAt=at;editorAt=null;autoFit=false;
+ write.hidden=false;entry.value='';
  $('#place').textContent='Em '+parent.title;
- if(!at)fitAll();entry.focus({preventScroll:true});
+ placeEditor();entry.focus({preventScroll:true});
 }
 function finishQuick(){
  if(write.hidden)return;
- write.hidden=true;dropAt=null;entry.value='';fitAll();
+ write.hidden=true;dropAt=null;writingTo=null;entry.value='';positionActions();
 }
 function addWord(deeper){
  const word=entry.value.trim();if(!word)return;
@@ -700,12 +748,13 @@ function addWord(deeper){
   child=makeNode(page(),writingTo,word,'',{icon:Object.hasOwn(names,word)?names[word]:'flow'});
   if(dropAt&&writingTo===root()&&!compact)child.side=dropAt.x<0?-1:1;
   chosen=child.id;
- },!dropAt);
+ },false);
  if(dropAt){
   const q=graph.map.get(chosen);
   q.n.dx=dropAt.x-q.x;q.n.dy=dropAt.y-q.y;
   dropAt=null;persist();reflow(false);
  }
+ followWord(child.id);
  if(deeper)writingTo=child;
  $('#place').textContent='Em '+writingTo.title;entry.value='';entry.focus({preventScroll:true});
 }
@@ -721,14 +770,23 @@ entry.onkeydown=e=>{
  }
 };
 $('#deeper').onclick=()=>addWord(true);
-$('#stop').onclick=()=>{if(entry.value.trim())addWord(false);finishQuick()};
-new ResizeObserver(()=>{if(!gesture&&!pinch)render(true)}).observe(board);
+$('#stop').onclick=()=>{if(entry.value.trim())addWord(false);finishQuick();board.focus({preventScroll:true})};
+new ResizeObserver(()=>{if(!gesture&&!pinch)render(autoFit,writingTo?.id)}).observe(board);
+for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,()=>{
+ if(!write.hidden)placeEditor();
+});
+function refreshBook(next){
+ const samePage=next.current===book.current;
+ if(!samePage){finishQuick();chosen=null}
+ book=next;historyStack.length=future.length=0;
+ render(!samePage||autoFit,writingTo?.id||chosen);
+}
 window.addEventListener('storage',e=>{
  if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]')||gesture)return;
  try{
   const latest=readBook(JSON.parse(e.newValue));
   if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
-  book=latest;chosen=null;historyStack.length=future.length=0;sync?.changed();render(true);
+  refreshBook(latest);sync?.changed();
  }catch{}
 });
 render(true);
@@ -737,9 +795,8 @@ render(true);
 sync=createMapSync({
  getBook:()=>book,
  setBook:next=>{
-  book=next;chosen=null;historyStack.length=future.length=0;
+  refreshBook(next);
   try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
-  render(true);
  },
  readBook,uid,hadLocal:hadLocal||loadError,initialBook,
  status:(mode,message)=>{
