@@ -1,3 +1,4 @@
+import {createMapSync} from './mapa-sync.js';
 import {tituloDireto} from './mapa-titulo.js';
 import {memoria} from './mapa-memoria.js';
 import {abrirImagem} from './mapa-imagem.js';
@@ -22,7 +23,7 @@ function updateMode(){
 }
 updateMode();
 let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFit=true;
-let originals,loadError=false,toastTimer,miniProjection;
+let originals,loadError=false,toastTimer,miniProjection,sync;
 const historyStack=[],future=[],sizes=new Map();
 const page=()=>book.pages.find(p=>p.id===book.current),root=()=>rootOf(page()),selected=()=>find(page(),chosen);
 function notify(message){
@@ -39,7 +40,8 @@ function persist(){
   if(loadError)throw Error();
   const saved=JSON.stringify(book);
   localStorage.setItem(KEY,saved);
-  status.classList.remove('warn');status.querySelector('span').textContent='Salvo neste navegador';
+  if(sync)sync.changed();
+  else {status.classList.remove('warn');status.querySelector('span').textContent='Salvo neste navegador'}
  }catch{
   status.classList.add('warn');status.querySelector('span').textContent='Sem salvar · Exportar';
   notify('O navegador não salvou as mudanças. Exporte uma cópia no menu.');
@@ -50,6 +52,8 @@ if(deepLink){
  const p=book.pages.find(p=>p.avatar===deepLink);if(p)book.current=p.id;
  window.history.replaceState(null,'',location.pathname);
 }
+const hadLocal=!!originals;
+const initialBook=JSON.stringify(book);
 persist();
 function remember(before){
  historyStack.push(before);
@@ -388,7 +392,7 @@ function search(onlyPages=false){
  box.querySelector('form').onsubmit=e=>{e.preventDefault();$('#hits button')?.click()};
 }
 function backup(){
- modal('Salvamento e cópias',`<p>Os mapas ficam neste navegador. Para trocar de dispositivo ou guardar uma cópia, exporte suas páginas. Importar cria páginas separadas e mantém as atuais.</p><div class="results"><button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button><button type="button" id="import">${icon('upload')}Importar mapas</button></div>`);
+ modal('Salvamento e cópias',`<p>Entre com a mesma conta do ChatGPT em cada dispositivo para sincronizar seus mapas. Uma cópia também fica neste navegador. Caso haja alterações diferentes, as versões são preservadas em páginas separadas. O acervo de PDFs precisa ser conectado em cada dispositivo.</p><div class="results"><a href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top">Entrar com ChatGPT</a><button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button><button type="button" id="import">${icon('upload')}Importar mapas</button></div>`);
  $('#download').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(book,null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='Atlas-Viral-Mapas.json';link.click();
@@ -697,8 +701,23 @@ window.addEventListener('storage',e=>{
  try{
   const latest=readBook(JSON.parse(e.newValue));
   if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
-  book=latest;chosen=null;historyStack.length=future.length=0;render(true);
+  book=latest;chosen=null;historyStack.length=future.length=0;sync?.changed();render(true);
  }catch{}
 });
 render(true);
 
+
+sync=createMapSync({
+ getBook:()=>book,
+ setBook:next=>{
+  book=next;chosen=null;historyStack.length=future.length=0;
+  try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
+  render(true);
+ },
+ readBook,uid,hadLocal:hadLocal||loadError,initialBook,
+ status:(mode,message)=>{
+  const el=$('#saved');el.querySelector('span').textContent=message;
+  el.classList.toggle('warn',['signin','offline','conflict','large'].includes(mode));
+ },notice:notify
+});
+if(!loadError)sync.start();

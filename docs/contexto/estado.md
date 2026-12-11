@@ -2,7 +2,7 @@
 
 Revisado em 11 de dezembro de 2026.
 
-- **[Mapa mental](../../dist/mapa-mental.html).** Em Meus cursos, o jogador cria e conecta tópicos, alterna entre páginas independentes e pode consultar o ChatGPT com o ramo selecionado. O painel Memória acompanha palavras marcadas, explicações por voz ou texto e revisão com trechos dos PDFs privados. A [decisão de armazenamento e conversa](../decisoes/mapa-mental.md) descreve a cópia local e o envio opcional por conta.
+- **[Mapa mental](../../dist/mapa-mental.html).** Em Meus cursos, o jogador cria e conecta tópicos, alterna entre páginas independentes e pode consultar o ChatGPT com o ramo selecionado. O painel Memória acompanha palavras marcadas, explicações por voz ou texto e revisão com trechos dos PDFs privados. A [decisão de armazenamento e conversa](../decisoes/mapa-mental.md) descreve a sincronização dos mapas por conta, a cópia local e o envio opcional de perguntas.
 
 - **Trichinella, tênia adulta e Echinococcus.** A [arena dos tisulares](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/tisulares.html) reúne os nove movimentos, o treino livre e um desafio de três rodadas. O jogador pode carregar o soco com uma esquiva, guiar o retorno das lâminas ou escolher o instante em que o orbe se rompe. As [fichas do elenco](../../art/elenco/personagens/README.md) ligam as pinturas ao combate e às animações.
 
