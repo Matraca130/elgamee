@@ -1,3 +1,4 @@
+import {readStudy} from './mapa-tempo-modelo.js';
 export const colors = ['#b49aff','#53dcca','#ff879f','#ffb767','#78afff','#d8e66f','#f49bea','#83e29b'];
 export const topicColor=i=>'var(--map-color-'+i+', '+colors[i]+')';
 export const portraits = ['cruzi','gondii','influenza','gato','ovo','barbeiro','livre'];
@@ -48,6 +49,7 @@ export function copyPage(src,name,mode){
   const out=structuredClone(src);
   const ids=new Map(out.nodes.map(n=>[n.id,uid()]));
   out.id=uid();
+  delete out.study;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
    n.forgot=false;n.memorySide=0;
@@ -112,7 +114,7 @@ export function readBook(data){
     w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
   });
   return {id:key(p.id),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
-   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true};
+   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study)};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id};
