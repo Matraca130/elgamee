@@ -53,3 +53,13 @@ A página guarda as notas em `memory`, a divisão em `memoryDual` e `memorySplit
 Em Memória, **Conectar PDFs** abre o acervo privado. O titular escolhe **Usar no mapa mental** para transmitir o índice de texto ao endereço oficial. As duas páginas conferem a origem e a janela. Também é possível baixar um índice e importá-lo manualmente. Somente o texto enviado com a pergunta segue para revisão. A busca usa o índice local em IndexedDB. Em dispositivos de uso compartilhado, desconecte os textos ao terminar. O botão Desconectar não altera os originais. Não inclua PDFs, índices reais ou arquivos pessoais no pacote público, nos testes ou no GitHub.
 
 Os testes de memória e revisão cobrem importação de mapas anteriores, cópias, validação das imagens, links do acervo, referências, correspondência entre os idiomas e limites da mensagem.
+
+### Tempo de estudo por página
+
+Abra **Cronômetro** na barra superior, escolha o modo e a etapa inicial e toque em **Iniciar**. O nome da tarefa é opcional. Durante a sessão, toque na etapa para separar o tempo de criação dos tópicos e subtópicos, escrita do essencial e revisão. Feche o painel para trabalhar com o tempo visível no topo. Use **Salvar e encerrar** para consultar os tempos no **Histórico** da página.
+
+- **Livre** mede o tempo até a pausa ou o encerramento. O relógio continua ao trocar de aba ou fechar o navegador. Pause antes de sair para interromper a contagem.
+- **Pomodoro** começa com 25 minutos de foco e 5 de descanso. Ambos são ajustáveis. O descanso começa automaticamente e o próximo foco aguarda o estudante. Pausas e descansos ficam fora dos tempos de estudo.
+- **Por etapa** permite três limites, inicialmente 10, 15 e 10 minutos. Ao atingir um limite o relógio aguarda a escolha da próxima etapa. Quando as três terminam, a sessão é registrada automaticamente.
+
+Cada página guarda a configuração, a sessão em andamento e o histórico em `study`. O mapa salva as transições e calcula o intervalo decorrido pelo relógio do dispositivo. A troca de página pausa a sessão. Desfazer uma edição preserva o histórico. Duplicar uma página inicia um histórico vazio. A cópia de segurança inclui os registros e pausa a sessão na cópia. Os mesmos dados acompanham a sincronização dos mapas quando o estudante entra na conta.
