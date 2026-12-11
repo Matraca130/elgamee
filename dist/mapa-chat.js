@@ -1,6 +1,7 @@
 // O mapa completo permanece no navegador. Só o contexto escolhido entra na pergunta.
 const home = 'https://chatgpt.com/';
 const call = 'Leia e responda à pergunta do meu mapa do Atlas Viral pelo plugin do jogo.';
+const reviewQuestion = 'Revise tudo que expliquei com base apenas nos trechos dos PDFs abaixo. Indique lacunas e erros e cite o PDF e a página.';
 const savedLink = 'atlas-mapa-conversa-v1';
 const paths = {
   bolt: 'M12 3c1.2 5.8 3.2 7.8 9 9-5.8 1.2-7.8 3.2-9 9-1.2-5.8-3.2-7.8-9-9 5.8-1.2 7.8-3.2 9-9ZM20 2v5m-2.5-2.5h5M4 17v5m-2.5-2.5h5',
@@ -33,30 +34,41 @@ function conversation(input) {
   return null;
 }
 
-export function abrirChat({pageId, title, branch, all, insert}) {
+export function abrirChat({pageId, title, branch, all, insert, review, pending=[], truncated=false}) {
   if (document.querySelector('dialog.map-chat[open]')) return;
+  const reviewing = typeof review === 'string' && Boolean(review.trim());
+  const hasBridge = typeof window.openai?.sendFollowUpMessage === 'function';
   const dialog = document.createElement('dialog');
   dialog.className = 'map-chat';
   dialog.setAttribute('aria-labelledby', 'mc-heading');
   // Apenas conteúdo estático nesta marcação. Textos das páginas entram via textContent ou value.
   dialog.innerHTML = `
     <div class="mc-top">
-      <h2 id="mc-heading">${icon('bolt')} Perguntar à IA</h2>
+      <h2 id="mc-heading">${icon('bolt')} ${reviewing ? 'Revisar explicação' : 'Perguntar à IA'}</h2>
       <button class="mc-icon" data-mc="close" aria-label="Fechar conversa">${icon('close')}</button>
     </div>
     <div class="mc-body">
       <section>
-        <label for="mc-scope">Contexto</label>
-        <div class="mc-select">
-          <select id="mc-scope" data-mc="scope"></select>${icon('down')}
+        <p class="mc-review" data-mc="intro" ${reviewing ? '' : 'hidden'}>
+          Revise sua explicação com os trechos dos PDFs no ChatGPT. Cole a correção abaixo para adicioná-la ao mapa.
+        </p>
+        <details data-mc="missing" hidden>
+          <summary>Palavras que não identifiquei <span data-mc="count"></span></summary>
+          <p class="mc-small" data-mc="words"></p>
+        </details>
+        <div ${reviewing ? 'hidden' : ''}>
+          <label for="mc-scope">Contexto</label>
+          <div class="mc-select">
+            <select id="mc-scope" data-mc="scope"></select>${icon('down')}
+          </div>
         </div>
-        <label for="mc-question">Sua pergunta</label>
+        <label for="mc-question">${reviewing ? 'Pedido de revisão' : 'Sua pergunta'}</label>
         <div class="mc-write">
-          <textarea autofocus data-mc="question" id="mc-question" maxlength="2000" rows="4" placeholder="Como posso relacionar esses tópicos?"></textarea>
+          <textarea ${reviewing ? '' : 'autofocus'} data-mc="question" id="mc-question" maxlength="2000" rows="4" placeholder="Como posso relacionar esses tópicos?"></textarea>
           <button class="mc-icon" data-mc="mic" title="Ditar pergunta" aria-label="Ditar pergunta" aria-pressed="false">${icon('mic')}</button>
         </div>
         <details data-mc="preview">
-          <summary>Conferir mensagem ${icon('down')}</summary>
+          <summary>${reviewing ? 'Conferir explicação e fontes' : 'Conferir mensagem'} ${icon('down')}</summary>
           <textarea readonly aria-label="Mensagem completa" rows="6" data-mc="message"></textarea>
         </details>
         <button class="mc-primary" data-mc="native" hidden>${icon('bolt')} Enviar nesta conversa</button>
@@ -114,12 +126,25 @@ export function abrirChat({pageId, title, branch, all, insert}) {
   const draftKey = 'atlas-mapa-rascunho-v1-' + pageId;
   const sentKey = 'atlas-mapa-ultimo-v1-' + pageId;
   const status = text => { find('status').textContent = text; };
-  if (branch) scope.add(new Option('Ramo · ' + branch.title, 'branch'));
-  scope.add(new Option('Página · ' + title, 'page'));
-  scope.add(new Option('Sem contexto', 'none'));
-  const context = () => scope.value === 'none' ? '' : scope.value === 'branch'
-    ? 'Ramo “' + branch.title + '” em “' + title + '”\n' + branch.text
-    : 'Página “' + title + '”\n' + all;
+  if (reviewing) {
+    question.value = reviewQuestion;
+    if (truncated) find('intro').textContent = 'Parte do material foi abreviada. Confira sua explicação e as fontes antes de enviar.';
+    if (pending.length) {
+      find('missing').hidden = false;
+      find('count').textContent = String(pending.length);
+      find('words').textContent = pending.join(' · ') + '. Você pode ter usado outras palavras.';
+    }
+  } else {
+    if (branch) scope.add(new Option('Ramo · ' + branch.title, 'branch'));
+    scope.add(new Option('Página · ' + title, 'page'));
+    scope.add(new Option('Sem contexto', 'none'));
+  }
+  const context = () => {
+    if (reviewing) return review;
+    if (scope.value === 'none') return '';
+    if (scope.value === 'branch') return 'Ramo “' + branch.title + '” em “' + title + '”\n' + branch.text;
+    return 'Página “' + title + '”\n' + all;
+  };
   const message = () => [question.value.trim(), context()].filter(Boolean).join('\n\n');
   const ready = () => {
     if (question.value.trim()) return true;
@@ -127,7 +152,7 @@ export function abrirChat({pageId, title, branch, all, insert}) {
     question.focus();
     return false;
   };
-  try {
+  if (!reviewing) try {
     const draft = JSON.parse(read(draftKey) || '{}');
     question.value = draft.question || '';
     answer.value = draft.answer || '';
@@ -138,7 +163,12 @@ export function abrirChat({pageId, title, branch, all, insert}) {
   function update(event) {
     find('message').value = message();
     find('insert').disabled = !answer.value.trim();
-    find('share').textContent = scope.value === 'none' ? 'Compartilhar pergunta' : 'Compartilhar pergunta e contexto';
+    find('share').textContent = reviewing ? 'Compartilhar explicação e fontes' :
+      scope.value === 'none' ? 'Compartilhar pergunta' : 'Compartilhar pergunta e contexto';
+    if (reviewing) {
+      if (event?.target === question && hasBridge) find('native').hidden = false;
+      return;
+    }
     if (!event) return;
     const data = { question:question.value, answer:answer.value, scope:scope.value, branch:scope.value === 'branch' ? branch.title : undefined };
     if (!save(draftKey, data.question || data.answer ? JSON.stringify(data) : '')) {
@@ -199,7 +229,7 @@ export function abrirChat({pageId, title, branch, all, insert}) {
   }
   find('open').onclick = event => copy(event, false);
   find('relay').onclick = event => copy(event, true);
-  if (typeof window.openai?.sendFollowUpMessage === 'function') {
+  if (hasBridge) {
     const native = find('native');
     native.hidden = false;
     find('open').className = 'mc-border';
@@ -207,9 +237,15 @@ export function abrirChat({pageId, title, branch, all, insert}) {
       if (!ready()) return;
       native.disabled = true;
       try {
-        await window.openai.sendFollowUpMessage({prompt:message()});
-        status('Pergunta enviada. Acompanhe a resposta nesta conversa.');
-      } catch { status('Não foi possível enviar. Use a opção de copiar.'); }
+        const prompt = message();
+        if (reviewing) status('Enviando explicação e fontes…');
+        await window.openai.sendFollowUpMessage({prompt});
+        if (reviewing && prompt === message()) native.hidden = true;
+        status(reviewing ? 'Revisão solicitada. Veja a resposta nesta conversa.' : 'Pergunta enviada. Acompanhe a resposta nesta conversa.');
+      } catch {
+        status('Não foi possível enviar. Use a opção de copiar.');
+        if (reviewing) find('open').className = 'mc-primary';
+      }
       finally { native.disabled = false; }
     };
   }
@@ -235,6 +271,8 @@ export function abrirChat({pageId, title, branch, all, insert}) {
   const stopMic = setupMic(find('mic'), question, status);
   document.body.append(dialog);
   dialog.showModal();
+  // A ação explícita “Revisar tudo” já autorizou este envio. O painel comum só envia ao clicar.
+  if (reviewing && hasBridge && !truncated) void find('native').onclick();
   const controller = new AbortController();
   dialog.onclose = () => {
     stopMic();
@@ -252,8 +290,10 @@ export function abrirChat({pageId, title, branch, all, insert}) {
     find('thread').hidden = !thread;
     find('badge').textContent = !thread ? '' : thread.answer ? 'Respondida' : 'Pendente';
     if (!thread) return;
-    const samePage = read(sentKey) === thread.id;
-    find('origin').textContent = samePage ? 'Envio desta página' : 'Último envio da conta · outra página ou dispositivo';
+    const samePage = read(sentKey) === thread.id && (!reviewing || thread.context === review);
+    find('origin').textContent = reviewing
+      ? samePage ? 'Revisão desta explicação' : 'Envio anterior da conta'
+      : samePage ? 'Envio desta página' : 'Último envio da conta · outra página ou dispositivo';
     find('posted').textContent = thread.question;
     find('waiting').hidden = Boolean(thread.answer);
     find('received').hidden = !thread.answer;
@@ -266,7 +306,9 @@ export function abrirChat({pageId, title, branch, all, insert}) {
     if (method === 'POST') {
       if (!ready()) return;
       if (context().length > 20000) {
-        sync.textContent = 'O contexto supera 20 mil caracteres. Escolha um ramo menor ou copie a mensagem.';
+        sync.textContent = reviewing
+          ? 'O plugin aceita até 20 mil caracteres. Use “Copiar e abrir ChatGPT” para levar a revisão completa.'
+          : 'O contexto supera 20 mil caracteres. Escolha um ramo menor ou copie a mensagem.';
         return;
       }
       options.headers = {'Content-Type':'application/json'};

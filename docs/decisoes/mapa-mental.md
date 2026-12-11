@@ -19,3 +19,15 @@ O usuário escolhe incluir o ramo, a página ou somente a pergunta. O fluxo de c
 O Site oferece outra via, com login. Quando o usuário compartilha a pergunta pelo painel, o Worker grava apenas o envio escolhido em D1 por identificador da conta. O plugin do jogo permite ao ChatGPT ler a pergunta e devolver a resposta ao mesmo identificador de envio. A troca seguinte substitui a anterior e o usuário pode apagá-la. O mapa só recebe o texto após confirmação no editor. GitHub Pages oferece apenas os recursos locais e a opção de cópia. Não há chave de API no cliente.
 
 Os testes em tests/mapas.test.mjs e tests/mapa-chat.test.mjs cobrem cópias, organização, ligações, importação e acesso por conta. Rode npm test e npm run build antes de publicar.
+
+## Memória e revisão por página
+
+O modo inicial mostra palavras-chave. Selecione um tópico, pressione Tab e escreva. Enter cria outro item no mesmo nível, Tab abre o nível seguinte e Shift + Tab volta. Esc conclui. A bandeira ou M marca o que faltou lembrar. Em Memória, a lista prioriza o ramo atual. Selecione uma expressão na anotação ou em um trecho de PDF e use **Marcar seleção** para criar uma palavra já sinalizada. O ícone de imagem permite desenhar, colar, carregar, editar ou remover a figura do tópico. Desenhos e explicações entram na cópia dos mapas. Ao duplicar para estudar de novo, as marcas e a explicação começam vazias.
+
+A explicação escrita ou ditada em português ou espanhol fica no navegador. O ditado depende do serviço de voz do navegador. **Revisar tudo** identifica termos que não reconheceu na tentativa sem atribuir nota. A preparação da mensagem reúne tópicos, notas, conexões, marcações, explicação e até doze trechos relacionados com o nome do PDF e a página física. A pesquisa aceita sinônimos em português e espanhol. O pedido exige que a IA sinalize quando não houver evidência. Em mensagens extensas, o painel indica se houve corte e aguarda envio manual.
+
+### Acesso às fontes
+
+Em Memória, **Conectar PDFs** abre o acervo privado. O titular escolhe **Usar no mapa mental** para transmitir o índice de texto ao endereço oficial. As duas páginas conferem a origem e a janela. Também é possível baixar um índice e importá-lo manualmente. Somente o texto enviado com a pergunta segue para revisão. A busca usa o índice local em IndexedDB. Em dispositivos de uso compartilhado, desconecte os textos ao terminar. O botão Desconectar não altera os originais. Não inclua PDFs, índices reais ou arquivos pessoais no pacote público, nos testes ou no GitHub.
+
+Os testes de memória e revisão cobrem importação de mapas anteriores, cópias, validação das imagens, links do acervo, referências, correspondência entre os idiomas e limites da mensagem.
