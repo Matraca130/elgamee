@@ -205,3 +205,6 @@ body.focus header{display:none}
  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-title) 15%,transparent),0 6px 18px #0006
 }
 #map-title-editor::selection{color:#fff;background:#6556b7}
+.node.draft{pointer-events:none}
+.node.draft .title-text{visibility:hidden}
+#map-title-editor::placeholder{color:currentColor;opacity:.66}

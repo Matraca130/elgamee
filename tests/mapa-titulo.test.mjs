@@ -54,3 +54,32 @@ test('um título atualizado em outra aba não é sobrescrito por um rascunho ant
  edit.start(node);input.value='Rascunho';node.title='Atualizado';press('Enter');
  assert.equal(node.title,'Atualizado');assert.equal(saves.length,0);assert.equal(warnings.length,1);
 });
+
+test('o ramo novo recebe o cursor sem selecionar o título provisório e continua no próximo campo',t=>{
+ const {edit,node,input,press,saves}=setup(t);
+ const words=[];
+ const create=(text,key,defer)=>{
+  words.push([text,key,defer]);
+  if(text)edit.start(node,false,create);
+ };
+ edit.start(node,false,create);
+ assert.equal(input['aria-label'],'Palavra-chave');
+ assert.equal(input.value,'');
+ assert.equal(input.hidden,false);
+ input.value='Ciclo';press('Tab');
+ assert.equal(input.value,'');assert.equal(input.hidden,false);
+ input.value='A';press('Enter');
+ input.value='B';press('Escape');
+ assert.deepEqual(words,[['Ciclo','Tab',false],['A','Enter',false],['','Escape',false]]);
+ assert.equal(input.hidden,true);
+ assert.equal(saves.length,0);
+});
+test('sair do ramo com um clique confirma a palavra uma única vez antes da próxima ação',t=>{
+ const {edit,node,input,events}=setup(t);
+ const words=[];
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='  Forma  ';
+ events.pointerdown({target:{}});
+ input.onblur();
+ assert.deepEqual(words,[['Forma','',true]]);
+});
