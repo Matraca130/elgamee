@@ -33,7 +33,7 @@ export function copyBranch(from,id,to,parent){
  const source=from.nodes.filter(n=>ids.has(n.id));
  const links=from.links.slice();
  for(const n of source){
-  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon});
+  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image});
   fork.set(n.id,ent);
  }
  for(const {a,b} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id});
@@ -47,6 +47,8 @@ export function copyPage(src,name,mode){
   for(const n of out.nodes){n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false}
   out.links=out.links.map(({a,b})=>({a:ids.get(a),b:ids.get(b)}));
   rootOf(out).title=name;
+  out.explanation='';
+  for(const n of out.nodes)n.forgot=false;
   return out;
  }
  const out=page(name);
@@ -71,6 +73,9 @@ export function outline(p,id){
  for(const {a,b} of p.links)if(tree.has(a)&&tree.has(b))rows.push(find(p,a).title+' ↔ '+find(p,b).title);
  return rows.join('\n');
 }
+export function validImage(raw){
+ return typeof raw==='string'&&raw.length<=100000&&/^data:image\/(?:webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(raw)?raw:'';
+}
 export function readBook(data){
  const bad=()=>{throw Error('Arquivo de mapa inválido.')};
  const str=(x,n=100)=>{if(typeof x!=='string'||x.length>n)bad();return x};
@@ -85,11 +90,11 @@ export function readBook(data){
    depth.set(n.id,i?depth.get(n.parent)+1:0);
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
-   return {id:n.id,title:n.title,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
+   return {id:n.id,title:n.title,image:validImage(n.image),forgot:n.forgot===true,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy)};
   });
   const links=p.links.map(({a,b})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b}});
-  return {id:key(p.id),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links};
+  return {id:key(p.id),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id};
