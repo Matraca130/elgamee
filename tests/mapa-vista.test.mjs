@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {layout,makeNode,page,rootOf} from '../dist/mapa-modelo.js';
-import {anchorBranch,editorPosition,revealWord} from '../dist/mapa-vista.js';
+import {anchorBranch,areaDoRascunho,revealWord} from '../dist/mapa-vista.js';
 
 test('ao inserir em uma árvore ampliada e deslocada, o pai fica no mesmo ponto da tela',()=>{
  const p=page('Página'),branch=makeNode(p,rootOf(p),'Primeiro');
@@ -30,12 +30,16 @@ test('a vista só acompanha uma palavra se faltar espaço na borda',()=>{
  assert.deepEqual(revealWord(view,{left:600,right:781,top:452,bottom:525},area),{...view,x:254,y:225});
 });
 
-test('em tela estreita o campo libera o ramo e não salta a cada palavra',()=>{
- const area={left:12,top:65,right:378,bottom:390};
- const branch={left:48,right:240,top:295,bottom:338};
- const input=editorPosition(area,366,84,[branch]);
- assert.ok(input.y+84<branch.top);
- const next={left:125,right:272,top:159,bottom:210};
- assert.deepEqual(editorPosition(area,366,84,[next],input),input);
- assert.ok(editorPosition(area,366,84,[{...next,top:120}],input).y>210);
+test('o cursor fica no novo ramo e só se desloca o necessário para liberar a borda',()=>{
+ const area={left:12,top:65,right:378,bottom:390},view={x:20,y:25,z:.5};
+ const label={left:150,right:210,top:152,bottom:166,width:60,height:14};
+ const rect=areaDoRascunho(label,area);
+ assert.equal((rect.left+rect.right)/2,180);
+ assert.equal((rect.top+rect.bottom)/2,159);
+ assert.deepEqual(revealWord(view,rect,area),view);
+ const edge=areaDoRascunho({...label,left:297,right:357},area);
+ const next=revealWord(view,edge,area);
+ assert.equal(next.z,view.z);
+ assert.equal(edge.right+next.x-view.x,area.right);
+ assert.equal(next.y,view.y);
 });

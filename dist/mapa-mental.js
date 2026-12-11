@@ -1,6 +1,7 @@
 import {createMapSync} from './mapa-sync.js';
 import {tituloDireto} from './mapa-titulo.js';
-import {anchorBranch,revealWord,editorPosition} from './mapa-vista.js';
+import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
+import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js';
 import {memoria} from './mapa-memoria.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
@@ -16,8 +17,7 @@ for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribu
 const KEY='atlas-viral-mapas-1';
 let keywords=true;
 try{keywords=localStorage.getItem('atlas-somente-palavras')!=='0'}catch{}
-const write=$('#write'),entry=write.querySelector('input');
-let writingTo,dropAt,editorAt;
+let draft=null;
 function updateMode(){
  document.body.classList.toggle('keywords',keywords);
  const btn=$('[data-do=keywords]');btn.setAttribute('aria-pressed',String(keywords));
@@ -62,12 +62,12 @@ function remember(before){
  if(historyStack.length>60)historyStack.shift();
  future.length=0;
 }
-let pendingTitle=false;
-const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,
+let pendingTitle=false,pendingAnchor;
+const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,
  save:(n,value,defer)=>commit(()=>{n.title=value},autoFit,defer)
 });
 // Uma reconstrução durante pointerdown removeria a aba ou o botão que receberá o clique.
-function flushTitle(){if(pendingTitle)render(autoFit)}
+function flushTitle(){if(pendingTitle)render(autoFit,pendingAnchor)}
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
  if(pendingTitle)requestAnimationFrame(flushTitle);
 });
@@ -75,7 +75,7 @@ function commit(change,fit=true,defer=false,anchorId){
  const before=JSON.stringify(book);
  change();
  if(before!==JSON.stringify(book)){remember(before);persist()}
- if(defer)pendingTitle=true;else render(fit,anchorId);
+ if(defer){pendingTitle=true;pendingAnchor=anchorId}else render(fit,anchorId);
 }
 function rewind(back){
  const [from,to]=back?[historyStack,future]:[future,historyStack];
@@ -88,7 +88,7 @@ function rewind(back){
  setTool('select');persist();render(autoFit||previous!==book.current);
 }
 function openPage(id){
- finishQuick();memory.stop();
+ titles.finish(true);memory.stop();
  book.current=id;chosen=null;setTool('select');persist();render(true);
 }
 function renderTabs(){
@@ -98,11 +98,11 @@ function renderTabs(){
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
 }
-function render(fit=false,anchorId=dropAt?null:writingTo?.id){
+function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
- const p=page(),base=root();
+ const p=projetarRascunho(page(),draft),base=root();
  if(!selected())chosen=null;
  const counts=new Map(),hidden=new Set();
  for(const n of p.nodes)counts.set(n.parent,1+(counts.get(n.parent)||0));
@@ -116,10 +116,10 @@ function render(fit=false,anchorId=dropAt?null:writingTo?.id){
   const label=escape(n.title),title='<strong><span class="title-text">'+label+'</span></strong>',desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
   const content=isBase?`<div class="halo">${thumb(p.avatar)}</div>${title}`:
     isTopic?`<div class="label">${icon(n.icon||'flow')}${title}</div>`:title;
-  const flag='<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
+  const flag=n===draft?.node?'':'<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" tabindex="0" ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${toggle}${flag}</div>`;
+  return `<div id="n-${n.id}" class="node ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${toggle}${flag}</div>`;
  }).join('');
  sizes.clear();
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
@@ -127,7 +127,16 @@ function render(fit=false,anchorId=dropAt?null:writingTo?.id){
 }
 function reflow(fit,anchorId){
  const prior=graph?.map.get(anchorId);
- graph=layout(page(),sizes,compact);
+ const presented=projetarRascunho(page(),draft);
+ graph=layout(presented,sizes,compact);
+ if(draft?.at){
+  const q=graph.map.get(draft.node.id);
+  if(q){
+   q.n.dx=(q.n.dx||0)+draft.at.x-q.x;
+   q.n.dy=(q.n.dy||0)+draft.at.y-q.y;
+   graph=layout(presented,sizes,compact);
+  }
+ }
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const {n,el,x,y} of graph.visible){
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
@@ -195,7 +204,6 @@ function transform(){
  board.style.backgroundPosition=`${x}px ${y}px,center`;
  $('#pct').textContent=Math.round(z*100)+'%';
  drawMini();positionActions();titles.place();
- if(!write.hidden)placeEditor();
 }
 function zoom(factor,x,y){
  const f=frame();x??=f.cx;y??=f.cy;
@@ -222,7 +230,7 @@ function drawMini(){
 }
 function positionActions(){
  const q=graph?.map.get(chosen);
- if(!write.hidden||!q?.el||tool!=='select'){selection.hidden=true;return}
+ if(draft||!q?.el||tool!=='select'){selection.hidden=true;return}
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
@@ -438,7 +446,7 @@ function help(){
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
-  <p>Na escrita rápida, <kbd>Enter</kbd> cria um tópico no mesmo nível, <kbd>Tab</kbd> cria e entra no novo ramo e <kbd>Shift Tab</kbd> volta um nível. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
+  <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
@@ -459,7 +467,6 @@ function menu(anchor,local=false){
 
 function act(key,anchor){
  const n=selected();
- if(!write.hidden&&key!=='add')finishQuick();
  pop.hidden=true;
  if(['add','edit','delete','reuse','organize','chat','rename'].includes(key))setTool('select');
  switch(key){
@@ -511,7 +518,7 @@ tabs.onclick=e=>{
  if(e.target.closest('.kebab')){if(pop.hidden)menu(tab,true);else pop.hidden=true;return}
  if(tab.dataset.id!==book.current){openPage(tab.dataset.id);return}
  if(e.target.closest('.name')){
-  finishQuick();setTool('select');choose(null);titles.start(root(),true);return;
+  titles.finish(true);setTool('select');choose(null);titles.start(root(),true);return;
  }
  fitAll();choose(null);
 };
@@ -547,7 +554,6 @@ function fingers(){
 board.addEventListener('pointerdown',e=>{
  if(e.button>1||pointers.size>=2)return;
  board.classList.remove('from-memory');
- if(!write.hidden)finishQuick();
  if(memory.lists.isPicking()&&e.target.closest('.node')){
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
@@ -654,7 +660,7 @@ box.addEventListener('pointerdown',e=>{
 
 const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal,
  checkpoint:()=>{remember(JSON.stringify(book));renderTabs()},
- prepareLink:()=>{finishQuick();setTool('select');choose(null);recent=null},
+ prepareLink:()=>{titles.finish(true);setTool('select');choose(null);recent=null},
  rememberWord:(parent,word)=>{
   let child;
   autoFit=false;
@@ -695,15 +701,6 @@ function writingArea(){
  const floor=Math.min(r.top+h-bottom,(vv?vv.offsetTop+vv.height:innerHeight)-10);
  return {left:r.left+12,right:r.left+w-12,top:Math.max(r.top+top,(vv?.offsetTop||0)+8),bottom:floor};
 }
-const nodeRect=id=>graph?.map.get(id)?.el?.getBoundingClientRect();
-function placeEditor(){
- const area=writingArea(),r=board.getBoundingClientRect();
- write.style.maxWidth=Math.max(210,area.right-area.left)+'px';
- const targets=[nodeRect(chosen),nodeRect(writingTo?.id),miniRect()].filter(Boolean);
- editorAt=editorPosition(area,write.offsetWidth,write.offsetHeight,targets,editorAt);
- write.style.left=(editorAt.x-r.left)+'px';
- write.style.top=(editorAt.y-r.top)+'px';
-}
 function miniRect(){
  return mini.offsetWidth?mini.getBoundingClientRect():null;
 }
@@ -711,75 +708,68 @@ function followWord(id){
  const el=graph.map.get(id)?.el;
  if(!el)return;
  const area=writingArea();
- const card=el.getBoundingClientRect(),flag=el.querySelector('.flag').getBoundingClientRect();
+ const card=el.getBoundingClientRect(),flag=el.querySelector('.flag')?.getBoundingClientRect()||card;
  const full={left:Math.min(card.left,flag.left),right:Math.max(card.right,flag.right),
   top:Math.min(card.top,flag.top),bottom:Math.max(card.bottom,flag.bottom)};
- const word=full.right-full.left>area.right-area.left-16||full.bottom-full.top>area.bottom-area.top-16
-  ?el.querySelector('.title-text').getBoundingClientRect():full;
+ const label=el.querySelector('.title-text').getBoundingClientRect();
+ const oversized=full.right-full.left>area.right-area.left-16||full.bottom-full.top>area.bottom-area.top-16;
+ const word=id===draft?.node.id?areaDoRascunho(label,area):oversized?label:full;
  const corner=miniRect();
  if(corner&&word.left<corner.right+8)area.bottom=Math.min(area.bottom,corner.top);
  const next=revealWord(view,word,{left:area.left+8,right:area.right-8,top:area.top+8,bottom:area.bottom-8});
  const dx=view.x-next.x,dy=view.y-next.y;
  if(!dx&&!dy)return;
  view=next;transform();
- if(plane.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(!draft&&plane.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   glide=plane.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:180,easing:'ease-out'});
  }
 }
 function quick(parent=selected()||root(),at=null){
  board.classList.remove('from-memory');
- if(!write.hidden){entry.focus({preventScroll:true});return}
- writingTo=parent;dropAt=at;editorAt=null;autoFit=false;
- write.hidden=false;entry.value='';
- $('#place').textContent='Em '+parent.title;
- placeEditor();entry.focus({preventScroll:true});
+ recent=null;autoFit=false;
+ draft=iniciarRascunho(page(),parent,at);
+ render(false);
+ followWord(draft.node.id);
+ titles.start(draft.node,false,finishDraft);
 }
-function finishQuick(){
- if(write.hidden)return;
- write.hidden=true;dropAt=null;writingTo=null;entry.value='';positionActions();
-}
-function addWord(deeper){
- const word=entry.value.trim();if(!word)return;
- writingTo=find(page(),writingTo.id);
- if(!writingTo){finishQuick();return}
+function finishDraft(word,key,defer){
+ const current=draft;
+ draft=null;
+ if(!current||page().id!==current.pageId)return;
+ const parent=find(page(),current.parentId);
+ if(!parent)return;
  let child;
- const names={'Morfologia':'scope','Ciclo biológico':'cycle','Transmissão':'flow','Hospedeiros':'host'};
+ // Uma única etapa no histórico por palavra confirmada.
  commit(()=>{
-  child=makeNode(page(),writingTo,word,'',{icon:Object.hasOwn(names,word)?names[word]:'flow'});
-  if(dropAt&&writingTo===root()&&!compact)child.side=dropAt.x<0?-1:1;
-  chosen=child.id;
- },false);
- if(dropAt){
-  const q=graph.map.get(chosen);
-  q.n.dx=dropAt.x-q.x;q.n.dy=dropAt.y-q.y;
-  dropAt=null;persist();reflow(false);
- }
- followWord(child.id);
- if(deeper)writingTo=child;
- $('#place').textContent='Em '+writingTo.title;entry.value='';entry.focus({preventScroll:true});
+  if(!word)return;
+  child=confirmarRascunho(page(),current,word);
+  if(child)chosen=child.id;
+ },false,defer,current.at?null:parent.id);
+ if(defer)return;
+ if(key==='ShiftTab')quick(find(page(),parent.parent)||root());
+ else if(key==='Tab'&&(child||selected()))quick(child||selected());
+ else if(key==='Enter'&&child)quick(parent);
+ else if(child)followWord(child.id);
 }
-write.onsubmit=e=>{e.preventDefault();addWord(false)};
-entry.onkeydown=e=>{
- if(e.isComposing)return;
- if(e.key==='Escape'){e.stopPropagation();finishQuick();board.focus({preventScroll:true})}
- if(e.key==='Tab'){
-  e.preventDefault();
-  if(e.shiftKey){writingTo=find(page(),writingTo.parent)||root();$('#place').textContent='Em '+writingTo.title}
-  else if(entry.value.trim())addWord(true);
-  else if(selected()){writingTo=selected();$('#place').textContent='Em '+writingTo.title}
- }
-};
-$('#deeper').onclick=()=>addWord(true);
-$('#stop').onclick=()=>{if(entry.value.trim())addWord(false);finishQuick();board.focus({preventScroll:true})};
-new ResizeObserver(()=>{if(!gesture&&!pinch)render(autoFit,writingTo?.id)}).observe(board);
-for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,()=>{
- if(!write.hidden)placeEditor();
-});
+function keepDraftVisible(){
+ if(!draft)return;
+ followWord(draft.node.id);
+ titles.place();
+}
+new ResizeObserver(()=>{
+ if(!gesture&&!pinch){render(autoFit);keepDraftVisible()}
+}).observe(board);
+for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,keepDraftVisible);
 function refreshBook(next){
  const samePage=next.current===book.current;
- if(!samePage){finishQuick();chosen=null}
+ if(!samePage)chosen=null;
+ if(draft&&(!samePage||!find(next.pages.find(p=>p.id===next.current),draft.parentId))){
+  draft=null;titles.finish(false);
+  notify('A página ou o ramo mudou em outro dispositivo. A edição foi encerrada.');
+ }
  book=next;historyStack.length=future.length=0;
- render(!samePage||autoFit,writingTo?.id||chosen);
+ render(!samePage||autoFit,draft?.parentId||chosen);
+ keepDraftVisible();
 }
 window.addEventListener('storage',e=>{
  if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]')||gesture)return;

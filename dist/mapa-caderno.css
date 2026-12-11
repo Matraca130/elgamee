@@ -180,5 +180,4 @@ main{container:map / size}
 }
 @container map (max-height:460px){
  .rec-open #selection{margin-top:0}
- .rec-open #write small{display:none}
 }

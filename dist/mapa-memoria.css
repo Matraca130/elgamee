@@ -2,7 +2,7 @@
 .space-map{display:flex;min-height:0;flex:1}
 main{min-width:0}
 #recall{width:clamp(300px,25vw,365px);background:#111623;border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:7}
-.rec-head,.rec-title,.rec-actions,.writing{display:flex;align-items:center;gap:7px}
+.rec-head,.rec-title,.rec-actions{display:flex;align-items:center;gap:7px}
 .rec-head{border-bottom:1px solid var(--line);padding:10px 13px 10px 19px}
 .rec-head i{color:var(--amber)}
 #rec-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#363d55 transparent}
@@ -55,15 +55,6 @@ main{min-width:0}
 .center:has(.custom) .halo{border-radius:23px;overflow:hidden;display:flex}
 .center:has(.custom) .halo:after{display:none}
 .halo .custom{border-radius:0}
-#write{position:absolute;width:min(380px,calc(100% - 24px));z-index:6;background:#161c2cf7;box-shadow:0 8px 30px #0006;border:1px solid #595078;border-radius:14px;padding:10px 12px}
-#place,#write small{color:#bcb2ef;white-space:nowrap;text-overflow:ellipsis;font-size:.82rem;overflow:hidden;display:block}
-#write small{font-size:.78rem;color:var(--muted)}
-.writing{gap:2px;margin:6px 0}
-.writing input{width:0;flex:1;min-width:0;background:#0d1221;border:1px solid #4c4671;border-radius:8px;padding:8px}
-.writing button{padding:4px;min-width:33px}
-.writing button[type=submit]{background:#684bd2;color:white;margin-left:4px}
-#write:not([hidden])~*{pointer-events:none}
-main:has(#write:not([hidden])) #selection{display:none}
 @media(min-width:1100px){
  .rec-open #mini{display:none}
  .rec-open .tools{left:26px;transform:none}
@@ -86,7 +77,6 @@ main:has(#write:not([hidden])) #selection{display:none}
  .compact .center strong{align-self:center}
  .compact .branch .flag{right:1px}
  .rec-open .compact .leaf strong{padding-right:14px}
- #write small{display:none}
 }
 @media(pointer:coarse){.flag{opacity:.74}.compact .leaf strong{padding-right:14px}.forgot .flag{opacity:1}}
 @media(max-width:360px){header h1{font-size:.88rem}.memory-btn{min-width:27px}header button{min-width:26px}header .hair{margin:0 5px}}
