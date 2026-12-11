@@ -1,3 +1,6 @@
+import {personajesEstudio} from './personajes-estudio.js';
+const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
+
 export const colors = ['#b49aff','#53dcca','#ff879f','#ffb767','#78afff','#d8e66f','#f49bea','#83e29b'];
 export const topicColor=i=>'var(--map-color-'+i+', '+colors[i]+')';
 export const portraits = ['cruzi','gondii','influenza','gato','ovo','barbeiro','livre'];
@@ -48,9 +51,10 @@ export function copyPage(src,name,mode){
   const out=structuredClone(src);
   const ids=new Map(out.nodes.map(n=>[n.id,uid()]));
   out.id=uid();
+  delete out.personaje;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
-   n.forgot=false;n.memorySide=0;
+   n.forgot=false;n.memorySide=0;delete n.completo;
   }
   out.links=out.links.map(({a,b})=>({a:ids.get(a),b:ids.get(b)}));
   rootOf(out).title=name;
@@ -97,7 +101,7 @@ export function readBook(data){
    depth.set(n.id,i?depth.get(n.parent)+1:0);
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
-   return {id:n.id,title:n.title,image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
+   return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{})};
   });
   const links=p.links.map(({a,b})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b}});
@@ -111,7 +115,7 @@ export function readBook(data){
    return {id,text:str(row.text??'',16000),topic:ids.has(row.topic)?row.topic:null,side:row.side===1?1:0,
     w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
   });
-  return {id:key(p.id),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
+  return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
    memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();

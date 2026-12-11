@@ -10,7 +10,7 @@ export async function arquivosPublicos(dist, pasta = '') {
   for (const entrada of await readdir(join(dist,pasta),{withFileTypes:true})) {
     const nome = pasta ? pasta + '/' + entrada.name : entrada.name;
     if (entrada.isFile() && extensoes.has(extname(nome))) arquivos.push(nome);
-    if (entrada.isDirectory() && (nome === 'tisulares' || pasta.startsWith('tisulares'))) {
+    if (entrada.isDirectory() && (nome === 'personajes-estudio' || nome === 'tisulares' || pasta.startsWith('tisulares'))) {
       arquivos.push(...await arquivosPublicos(dist,nome));
     }
   }
