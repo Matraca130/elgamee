@@ -1,4 +1,5 @@
 export const colors = ['#b49aff','#53dcca','#ff879f','#ffb767','#78afff','#d8e66f','#f49bea','#83e29b'];
+export const topicColor=i=>'var(--map-color-'+i+', '+colors[i]+')';
 export const portraits = ['cruzi','gondii','influenza','gato','ovo','barbeiro','livre'];
 export const uid = () => crypto.randomUUID();
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -36,6 +37,7 @@ export function copyBranch(from,id,to,parent){
  const links=from.links.slice();
  for(const n of source){
   const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image});
+  if(n.pulse)ent.pulse=true;
   fork.set(n.id,ent);
  }
  for(const {a,b} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id});
@@ -57,7 +59,7 @@ export function copyPage(src,name,mode){
  }
  const out=page(name);
  if(mode==='template')for(const n of src.nodes.filter(n=>n.parent===rootOf(src).id)){
-  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side});
+  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{})});
  }
  return out;
 }
@@ -96,7 +98,7 @@ export function readBook(data){
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
    return {id:n.id,title:n.title,image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
-    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy)};
+    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{})};
   });
   const links=p.links.map(({a,b})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b}});
   // As bandeiras continuam nos tópicos. Somente as anotações livres entram nesta lista.

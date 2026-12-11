@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="./mapa-chat.css">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css">
 <link rel="stylesheet" href="./mapa-caderno.css">
+<link rel="stylesheet" href="./mapa-efeitos.css">
 <script type="module" src="./mapa-mental.js"></script>
 </head>
 <body>
@@ -31,7 +32,8 @@
 </header>
 <div class="space-map"><main>
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
-  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="nodes"></div></div>
+  <div id="stars" aria-hidden="true"></div>
+  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="nodes"></div></div>
  </div>
  <div id="pages">
   <button data-do="list" title="Todas as páginas" data-i="pages"></button>
@@ -39,6 +41,7 @@
   <button class="new" data-do="new" title="Nova página"><i data-i="plus"></i><span>Nova página</span></button>
   <div class="space"></div>
   <div class="tiny-shelf">
+   <button id="fx-open" type="button" aria-label="Efeitos" title="Efeitos do mapa" aria-expanded="false" aria-controls="fx-panel"><i data-i="orbit"></i><span>Efeitos</span></button>
    <button data-do="keywords" title="Alternar palavras-chave e notas" aria-pressed="true"><i data-i="eye"></i><span>Palavras-chave</span></button>
    <button data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
    <button data-do="full" title="Tela cheia" data-i="full"></button>
@@ -107,6 +110,22 @@
   </section>
  </div>
 </aside></div>
+<section id="fx-panel" hidden aria-label="Efeitos do mapa">
+ <div class="fx-head"><strong>Efeitos do mapa</strong><button type="button" title="Fechar efeitos" id="fx-close" data-i="close"></button></div>
+ <fieldset><legend>Paleta</legend><div id="fx-colors" class="fx-choices"></div></fieldset>
+ <fieldset><legend>Formato dos tópicos</legend><div id="fx-shapes" class="fx-choices">
+  <button type="button" data-shape="pill"><i></i>Cápsula</button>
+  <button type="button" data-shape="card"><i></i>Cartão</button>
+ </div></fieldset>
+ <div class="fx-head fx-motion"><strong>Animações</strong><button type="button" id="fx-play"></button></div>
+ <p id="fx-reduced" hidden>O movimento está reduzido nas configurações do dispositivo.</p>
+ <div id="fx-layers">
+  <button type="button" role="switch" data-layer="flow">Luzes nos ramos</button>
+  <button type="button" role="switch" data-layer="orbit">Órbita central</button>
+  <button type="button" role="switch" data-layer="stars">Estrelas de fundo</button>
+ </div>
+ <p class="fx-tip"><i data-i="spark"></i>Selecione um tópico e toque na estrela para dar a ele um brilho contínuo.</p>
+</section>
 <div id="memo-pop" hidden></div>
 <div id="wire-hint" role="status" hidden>Toque em um tópico para conectar <button aria-label="Cancelar ligação" data-i="close"></button></div>
 <svg id="memory-wire" aria-hidden="true" hidden><defs><marker id="tip-link" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#876bed" d="M0 0L6 3L0 6Z"/></marker></defs><path fill="none" stroke="#876bed" stroke-width="3" stroke-linecap="round" marker-end="url(#tip-link)"/></svg>
