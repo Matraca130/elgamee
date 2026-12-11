@@ -1,0 +1,84 @@
+#pages .elenco{flex:none;gap:6px;padding:6px 11px;color:#d8ceff;border:1px solid #574d83;background:#292441;font-size:.9rem}
+#pages .elenco img{width:25px;height:25px}
+#pages .elenco:hover{background:#3e3466}
+#pages .elenco svg{width:16px;height:16px}
+.thumb img{display:block;max-width:100%;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 4px #0003)}
+.tab .hecha{display:flex;color:#67efc9}
+.tab .hecha svg{width:17px;height:17px;stroke-width:3}
+#catalogo-estudio{color:var(--text);background:#111624;border:1px solid #353d57;border-radius:22px;box-shadow:0 30px 120px #0009;width:min(1110px,94vw);max-width:100vw;height:min(850px,91dvh);max-height:100dvh;padding:0;overflow:hidden}
+#catalogo-estudio[open]{display:flex;flex-direction:column}
+#catalogo-estudio::backdrop{background:#040815cc;backdrop-filter:blur(7px)}
+.ce-top{padding:24px 28px 16px;border-bottom:1px solid var(--line)}
+.ce-head,.ce-total,.ce-controles,.ce-grupos,.ce-ficha small,.avance-ficha,.avance-ficha span{display:flex;align-items:center}
+.ce-head{gap:20px}
+#ce-titulo{font-weight:750;letter-spacing:-.035em;margin:0;font-size:1.65rem;line-height:1.2}
+.ce-total{gap:12px;color:#c8cfe1;font-size:.89rem;white-space:nowrap}
+.ce-total progress{border-radius:6px;appearance:none;border:none;width:122px;background:#333b50;accent-color:#6fe3bf;height:7px}
+.ce-total progress::-webkit-progress-bar{background:#333b50;border-radius:6px}
+.ce-total progress::-webkit-progress-value{background:#66ebcb;border-radius:6px}
+.ce-total progress::-moz-progress-bar{background:#66ebcb;border-radius:6px}
+.ce-cerrar{margin-left:auto;border-radius:50%;background:#22293b}
+.ce-controles{gap:12px;margin:19px 0 15px}
+.ce-controles label{flex:1;min-width:0;position:relative}
+.ce-controles label svg{position:absolute;top:50%;transform:translateY(-50%);left:14px;width:19px;height:19px;color:#a5afca}
+.ce-controles input,.ce-controles select{height:44px;border:1px solid #37415c;border-radius:12px;color:#edf0ff;background:#0c111e;min-width:0;padding:0 12px}
+.ce-controles input{padding-left:43px;width:100%}
+.ce-controles input::placeholder{color:#abb4cc}
+.ce-controles select{appearance:none;padding:0 34px 0 14px;font-size:.92rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23c9bfff' stroke-width='2' d='M4 7l6 6 6-6'/%3E%3C/svg%3E");background-position:right 12px center;background-repeat:no-repeat}
+.ce-grupos{gap:6px;flex-wrap:wrap}
+.ce-grupos button{padding:6px 14px;border-radius:24px;min-height:34px;color:#c4cbdf}
+.ce-grupos button[aria-pressed=true]{color:#201634;background:#c4b4ff;font-weight:700}
+.ce-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:#505875 transparent}
+.ce-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:13px;padding:20px 28px 28px}
+.ce-grid .ce-ficha{display:flex;flex-direction:column;gap:3px;border:1px solid #303851;padding:14px 10px 13px;background:radial-gradient(ellipse 82% 68% at 50% 22%,#2f2b50,#1a2031);border-radius:16px;color:var(--text);min-width:0;line-height:1.3;position:relative}
+.ce-grid .ce-ficha:hover,.ce-grid .ce-ficha:focus-visible{border-color:#b4a0ff;background:radial-gradient(ellipse 87% 75% at 50% 23%,#494176,#20243b);box-shadow:0 4px 18px #07081780}
+.ce-ficha img{object-fit:contain;max-width:100%;margin-bottom:5px;filter:drop-shadow(0 6px 7px #06081b70)}
+.ce-ficha strong{font-size:1rem;overflow-wrap:anywhere;letter-spacing:-.016em;max-width:100%}
+.ce-ficha span{font-size:.875rem;color:#b9c3dd;font-weight:450;flex:1;margin-bottom:9px}
+.ce-ficha small{gap:4px;font-size:.81rem;font-weight:600;color:#afbbd4}
+.ce-ficha.curso small{color:#d4beff}
+.ce-ficha.completo{border-color:#318376;background:radial-gradient(ellipse 100% 80% at 50% 24%,#204745,#162932)}
+.ce-ficha.completo small{color:#72f3c9}
+.ce-ficha small svg,.avance-ficha span svg{width:16px;height:16px;stroke-width:3}
+.ce-vacio{text-align:center;margin:10px 20px}
+.ce-vacio button{background:#383051;color:#ede4ff}
+.node .marcar-tema{padding:0;width:29px;height:29px;min-width:29px;min-height:29px;background:#09121e70;color:var(--c);border:1.5px solid currentColor;border-radius:50%}
+.node .marcar-tema svg{width:18px;height:18px;opacity:.32;stroke-width:2.5}
+.node .marcar-tema:hover svg,.node .marcar-tema[aria-pressed=true] svg{opacity:1}
+.node .marcar-tema[aria-pressed=true]{background:#73efd0;color:#092e2e;border-color:#73efd0}
+.node.tema-listo{background:#123431;border-color:#52cda9;color:#a1f7da}
+.avance-ficha{flex-direction:column;gap:7px;margin-top:9px;font-size:.94rem;color:#d6cdf9;font-weight:600}
+.avance-ficha.lista,.avance-ficha.lista span{color:#72efc5}
+.avance-ficha span{gap:5px}
+.avance-ficha .marcar-ficha{min-height:30px;padding:4px 13px;background:#392e5c;border:1px solid #7360a3;color:#e0d8ff;font-size:.88rem;border-radius:18px}
+.avance-ficha .marcar-ficha:hover{background:#544482}
+.compact .avance-ficha{grid-column:2;align-items:start}
+@media(max-width:980px){
+ #pages .elenco{padding:5px;gap:3px}
+ #pages .elenco span{display:none}
+}
+@media(max-width:680px){
+ #catalogo-estudio{width:100vw;height:100dvh;border:none;border-radius:0}
+ .ce-top{padding:15px 14px 10px}
+ .ce-head{gap:8px;flex-wrap:wrap}
+ #ce-titulo{font-size:1.36rem}
+ .ce-total{order:3;width:100%}
+ .ce-total progress{flex:1}
+ .ce-controles{margin:12px 0 6px;gap:7px}
+ .ce-controles select{max-width:43%;font-size:.875rem;padding-left:9px;background-position:right 6px center;padding-right:23px}
+ .ce-controles input{padding-left:32px}
+ .ce-controles label svg{left:8px}
+ .ce-grupos{flex-wrap:nowrap;overflow:auto;padding:4px 0;gap:3px;scrollbar-width:thin;scrollbar-color:#443c62 transparent}
+ .ce-grupos button{flex:none;padding:5px 11px;font-size:.875rem}
+ .ce-grid{gap:10px;padding:12px 13px 30px;grid-template-columns:repeat(auto-fill,minmax(min(140px,44%),1fr))}
+ .ce-grid .ce-ficha{padding:12px 6px}
+ .ce-ficha strong{font-size:.94rem}
+ .ce-ficha img{height:90px}
+}
+@media(max-height:500px){
+ .ce-top{padding:8px 16px}
+ .ce-controles{margin:5px 0}.ce-controles input,.ce-controles select{height:36px}
+ .ce-grupos button{min-height:29px;padding:4px 11px}
+ .ce-grid{padding:10px 15px}
+ .ce-ficha img{height:65px}
+}
