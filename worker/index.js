@@ -101,6 +101,34 @@ async function handleMapChat(request,env){
  }catch{return progressResponse({error:'unavailable'},503);}
 }
 
+// Cada livro pertence à identidade do Site. Revisões impedem sobrescritas silenciosas.
+async function handleMapBook(request,env){
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId)return progressResponse({error:'sign_in_required'},401);
+ if(!['GET','PUT'].includes(request.method))return progressResponse({error:'method_not_allowed'},405);
+ if(!env.DB)return progressResponse({error:'unavailable'},503);
+ try{
+  if(request.method==='GET'){
+   const row=await env.DB.prepare('SELECT book,revision FROM map_books WHERE user_id = ?').bind(userId).first();
+   return progressResponse({userId,revision:row?.revision??0,book:row?JSON.parse(row.book):null});
+  }
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')??''))return progressResponse({error:'json_required'},415);
+  const max=1500000;
+  if(Number(request.headers.get('Content-Length'))>max)return progressResponse({error:'too_large'},413);
+  if(!request.body)return progressResponse({error:'invalid_json'},400);
+  const reader=request.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let size=0,text='';
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();return progressResponse({error:'too_large'},413)}text+=decoder.decode(value,{stream:true})}
+  let data;try{data=JSON.parse(text+decoder.decode())}catch{return progressResponse({error:'invalid_json'},400)}
+  if(!isRecord(data)||!Number.isSafeInteger(data.revision)||data.revision<0||!isRecord(data.book)||data.book.v!==1||!Array.isArray(data.book.pages)||!data.book.pages.length)return progressResponse({error:'invalid_book'},400);
+  const book=JSON.stringify(data.book);
+  const result=data.revision===0?
+   await env.DB.prepare('INSERT INTO map_books (user_id,book,revision) VALUES (?,?,1) ON CONFLICT(user_id) DO NOTHING').bind(userId,book).run():
+   await env.DB.prepare('UPDATE map_books SET book=?,revision=revision+1 WHERE user_id=? AND revision=?').bind(book,userId,data.revision).run();
+  if(!result.meta.changes)return progressResponse({error:'conflict'},409);
+  return progressResponse({revision:data.revision+1});
+ }catch{return progressResponse({error:'unavailable'},503)}
+}
+
 const mapTools=[
  {
   name:'ler_pergunta_mapa',title:'Ler pergunta do mapa',
@@ -159,6 +187,7 @@ export default {
   const path=new URL(request.url).pathname;
   if(path==='/api/progresso')return handleProgress(request,env);
   if(path==='/api/mapa-chat')return handleMapChat(request,env);
+  if(path==='/api/mapas')return handleMapBook(request,env);
   if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
   const key=path==='/'?'/index.html':path;
