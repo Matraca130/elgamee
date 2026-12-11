@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {tituloDireto} from '../dist/mapa-titulo.js';
+import {page,makeNode,rootOf} from '../dist/mapa-modelo.js';
+
+// Campo nativo mínimo para testar o ciclo da edição sem depender de um navegador.
+function setup(t){
+ const p=page('Tema'),node=makeNode(p,rootOf(p),'Ramo','Nota preservada',{forgot:true});
+ let current=p;
+ const saves=[],events={},warnings=[];
+ const input={style:{setProperty(){}},setAttribute(k,v){this[k]=v},select(){this.selected=true},focus(){}};
+ const box={getBoundingClientRect:()=>({left:8,right:600,top:8,width:102,height:24}),classList:{add(){},remove(){}},
+  focus(){},addEventListener(){},querySelector(){return box}};
+ const env={document:{body:{append(){}},createElement:()=>input,getElementById:()=>box,
+   addEventListener:(k,callback)=>events[k]=callback},
+   innerHeight:640,window:{addEventListener:(k,callback)=>events[k]=callback},
+   getComputedStyle:()=>({fontSize:'17px',getPropertyValue:()=>''})};
+ for(const [key,value] of Object.entries(env)){
+  const before=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{value,configurable:true});
+  t.after(()=>before?Object.defineProperty(globalThis,key,before):delete globalThis[key]);
+ }
+ const edit=tituloDireto({page:()=>current,board:box,tabs:box,scale:()=>.4,notify:m=>warnings.push(m),
+  save:(n,value,defer)=>{n.title=value;saves.push({value,defer})}});
+ const press=(key,isComposing=false)=>input.onkeydown({key,isComposing,preventDefault(){},stopPropagation(){}});
+ return {p,node,input,events,edit,press,saves,warnings,switchPage:()=>current=page('Outra página')};
+}
+
+test('editar o texto já selecionado confirma uma vez e preserva a anotação e a marca',t=>{
+ const {node,input,edit,press,saves}=setup(t);
+ edit.start(node);
+ assert.equal(input.value,'Ramo');assert.ok(input.selected);
+ input.value='  Ciclo  ';press('Enter',true);assert.equal(saves.length,0);
+ press('Enter');input.onblur();
+ assert.deepEqual(saves,[{value:'Ciclo',defer:false}]);
+ assert.equal(node.title,'Ciclo');assert.equal(node.note,'Nota preservada');assert.equal(node.forgot,true);
+});
+test('um clique dentro mantém o cursor, um clique fora da aba salva sem trocar o alvo do clique',t=>{
+ const {p,input,edit,events,saves}=setup(t);
+ edit.start(rootOf(p),true);input.value='Palavras';
+ events.pointerdown({target:input});assert.equal(saves.length,0);
+ events.pointerdown({target:{}});input.onblur();
+ assert.equal(rootOf(p).title,'Palavras');assert.deepEqual(saves,[{value:'Palavras',defer:true}]);
+});
+test('Esc, título vazio e outra página preservam o original',t=>{
+ const {node,input,edit,press,saves,switchPage}=setup(t);
+ edit.start(node);input.value='Não salvar';press('Escape');
+ edit.start(node);input.value='    ';input.onblur();
+ edit.start(node);input.value='Rascunho';switchPage();edit.place();input.onblur();
+ assert.equal(node.title,'Ramo');assert.equal(saves.length,0);
+});
+test('um título atualizado em outra aba não é sobrescrito por um rascunho anterior',t=>{
+ const {node,input,edit,press,saves,warnings}=setup(t);
+ edit.start(node);input.value='Rascunho';node.title='Atualizado';press('Enter');
+ assert.equal(node.title,'Atualizado');assert.equal(saves.length,0);assert.equal(warnings.length,1);
+});

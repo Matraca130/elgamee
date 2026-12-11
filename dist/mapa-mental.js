@@ -1,4 +1,5 @@
 import {createMapSync} from './mapa-sync.js';
+import {tituloDireto} from './mapa-titulo.js';
 import {memoria} from './mapa-memoria.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
@@ -59,11 +60,20 @@ function remember(before){
  if(historyStack.length>60)historyStack.shift();
  future.length=0;
 }
-function commit(change,fit=true){
+let pendingTitle=false;
+const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,
+ save:(n,value,defer)=>commit(()=>{n.title=value},autoFit,defer)
+});
+// Uma reconstrução durante pointerdown removeria a aba ou o botão que receberá o clique.
+function flushTitle(){if(pendingTitle)render(autoFit)}
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
+ if(pendingTitle)requestAnimationFrame(flushTitle);
+});
+function commit(change,fit=true,defer=false){
  const before=JSON.stringify(book);
  change();
  if(before!==JSON.stringify(book)){remember(before);persist()}
- render(fit);
+ if(defer)pendingTitle=true;else render(fit);
 }
 function rewind(back){
  const [from,to]=back?[historyStack,future]:[future,historyStack];
@@ -87,6 +97,7 @@ function renderTabs(){
  $('[data-do=redo]').disabled=!future.length;
 }
 function render(fit=false){
+ pendingTitle=false;
  compact=matchMedia('(max-width:620px)').matches;
  board.classList.toggle('compact',compact);
  const p=page(),base=root();
@@ -100,13 +111,13 @@ function render(fit=false){
  });
  nodes.innerHTML=visible.map(n=>{
   const count=counts.get(n.id),isBase=n===base,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
-  const label=escape(n.title),desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
-  const content=isBase?`<div class="halo">${thumb(p.avatar)}</div><strong>${label}</strong>`:
-    isTopic?`<div class="label">${icon(n.icon||'flow')}<strong>${label}</strong></div>`:`<strong>${label}</strong>`;
+  const label=escape(n.title),title='<strong><span class="title-text">'+label+'</span></strong>',desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
+  const content=isBase?`<div class="halo">${thumb(p.avatar)}</div>${title}`:
+    isTopic?`<div class="label">${icon(n.icon||'flow')}${title}</div>`:title;
   const flag='<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" tabindex="0" ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div><strong>'+label+'</strong>':(image+content)}${desc}${toggle}${flag}</div>`;
+  return `<div id="n-${n.id}" class="node ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" tabindex="0" ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${toggle}${flag}</div>`;
  }).join('');
  sizes.clear();
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
@@ -177,7 +188,7 @@ function transform(){
  plane.style.transform=`translate(${x}px,${y}px) scale(${z})`;
  board.style.backgroundPosition=`${x}px ${y}px,center`;
  $('#pct').textContent=Math.round(z*100)+'%';
- drawMini();positionActions();
+ drawMini();positionActions();titles.place();
 }
 function zoom(factor,x,y){
  const f=frame();x??=f.cx;y??=f.cy;
@@ -416,7 +427,8 @@ function chat(request){
 }
 function help(){
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
-  <p><b>Duplo clique</b> no fundo cria uma ideia ali. Sobre um tópico, abre o título e a anotação completa. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
+  <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
+  <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Na escrita rápida, <kbd>Enter</kbd> cria um tópico no mesmo nível, <kbd>Tab</kbd> cria e entra no novo ramo e <kbd>Shift Tab</kbd> volta um nível. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
@@ -486,9 +498,14 @@ document.addEventListener('click',e=>{
 tabs.onclick=e=>{
  const tab=e.target.closest('.tab');if(!tab)return;
  if(e.target.closest('.kebab')){if(pop.hidden)menu(tab,true);else pop.hidden=true;return}
- if(tab.dataset.id===book.current){fitAll();choose(null)}else openPage(tab.dataset.id);
+ if(tab.dataset.id!==book.current){openPage(tab.dataset.id);return}
+ if(e.target.closest('.name')){
+  finishQuick();setTool('select');choose(null);titles.start(root(),true);return;
+ }
+ fitAll();choose(null);
 };
-tabs.ondblclick=e=>{if(e.target.closest('.tab'))editNode(root())};
+tabs.ondblclick=e=>{if(e.target.closest('.tab')&&!e.target.closest('.name,.kebab'))editNode(root())};
+document.addEventListener('click',flushTitle);
 tabs.onwheel=e=>{if(e.deltaY&&tabs.scrollWidth>tabs.clientWidth){e.preventDefault();tabs.scrollLeft+=e.deltaY}};
 function tap(n,fold=false){
  if(tool==='link'){
@@ -530,7 +547,7 @@ board.addEventListener('pointerdown',e=>{
   pinch=fingers();gesture=null;recent=null;return;
  }
  const n=tool!=='hand'&&!e.button&&el?find(page(),el.dataset.id):null;
- gesture={pt,id:e.pointerId,drag:false,n,fold:!!e.target.closest('.fold'),dx:n?.dx||0,dy:n?.dy||0,view:{...view}};
+ gesture={pt,id:e.pointerId,drag:false,n,title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),dx:n?.dx||0,dy:n?.dy||0,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -565,6 +582,9 @@ function endGesture(e){
   return;
  }
  if(e.type==='pointercancel'||tool==='hand')return;
+ if(tool==='select'&&g.n&&g.title){
+  recent=null;flushTitle();choose(g.n.id);titles.start(g.n);return;
+ }
  const time=performance.now(),pt=coords(e);
  if(tool==='select'&&!g.fold&&recent&&recent.id===g.n?.id&&time-recent.time<390&&Math.hypot(pt.x-recent.x,pt.y-recent.y)<17){
   recent=null;
@@ -597,6 +617,9 @@ document.addEventListener('keydown',e=>{
  if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
  if(!pop.hidden)return;
  let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
+ if(!ctrl&&k==='f2'&&tool==='select'){
+  e.preventDefault();titles.start(selected()||root());return;
+ }
  if(!ctrl&&k==='enter'&&!e.target.closest('button,a'))action=(chosen||e.target.closest('.node'))?'edit':'add';
  if(k==='tab'&&!e.shiftKey&&chosen&&document.activeElement===board)action='add';
  if(k===' '&&e.target.closest('.node')){e.preventDefault();tap(find(page(),e.target.dataset.id),!!e.target.getAttribute('aria-expanded'));return}
