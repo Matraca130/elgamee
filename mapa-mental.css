@@ -190,3 +190,18 @@ body.focus header{display:none}
  body:has(dialog.map-chat[open]) .tools{left:calc(50% - 205px)}
  body:has(dialog.map-chat[open]) .zoom,body:has(dialog.map-chat[open]) #mini{visibility:hidden}
 }
+
+/* Só o texto inicia a edição. O restante do tópico continua disponível para mover e selecionar. */
+#board:not(.hand):not(.linking):not(.dragging) .title-text,.tab[aria-current] .name{cursor:text}
+@media(hover:hover){
+ #board:not(.hand):not(.linking):not(.dragging) .title-text:hover,.tab[aria-current] .name:hover{
+  text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:4px;text-decoration-thickness:1px
+ }
+}
+.editing-name{visibility:hidden}
+#map-title-editor{
+ position:fixed;z-index:10;background:#151a2a;outline:0;border:1.5px solid var(--accent-title);border-radius:8px;
+ text-align:center;line-height:1.25;padding:2px 8px;caret-color:#fff;
+ box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-title) 15%,transparent),0 6px 18px #0006
+}
+#map-title-editor::selection{color:#fff;background:#6556b7}
