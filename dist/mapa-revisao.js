@@ -219,6 +219,8 @@ export function prepararRevisao({docs=[],page,explanation=''}) {
  }
  for (const n of nodes) add(n.title,n.forgot?3:2);
  add(explanation.slice(0,12000),1.2);
+ const memory=(page.memory||[]).filter(m=>m.text?.trim());
+ for(const m of memory)if(weights.size<240)add(m.text.slice(0,2000),1.2);
  for (const n of nodes) if (n.note && weights.size<240) add(n.note.slice(0,2000),1);
  // Se o tema é específico, não preencha a revisão com trechos de outro
  // tema só porque ambos têm ramos genéricos, como ciclo ou morfologia.
@@ -227,9 +229,10 @@ export function prepararRevisao({docs=[],page,explanation=''}) {
  const labels = nodes.map((n,i)=>`[${i+1}] ${n.title}${n.forgot?' (esqueci)':''}${n.parent?' · ramo de ['+byId.get(n.parent)+']':''}`).join('\n');
  const notes = nodes.flatMap((n,i)=>n.note?['['+(i+1)+'] '+n.note]:[]).join('\n');
  const links = (page.links||[]).map(l=>'['+byId.get(l.a)+'] ↔ ['+byId.get(l.b)+']').join(', ');
+ const reminders=memory.map(m=>(byId.has(m.topic)?'['+byId.get(m.topic)+'] ':'')+m.text).join('\n');
  const parts = [
   ['Tentativa geral',explanation.trim()||'(Só palavras-chave e anotações.)'],
-  ['Palavras-chave do mapa',labels],['Minhas notas',notes],['Conexões',links]
+  ['Palavras-chave do mapa',labels],['Minhas notas',notes],['Memória',reminders],['Conexões',links]
  ].filter(([,s])=>s);
  const warn = '\nAlgum conteúdo foi abreviado para caber na mensagem. Não avalie o que ficou de fora.';
  const noSource = 'Nenhum trecho relevante encontrado. Sem fonte, indique as dúvidas e peça o material necessário para confirmar.';

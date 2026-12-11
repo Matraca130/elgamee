@@ -2,16 +2,14 @@
 .space-map{display:flex;min-height:0;flex:1}
 main{min-width:0}
 #recall{width:clamp(300px,25vw,365px);background:#111623;border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:7}
-.rec-head,.target-title,.rec-title,.rec-actions,.miss,.writing{display:flex;align-items:center;gap:7px}
+.rec-head,.rec-title,.rec-actions,.writing{display:flex;align-items:center;gap:7px}
 .rec-head{border-bottom:1px solid var(--line);padding:10px 13px 10px 19px}
 .rec-head i{color:var(--amber)}
 #rec-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#363d55 transparent}
 #rec-target,.rec-unit{padding:15px 17px;border-bottom:1px solid var(--line)}
 .scope-label,.rec-msg,#interim{color:var(--muted);font-size:.83rem;line-height:1.5;margin:5px 0}
 .rec-msg:empty,#interim:empty{display:none}
-.target-title,.rec-title,.miss{justify-content:space-between;overflow-wrap:anywhere}
-.rec-title{font-weight:630;font-size:.93rem;margin-bottom:8px}
-.target-title strong{font-size:1.04rem}
+.rec-title{justify-content:space-between;font-weight:630;font-size:.93rem;margin-bottom:8px}
 #recall summary{font-size:.88rem;cursor:pointer;color:#c2bcf0;padding:6px 0}
 #recall details p{white-space:pre-wrap;font-size:.93rem;margin:3px 0 6px;overflow-wrap:anywhere}
 #cues{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
@@ -20,9 +18,6 @@ main{min-width:0}
 .marked svg,.forgot .flag svg{fill:currentColor}
 #total,#doc-count,#badge{border-radius:9px;text-align:center;padding:2px 7px;background:#373047;font-size:.79rem;color:#d7c8ff}
 #total,#badge{color:var(--amber);background:#493025}
-#missed{max-height:196px;overflow:auto;scrollbar-width:thin}
-.miss button:first-child{color:#ffd198;font-weight:520;overflow-wrap:anywhere;text-align:left;justify-content:flex-start;flex:1}
-.miss button:last-child{color:#70d7c2}
 #recall input,#recall select,#speech{font:inherit;border:1px solid #333a52;border-radius:9px;background:#0c101a;color:#e6e9f5;padding:9px 10px;width:100%;min-width:0}
 #speech{resize:vertical;min-height:76px;display:block;font-size:.96rem}
 #recall select{font-size:.86rem;appearance:none;padding-right:25px;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' width='18' height='18' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath stroke='%23b4bbd2' stroke-width='2' fill='none' d='M4 7l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;text-overflow:ellipsis}
@@ -74,7 +69,6 @@ main:has(#write:not([hidden])) #selection{display:none}
  .rec-open .tools{left:26px;transform:none}
 }
 @media(max-width:1099px){
- #recall{position:fixed;right:0;top:68px;bottom:0;width:min(365px,94vw);box-shadow:-10px 10px 25px #03071577}
  #saved span,.optional{display:none}
 }
 @media(max-width:980px){
@@ -82,7 +76,6 @@ main:has(#write:not([hidden])) #selection{display:none}
  .tiny-shelf [data-do=keywords]{padding:0 8px}
 }
 @media(max-width:780px){
- #recall{top:57px}
  .memory-btn{min-width:32px;margin-left:2px;padding:6px;gap:2px}
  .memory-btn span{display:none}
  .memory-btn #badge{padding:1px 4px}

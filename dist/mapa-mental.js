@@ -98,7 +98,7 @@ function renderTabs(){
 }
 function render(fit=false){
  pendingTitle=false;
- compact=matchMedia('(max-width:620px)').matches;
+ compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
  const p=page(),base=root();
  if(!selected())chosen=null;
@@ -172,7 +172,7 @@ function drawEdges(){
 function frame(){
  const panel=$('dialog.map-chat[open]');
  const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
- const bottom=write.hidden?(compact?123:innerHeight<530?63:93):198;
+ const bottom=write.hidden?(h<=460&&!$('#recall').hidden?8:compact?123:innerHeight<530?63:93):Math.min(198,h*.52);
  return {w,h,top,bottom,cx:w/2,cy:(top+h-bottom)/2};
 }
 function fitAll(scale){
@@ -229,6 +229,7 @@ function positionActions(){
  selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
 }
 function choose(id){
+ board.classList.remove('from-memory');
  chosen=id;memory.draw();
  for(const el of nodes.children)el.classList.toggle('selected',el.dataset.id===id);
  positionActions();
@@ -432,6 +433,9 @@ function help(){
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Na escrita rápida, <kbd>Enter</kbd> cria um tópico no mesmo nível, <kbd>Tab</kbd> cria e entra no novo ramo e <kbd>Shift Tab</kbd> volta um nível. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
+  <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
+  <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
+  <p>Use <b>Dividir</b> e arraste a barra central. O olho oculta uma lista, e a lixeira limpa apenas aquela lista. Juntar preserva os dois lados.</p>
   <p>Em <b>Nova página</b> você escolhe o que reaproveitar. O botão de cópia na barra inferior traz um ramo de qualquer página.</p>
   <p>Os personagens são ilustrações do jogo. Os vínculos e as anotações podem ser alterados livremente.</p>
   ${(sources[page().avatar]||[]).map(([title,url])=>`<a target="_blank" rel="noopener" href="${url}">${title}</a>`).join('')}`);
@@ -535,7 +539,11 @@ function fingers(){
 }
 board.addEventListener('pointerdown',e=>{
  if(e.button>1||pointers.size>=2)return;
+ board.classList.remove('from-memory');
  if(!write.hidden)finishQuick();
+ if(memory.lists.isPicking()&&e.target.closest('.node')){
+  e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
+ }
  if(e.target.closest('.flag')){
   e.preventDefault();
   const n=find(page(),e.target.closest('.node').dataset.id);mark(n);recent=null;return;
@@ -582,6 +590,8 @@ function endGesture(e){
   return;
  }
  if(e.type==='pointercancel'||tool==='hand')return;
+ if(memory.lists.isPicking()&&!g.n){memory.lists.cancel();recent=null;return}
+ if(tool==='select'&&!g.fold)memory.lists.light(g.n?.id,true);
  if(tool==='select'&&g.n&&g.title){
   recent=null;flushTitle();choose(g.n.id);titles.start(g.n);return;
  }
@@ -611,6 +621,10 @@ mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey)return;
  if(e.target.closest('textarea,input,select,[contenteditable=true]'))return;
+ if(memory.lists.isPicking()&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
+  e.preventDefault();memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
+ }
+ if(e.target.closest('#recall,#memo-pop')&&e.key!=='Escape'&&!e.ctrlKey&&!e.metaKey)return;
  if(e.key.toLowerCase()==='m'&&!e.metaKey&&!e.ctrlKey&&selected()){e.preventDefault();mark(selected());return}
  if(e.key==='Escape'&&!$('#recall').hidden){memory.toggle(false);return}
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
@@ -631,7 +645,9 @@ box.addEventListener('pointerdown',e=>{
  if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
 });
 
-const memory=memoria({page,selected,save:persist,escape,notify,mark,
+const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal,
+ checkpoint:()=>{remember(JSON.stringify(book));renderTabs()},
+ prepareLink:()=>{finishQuick();setTool('select');choose(null);recent=null},
  rememberWord:(parent,word)=>{
   commit(()=>{
    const existing=page().nodes.find(n=>n.parent===parent.id&&n.title.toLocaleLowerCase()===word.toLocaleLowerCase());
@@ -642,9 +658,19 @@ const memory=memoria({page,selected,save:persist,escape,notify,mark,
  },
  fit:()=>requestAnimationFrame(()=>render(true)),
  choose:n=>{
-  for(let a=find(page(),n.parent);a;a=find(page(),a.parent))a.collapsed=false;
-  chosen=n.id;persist();render(true);
-  if(innerWidth<1100)memory.toggle(false);
+  if(!n)return;
+  let expanded=false;
+  for(let a=find(page(),n.parent);a;a=find(page(),a.parent)){
+   if(a.collapsed){a.collapsed=false;expanded=true}
+  }
+  chosen=n.id;setTool('select');
+  if(expanded){persist();render(true)}else choose(n.id);
+  const q=graph.map.get(n.id),f=frame();
+  const px=view.x+q.x*view.z,py=view.y+q.y*view.z;
+  if(px-q.w/2*view.z<0||px+q.w/2*view.z>f.w||py-q.h/2*view.z<f.top||py+q.h/2*view.z>f.h-f.bottom||view.z<.55){
+   const z=clamp(Math.min(Math.max(.88,view.z),(f.w-40)/q.w,(f.h-f.top-f.bottom-12)/q.h),.5,1.4);
+   autoFit=false;view={x:f.cx-q.x*z,y:f.cy-q.y*z,z};transform();
+  }
  },review:text=>chat(text)});
 function mark(n){
  if(!n)return;
@@ -654,6 +680,7 @@ function mark(n){
 }
 let writingTo,dropAt;
 function quick(parent=selected()||root(),at=null){
+ board.classList.remove('from-memory');
  if(!write.hidden){entry.focus();return}
  writingTo=parent;dropAt=at;write.hidden=false;entry.value='';
  $('#place').textContent='Em '+parent.title;

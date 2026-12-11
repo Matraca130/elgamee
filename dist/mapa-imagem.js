@@ -4,6 +4,8 @@ const tipos = /^image\/(png|jpeg|webp)$/i;
 const embutida = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/i;
 const paleta = [['Branco','#f6f8ff'],['Violeta','#ba9cff'],['Turquesa','#54e6d3'],['Laranja','#ffb45f'],['Rosa','#ff899a'],['Azul','#81aeff'],['Preto','#10131e']];
 
+const tintas = [['Preto','#182036'],['Violeta','#6441bd'],['Verde','#007863'],['Laranja','#c45105'],['Vermelho','#ba234e'],['Azul','#215bbd']];
+
 // Limite também o tamanho do texto codificado, para poupar o espaço do mapa.
 function comprimir(tela){
   const copia=document.createElement('canvas');
@@ -22,32 +24,35 @@ function comprimir(tela){
   throw Error('A imagem é grande demais. Tente uma versão menor.');
 }
 
-export function abrirImagem({image='',save}){
+export function abrirImagem({image='',save,paper=false}){
   if(document.querySelector('dialog.mi-painel[open]'))return;
+  const cores=paper?tintas:paleta;
+  const largura=paper?1024:600,altura=paper?544:390;
+  const titulo=paper?(image?'Editar manuscrito':'Escrever à mão'):(image?'Editar imagem':'Adicionar imagem');
   const janela=document.createElement('dialog');
-  janela.className='mi-painel';
+  janela.className=paper?'mi-painel mi-papel':'mi-painel';
   janela.setAttribute('aria-labelledby','mi-titulo');
   janela.innerHTML=`
     <div class="mi-cabeca">
-      <h2 id="mi-titulo">${image?'Editar imagem':'Adicionar imagem'}</h2>
+      <h2 id="mi-titulo">${titulo}</h2>
       <button data-mi="fechar" aria-label="Fechar">${icon('close')}</button>
     </div>
-    <div class="mi-linha">
+    <div class="mi-linha" ${paper?'hidden':''}>
       <input type="file" data-mi="arquivo" hidden accept="image/jpeg,image/png,image/webp">
       <button class="mi-importar" data-mi="importar">${icon('upload')}${image?'Substituir imagem':'Escolher imagem'}</button>
       <span class="mi-pista">ou cole com Ctrl + V</span>
     </div>
     <div class="mi-area">
-      <canvas width="600" height="390" aria-label="Desenhe com o dedo, o mouse ou a caneta"></canvas>
-      <div class="mi-inicio" data-mi="inicio">${icon('edit')}Desenhe aqui</div>
+      <canvas width="${largura}" height="${altura}" aria-label="${paper?'Escreva':'Desenhe'} com o dedo, o mouse ou a caneta"></canvas>
+      <div class="mi-inicio" data-mi="inicio">${icon('edit')}${paper?'Escreva com o dedo, a caneta ou o mouse':'Desenhe aqui'}</div>
     </div>
     <div class="mi-linha mi-cores" role="group" aria-label="Cor da caneta">
-      ${paleta.map(([nome,cor])=>`<button aria-pressed="false" title="${nome}" aria-label="${nome}" data-cor="${cor}" style="--mi-cor:${cor}"></button>`).join('')}
+      ${cores.map(([nome,cor])=>`<button aria-pressed="false" title="${nome}" aria-label="${nome}" data-cor="${cor}" style="--mi-cor:${cor}"></button>`).join('')}
     </div>
     <div class="mi-linha mi-ferramentas" role="group" aria-label="Ferramentas de desenho">
       <button data-mi="lapis" aria-label="Caneta" title="Caneta" aria-pressed="true">${icon('edit')}</button>
       <button data-mi="borracha" aria-label="Borracha" title="Borracha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="m3 14 11-11 7 7-10 11H9Zm5-5 8 8m-5 4h10"/></svg></button>
-      <input type="range" min="1" max="22" value="5" step="1" data-mi="traco" aria-label="Espessura do traço" title="Espessura do traço">
+      <input type="range" min="1" max="22" value="${paper?3:5}" step="1" data-mi="traco" aria-label="Espessura do traço" title="Espessura do traço">
       <button data-mi="voltar" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)" disabled>${icon('undo')}</button>
       <button data-mi="limpar" disabled>Limpar</button>
     </div>
@@ -61,7 +66,7 @@ export function abrirImagem({image='',save}){
   const tela=janela.querySelector('canvas');
   const ctx=tela.getContext('2d',{willReadFrequently:true});
   const pilha=[];
-  let cor=paleta[2][1],apagar=false,ativo=null,ocupado=false,vazio=true,ultimo;
+  let cor=cores[paper?0:2][1],apagar=false,ativo=null,ocupado=false,vazio=true,ultimo;
   function aviso(texto=''){el('aviso').textContent=texto}
   function atualizar(){
     el('inicio').hidden=!vazio||ocupado;
@@ -89,7 +94,7 @@ export function abrirImagem({image='',save}){
   function limpar(){
     if(ocupado||ativo!==null)return;
     lembrar();
-    tela.width=600;tela.height=390;
+    tela.width=largura;tela.height=altura;
     vazio=true;apagar=false;atualizar();
   }
   function semTinta(){
@@ -112,7 +117,7 @@ export function abrirImagem({image='',save}){
       const w=img.naturalWidth,h=img.naturalHeight;
       if(!w||!h||w*h>60000000)throw Error();
       if(!original)lembrar();
-      const fator=600/Math.max(w,h);
+      const fator=largura/Math.max(w,h);
       tela.width=Math.max(1,Math.round(w*fator));
       tela.height=Math.max(1,Math.round(h*fator));
       ctx.imageSmoothingQuality='high';
@@ -171,7 +176,7 @@ export function abrirImagem({image='',save}){
     e.target.value='';
     if(arquivo)carregar(arquivo);
   };
-  janela.onpaste=e=>{
+  if(!paper)janela.onpaste=e=>{
     const arquivo=Array.from(e.clipboardData?.files||[]).find(f=>f.type.startsWith('image/'));
     if(arquivo){e.preventDefault();carregar(arquivo)}
   };
@@ -180,7 +185,7 @@ export function abrirImagem({image='',save}){
   };
   el('cancelar').onclick=el('fechar').onclick=()=>janela.close();
   el('excluir').onclick=()=>{
-    if(confirm('Excluir a imagem deste tópico?')){janela.close();save('')}
+    if(confirm(paper?'Apagar este manuscrito da memória?':'Excluir a imagem deste tópico?')){janela.close();save('')}
   };
   el('salvar').onclick=()=>{
     if(ocupado||ativo!==null||vazio)return;
