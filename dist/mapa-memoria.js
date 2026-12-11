@@ -1,6 +1,7 @@
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js';
 import {icon} from './mapa-icones.js';
-import {find,rootOf,descendants} from './mapa-modelo.js';
+import {rootOf} from './mapa-modelo.js';
+import {caderno} from './mapa-caderno.js';
 const $=s=>document.querySelector(s);
 const memory=$('#recall'),speech=$('#speech'),msg=$('#rev-status'),source=$('#source-choice');
 const label=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el};
@@ -26,7 +27,14 @@ function validate(raw){
   return {id:d.id,title:d.title.slice(0,200),pages:d.pages,ocr:!!d.ocr,pdf:paginaPrivada(d.pdf,d.id)};
  });
 }
-export function memoria({page,selected,mark,choose,save,notify,review,fit,escape,rememberWord}){
+export function memoria(options){
+ const {page,selected,mark,save,notify,review,fit,escape,rememberWord}=options;
+ const lists=caderno(options);
+ function show(to){
+  if(to!=='explain')stop();
+  lists.setSection(to);
+ }
+ for(const b of document.querySelectorAll('#rec-nav button'))b.onclick=()=>show(b.dataset.section);
  let docs=[],recording=null,termTimer,active,windowRef,received=false;
  const status=$('#doc-status'),term=$('#term');
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -49,8 +57,8 @@ export function memoria({page,selected,mark,choose,save,notify,review,fit,escape
   paragraph.after(btn);
  }
  function draw(){
-  const p=page(),n=target(),all=p.nodes.filter(a=>a.forgot);
-  $('#badge').hidden=!all.length;$('#badge').textContent=all.length;
+  const p=page(),n=target();
+  lists.draw();
   if(memory.hidden)return;
   if(active!==p.id){
    stop();$('#check-words').hidden=true;active=p.id;speech.value=p.explanation||'';msg.textContent='';term.value='';$('#quotes').replaceChildren();
@@ -58,33 +66,23 @@ export function memoria({page,selected,mark,choose,save,notify,review,fit,escape
   }
   if(speech.value!==(p.explanation||''))speech.value=p.explanation||'';
   const opened=$('#rec-target details[open]')?.dataset.node===n.id;
-  const scope=descendants(p,n.id),inside=all.filter(a=>scope.has(a.id));
   const kids=p.nodes.filter(a=>a.parent===n.id);
-  $('#rec-target').innerHTML=`<div class="scope-label">${n.parent?'Tópico selecionado':'Página atual'}</div>
-    <div class="target-title"><strong>${escape(n.title)}</strong><button title="${n.forgot?'Já lembrei':'Não lembrei'}" class="pin ${n.forgot?'marked':''}" aria-pressed="${!!n.forgot}">${icon('flag')}</button></div>
-    ${n.note?`<details><summary>Ver anotação</summary><p>${escape(n.note)}</p></details>`:''}
-    <div id="cues"></div>`;
-  $('#rec-target button').onclick=()=>mark(n);
-  if(n.note){
-   const note=$('#rec-target details');
-   note.dataset.node=n.id;note.open=opened;
-   enablePin(note.querySelector('p'));
-  }
+  const pin=n.forgot?'Já lembrei':'Não lembrei';
+  $('#rec-target').innerHTML=`<details data-node="${n.id}" ${opened?'open':''}>
+    <summary title="Anotação e subtópicos"><span>${escape(n.title)}</span></summary>
+    ${n.note?`<p>${escape(n.note)}</p>`:''}
+    <div id="cues"></div>
+    ${!n.note&&!kids.length?'<span class="rec-msg">Sem anotação ou subtópicos.</span>':''}
+   </details><button title="${pin}" aria-label="${pin}" class="pin ${n.forgot?'marked':''}" aria-pressed="${!!n.forgot}">${icon('flag')}<span>${pin}</span></button>`;
+  $('#rec-target .pin').onclick=()=>mark(n);
+  if(n.note)enablePin($('#rec-target p'));
   for(const child of kids){
    const b=label('button',child.title,'cue'+(child.forgot?' marked':''));b.title=child.forgot?'Já lembrei':'Não lembrei';b.onclick=()=>mark(child);$('#cues').append(b);
-  }
-  $('#total').textContent=all.length;$('#missed').replaceChildren();
-  if(!all.length)$('#missed').append(label('p','Marque a bandeira de uma palavra para voltar a ela.','rec-msg'));
-  for(const m of [...inside,...all.filter(a=>!scope.has(a.id))]){
-   const row=label('div','','miss');
-   const b=label('button',m.title);b.onclick=()=>choose(m);
-   const done=label('button','');done.innerHTML=icon('check');done.title='Já lembrei de '+m.title;done.setAttribute('aria-label',done.title);done.onclick=()=>mark(m);
-   row.append(b,done);$('#missed').append(row);
   }
  }
  function toggle(show=memory.hidden){
   memory.hidden=!show;
-  if(!show)stop();
+  if(!show){stop();lists.close()}else lists.setSection('lists');
   for(const el of document.querySelectorAll('.memory-btn'))el.setAttribute('aria-expanded',String(show));
   document.body.classList.toggle('rec-open',show);draw();fit();
  }
@@ -122,7 +120,7 @@ export function memoria({page,selected,mark,choose,save,notify,review,fit,escape
  async function importDocs(payload){
   const batch=validate(payload);
   docs=[...new Map([...docs,...batch].map(d=>[d.id,d])).values()];
-  menu();toggle(true);
+  menu();toggle(true);show('refs');
   status.textContent=docs.length===1?'1 fonte pronta neste navegador.':docs.length+' fontes prontas neste navegador.';
   notify('PDFs conectados ao mapa.');
   try{await database('readwrite',s=>s.put(docs,'indice'))}catch{status.textContent='PDFs prontos apenas nesta aba. Não foi possível salvar no navegador.'}
@@ -184,12 +182,13 @@ export function memoria({page,selected,mark,choose,save,notify,review,fit,escape
   const preview=$('#check-words');
   preview.hidden=!pending.length;
   preview.textContent=pending.length?'Palavras que não identifiquei na fala ou no texto · '+pending.join(' · '):'';
-  if(!docs.length){msg.textContent='Conecte seus PDFs abaixo para corrigir com base nas fontes.';$('#connect').focus();return}
+  if(!docs.length){msg.textContent='Conecte seus PDFs abaixo para corrigir com base nas fontes.';show('refs');status.textContent=msg.textContent;$('#connect').focus();return}
   const result=prepararRevisao({docs:scopeDocs(),page:page(),explanation:speech.value});
   quoteList(result.refs);
-  if(!result.refs.length){msg.textContent='Sem fonte para esta página. Confira o nome do tema ou escolha outro PDF.';return}
+  if(!result.refs.length){msg.textContent='Sem fonte para esta página. Confira o nome do tema ou escolha outro PDF.';show('refs');status.textContent=msg.textContent;return}
   msg.textContent=result.truncated?'O texto é longo. A revisão inclui uma parte. Confira a mensagem antes de enviar.':result.refs.length+' trechos selecionados. Confira as páginas abaixo.';
+  show('refs');status.textContent=msg.textContent;
   review({text:result.text,pending,truncated:result.truncated});
  };
- return {draw,toggle,stop};
+ return {draw,toggle,stop,lists};
 }

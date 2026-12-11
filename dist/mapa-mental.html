@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="./mapa-mental.css">
 <link rel="stylesheet" href="./mapa-chat.css">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css">
+<link rel="stylesheet" href="./mapa-caderno.css">
 <script type="module" src="./mapa-mental.js"></script>
 </head>
 <body>
@@ -64,13 +65,28 @@
  <form id="write" hidden autocomplete="off"><div id="place"></div><div class="writing"><input aria-label="Palavra-chave" placeholder="Palavra-chave" required maxlength="120"><button type="submit" aria-label="Adicionar aqui" title="Adicionar aqui" data-i="plus"></button><button type="button" id="deeper" title="Criar e entrar no ramo (Tab)" aria-label="Criar e entrar no ramo" data-i="tree"></button><button type="button" id="stop" title="Concluir" data-i="close"></button></div><small>Enter cria ao lado · Tab cria abaixo · Esc conclui</small></form>
 </main>
 <aside id="recall" hidden aria-label="Memória e revisão">
- <div class="rec-head"><i data-i="flag"></i><strong>Memória</strong><span class="space"></span><button data-do="memory" data-i="close" title="Fechar memória"></button></div>
- <div id="rec-scroll">
+ <div id="rec-resize" class="rec-divisor" role="separator" tabindex="0" aria-label="Tamanho da Memória" aria-orientation="vertical"></div>
+ <div class="rec-head">
+  <i data-i="flag"></i><strong>Memória</strong><span class="space"></span>
+  <button id="divide" aria-pressed="false"><i data-i="split"></i><span>Dividir</span></button>
+  <button data-do="memory" data-i="close" title="Fechar memória"></button>
+ </div>
+ <nav id="rec-nav" aria-label="Seções da memória">
+  <button data-section="lists" aria-pressed="true" aria-controls="lists">Lista <span id="total">0</span></button>
+  <button data-section="explain" aria-pressed="false" aria-controls="explain">Explicar</button>
+  <button data-section="refs" aria-pressed="false" aria-controls="refs">PDFs <span id="doc-count"></span></button>
+ </nav>
+ <section id="lists" aria-label="Listas de memória">
+  <div id="sheets">
+   <section class="sheet" aria-label="Lista 1"></section>
+   <div id="split-bar" class="rec-divisor" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Dividir espaço entre as listas" aria-valuemin="15" aria-valuemax="85" hidden></div>
+   <section class="sheet" aria-label="Lista 2" hidden></section>
+  </div>
+  <div id="rec-tip"><i data-i="link"></i><span>Arraste o elo até um tópico ou toque nos dois para conectar.</span></div>
   <div id="rec-target"></div>
-  <section class="rec-unit">
-   <div class="rec-title">Não lembrei <span id="total"></span></div><div id="missed"></div>
-  </section>
-  <section class="rec-unit">
+ </section>
+ <div id="rec-scroll" hidden>
+  <section class="rec-unit" id="explain" hidden>
    <div class="rec-title"><label for="speech">Minha explicação</label><select id="speechLang" aria-label="Idioma do ditado"><option value="pt-BR">PT</option><option value="es-AR">ES</option></select></div>
    <textarea id="speech" rows="5" maxlength="16000" placeholder="Explique a página de memória, por voz ou por escrito."></textarea>
    <div id="interim" aria-live="polite"></div>
@@ -79,8 +95,8 @@
    <div class="rec-msg" id="check-words" hidden></div>
    <div class="rec-msg" role="status" id="rev-status"></div>
   </section>
-  <section class="rec-unit" id="refs">
-   <div class="rec-title">PDFs de estudo <span id="doc-count"></span></div>
+  <section class="rec-unit" id="refs" hidden>
+   <div class="rec-title">PDFs de estudo</div>
    <div class="rec-actions"><button id="connect"><i data-i="book"></i><span>Conectar PDFs</span></button><button id="bring" title="Importar índice privado" data-i="upload"></button></div>
    <input type="file" id="json-in" accept=".json" hidden>
    <div class="rec-msg" id="doc-status" role="status"></div>
@@ -92,6 +108,9 @@
   </section>
  </div>
 </aside></div>
+<div id="memo-pop" hidden></div>
+<div id="wire-hint" role="status" hidden>Toque em um tópico para conectar <button aria-label="Cancelar ligação" data-i="close"></button></div>
+<svg id="memory-wire" aria-hidden="true" hidden><defs><marker id="tip-link" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#876bed" d="M0 0L6 3L0 6Z"/></marker></defs><path fill="none" stroke="#876bed" stroke-width="3" stroke-linecap="round" marker-end="url(#tip-link)"/></svg>
 <dialog id="box" aria-labelledby="heading"></dialog>
 <div id="popup" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>

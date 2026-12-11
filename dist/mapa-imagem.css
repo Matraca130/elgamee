@@ -28,6 +28,12 @@ dialog.mi-painel{
 .mi-painel input[type=range]{flex:1;min-width:55px;width:60px;margin:0 6px;accent-color:var(--accent)}
 .mi-painel .mi-rodape{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);justify-content:flex-end}
 .mi-painel button[data-mi=excluir]{margin-right:auto;color:#ff9daf}
+/* O papel é só o fundo visual. A borracha remove a tinta sem preencher o fundo. */
+dialog.mi-papel{width:min(820px,95vw)}
+.mi-papel .mi-area{background:#e7eaf1}
+.mi-papel canvas{background:white;width:auto;height:auto;max-height:52dvh}
+.mi-papel .mi-cores{background:#f2f4fa;border-radius:12px;padding:5px 8px}
+.mi-papel .mi-inicio{color:#5b6378;text-align:center;max-width:90%}
 @media(max-width:450px){
   dialog.mi-painel{padding:14px}
   .mi-painel .mi-pista{font-size:.79rem}

@@ -32,8 +32,8 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
  try{meta=JSON.parse(localStorage.getItem(META)||'null')}catch{}
  const show=(state,message)=>{mode=state;status(state,message)};
  const schedule=(delay=800)=>{if(blocked)return;clearTimeout(timer);timer=setTimeout(sync,delay)};
- const writeMeta=(userId,revision,book)=>{
-  meta={userId,revision,base:fingerprints(book)};
+ const writeMeta=(userId,revision,base)=>{
+  meta={userId,revision,base};
   try{localStorage.setItem(META,JSON.stringify(meta))}catch{notice('Não foi possível guardar o estado da sincronização neste navegador.')}
  };
  async function sync(){
@@ -49,27 +49,31 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     blocked=true;show('conflict','Conta diferente · Ver opções');
     notice('Este navegador tem mapas de outra conta. Exporte-os antes de trocar de conta.');return;
    }
-   const local=getBook();
+   // A criação dos campos e a leitura de versões antigas podem ter ordens e padrões diferentes.
+   const raw=getBook(),local=readBook(raw),remote=data.book&&readBook(data.book);
    let merged=local;
-   if(data.book){
-    const remote=readBook(data.book);
-    if(!hadLocal&&!meta&&JSON.stringify(local)===initialBook)merged=remote;
+   if(remote){
+    if(!hadLocal&&!meta&&JSON.stringify(raw)===initialBook)merged=remote;
     else {
-     const result=mergeBooks(meta?.base||{},local,remote,uid);merged=result.book;
+     // Na mesma revisão, o servidor ainda tem a base exata, mesmo com assinaturas antigas.
+     const base=meta&&meta.revision===data.revision?fingerprints(remote):meta?.base||{};
+     const result=mergeBooks(base,local,remote,uid);merged=result.book;
      if(result.conflicts)notice('Havia alterações diferentes: as duas versões foram preservadas em páginas separadas.');
     }
     if(JSON.stringify(merged)!==JSON.stringify(local))setBook(merged);
    }
    hadLocal=true;
-   if(data.book&&JSON.stringify(merged)===JSON.stringify(readBook(data.book))){
-    writeMeta(data.userId,data.revision,merged);show('account','Salvo na conta');return;
+   // Calcule as assinaturas antes do PUT. O usuário pode continuar escrevendo durante o envio.
+   const sent=fingerprints(merged);
+   if(remote&&JSON.stringify(merged)===JSON.stringify(remote)){
+    writeMeta(data.userId,data.revision,sent);show('account','Salvo na conta');return;
    }
-   const snapshot=JSON.stringify(merged);
+   const snapshot=JSON.stringify(getBook());
    const response=await fetch('/api/mapas',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:data.revision,book:merged})});
    if(response.status===409){dirty=true;return}
    if(response.status===413){show('large','Mapa grande demais · Exportar');notice('A cópia na conta excede o limite. Exporte seus mapas para preservá-los.');return}
    if(!response.ok)throw Error('network');
-   const saved=await response.json();writeMeta(data.userId,saved.revision,merged);
+   const saved=await response.json();writeMeta(data.userId,saved.revision,sent);
    if(JSON.stringify(getBook())!==snapshot)dirty=true;
    show(dirty?'saving':'account',dirty?'Sincronizando…':'Salvo na conta');
   }catch{show('offline','Salvo neste navegador · Sem conexão')}

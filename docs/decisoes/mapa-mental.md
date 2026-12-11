@@ -26,6 +26,16 @@ O modo inicial mostra palavras-chave. Selecione um tópico, pressione Tab e escr
 
 A explicação escrita ou ditada em português ou espanhol acompanha o mapa na sincronização por conta. O ditado depende do serviço de voz do navegador. **Revisar tudo** identifica termos que não reconheceu na tentativa sem atribuir nota. A preparação da mensagem reúne tópicos, notas, conexões, marcações, explicação e até doze trechos relacionados com o nome do PDF e a página física. A pesquisa aceita sinônimos em português e espanhol. O pedido exige que a IA sinalize quando não houver evidência. Em mensagens extensas, o painel indica se houve corte e aguarda envio manual.
 
+### Lista e escrita na Memória
+
+As bandeiras continuam em cada tópico. Toque no nome de uma marca para localizar o tópico e no sinal de confirmação para desmarcá-lo. Em uma linha livre, escreva com o teclado ou use a caneta. Enter abre outra linha e Shift + Enter faz uma quebra na mesma anotação. O canto inferior direito ajusta largura e altura. No menu do item é possível restaurar o tamanho, mover, ocultar ou apagar. A aba Explicar mantém o ditado e a revisão com PDFs. A revisão inclui o texto das listas com a referência numérica do tópico. Os manuscritos ficam fora do texto enviado.
+
+Arraste o elo até o tópico ou toque no elo e depois no destino. A seta só acompanha o gesto. Um toque no elo ligado alterna o brilho do tópico. A ligação usa o identificador do tópico e permanece ao renomear. Excluir um ramo desliga suas notas livres e preserva o texto e o manuscrito.
+
+**Dividir** abre duas listas lado a lado. Arraste a barra central ou use as setas do teclado. **Juntar** preserva a lista de origem de cada item. Use o olho para estudar sem ver uma das listas. A lixeira pede confirmação antes de limpar a lista visível correspondente. A limpeza mantém os tópicos e aceita Desfazer. Em telas estreitas, a Memória fica abaixo do mapa e a barra externa ajusta a altura.
+
+A página guarda as notas em `memory`, a divisão em `memoryDual` e `memorySplit`, e o lado das marcas em `memorySide`. As páginas antigas começam com as marcas na primeira lista. A cópia de segurança e a sincronização incluem as duas listas. Uma página duplicada começa uma nova tentativa vazia. O tamanho externo do painel fica por navegador. Ocultar itens é temporário.
+
 ### Acesso às fontes
 
 Em Memória, **Conectar PDFs** abre o acervo privado. O titular escolhe **Usar no mapa mental** para transmitir o índice de texto ao endereço oficial. As duas páginas conferem a origem e a janela. Também é possível baixar um índice e importá-lo manualmente. Somente o texto enviado com a pergunta segue para revisão. A busca usa o índice local em IndexedDB. Em dispositivos de uso compartilhado, desconecte os textos ao terminar. O botão Desconectar não altera os originais. Não inclua PDFs, índices reais ou arquivos pessoais no pacote público, nos testes ou no GitHub.
