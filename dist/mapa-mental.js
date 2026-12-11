@@ -7,13 +7,15 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
 import {initial,sources} from './mapa-exemplos.js';
 import {abrirChat} from './mapa-chat.js';
-import {colors,portraits,uid,clamp,rootOf,find,makeNode,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
+import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
 const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths'), tabs=$('#tabs'), selection=$('#selection'), box=$('#box'), pop=$('#popup'), mini=$('#mini');
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
+installEffects(board);
 const KEY='atlas-viral-mapas-1';
 let keywords=true;
 try{keywords=localStorage.getItem('atlas-somente-palavras')!=='0'}catch{}
@@ -62,7 +64,7 @@ function remember(before){
  if(historyStack.length>60)historyStack.shift();
  future.length=0;
 }
-let pendingTitle=false,pendingAnchor;
+let pendingTitle=false,pendingAnchor,pendingBurst;
 const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,
  save:(n,value,defer)=>commit(()=>{n.title=value},autoFit,defer)
 });
@@ -119,11 +121,13 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const flag=n===draft?.node?'':'<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${toggle}${flag}</div>`;
+  return `<div id="n-${n.id}" class="node ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${toggle}${flag}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
  }).join('');
+ syncPhase(nodes);
  sizes.clear();
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
  renderTabs();reflow(fit,anchorId);memory.draw();
+ if(pendingBurst){celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null}
 }
 function reflow(fit,anchorId){
  const prior=graph?.map.get(anchorId);
@@ -147,10 +151,12 @@ function reflow(fit,anchorId){
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
 function drawEdges(){
- const edges=[];
+ const edges=[],lights=[];
+ let primary=0,secondary=0;
+ const redrawLights=!board.classList.contains('dragging');
  const visible=new Set(graph.visible);
  for(const q of graph.visible.slice(1)){
-  const {x,y,w,n}=q,s=n.side,col=colors[n.color],pr=graph.map.get(n.parent),top=!pr.n.parent;
+  const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
   let d;
   if(compact&&top){
    const a=pr.y+pr.h/2,b=y-q.h/2,off=x>pr.x?65:x===pr.x?0:-65;
@@ -168,7 +174,8 @@ function drawEdges(){
   }else{
    d=curve(pr.x+s*pr.w/2,pr.y,x-s*(w/2+12),y);
   }
-  if(top)edges.push(stroke(d,col,9,.04));
+  if(redrawLights)lights.push(branchLight(d,col,top?primary++:secondary++,top));
+  if(top)edges.push(stroke(d,col,11,.11,'class="branch-glow"'));
   edges.push(stroke(d,col,top?3.1:1.8,top?.92:.68));
  }
  for(const {a,b} of page().links){
@@ -181,6 +188,10 @@ function drawEdges(){
   edges.push(stroke(d,'#d9d1ff',2,.84,'stroke-dasharray="6 6"'));
  }
  paths.innerHTML=edges.join('');
+ if(redrawLights){
+  const layer=$('#lights');
+  layer.innerHTML=lights.join('');syncPhase(layer);
+ }
 }
 function frame(){
  const panel=$('dialog.map-chat[open]');
@@ -217,12 +228,12 @@ function drawMini(){
  const svg=[],{w,h,top,bottom}=frame();
  const xx=x=>x*scale+tx,yy=y=>y*scale+ty;
  for(const q of graph.visible.slice(1)){
-  const pr=graph.map.get(q.n.parent),c=colors[q.n.color];
+  const pr=graph.map.get(q.n.parent),c=topicColor(q.n.color);
   svg.push(stroke(curve(xx(pr.x),yy(pr.y),xx(q.x),yy(q.y)),c,1.2,.6));
   svg.push(`<rect x="${xx(q.x)-6}" y="${yy(q.y)-1.9}" width="12" height="3.8" rx="1.9" fill="${c}" opacity=".95"/>`);
  }
  const r=graph.visible[0];
- svg.push(`<circle cx="${xx(r.x)}" cy="${yy(r.y)}" r="5" fill="${colors[r.n.color]}"/>`);
+ svg.push(`<circle cx="${xx(r.x)}" cy="${yy(r.y)}" r="5" fill="${topicColor(r.n.color)}"/>`);
  const x1=clamp(xx(-view.x/view.z),4,165),y1=clamp(yy((top-view.y)/view.z),4,96);
  const x2=clamp(xx((w-view.x)/view.z),6,168),y2=clamp(yy((h-bottom-view.y)/view.z),6,100);
  svg.push(`<rect x="${x1}" y="${y1}" width="${Math.max(x2-x1,2)}" height="${Math.max(y2-y1,2)}" rx="6" fill="#9472ff0c" stroke="#ad98f952"/>`);
@@ -234,8 +245,9 @@ function positionActions(){
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
- const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
+ const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['pulse','star','Brilho contínuo'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
  selection.innerHTML=buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join('');
+ selection.querySelector('[data-do=pulse]').setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.hidden=false;
  const boundary=selection.offsetWidth/2+5;
  selection.style.left=clamp(px,boundary,w-boundary)+'px';
@@ -334,13 +346,14 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
     item.n.dx=point.x-item.x;item.n.dy=point.y-item.y;
     reflow(false);persist();
    }
+   if(!node)celebrate(graph.map.get(chosen)?.el);
   },node?'Salvar':'Adicionar');
  if(isRoot){
   const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
   swatch($('#portraits'),portraits.map((av,i)=>[av,names[i],thumb(av)]),avatar,x=>avatar=x);
  }else{
   const names=['Violeta','Turquesa','Rosa','Âmbar','Azul','Lima','Orquídea','Verde'];
-  swatch($('#colors'),colors.map((c,i)=>[i,names[i],`<span style="--c:${c}"></span>`]),color,x=>color=Number(x));
+  swatch($('#colors'),colors.map((c,i)=>[i,names[i],`<span style="--c:${topicColor(i)}"></span>`]),color,x=>color=Number(x));
  }
  for(const b of $$('#quick button'))b.onclick=()=>{$('#title').value=b.textContent;$('#note').focus()};
  voice();
@@ -445,6 +458,7 @@ function help(){
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
+  <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
@@ -483,6 +497,13 @@ function act(key,anchor){
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;
   case 'add':quick();break;
+  case 'pulse':
+   if(!n)break;
+   commit(()=>{if(n.pulse)delete n.pulse;else n.pulse=true},false);
+   if(n.pulse)celebrate(graph.map.get(n.id)?.el);
+   if(n.pulse&&!board.classList.contains('fx-active'))notify('Destaque fixo enquanto as animações estão pausadas.');
+   selection.querySelector('[data-do=pulse]')?.focus({preventScroll:true});
+   break;
   case 'memory':memory.toggle();break;
   case 'keywords':keywords=!keywords;updateMode();try{localStorage.setItem('atlas-somente-palavras',keywords?'1':'0')}catch{}render(true);break;
   case 'image':if(n)abrirImagem({image:n.image||'',save:url=>commit(()=>{n.image=url})});break;
@@ -599,7 +620,7 @@ function endGesture(e){
  if(!gesture||gesture.id!==e.pointerId)return;
  const g=gesture;gesture=null;
  if(g.drag){
-  if(g.n){remember(g.before);persist();renderTabs()}
+  if(g.n){remember(g.before);persist();renderTabs();drawEdges()}
   return;
  }
  if(e.type==='pointercancel'||tool==='hand')return;
@@ -670,6 +691,7 @@ const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal
    parent.collapsed=false;child.forgot=true;
   },false,false,parent.id);
   followWord(child.id);
+  celebrate(graph.map.get(child.id)?.el);
   notify('Palavra marcada em Memória.');
  },
  fit:()=>requestAnimationFrame(()=>render(true)),
@@ -745,11 +767,12 @@ function finishDraft(word,key,defer){
   child=confirmarRascunho(page(),current,word);
   if(child)chosen=child.id;
  },false,defer,current.at?null:parent.id);
- if(defer)return;
+ if(defer){pendingBurst=child?.id;return}
  if(key==='ShiftTab')quick(find(page(),parent.parent)||root());
  else if(key==='Tab'&&(child||selected()))quick(child||selected());
  else if(key==='Enter'&&child)quick(parent);
  else if(child)followWord(child.id);
+ if(child)celebrate(graph.map.get(child.id)?.el);
 }
 function keepDraftVisible(){
  if(!draft)return;

@@ -1,5 +1,5 @@
 import {icon} from './mapa-icones.js';
-import {clamp,find,uid,colors,descendants} from './mapa-modelo.js';
+import {clamp,find,uid,topicColor,descendants} from './mapa-modelo.js';
 import {abrirImagem} from './mapa-imagem.js';
 
 const $=s=>document.querySelector(s);
@@ -351,7 +351,7 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   item.show.hidden=!off;
   root.dataset.topic=topic?.id||'';
   root.classList.toggle('connected',!!topic);
-  root.style.setProperty('--topic',topic?colors[topic.color]:'#a2abbe');
+  root.style.setProperty('--topic',topic?topicColor(topic.color):'#a2abbe');
   if(row.flag){
    item.label.textContent=row.title;name(item.label,'Destacar '+row.title);
    name(root.querySelector('.memo-done'),'Já lembrei de '+row.title);

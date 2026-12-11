@@ -83,3 +83,14 @@ test('sair do ramo com um clique confirma a palavra uma única vez antes da pró
  input.onblur();
  assert.deepEqual(words,[['Forma','',true]]);
 });
+test('abrir Efeitos durante a digitação mantém o rascunho até a confirmação',t=>{
+ const {edit,node,input,events,press}=setup(t),words=[];
+ const target={closest:selector=>selector.includes('#fx-open')?target:null};
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='Para';
+ events.pointerdown({target});input.onblur({relatedTarget:target});
+ assert.equal(input.hidden,false);
+ assert.equal(words.length,0);
+ input.value+='sito';press('Enter');
+ assert.deepEqual(words,[['Parasito','Enter',false]]);
+});

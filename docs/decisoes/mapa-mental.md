@@ -12,6 +12,14 @@ Os mapas têm uma cópia local em `atlas-viral-mapas-1` e, no Site oficial, são
 
 Os exemplos de Chagas, toxoplasmose e influenza usam a [guia de Chagas](../../dist/guia.html), as perguntas de [toxoplasmose](../../dist/toxoplasmose.js) e a [fase de influenza](../../dist/fase-influenza.js). As referências externas e os dados editáveis estão em [mapa-exemplos.js](../../dist/mapa-exemplos.js). O Chagasico vem da célula 05-1 de elenco-sprites.webp, o taquizoíto da segunda linha de estudos-toxo-auli.webp e a influenza da segunda célula de influenza-broto-b.webp.
 
+## Cores, formas e animações
+
+Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula ou Cartão. O painel permite combinar a órbita central, as luzes nos ramos e as estrelas de fundo. A pausa mantém a combinação escolhida. As preferências visuais ficam neste navegador em `atlas-mapa-efeitos-v1`. A opção de movimento reduzido do dispositivo suspende as animações decorativas.
+
+Selecione um tópico e toque na estrela **Brilho contínuo** para manter a ideia destacada. Toque de novo para remover. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
+
+As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita e os destaques usam o relógio da página para manter a continuidade durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
+
 ## ChatGPT
 
 O usuário escolhe incluir o ramo, a página ou somente a pergunta. O fluxo de cópia abre o ChatGPT, com opção de salvar o endereço da conversa localmente. Nos clientes que expõem o envio à conversa, aparece uma ação direta. O ditado usa reconhecimento de voz do navegador quando disponível. O microfone só inicia por ação do usuário.

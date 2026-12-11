@@ -66,10 +66,12 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   finish(e.key!=='Escape',false,e.shiftKey&&e.key==='Tab'?'ShiftTab':e.key);
   if(!active)board.focus({preventScroll:true});
  };
- input.onblur=()=>finish(true);
+ // Ajustes visuais podem ser experimentados sem confirmar uma palavra pela metade.
+ const effects=el=>el?.closest?.('#fx-open,#fx-panel');
+ input.onblur=e=>{if(!effects(e?.relatedTarget))finish(true)};
  input.oninput=place;
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.
- document.addEventListener('pointerdown',e=>{if(active&&e.target!==input)finish(true,true)},true);
+ document.addEventListener('pointerdown',e=>{if(active&&e.target!==input&&!effects(e.target))finish(true,true)},true);
  window.addEventListener('pagehide',()=>finish(true));
  tabs.addEventListener('scroll',place);
  return {start,place,finish};
