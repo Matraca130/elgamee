@@ -1,3 +1,4 @@
+import {freshStudy,startStudy,actStudy} from '../dist/mapa-tempo-modelo.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMapSync} from '../dist/mapa-sync.js';
@@ -84,4 +85,33 @@ test('Edições concorrentes diferentes na mesma página preservam ambas as vers
  assert.equal(s.sync.status(),'account');
  assert.deepEqual(s.remote.pages.map(p=>p.memory[0].text),['Alteração remota','Alteração local']);
  assert.equal(s.notices.length,1);
+});
+
+test('Dois dispositivos da mesma conta recuperam a sessão e o histórico por página',async t=>{
+ const p=page('Mapa'),first=conta(t,book(p,page('Outro tema')));
+ await first.sync.syncNow();
+ // O segundo cliente começa com a mesma revisão e recebe as alterações pelo servidor simulado.
+ const other={local:readBook(structuredClone(first.remote)),notices:[]};
+ other.sync=createMapSync({getBook:()=>other.local,setBook:b=>{other.local=b},uid,readBook,
+  hadLocal:true,initialBook:JSON.stringify(other.local),status:()=>{},notice:m=>other.notices.push(m)});
+ const s=p.study=freshStudy();
+ startStudy(s,{label:'Limites',mode:'limits',limits:[60,90,30]},10000);
+ actStudy(s,1,17000);
+ actStudy(s,'pause',25000);
+ await first.sync.syncNow();
+ await other.sync.syncNow();
+ const received=other.local.pages[0].study;
+ assert.deepEqual(received,s);
+ assert.equal(received.session.at,null);
+ assert.deepEqual(received.session.times,[7000,8000,0]);
+ actStudy(received,2,30000);
+ actStudy(received,'resume',31000);
+ actStudy(received,'finish',35000);
+ await other.sync.syncNow();
+ await first.sync.syncNow();
+ assert.equal(first.local.pages[0].study.session,null);
+ assert.deepEqual(first.local.pages[0].study.history[0].times,[7000,8000,4000]);
+ assert.equal(first.local.pages[1].study,undefined);
+ assert.deepEqual(first.notices.concat(other.notices),[]);
+ assert.equal(first.local.pages.length,2);
 });

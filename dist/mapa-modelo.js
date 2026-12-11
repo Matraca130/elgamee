@@ -1,3 +1,4 @@
+import {readStudy} from './mapa-tempo-modelo.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -51,6 +52,7 @@ export function copyPage(src,name,mode){
   const out=structuredClone(src);
   const ids=new Map(out.nodes.map(n=>[n.id,uid()]));
   out.id=uid();
+  delete out.study;
   delete out.personaje;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
@@ -116,7 +118,7 @@ export function readBook(data){
     w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
   });
   return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
-   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true};
+   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study)};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id};

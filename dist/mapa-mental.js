@@ -1,3 +1,5 @@
+import {tempoDeEstudo} from './mapa-tempo.js';
+import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
 import {createMapSync} from './mapa-sync.js';
@@ -57,11 +59,12 @@ function persist(){
 }
 const deepLink=new URLSearchParams(location.search).get('pagina');
 if(deepLink){
- const p=book.pages.find(p=>p.avatar===deepLink);if(p)book.current=p.id;
+ const p=book.pages.find(p=>p.avatar===deepLink);if(p&&p!==page()){suspendStudy(page());book.current=p.id}
  window.history.replaceState(null,'',location.pathname);
 }
 const hadLocal=!!originals;
 const initialBook=JSON.stringify(book);
+const timer=tempoDeEstudo({page,book:()=>book,save:persist,notify});
 persist();
 function remember(before){
  historyStack.push(before);
@@ -78,8 +81,9 @@ for(const event of ['pointerup','pointercancel'])document.addEventListener(event
  if(pendingTitle)requestAnimationFrame(flushTitle);
 });
 function commit(change,fit=true,defer=false,anchorId){
- const before=JSON.stringify(book);
+ const before=JSON.stringify(book),oldPage=page();
  change();
+ if(oldPage!==page())suspendStudy(oldPage);
  if(before!==JSON.stringify(book)){remember(before);persist()}
  if(defer){pendingTitle=true;pendingAnchor=anchorId}else render(fit,anchorId);
 }
@@ -88,13 +92,16 @@ function rewind(back){
  if(!from.length)return;
  memory.stop();
  const previous=book.current,answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
- to.push(JSON.stringify(book));book=JSON.parse(from.pop());chosen=null;
+ const next=JSON.parse(from.pop());
+ restoreStudyAfterUndo(book,next);
+ to.push(JSON.stringify(book));book=next;chosen=null;
  // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
  for(const p of book.pages)if(answers.has(p.id))p.explanation=answers.get(p.id);
  setTool('select');persist();render(autoFit||previous!==book.current);
 }
 function openPage(id){
  titles.finish(true);memory.stop();
+ if(book.current!==id)suspendStudy(page());
  book.current=id;chosen=null;setTool('select');persist();render(true);
 }
 const fichas=catalogo({paginas:()=>book.pages,elegir:id=>{
@@ -107,6 +114,7 @@ const fichas=catalogo({paginas:()=>book.pages,elegir:id=>{
  notify('Agregá tus palabras con + y marcá cada tema al terminar.');
 }});
 function renderTabs(){
+ timer.refresh();
  fichas.actualizar();
  document.title=root().title+' · Mapa mental · Atlas Viral';
  tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
@@ -404,6 +412,7 @@ function erase(n){
  if(isRoot&&book.pages.length===1){notify('Crie outra página antes de excluir a última.');return}
  const size=descendants(p,n.id).size-1;
  modal(isRoot?'Excluir página?':'Excluir tópico?',`<p>Remover <b>${escape(n.title)}</b>${size?' e '+size+' subtópico'+(size===1?'':'s'):''}? Você pode desfazer esta ação.</p>`,()=>{
+  if(isRoot)suspendStudy(p);
   chosen=null;commit(()=>{
    if(isRoot){
     const index=book.pages.indexOf(p);book.pages.splice(index,1);book.current=book.pages[Math.max(0,index-1)].id;
@@ -439,7 +448,7 @@ function search(onlyPages=false){
 function backup(){
  modal('Salvamento e cópias',`<p>Entre com a mesma conta do ChatGPT em cada dispositivo para sincronizar seus mapas. Uma cópia também fica neste navegador. Caso haja alterações diferentes, as versões são preservadas em páginas separadas. O acervo de PDFs precisa ser conectado em cada dispositivo.</p><div class="results"><a href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top">Entrar com ChatGPT</a><button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button><button type="button" id="import">${icon('upload')}Importar mapas</button></div>`);
  $('#download').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(book,null,2)],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify(studyBackup(book),null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='Atlas-Viral-Mapas.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
  };
@@ -451,7 +460,7 @@ $('#file').onchange=async e=>{
  try{
   if(file.size>10000000)throw Error();
   const fresh=readBook(JSON.parse(await file.text())).pages;
-  for(const p of fresh)p.id=uid();
+  for(const p of fresh){p.id=uid();suspendStudy(p)}
   chosen=null;commit(()=>{book.pages.push(...fresh);book.current=fresh[0].id});
   notify(fresh.length+' página(s) importada(s).');
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
@@ -477,6 +486,7 @@ function help(){
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
+  <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
   <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
@@ -682,7 +692,7 @@ mini.onpointerdown=e=>{mini.setPointerCapture(e.pointerId);fromMini(e)};
 mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]')||e.isComposing||e.altKey)return;
+ if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
  if(e.target.closest('textarea,input,select,[contenteditable=true],.marcar-tema,.marcar-ficha'))return;
  if(memory.lists.isPicking()&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
   e.preventDefault();memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;

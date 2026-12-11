@@ -54,6 +54,16 @@ Em Memória, **Conectar PDFs** abre o acervo privado. O titular escolhe **Usar n
 
 Os testes de memória e revisão cobrem importação de mapas anteriores, cópias, validação das imagens, links do acervo, referências, correspondência entre os idiomas e limites da mensagem.
 
+### Tempo de estudo por página
+
+Abra **Cronômetro** na barra superior, escolha o modo e a etapa inicial e toque em **Iniciar**. O nome da tarefa é opcional. Durante a sessão, toque na etapa para separar o tempo de criação dos tópicos e subtópicos, escrita do essencial e revisão. Feche o painel para trabalhar com o tempo visível no topo. Use **Salvar e encerrar** para consultar os tempos no **Histórico** da página.
+
+- **Livre** mede o tempo até a pausa ou o encerramento. O relógio continua ao trocar de aba ou fechar o navegador. Pause antes de sair para interromper a contagem.
+- **Pomodoro** começa com 25 minutos de foco e 5 de descanso. Ambos são ajustáveis. O descanso começa automaticamente e o próximo foco aguarda o estudante. Pausas e descansos ficam fora dos tempos de estudo.
+- **Por etapa** permite três limites, inicialmente 10, 15 e 10 minutos. Ao atingir um limite o relógio aguarda a escolha da próxima etapa. Quando as três terminam, a sessão é registrada automaticamente.
+
+Cada página guarda a configuração, a sessão em andamento e o histórico em `study`. O mapa salva as transições e calcula o intervalo decorrido pelo relógio do dispositivo. A troca de página pausa a sessão. Desfazer uma edição preserva o histórico. Duplicar uma página inicia um histórico vazio. A cópia de segurança inclui os registros e pausa a sessão na cópia. Os mesmos dados acompanham a sincronização dos mapas quando o estudante entra na conta.
+
 ## Personajes e progresso por tema
 
 Em Meus cursos e na barra de páginas do mapa, **Personajes** abre o catálogo dos 128 desenhos 2D do Atlas. A entrada direta é [Personajes](../../dist/mapa-mental.html?personajes=1). [O catálogo](../../dist/personajes-estudio.js) registra o identificador estável, o nome e a forma em espanhol, os termos de busca em espanhol e português e a imagem pública em dist/personajes-estudio/. Os retratos são versões WebP transparentes de 264 px das ilustrações de Atlas-Viral-2D.zip, usadas no mapa a 132 px ou menos. As cores e expressões são artísticas. A coleção de estudo não altera os personagens controláveis, o combate ou as recompensas dos cursos.
