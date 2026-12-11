@@ -650,3 +650,6 @@ html[data-tela-cheia-ativa] #app:has(#stage:is([data-phase=play],[data-phase=tra
  color:#fff5dc;background:#321a2ef0;font:700 .9rem system-ui;text-align:center;
  pointer-events:none;
 }
+
+#lobulo-game .courses-head a.map-entry{display:inline-flex;align-items:center;gap:6px;color:light-dark(#5e3e9e,#d8c1ff);padding:4px 11px;border-radius:9px;background:light-dark(#eee4ff,#432f5c);font-size:.92rem;text-decoration:none}
+#lobulo-game .courses-head a.map-entry:is(:hover,:focus-visible){text-decoration:underline}
