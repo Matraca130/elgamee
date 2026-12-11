@@ -1,6 +1,8 @@
 # Estado do Atlas Viral
 
-Revisado em 29 de novembro de 2026.
+Revisado em 11 de dezembro de 2026.
+
+- **[Mapa mental](../../dist/mapa-mental.html).** Em Meus cursos, o jogador cria e conecta tópicos, alterna entre páginas independentes e pode consultar o ChatGPT com o ramo selecionado. A [decisão de armazenamento e conversa](../decisoes/mapa-mental.md) descreve a cópia local e o envio opcional por conta.
 
 - **Trichinella, tênia adulta e Echinococcus.** A [arena dos tisulares](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/tisulares.html) reúne os nove movimentos, o treino livre e um desafio de três rodadas. O jogador pode carregar o soco com uma esquiva, guiar o retorno das lâminas ou escolher o instante em que o orbe se rompe. As [fichas do elenco](../../art/elenco/personagens/README.md) ligam as pinturas ao combate e às animações.
 

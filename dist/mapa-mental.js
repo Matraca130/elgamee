@@ -1,0 +1,585 @@
+import {icon} from './mapa-icones.js';
+import {initial,sources} from './mapa-exemplos.js';
+import {abrirChat} from './mapa-chat.js';
+import {colors,portraits,uid,clamp,rootOf,find,makeNode,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
+const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
+const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths'), tabs=$('#tabs'), selection=$('#selection'), box=$('#box'), pop=$('#popup'), mini=$('#mini');
+for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
+for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
+const KEY='atlas-viral-mapas-1';
+let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFit=true;
+let originals,loadError=false,toastTimer,miniProjection;
+const historyStack=[],future=[],sizes=new Map();
+const page=()=>book.pages.find(p=>p.id===book.current),root=()=>rootOf(page()),selected=()=>find(page(),chosen);
+function notify(message){
+ const el=$('#notice');el.textContent=message;el.hidden=false;
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3400);
+}
+try{
+ originals=localStorage.getItem(KEY);
+ book=originals?readBook(JSON.parse(originals)):initial();
+}catch{book=initial();loadError=true}
+function persist(){
+ const status=$('#saved');
+ try{
+  if(loadError)throw Error();
+  const saved=JSON.stringify(book);
+  localStorage.setItem(KEY,saved);
+  status.classList.remove('warn');status.querySelector('span').textContent='Salvo neste navegador';
+ }catch{
+  status.classList.add('warn');status.querySelector('span').textContent='Sem salvar · Exportar';
+  notify('O navegador não salvou as mudanças. Exporte uma cópia no menu.');
+ }
+}
+const deepLink=new URLSearchParams(location.search).get('pagina');
+if(deepLink){
+ const p=book.pages.find(p=>p.avatar===deepLink);if(p)book.current=p.id;
+ window.history.replaceState(null,'',location.pathname);
+}
+persist();
+function remember(before){
+ historyStack.push(before);
+ if(historyStack.length>60)historyStack.shift();
+ future.length=0;
+}
+function commit(change,fit=true){
+ const before=JSON.stringify(book);
+ change();
+ if(before!==JSON.stringify(book)){remember(before);persist()}
+ render(fit);
+}
+function rewind(back){
+ const [from,to]=back?[historyStack,future]:[future,historyStack];
+ if(!from.length)return;
+ to.push(JSON.stringify(book));book=JSON.parse(from.pop());chosen=null;
+ setTool('select');persist();render(true);
+}
+function openPage(id){
+ book.current=id;chosen=null;setTool('select');persist();render(true);
+}
+function renderTabs(){
+ document.title=root().title+' · Mapa mental · Atlas Viral';
+ tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${thumb(p.avatar)}<span class="name">${escape(rootOf(p).title)}</span>${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
+ tabs.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
+ $('[data-do=undo]').disabled=!historyStack.length;
+ $('[data-do=redo]').disabled=!future.length;
+}
+function render(fit=false){
+ compact=matchMedia('(max-width:620px)').matches;
+ board.classList.toggle('compact',compact);
+ const p=page(),base=root();
+ if(!selected())chosen=null;
+ const counts=new Map(),hidden=new Set();
+ for(const n of p.nodes)counts.set(n.parent,1+(counts.get(n.parent)||0));
+ const visible=p.nodes.filter(n=>{
+  const hide=hidden.has(n.parent);
+  if(n.collapsed||hide)hidden.add(n.id);
+  return !hide;
+ });
+ nodes.innerHTML=visible.map(n=>{
+  const count=counts.get(n.id),isBase=n===base,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
+  const label=escape(n.title),desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
+  const content=isBase?`<div class="halo">${thumb(p.avatar)}</div><strong>${label}</strong>`:
+    isTopic?`<div class="label">${icon(n.icon||'flow')}<strong>${label}</strong></div>`:`<strong>${label}</strong>`;
+  const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
+  return `<div id="n-${n.id}" class="node ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" tabindex="0" ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${content}${desc}${toggle}</div>`;
+ }).join('');
+ sizes.clear();
+ for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
+ renderTabs();reflow(fit);
+}
+function reflow(fit){
+ graph=layout(page(),sizes,compact);
+ for(const {n,el,x,y} of graph.visible){
+  el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
+ }
+ drawEdges();
+ if(fit)fitAll();else transform();
+}
+const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
+const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
+function drawEdges(){
+ const edges=[];
+ const visible=new Set(graph.visible);
+ for(const q of graph.visible.slice(1)){
+  const {x,y,w,n}=q,s=n.side,col=colors[n.color],pr=graph.map.get(n.parent),top=!pr.n.parent;
+  let d;
+  if(compact&&top){
+   const a=pr.y+pr.h/2,b=y-q.h/2,off=x>pr.x?65:x===pr.x?0:-65;
+   const px=pr.x+off,py=a+14;
+   const edge=x>pr.x?x+q.w/2+12:x-q.w/2-12;
+   d=y<pr.y+pr.h/2+100?`M${px} ${a} C${px} ${py+8} ${x} ${b-14} ${x} ${b}`:
+    `M${px} ${a} Q${px} ${py} ${px+off/2} ${py} H${edge} V${y} H${x}`;
+  }else if(compact&&pr.n.parent===root().id){
+   const a=pr.x-pr.w/2+6,b=x-w/2-10;
+   d=`M${a} ${pr.y} C${a-20} ${pr.y} ${b-8} ${y} ${b} ${y}`;
+  }else if(top){
+   const a=pr.x+s*57,b=pr.y-pr.h/2+85;
+   const end=x-s*w/2;
+   d=`M${a} ${b} C${a+s*86} ${b} ${end-s*62} ${y} ${end} ${y}`;
+  }else{
+   d=curve(pr.x+s*pr.w/2,pr.y,x-s*(w/2+12),y);
+  }
+  if(top)edges.push(stroke(d,col,9,.04));
+  edges.push(stroke(d,col,top?3.1:1.8,top?.92:.68));
+ }
+ for(const {a,b} of page().links){
+  const m=graph.map.get(a),n=graph.map.get(b);
+  if(!visible.has(m)||!visible.has(n))continue;
+  const diff=n.x-m.x,side=Math.sign(diff);
+  const d=Math.abs(diff)<m.w/2+n.w/2+40?
+    `M${m.x} ${m.y} Q${m.x+250*(m.n.side||1)} ${(m.y+n.y)/2} ${n.x} ${n.y}`:
+    curve(m.x+side*m.w/2,m.y,n.x-side*n.w/2,n.y);
+  edges.push(stroke(d,'#d9d1ff',2,.84,'stroke-dasharray="6 6"'));
+ }
+ paths.innerHTML=edges.join('');
+}
+function frame(){
+ const panel=$('dialog.map-chat[open]');
+ const w=board.clientWidth-(panel&&board.clientWidth>920?panel.offsetWidth:0),h=board.clientHeight,top=$('#pages').offsetHeight+7;
+ const bottom=(compact?123:innerHeight<530?63:93);
+ return {w,h,top,bottom,cx:w/2,cy:(top+h-bottom)/2};
+}
+function fitAll(scale){
+ const {w,h,top,bottom,cx,cy}=frame(),b=graph.bounds;
+ autoFit=scale===undefined;
+ const pad=compact?27:64;
+ const z=scale??Math.max(.008,Math.min((w-pad)/b.w,(h-top-bottom-12)/b.h,compact?1.12:1.27));
+ view={x:cx-(b.left+b.right)/2*z,y:cy-(b.top+b.bottom)/2*z,z};
+ transform();
+}
+function transform(){
+ const {x,y,z}=view;
+ plane.style.transform=`translate(${x}px,${y}px) scale(${z})`;
+ board.style.backgroundPosition=`${x}px ${y}px,center`;
+ $('#pct').textContent=Math.round(z*100)+'%';
+ drawMini();positionActions();
+}
+function zoom(factor,x,y){
+ const f=frame();x??=f.cx;y??=f.cy;
+ const z=clamp(view.z*factor,.008,3);
+ autoFit=false;view={x:x-(x-view.x)*z/view.z,y:y-(y-view.y)*z/view.z,z};transform();
+}
+function drawMini(){
+ if(!mini.offsetWidth)return;
+ const b=graph.bounds,scale=Math.min(148/b.w,80/b.h),tx=86-(b.left+b.right)/2*scale,ty=52-(b.top+b.bottom)/2*scale;
+ miniProjection={scale,tx,ty};
+ const svg=[],{w,h,top,bottom}=frame();
+ const xx=x=>x*scale+tx,yy=y=>y*scale+ty;
+ for(const q of graph.visible.slice(1)){
+  const pr=graph.map.get(q.n.parent),c=colors[q.n.color];
+  svg.push(stroke(curve(xx(pr.x),yy(pr.y),xx(q.x),yy(q.y)),c,1.2,.6));
+  svg.push(`<rect x="${xx(q.x)-6}" y="${yy(q.y)-1.9}" width="12" height="3.8" rx="1.9" fill="${c}" opacity=".95"/>`);
+ }
+ const r=graph.visible[0];
+ svg.push(`<circle cx="${xx(r.x)}" cy="${yy(r.y)}" r="5" fill="${colors[r.n.color]}"/>`);
+ const x1=clamp(xx(-view.x/view.z),4,165),y1=clamp(yy((top-view.y)/view.z),4,96);
+ const x2=clamp(xx((w-view.x)/view.z),6,168),y2=clamp(yy((h-bottom-view.y)/view.z),6,100);
+ svg.push(`<rect x="${x1}" y="${y1}" width="${Math.max(x2-x1,2)}" height="${Math.max(y2-y1,2)}" rx="6" fill="#9472ff0c" stroke="#ad98f952"/>`);
+ mini.querySelector('svg').innerHTML=svg.join('');
+}
+function positionActions(){
+ const q=graph?.map.get(chosen);
+ if(!q?.el||tool!=='select'){selection.hidden=true;return}
+ const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
+ const {w,h,top}=frame();
+ if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
+ const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
+ selection.innerHTML=buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join('');
+ selection.hidden=false;
+ const boundary=selection.offsetWidth/2+5;
+ selection.style.left=clamp(px,boundary,w-boundary)+'px';
+ let at=py-q.h/2*z-12;
+ if(at<top+selection.offsetHeight)at=py+q.h/2*z+selection.offsetHeight+10;
+ selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
+}
+function choose(id){
+ chosen=id;
+ for(const el of nodes.children)el.classList.toggle('selected',el.dataset.id===id);
+ positionActions();
+}
+function setTool(next){
+ tool=next;
+ for(const key of ['select','hand','link'])$('[data-do="'+key+'"]').setAttribute('aria-pressed',String(key===tool));
+ board.classList.toggle('linking',tool==='link');board.classList.toggle('hand',tool==='hand');
+ $('#hint').hidden=tool!=='link';
+ $('#hint').textContent=chosen?'Toque no segundo tópico para criar ou remover a ligação.':'Toque em dois tópicos para conectá-los.';
+ positionActions();
+}
+function modal(title,content,submit,accept='Salvar',danger=false){
+ box.innerHTML=`<form><div class="row"><h2 id="heading">${escape(title)}</h2><span class="space"></span><button type="button" data-close aria-label="Fechar">${icon('close')}</button></div>
+  ${content}${submit?`<div class="actions"><button type="button" data-close>Cancelar</button><button class="${danger?'danger':'primary'}" type="submit">${accept}</button></div>`:''}</form>`;
+ for(const b of box.querySelectorAll('[data-close]'))b.onclick=()=>box.close();
+ box.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  if(submit&&submit()!==false)box.close();
+ };
+ if(!box.open)box.showModal();
+ const input=box.querySelector('input:not([type=hidden])');
+ if(input){input.focus();input.select()}
+}
+const titleInput=(value,caption='Título')=>`<label for="title">${caption}</label><input id="title" required maxlength="120" pattern=".*\\S.*" autocomplete="off" value="${escape(value)}" placeholder="Escreva uma palavra ou ideia">`;
+function swatch(el,options,current,onchange){
+ el.innerHTML=options.map(([k,name,body])=>`<button title="${name}" aria-label="${name}" type="button" data-value="${k}" aria-pressed="${k===current}">${body}</button>`).join('');
+ el.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  for(const item of el.children)item.setAttribute('aria-pressed',String(item===b));
+  onchange(b.dataset.value);
+ };
+}
+function voice(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const mic=$('#mic');
+ if(!Speech||!mic)return;
+ mic.hidden=false;let recorder=null;
+ const note=$('#note');
+ mic.onclick=()=>{
+  if(recorder){recorder.stop();return}
+  try{
+   recorder=new Speech();recorder.lang='pt-BR';recorder.interimResults=false;
+   recorder.onresult=e=>{
+    const phrase=e.results[0][0].transcript;
+    note.setRangeText((note.value?' ':'')+phrase,note.selectionStart,note.selectionEnd,'end');note.focus();
+   };
+   recorder.onend=()=>{mic.classList.remove('talking');mic.lastChild.textContent='Ditar';recorder=null};
+   recorder.onerror=()=>{$('#micHelp').hidden=false};
+   recorder.start();mic.classList.add('talking');mic.lastChild.textContent='Parar';
+  }catch{recorder=null;$('#micHelp').hidden=false}
+ };
+ box.addEventListener('close',()=>recorder?.abort(),{once:true});
+}
+function editNode(node=null,parent=selected()||root(),preset='',point=null){
+ const isRoot=node===root(),isBranch=(node?node.parent:parent.id)===root().id;
+ const colorIndex=page().nodes.filter(n=>n.parent===root().id).length%colors.length;
+ let color=node?.color??(isBranch?colorIndex:parent.color),avatar=page().avatar;
+ const label=isRoot?'Editar página':node?'Editar tópico':isBranch?'Novo tópico':'Novo subtópico';
+ const extra=preset?'Resposta do ChatGPT':'';
+ const guesses=isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
+ modal(label,
+  (node?'':`<div class="origin">Em ${escape(parent.title)}</div>`)+titleInput(node?.title||extra)+
+  (guesses.length?`<div id="quick">${guesses.map(t=>`<button type="button">${t}</button>`).join('')}</div>`:'')+
+  `<div class="row inline"><label for="note">Anotação</label><button id="mic" type="button" hidden>${icon('mic')}<span>Ditar</span></button></div>
+   <textarea id="note" maxlength="16000" placeholder="O que você quer lembrar?">${escape(node?.note??preset)}</textarea>
+   <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>`+
+  (isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':'<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
+   const title=$('#title').value.trim(),note=$('#note').value.trim();
+   if(!title||note.length>16000)return false;
+   commit(()=>{
+    if(node){
+     if(node.color!==color){
+      const ids=descendants(page(),node.id);
+      page().nodes.filter(q=>ids.has(q.id)&&q.color===node.color).forEach(q=>q.color=color);
+     }
+     Object.assign(node,{title,note,color});if(isRoot)page().avatar=avatar;
+    }else{
+     const look={'Morfologia':'scope','Ciclo biológico':'cycle','Hospedeiros':'host','Transmissão':'flow'};
+     const child=makeNode(page(),parent,title,note,{color,icon:Object.hasOwn(look,title)?look[title]:'note'});
+     if(point&&isBranch&&!compact)child.side=point.x<0?-1:1;
+     chosen=child.id;
+    }
+   },!point);
+   if(point){
+    const item=graph.map.get(chosen);
+    item.n.dx=point.x-item.x;item.n.dy=point.y-item.y;
+    reflow(false);persist();
+   }
+  },node?'Salvar':'Adicionar');
+ if(isRoot){
+  const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
+  swatch($('#portraits'),portraits.map((av,i)=>[av,names[i],thumb(av)]),avatar,x=>avatar=x);
+ }else{
+  const names=['Violeta','Turquesa','Rosa','Âmbar','Azul','Lima','Orquídea','Verde'];
+  swatch($('#colors'),colors.map((c,i)=>[i,names[i],`<span style="--c:${c}"></span>`]),color,x=>color=Number(x));
+ }
+ for(const b of $$('#quick button'))b.onclick=()=>{$('#title').value=b.textContent;$('#note').focus()};
+ voice();
+}
+function newPage(duplicate=false){
+ const options=book.pages.map(p=>`<option value="${p.id}" ${p===page()?'selected':''}>${escape(rootOf(p).title)}</option>`).join('');
+ modal(duplicate?'Duplicar página':'Nova página',titleInput(duplicate?(root().title.slice(0,110)+' · cópia'):'','Tema central')+
+  `<label for="mode">Como começar</label><select id="mode"><option value="empty">Página em branco</option><option value="template">Reutilizar só os ramos principais</option><option value="all" ${duplicate?'selected':''}>Copiar uma página inteira</option></select>
+  <div id="sourceWrap" ${duplicate?'':'hidden'}><label for="source">Copiar de</label><select id="source">${options}</select></div>`,()=>{
+   const title=$('#title').value.trim();if(!title)return false;
+   const src=book.pages.find(p=>p.id===$('#source').value);
+   const p=copyPage(src,title,$('#mode').value);
+   chosen=null;setTool('select');commit(()=>{book.pages.push(p);book.current=p.id});
+  },'Criar página');
+ $('#mode').onchange=e=>$('#sourceWrap').hidden=e.target.value==='empty';
+}
+function reuse(){
+ const into=selected()||root();
+ const available=book.pages.filter(p=>p.nodes.length>1);
+ if(!available.length){notify('Adicione um tópico antes de reutilizar um ramo.');return}
+ const defaultPage=available.find(p=>p!==page())||available[0];
+ const opts=available.map(p=>`<option value="${p.id}" ${p===defaultPage?'selected':''}>${escape(rootOf(p).title)}</option>`).join('');
+ const src=()=>available.find(p=>p.id===$('#source').value);
+ modal('Reutilizar um ramo',`<p>Uma cópia independente vai entrar em <b>${escape(into.title)}</b>.</p>
+  <label for="source">Página de origem</label><select id="source">${opts}</select><label for="branch">Tópico e subtópicos</label><select id="branch"></select>`,
+  ()=>commit(()=>{chosen=copyBranch(src(),$('#branch').value,page(),into).id}),'Copiar ramo');
+ const fill=()=>$('#branch').innerHTML=src().nodes.slice(1).map(n=>`<option value="${n.id}">${escape(n.title)}${n.parent===rootOf(src()).id?'':' · '+escape(find(src(),n.parent).title)}</option>`).join('');
+ $('#source').onchange=fill;fill();
+}
+function erase(n){
+ const isRoot=n===root(),p=page();
+ if(isRoot&&book.pages.length===1){notify('Crie outra página antes de excluir a última.');return}
+ const size=descendants(p,n.id).size-1;
+ modal(isRoot?'Excluir página?':'Excluir tópico?',`<p>Remover <b>${escape(n.title)}</b>${size?' e '+size+' subtópico'+(size===1?'':'s'):''}? Você pode desfazer esta ação.</p>`,()=>{
+  chosen=null;commit(()=>{
+   if(isRoot){
+    const index=book.pages.indexOf(p);book.pages.splice(index,1);book.current=book.pages[Math.max(0,index-1)].id;
+   }else removeBranch(p,n.id);
+  });
+ },'Excluir',true);
+}
+function search(onlyPages=false){
+ const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ modal(onlyPages?'Minhas páginas':'Buscar nos mapas',`<input type="search" id="query" aria-label="Buscar" placeholder="${onlyPages?'Nome da página':'Tópico ou palavra das notas'}"><div id="hits" class="results"></div>`);
+ const fill=()=>{
+  const query=clean($('#query').value.trim()),results=[];
+  for(const p of book.pages)for(const n of (onlyPages?[rootOf(p)]:p.nodes)){
+   if(clean(n.title+' '+n.note).includes(query))results.push({p,n});
+  }
+  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${thumb(p.avatar)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
+  $('#hits').onclick=e=>{
+   const b=e.target.closest('button');if(!b)return;
+   const {p,n}=results[+b.dataset.hit];box.close();
+   for(let at=find(p,n.parent);at;at=find(p,at.parent))at.collapsed=false;
+   openPage(p.id);
+   if(!onlyPages){
+    choose(n.id);const item=graph.map.get(n.id);
+    if(view.z<.95){
+     const f=frame();view={x:f.cx-item.x,y:f.cy-item.y,z:1};autoFit=false;transform();
+    }
+   }
+  };
+ };
+ $('#query').oninput=fill;fill();
+ box.querySelector('form').onsubmit=e=>{e.preventDefault();$('#hits button')?.click()};
+}
+function backup(){
+ modal('Salvamento e cópias',`<p>Os mapas ficam neste navegador. Para trocar de dispositivo ou guardar uma cópia, exporte suas páginas. Importar cria páginas separadas e mantém as atuais.</p><div class="results"><button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button><button type="button" id="import">${icon('upload')}Importar mapas</button></div>`);
+ $('#download').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(book,null,2)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='Atlas-Viral-Mapas.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+ };
+ $('#import').onclick=()=>$('#file').click();
+}
+$('#file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ box.close();
+ try{
+  if(file.size>10000000)throw Error();
+  const fresh=readBook(JSON.parse(await file.text())).pages;
+  for(const p of fresh)p.id=uid();
+  chosen=null;commit(()=>{book.pages.push(...fresh);book.current=fresh[0].id});
+  notify(fresh.length+' página(s) importada(s).');
+ }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
+};
+function chat(){
+ const n=selected()||root(),p=page();
+ abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),
+  branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
+  insert:text=>editNode(null,n,text),notify});
+ const panel=$('dialog.map-chat[open]');
+ if(panel&&board.clientWidth>920){
+  const previous={...view},wasAuto=autoFit;
+  fitAll();
+  panel.addEventListener('close',()=>{
+   if(wasAuto)fitAll();else{view=previous;autoFit=false;transform()}
+  },{once:true});
+ }
+}
+function help(){
+ modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
+  <p><b>Duplo clique</b> no fundo cria uma ideia ali. Sobre um tópico, abre o título e a anotação completa. Até seis linhas ficam visíveis na tela.</p>
+  <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
+  <p><kbd>Tab</kbd> adiciona um subtópico. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
+  <p>Em <b>Nova página</b> você escolhe o que reaproveitar. O botão de cópia na barra inferior traz um ramo de qualquer página.</p>
+  <p>Os personagens são ilustrações do jogo. Os vínculos e as anotações podem ser alterados livremente.</p>
+  ${(sources[page().avatar]||[]).map(([title,url])=>`<a target="_blank" rel="noopener" href="${url}">${title}</a>`).join('')}`);
+}
+function menu(anchor,local=false){
+ const pageOpts=[['rename','edit','Editar página'],['duplicate','copy','Duplicar página'],['reuse','tree','Reutilizar ramo'],['deletepage','trash','Excluir página']];
+ const opts=local?pageOpts:[['new','plus','Nova página'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
+ pop.innerHTML=opts.map(o=>o?`<button class="${o[0]==='deletepage'?'danger':''}" data-do="${o[0]}">${icon(o[1])}${o[2]}</button>`:'<hr>').join('');
+ pop.hidden=false;
+ const a=anchor.getBoundingClientRect();
+ pop.style.left=clamp(a.left,10,innerWidth-pop.offsetWidth-10)+'px';
+ pop.style.top=clamp(a.bottom+5,8,innerHeight-pop.offsetHeight-8)+'px';
+}
+
+function act(key,anchor){
+ const n=selected();
+ pop.hidden=true;
+ if(['add','edit','delete','reuse','organize','chat','rename'].includes(key))setTool('select');
+ switch(key){
+  case 'menu':menu(anchor);break;
+  case 'help':help();break;
+  case 'list':search(true);break;
+  case 'search':search();break;
+  case 'backup':backup();break;
+  case 'new':newPage();break;
+  case 'duplicate':newPage(true);break;
+  case 'rename':editNode(root());break;
+  case 'deletepage':erase(root());break;
+  case 'chat':chat();break;
+  case 'undo':rewind(true);break;
+  case 'redo':rewind(false);break;
+  case 'add':editNode();break;
+  case 'edit':editNode(n||root());break;
+  case 'delete':if(n?.parent)erase(n);break;
+  case 'reuse':reuse();break;
+  case 'select':case 'hand':case 'link':setTool(key===tool?'select':key);break;
+  case 'organize':
+   choose(null);commit(()=>page().nodes.forEach(n=>{n.dx=n.dy=0;n.collapsed=false}));notify('Mapa organizado e expandido.');break;
+  case 'fit':
+   choose(null);commit(()=>page().nodes.forEach(n=>n.collapsed=false));break;
+  case 'less':zoom(1/1.22);break;
+  case 'more':zoom(1.22);break;
+  case 'reset':fitAll(1);break;
+  case 'full':
+   if(document.fullscreenElement)document.exitFullscreen();
+   else if(document.body.classList.contains('focus'))document.body.classList.remove('focus');
+   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>document.body.classList.add('focus'));
+   else document.body.classList.add('focus');
+   break;
+ }
+}
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#popup,[data-do=menu],.kebab'))pop.hidden=true;
+});
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-do]');if(!btn)return;
+ if(btn.dataset.do==='menu'&&!pop.hidden){pop.hidden=true;return}
+ act(btn.dataset.do,btn);
+});
+tabs.onclick=e=>{
+ const tab=e.target.closest('.tab');if(!tab)return;
+ if(e.target.closest('.kebab')){if(pop.hidden)menu(tab,true);else pop.hidden=true;return}
+ if(tab.dataset.id===book.current){fitAll();choose(null)}else openPage(tab.dataset.id);
+};
+tabs.ondblclick=e=>{if(e.target.closest('.tab'))editNode(root())};
+tabs.onwheel=e=>{if(e.deltaY&&tabs.scrollWidth>tabs.clientWidth){e.preventDefault();tabs.scrollLeft+=e.deltaY}};
+function tap(n,fold=false){
+ if(tool==='link'){
+  if(!n){setTool('select');choose(null);return}
+  if(!chosen){choose(n.id);setTool('link');return}
+  const first=chosen;let result;
+  choose(null);setTool('select');
+  commit(()=>{result=connect(page(),first,n.id)},false);
+  notify(result==='created'?'Tópicos conectados.':result==='removed'?'Ligação removida.':'Escolha dois tópicos sem ligação direta.');
+  return;
+ }
+ if(!n){choose(null);return}
+ if(fold||n.collapsed){
+  choose(null);commit(()=>n.collapsed=!n.collapsed,autoFit);
+  return;
+ }
+ board.focus({preventScroll:true});
+ choose(n.id);
+}
+let gesture=null,pinch=null,recent=null;
+const pointers=new Map();
+function coords(e){const r=board.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+const world=({x,y})=>({x:(x-view.x)/view.z,y:(y-view.y)/view.z});
+function fingers(){
+ const [a,b]=[...pointers.values()];
+ return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y))};
+}
+board.addEventListener('pointerdown',e=>{
+ if(e.button>1||pointers.size>=2)return;
+ const pt=coords(e),el=e.target.closest('.node');
+ pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
+ if(pointers.size===2){
+  if(gesture?.drag&&gesture.n){remember(gesture.before);persist();renderTabs()}
+  pinch=fingers();gesture=null;recent=null;return;
+ }
+ const n=tool!=='hand'&&!e.button&&el?find(page(),el.dataset.id):null;
+ gesture={pt,id:e.pointerId,drag:false,n,fold:!!e.target.closest('.fold'),dx:n?.dx||0,dy:n?.dy||0,view:{...view}};
+});
+board.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ const pt=coords(e);
+ pointers.set(e.pointerId,pt);
+ if(pinch&&pointers.size===2){
+  const f=fingers();
+  view.x+=f.x-pinch.x;view.y+=f.y-pinch.y;
+  zoom(f.d/pinch.d,f.x,f.y);pinch=f;return;
+ }
+ const g=gesture;if(!g||e.pointerId!==g.id)return;
+ const dx=pt.x-g.pt.x,dy=pt.y-g.pt.y;
+ if(!g.drag&&Math.hypot(dx,dy)<5)return;
+ if(!g.drag){
+  g.drag=true;recent=null;board.classList.add('dragging');
+  if(g.n)g.before=JSON.stringify(book);
+  choose(null);
+ }
+ if(g.n){
+  g.n.dx=g.dx+dx/view.z;g.n.dy=g.dy+dy/view.z;reflow(false);
+ }else{
+  autoFit=false;view.x=g.view.x+dx;view.y=g.view.y+dy;transform();
+ }
+});
+function endGesture(e){
+ pointers.delete(e.pointerId);pinch=null;
+ board.classList.remove('dragging');
+ if(!gesture||gesture.id!==e.pointerId)return;
+ const g=gesture;gesture=null;
+ if(g.drag){
+  if(g.n){remember(g.before);persist();renderTabs()}
+  return;
+ }
+ if(e.type==='pointercancel'||tool==='hand')return;
+ const time=performance.now(),pt=coords(e);
+ if(tool==='select'&&!g.fold&&recent&&recent.id===g.n?.id&&time-recent.time<390&&Math.hypot(pt.x-recent.x,pt.y-recent.y)<17){
+  recent=null;
+  if(g.n)editNode(g.n);
+  else editNode(null,root(),'',world(pt));
+ }else{
+  recent=g.fold||tool!=='select'?null:{id:g.n?.id,time,...pt};tap(g.n,g.fold);
+ }
+}
+board.onpointerup=endGesture;board.onpointercancel=endGesture;
+board.addEventListener('wheel',e=>{
+ e.preventDefault();const {x,y}=coords(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-210,210)*.0016),x,y);
+},{passive:false});
+function fromMini(e){
+ if(!miniProjection)return;
+ const {tx,ty,scale}=miniProjection,r=mini.getBoundingClientRect(),f=frame();
+ const x=((e.clientX-r.left)/r.width*172-tx)/scale;
+ const y=((e.clientY-r.top)/r.height*104-ty)/scale;
+ autoFit=false;view.x=f.cx-x*view.z;view.y=f.cy-y*view.z;transform();
+}
+mini.onpointerdown=e=>{mini.setPointerCapture(e.pointerId);fromMini(e)};
+mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
+mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
+document.addEventListener('keydown',e=>{
+ if(document.querySelector('dialog[open]')||e.isComposing||e.altKey)return;
+ const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
+ if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
+ if(!pop.hidden)return;
+ let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
+ if(!ctrl&&k==='enter'&&!e.target.closest('button,a'))action=(chosen||e.target.closest('.node'))?'edit':'add';
+ if(k==='tab'&&!e.shiftKey&&chosen&&document.activeElement===board)action='add';
+ if(k===' '&&e.target.closest('.node')){e.preventDefault();tap(find(page(),e.target.dataset.id),!!e.target.getAttribute('aria-expanded'));return}
+ if(action){e.preventDefault();act(action,e.target)}
+});
+board.addEventListener('focusin',e=>{if(!gesture&&tool==='select'&&e.target.closest('.node'))choose(e.target.closest('.node').dataset.id)});
+box.addEventListener('pointerdown',e=>{
+ const r=box.getBoundingClientRect();
+ if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
+});
+new ResizeObserver(()=>{if(!gesture&&!pinch)render(true)}).observe(board);
+window.addEventListener('storage',e=>{
+ if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]')||gesture)return;
+ try{
+  const latest=readBook(JSON.parse(e.newValue));
+  if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
+  book=latest;chosen=null;historyStack.length=future.length=0;render(true);
+ }catch{}
+});
+render(true);
+

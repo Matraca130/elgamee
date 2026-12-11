@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <title>Atlas Viral · Meus cursos</title>
-<link rel="stylesheet" href="./jogo.css?v=arte-treino">
+<link rel="stylesheet" href="./jogo.css?v=mapa-mental">
 <link rel="stylesheet" href="./tela-cheia.css">
 </head>
 <body>
@@ -55,6 +55,7 @@
    <section class="courses" aria-labelledby="courseHeading">
     <div class="courses-head">
      <h2 id="courseHeading">Meus cursos</h2>
+     <a href="./mapa-mental.html" class="map-entry"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8 12C13 12 10 5 15 5M8 12C13 12 10 19 15 19"/></svg>Mapa mental</a>
      <a href="./guia.html">Guia de microbiologia</a>
      <p id="courseStatus" role="status">Consultando o progresso…</p>
      <a href="/signin-with-chatgpt?return_to=%2F" id="courseSignIn" target="_top" hidden>Entrar com ChatGPT</a>
@@ -235,7 +236,7 @@
    <h2>Pausa</h2>
    <label class="pause-control">Controle de ataque<select id="pauseControl"></select></label>
    <p class="mut">Seus espaços nesta partida</p><ul class="codex" id="ctr"></ul>
-   <div class="btns"><button class="arena-button" id="resumeBtn">Continuar</button><button class="arena-button ghost" id="crewPause">Base dos auxiliares</button><button class="arena-button ghost" id="restartBtn">Nova partida</button></div>
+   <div class="btns"><button class="arena-button" id="resumeBtn">Continuar</button><a class="arena-button ghost" target="_blank" rel="noopener" href="./mapa-mental.html">Mapa mental</a><button class="arena-button ghost" id="crewPause">Base dos auxiliares</button><button class="arena-button ghost" id="restartBtn">Nova partida</button></div>
   </div>
  </div>
  <div class="ov dim" id="end" hidden>
