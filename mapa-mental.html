@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css">
 <link rel="stylesheet" href="./mapa-caderno.css">
 <link rel="stylesheet" href="./mapa-efeitos.css">
+<link rel="stylesheet" href="./mapa-tempo.css">
 <script type="module" src="./mapa-mental.js"></script>
 <meta name="atlas-progresso-local">
 </head>
@@ -27,10 +28,48 @@
  <span class="hair optional"></span>
  <button data-do="undo" title="Desfazer (Ctrl+Z)" data-i="undo"></button>
  <button data-do="redo" title="Refazer (Ctrl+Shift+Z)" data-i="redo"></button>
+ <div id="time-tools">
+  <button id="time-open" title="Cronômetro" aria-controls="time-panel" aria-expanded="false">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="8.4"/><path d="M10 2h4m-2 0v3m6.1 2.9L20 6M12 14l3-4.2"/></svg>
+   <span id="time-name">Cronômetro</span><span id="time-live" hidden></span>
+  </button>
+  <button id="time-fast" hidden></button>
+ </div>
  <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
  <button data-do="chat" class="ai" title="Perguntar à IA"><i data-i="spark"></i><span>Perguntar à IA</span></button>
  <button data-do="menu" title="Mais opções" data-i="more"></button>
 </header>
+<section id="time-panel" aria-label="Tempo de estudo" hidden>
+ <div class="time-top">
+  <h2 id="time-title">Tempo de estudo</h2>
+  <button id="time-history"><i data-i="history"></i><span>Histórico</span></button>
+  <button id="time-close" title="Fechar cronômetro" data-i="close"></button>
+ </div>
+ <div id="time-main">
+  <div id="time-modes" role="group" aria-label="Modo do cronômetro">
+   <button data-clock-mode="free" aria-pressed="true">Livre</button>
+   <button data-clock-mode="pomo" aria-pressed="false">Pomodoro</button>
+   <button data-clock-mode="limits" aria-pressed="false">Por etapa</button>
+  </div>
+  <div class="time-face">
+   <div id="time-status"></div>
+   <div id="time-digits" role="timer" aria-live="off">00:00</div>
+   <div id="time-dial" hidden><span></span></div>
+   <div id="time-total"></div>
+  </div>
+  <input id="time-task" type="text" maxlength="120" autocomplete="off" aria-label="Nome da tarefa (opcional)" placeholder="Nome da tarefa (opcional)">
+  <div id="time-pomodoro" hidden></div>
+  <div class="time-label"><span>Etapa</span><span id="time-unit">Tempo</span></div>
+  <div id="time-stages" role="group" aria-label="Etapa de estudo"></div>
+  <div id="time-message" role="status"></div>
+  <div class="time-controls">
+   <button id="time-primary" class="primary"></button>
+   <button id="time-skip" hidden>Pular descanso</button>
+   <button id="time-end" hidden><i data-i="doneTime"></i>Salvar e encerrar</button>
+  </div>
+ </div>
+ <div id="time-log" hidden></div>
+</section>
 <div class="space-map"><main>
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="stars" aria-hidden="true"></div>
