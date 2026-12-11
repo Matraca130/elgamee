@@ -7,6 +7,7 @@
 <title>Mapa mental · Atlas Viral</title>
 <link rel="stylesheet" href="./mapa-mental.css">
 <link rel="stylesheet" href="./mapa-chat.css">
+<link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css">
 <script type="module" src="./mapa-mental.js"></script>
 <meta name="atlas-progresso-local">
 </head>
@@ -24,10 +25,11 @@
  <span class="hair optional"></span>
  <button data-do="undo" title="Desfazer (Ctrl+Z)" data-i="undo"></button>
  <button data-do="redo" title="Refazer (Ctrl+Shift+Z)" data-i="redo"></button>
+ <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
  <button data-do="chat" class="ai" title="Perguntar à IA"><i data-i="spark"></i><span>Perguntar à IA</span></button>
  <button data-do="menu" title="Mais opções" data-i="more"></button>
 </header>
-<main>
+<div class="space-map"><main>
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="nodes"></div></div>
  </div>
@@ -37,6 +39,7 @@
   <button class="new" data-do="new" title="Nova página"><i data-i="plus"></i><span>Nova página</span></button>
   <div class="space"></div>
   <div class="tiny-shelf">
+   <button data-do="keywords" title="Alternar palavras-chave e notas" aria-pressed="true"><i data-i="eye"></i><span>Palavras-chave</span></button>
    <button data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
    <button data-do="full" title="Tela cheia" data-i="full"></button>
   </div>
@@ -59,7 +62,37 @@
   <span class="hair"></span><button data-do="fit" data-i="fit" title="Ver todo o mapa (F)"></button>
  </div>
  <div id="notice" hidden role="status"></div>
+ <form id="write" hidden autocomplete="off"><div id="place"></div><div class="writing"><input aria-label="Palavra-chave" placeholder="Palavra-chave" required maxlength="120"><button type="submit" aria-label="Adicionar aqui" title="Adicionar aqui" data-i="plus"></button><button type="button" id="deeper" title="Criar e entrar no ramo (Tab)" aria-label="Criar e entrar no ramo" data-i="tree"></button><button type="button" id="stop" title="Concluir" data-i="close"></button></div><small>Enter cria ao lado · Tab cria abaixo · Esc conclui</small></form>
 </main>
+<aside id="recall" hidden aria-label="Memória e revisão">
+ <div class="rec-head"><i data-i="flag"></i><strong>Memória</strong><span class="space"></span><button data-do="memory" data-i="close" title="Fechar memória"></button></div>
+ <div id="rec-scroll">
+  <div id="rec-target"></div>
+  <section class="rec-unit">
+   <div class="rec-title">Não lembrei <span id="total"></span></div><div id="missed"></div>
+  </section>
+  <section class="rec-unit">
+   <div class="rec-title"><label for="speech">Minha explicação</label><select id="speechLang" aria-label="Idioma do ditado"><option value="pt-BR">PT</option><option value="es-AR">ES</option></select></div>
+   <textarea id="speech" rows="5" maxlength="16000" placeholder="Explique a página de memória, por voz ou por escrito."></textarea>
+   <div id="interim" aria-live="polite"></div>
+   <button id="talk"><i data-i="mic"></i><span>Explicar tudo</span></button>
+   <button id="review" class="primary"><i data-i="spark"></i>Revisar tudo</button>
+   <div class="rec-msg" id="check-words" hidden></div>
+   <div class="rec-msg" role="status" id="rev-status"></div>
+  </section>
+  <section class="rec-unit" id="refs">
+   <div class="rec-title">PDFs de estudo <span id="doc-count"></span></div>
+   <div class="rec-actions"><button id="connect"><i data-i="book"></i><span>Conectar PDFs</span></button><button id="bring" title="Importar índice privado" data-i="upload"></button></div>
+   <input type="file" id="json-in" accept=".json" hidden>
+   <div class="rec-msg" id="doc-status" role="status"></div>
+   <div id="doc-options" hidden>
+    <select id="source-choice" aria-label="Escolha dos PDFs para revisão"></select>
+    <input id="term" type="search" aria-label="Buscar nos PDFs" placeholder="Buscar assunto nos PDFs">
+    <div id="quotes"></div><button id="disconnect">Desconectar deste navegador</button>
+   </div>
+  </section>
+ </div>
+</aside></div>
 <dialog id="box" aria-labelledby="heading"></dialog>
 <div id="popup" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>

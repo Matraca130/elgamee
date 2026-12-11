@@ -1,3 +1,5 @@
+import {memoria} from './mapa-memoria.js';
+import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
 import {initial,sources} from './mapa-exemplos.js';
 import {abrirChat} from './mapa-chat.js';
@@ -9,6 +11,15 @@ const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths')
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
 const KEY='atlas-viral-mapas-1';
+let keywords=true;
+try{keywords=localStorage.getItem('atlas-somente-palavras')!=='0'}catch{}
+const write=$('#write'),entry=write.querySelector('input');
+function updateMode(){
+ document.body.classList.toggle('keywords',keywords);
+ const btn=$('[data-do=keywords]');btn.setAttribute('aria-pressed',String(keywords));
+ btn.querySelector('span').textContent=keywords?'Palavras-chave':'Com anotações';
+}
+updateMode();
 let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFit=true;
 let originals,loadError=false,toastTimer,miniProjection;
 const historyStack=[],future=[],sizes=new Map();
@@ -53,10 +64,15 @@ function commit(change,fit=true){
 function rewind(back){
  const [from,to]=back?[historyStack,future]:[future,historyStack];
  if(!from.length)return;
+ memory.stop();
+ const answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
  to.push(JSON.stringify(book));book=JSON.parse(from.pop());chosen=null;
+ // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
+ for(const p of book.pages)if(answers.has(p.id))p.explanation=answers.get(p.id);
  setTool('select');persist();render(true);
 }
 function openPage(id){
+ finishQuick();memory.stop();
  book.current=id;chosen=null;setTool('select');persist();render(true);
 }
 function renderTabs(){
@@ -83,12 +99,14 @@ function render(fit=false){
   const label=escape(n.title),desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
   const content=isBase?`<div class="halo">${thumb(p.avatar)}</div><strong>${label}</strong>`:
     isTopic?`<div class="label">${icon(n.icon||'flow')}<strong>${label}</strong></div>`:`<strong>${label}</strong>`;
+  const flag='<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
+  const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" tabindex="0" ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${content}${desc}${toggle}</div>`;
+  return `<div id="n-${n.id}" class="node ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${colors[n.color]}" data-id="${n.id}" role="button" tabindex="0" ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div><strong>'+label+'</strong>':(image+content)}${desc}${toggle}${flag}</div>`;
  }).join('');
  sizes.clear();
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
- renderTabs();reflow(fit);
+ renderTabs();reflow(fit);memory.draw();
 }
 function reflow(fit){
  graph=layout(page(),sizes,compact);
@@ -138,8 +156,8 @@ function drawEdges(){
 }
 function frame(){
  const panel=$('dialog.map-chat[open]');
- const w=board.clientWidth-(panel&&board.clientWidth>920?panel.offsetWidth:0),h=board.clientHeight,top=$('#pages').offsetHeight+7;
- const bottom=(compact?123:innerHeight<530?63:93);
+ const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
+ const bottom=write.hidden?(compact?123:innerHeight<530?63:93):198;
  return {w,h,top,bottom,cx:w/2,cy:(top+h-bottom)/2};
 }
 function fitAll(scale){
@@ -186,7 +204,7 @@ function positionActions(){
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
- const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
+ const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
  selection.innerHTML=buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join('');
  selection.hidden=false;
  const boundary=selection.offsetWidth/2+5;
@@ -196,7 +214,7 @@ function positionActions(){
  selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
 }
 function choose(id){
- chosen=id;
+ chosen=id;memory.draw();
  for(const el of nodes.children)el.classList.toggle('selected',el.dataset.id===id);
  positionActions();
 }
@@ -378,13 +396,13 @@ $('#file').onchange=async e=>{
   notify(fresh.length+' página(s) importada(s).');
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
 };
-function chat(){
+function chat(request){
  const n=selected()||root(),p=page();
- abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),
+ abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,pending:request?.pending,truncated:request?.truncated,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
   insert:text=>editNode(null,n,text),notify});
  const panel=$('dialog.map-chat[open]');
- if(panel&&board.clientWidth>920){
+ if(panel&&innerWidth>920){
   const previous={...view},wasAuto=autoFit;
   fitAll();
   panel.addEventListener('close',()=>{
@@ -394,9 +412,10 @@ function chat(){
 }
 function help(){
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
-  <p><b>Duplo clique</b> no fundo cria uma ideia ali. Sobre um tópico, abre o título e a anotação completa. Até seis linhas ficam visíveis na tela.</p>
+  <p><b>Duplo clique</b> no fundo cria uma ideia ali. Sobre um tópico, abre o título e a anotação completa. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
-  <p><kbd>Tab</kbd> adiciona um subtópico. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
+  <p>Na escrita rápida, <kbd>Enter</kbd> cria um tópico no mesmo nível, <kbd>Tab</kbd> cria e entra no novo ramo e <kbd>Shift Tab</kbd> volta um nível. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
+  <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
   <p>Em <b>Nova página</b> você escolhe o que reaproveitar. O botão de cópia na barra inferior traz um ramo de qualquer página.</p>
   <p>Os personagens são ilustrações do jogo. Os vínculos e as anotações podem ser alterados livremente.</p>
   ${(sources[page().avatar]||[]).map(([title,url])=>`<a target="_blank" rel="noopener" href="${url}">${title}</a>`).join('')}`);
@@ -413,6 +432,7 @@ function menu(anchor,local=false){
 
 function act(key,anchor){
  const n=selected();
+ if(!write.hidden&&key!=='add')finishQuick();
  pop.hidden=true;
  if(['add','edit','delete','reuse','organize','chat','rename'].includes(key))setTool('select');
  switch(key){
@@ -428,7 +448,10 @@ function act(key,anchor){
   case 'chat':chat();break;
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;
-  case 'add':editNode();break;
+  case 'add':quick();break;
+  case 'memory':memory.toggle();break;
+  case 'keywords':keywords=!keywords;updateMode();try{localStorage.setItem('atlas-somente-palavras',keywords?'1':'0')}catch{}render(true);break;
+  case 'image':if(n)abrirImagem({image:n.image||'',save:url=>commit(()=>{n.image=url})});break;
   case 'edit':editNode(n||root());break;
   case 'delete':if(n?.parent)erase(n);break;
   case 'reuse':reuse();break;
@@ -491,6 +514,11 @@ function fingers(){
 }
 board.addEventListener('pointerdown',e=>{
  if(e.button>1||pointers.size>=2)return;
+ if(!write.hidden)finishQuick();
+ if(e.target.closest('.flag')){
+  e.preventDefault();
+  const n=find(page(),e.target.closest('.node').dataset.id);mark(n);recent=null;return;
+ }
  const pt=coords(e),el=e.target.closest('.node');
  pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
  if(pointers.size===2){
@@ -537,7 +565,7 @@ function endGesture(e){
  if(tool==='select'&&!g.fold&&recent&&recent.id===g.n?.id&&time-recent.time<390&&Math.hypot(pt.x-recent.x,pt.y-recent.y)<17){
   recent=null;
   if(g.n)editNode(g.n);
-  else editNode(null,root(),'',world(pt));
+  else quick(root(),world(pt));
  }else{
   recent=g.fold||tool!=='select'?null:{id:g.n?.id,time,...pt};tap(g.n,g.fold);
  }
@@ -558,6 +586,9 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey)return;
+ if(e.target.closest('textarea,input,select,[contenteditable=true]'))return;
+ if(e.key.toLowerCase()==='m'&&!e.metaKey&&!e.ctrlKey&&selected()){e.preventDefault();mark(selected());return}
+ if(e.key==='Escape'&&!$('#recall').hidden){memory.toggle(false);return}
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
  if(!pop.hidden)return;
@@ -572,6 +603,71 @@ box.addEventListener('pointerdown',e=>{
  const r=box.getBoundingClientRect();
  if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
 });
+
+const memory=memoria({page,selected,save:persist,escape,notify,mark,
+ rememberWord:(parent,word)=>{
+  commit(()=>{
+   const existing=page().nodes.find(n=>n.parent===parent.id&&n.title.toLocaleLowerCase()===word.toLocaleLowerCase());
+   const child=existing||makeNode(page(),parent,word);
+   parent.collapsed=false;child.forgot=true;
+  });
+  notify('Palavra marcada em Memória.');
+ },
+ fit:()=>requestAnimationFrame(()=>render(true)),
+ choose:n=>{
+  for(let a=find(page(),n.parent);a;a=find(page(),a.parent))a.collapsed=false;
+  chosen=n.id;persist();render(true);
+  if(innerWidth<1100)memory.toggle(false);
+ },review:text=>chat(text)});
+function mark(n){
+ if(!n)return;
+ commit(()=>{n.forgot=!n.forgot},false);
+ if(n.forgot&&$('#recall').hidden&&innerWidth>=1100)memory.toggle(true);
+ else if($('#recall').hidden)notify(n.forgot?'Marcado em Memória.':'Removido das pendências.');
+}
+let writingTo,dropAt;
+function quick(parent=selected()||root(),at=null){
+ if(!write.hidden){entry.focus();return}
+ writingTo=parent;dropAt=at;write.hidden=false;entry.value='';
+ $('#place').textContent='Em '+parent.title;
+ if(!at)fitAll();entry.focus({preventScroll:true});
+}
+function finishQuick(){
+ if(write.hidden)return;
+ write.hidden=true;dropAt=null;entry.value='';fitAll();
+}
+function addWord(deeper){
+ const word=entry.value.trim();if(!word)return;
+ writingTo=find(page(),writingTo.id);
+ if(!writingTo){finishQuick();return}
+ let child;
+ const names={'Morfologia':'scope','Ciclo biológico':'cycle','Transmissão':'flow','Hospedeiros':'host'};
+ commit(()=>{
+  child=makeNode(page(),writingTo,word,'',{icon:Object.hasOwn(names,word)?names[word]:'flow'});
+  if(dropAt&&writingTo===root()&&!compact)child.side=dropAt.x<0?-1:1;
+  chosen=child.id;
+ },!dropAt);
+ if(dropAt){
+  const q=graph.map.get(chosen);
+  q.n.dx=dropAt.x-q.x;q.n.dy=dropAt.y-q.y;
+  dropAt=null;persist();reflow(false);
+ }
+ if(deeper)writingTo=child;
+ $('#place').textContent='Em '+writingTo.title;entry.value='';entry.focus({preventScroll:true});
+}
+write.onsubmit=e=>{e.preventDefault();addWord(false)};
+entry.onkeydown=e=>{
+ if(e.isComposing)return;
+ if(e.key==='Escape'){e.stopPropagation();finishQuick();board.focus({preventScroll:true})}
+ if(e.key==='Tab'){
+  e.preventDefault();
+  if(e.shiftKey){writingTo=find(page(),writingTo.parent)||root();$('#place').textContent='Em '+writingTo.title}
+  else if(entry.value.trim())addWord(true);
+  else if(selected()){writingTo=selected();$('#place').textContent='Em '+writingTo.title}
+ }
+};
+$('#deeper').onclick=()=>addWord(true);
+$('#stop').onclick=()=>{if(entry.value.trim())addWord(false);finishQuick()};
 new ResizeObserver(()=>{if(!gesture&&!pinch)render(true)}).observe(board);
 window.addEventListener('storage',e=>{
  if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]')||gesture)return;

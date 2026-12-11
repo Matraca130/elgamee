@@ -96,6 +96,9 @@ dialog.map-chat {
   color: var(--muted); font-size: .875rem; line-height: 1.5;
   margin: 5px 0 12px; overflow-wrap: anywhere;
 }
+.map-chat .mc-review {
+  border-left: 2px solid var(--accent); padding-left: 12px; color: #cec4f1; margin: 0 0 18px;
+}
 .map-chat .mc-small { margin: 8px 0 0; color: var(--muted); }
 .map-chat .mc-status { margin: 8px 0 0; color: #cfbcff; }
 .map-chat .mc-status:empty { display: none; }
