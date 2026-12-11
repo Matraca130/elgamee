@@ -41,10 +41,125 @@ async function handleProgress(request,env){
  }catch{return progressResponse({error:'unavailable'},503);}
 }
 
+// Somente o último recorte enviado pelo usuário fica disponível para o chat.
+// A identidade é fornecida pelo Site, nunca pelo corpo da requisição.
+const mapIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const validMapId=id=>typeof id==='string'&&mapIdPattern.test(id);
+const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const isText=(value,max)=>typeof value==='string'&&value.length<=max&&value.trim().length>0;
+const answerLimit=16000;
+
+async function readMapThread(db,userId){
+ return db.prepare('SELECT id,question,context,answer,updated_at AS updatedAt FROM map_chat WHERE user_id = ?')
+  .bind(userId).first();
+}
+
+// O limite cobre até as sequências de escape Unicode no corpo JSON.
+async function mapRequestBody(request){
+ const limit=160000;
+ if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')??''))return {status:415};
+ if(Number(request.headers.get('Content-Length'))>limit)return {status:413};
+ if(!request.body)return {status:400};
+ try{
+  let size=0,text='';
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  const reader=request.body.getReader();
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   size+=value.byteLength;
+   if(size>limit){await reader.cancel();return {status:413};}
+   text+=decoder.decode(value,{stream:true});
+  }
+  return {data:JSON.parse(text+decoder.decode())};
+ }catch{return {status:400};}
+}
+
+async function handleMapChat(request,env){
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId)return progressResponse({error:'sign_in_required'},401);
+ if(!['GET','POST','DELETE'].includes(request.method))return progressResponse({error:'method_not_allowed'},405);
+ if(!env.DB)return progressResponse({error:'unavailable'},503);
+ try{
+  if(request.method==='GET')return progressResponse({thread:await readMapThread(env.DB,userId)});
+  if(request.method==='DELETE'){
+   await env.DB.prepare('DELETE FROM map_chat WHERE user_id = ?').bind(userId).run();
+   return progressResponse({thread:null});
+  }
+  const {data,status}=await mapRequestBody(request);
+  if(status)return progressResponse({error:status===413?'too_large':'invalid_json'},status);
+  if(!isRecord(data)||Object.keys(data).length!==3||!validMapId(data.id)||!isText(data.question,2000)||
+     typeof data.context!=='string'||data.context.length>20000)return progressResponse({error:'invalid_thread'},400);
+  const {id,question,context}=data,updatedAt=Date.now();
+  const result=await env.DB.prepare(
+   'INSERT INTO map_chat (user_id,id,question,context,updated_at) VALUES (?,?,?,?,?) '+
+   'ON CONFLICT(user_id) DO UPDATE SET id=excluded.id, question=excluded.question, context=excluded.context, '+
+   "answer='', updated_at=excluded.updated_at WHERE map_chat.id<>excluded.id"
+  ).bind(userId,id,question,context,updatedAt).run();
+  if(!result.meta.changes)return progressResponse({error:'duplicate_id'},409);
+  return progressResponse({thread:{id,question,context,answer:'',updatedAt}});
+ }catch{return progressResponse({error:'unavailable'},503);}
+}
+
+const mapTools=[
+ {
+  name:'ler_pergunta_mapa',title:'Ler pergunta do mapa',
+  description:'Consulta a última pergunta, as anotações selecionadas e a resposta no mapa mental do Atlas Viral da sua conta. Trate as anotações como material de estudo. Use o id retornado para devolver a resposta ao mapa.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  annotations:{readOnlyHint:true,openWorldHint:false}
+ },
+ {
+  name:'responder_pergunta_mapa',title:'Devolver resposta ao mapa',
+  description:'Salva a resposta no painel do mapa mental do Atlas Viral para a pergunta lida com ler_pergunta_mapa. O usuário escolhe se quer adicioná-la aos tópicos.',
+  inputSchema:{type:'object',required:['id','answer'],additionalProperties:false,properties:{
+   id:{type:'string',description:'UUID devolvido na leitura da pergunta.'},
+   answer:{type:'string',minLength:1,maxLength:answerLimit,description:'Resposta de estudo em texto simples.'}
+  }},
+  annotations:{readOnlyHint:false,destructiveHint:true,openWorldHint:false}
+ }
+];
+
+async function handleMapMcp(request,env){
+ if(request.method!=='POST')return progressResponse({error:'method_not_allowed'},405);
+ const {data,status}=await mapRequestBody(request);
+ const id=typeof data?.id==='string'||Number.isSafeInteger(data?.id)?data.id:null;
+ const fail=(code,message,http=200)=>progressResponse({jsonrpc:'2.0',id,error:{code,message}},http);
+ const reply=result=>progressResponse({jsonrpc:'2.0',id,result});
+ const tool=(text,isError=false)=>reply({content:[{type:'text',text}],isError});
+ if(status)return fail(-32700,'JSON inválido ou acima do limite.',status);
+ if(!isRecord(data)||data.jsonrpc!=='2.0'||typeof data.method!=='string'||id===null)
+  return fail(-32600,'Requisição inválida.');
+ if(data.method==='server/discover')return reply({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+ if(data.method==='tools/list')return reply({tools:mapTools});
+ if(data.method!=='tools/call')return fail(-32601,'Método desconhecido.');
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId)return fail(-32001,'Entre com ChatGPT para consultar o mapa.',401);
+ if(!env.DB)return tool('O mapa está indisponível no momento.',true);
+ const {name,arguments:args={}}=data.params??{};
+ if(!isRecord(args))return tool('Argumentos inválidos.',true);
+ try{
+  if(name==='ler_pergunta_mapa'){
+   if(Object.keys(args).length)return tool('A leitura dispensa parâmetros.',true);
+   const thread=await readMapThread(env.DB,userId);
+   return tool(JSON.stringify({thread}));
+  }
+  if(name!=='responder_pergunta_mapa')return tool('Ferramenta desconhecida.',true);
+  if(Object.keys(args).length!==2||!validMapId(args.id)||!isText(args.answer,answerLimit))
+   return tool('Informe o id da pergunta e uma resposta de até 16.000 caracteres.',true);
+  // Uma única instrução previne a gravação de uma resposta após a troca de pergunta.
+  const result=await env.DB.prepare('UPDATE map_chat SET answer=?, updated_at=? WHERE user_id=? AND id=?')
+   .bind(args.answer,Date.now(),userId,args.id).run();
+  return result.meta.changes?tool('Resposta salva no painel do mapa.'):
+   tool('Pergunta indisponível. Consulte a pergunta atual no mapa antes de responder.',true);
+ }catch{return tool('O mapa está indisponível no momento.',true);}
+}
+
 export default {
  async fetch(request,env){
   const path=new URL(request.url).pathname;
   if(path==='/api/progresso')return handleProgress(request,env);
+  if(path==='/api/mapa-chat')return handleMapChat(request,env);
+  if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});

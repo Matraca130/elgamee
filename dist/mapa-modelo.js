@@ -1,0 +1,162 @@
+export const colors = ['#b49aff','#53dcca','#ff879f','#ffb767','#78afff','#d8e66f','#f49bea','#83e29b'];
+export const portraits = ['cruzi','gondii','influenza','gato','ovo','barbeiro','livre'];
+export const uid = () => crypto.randomUUID();
+export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+export const rootOf=p=>p.nodes[0];
+export const find=(p,id)=>p.nodes.find(n=>n.id===id);
+export function page(title,avatar='livre',note=''){
+ return {id:uid(),avatar,nodes:[{id:uid(),parent:null,title,note,color:0,side:0}],links:[]};
+}
+export function makeNode(p,parent,title,note='',extra={}){
+ const siblings=p.nodes.filter(n=>n.parent===parent.id);
+ const isMain=!parent.parent;
+ const side=isMain?(siblings.filter(s=>s.side===-1).length<=siblings.length/2?-1:1):parent.side;
+ const node={id:uid(),parent:parent.id,title,note,color:isMain?siblings.length%colors.length:parent.color,side,...extra};
+ parent.collapsed=false;
+ p.nodes.push(node);
+ return node;
+}
+export function descendants(p,id){
+ const active=new Set([id]);
+ // Parents precede children in normal documents and after import.
+ for(const n of p.nodes)if(active.has(n.parent))active.add(n.id);
+ return active;
+}
+export function removeBranch(p,id){
+ if(rootOf(p).id===id)throw Error('Mantenha um tema central.');
+ const ids=descendants(p,id);
+ p.nodes=p.nodes.filter(n=>!ids.has(n.id));
+ p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
+}
+export function copyBranch(from,id,to,parent){
+ const ids=descendants(from,id), fork=new Map();
+ const source=from.nodes.filter(n=>ids.has(n.id));
+ const links=from.links.slice();
+ for(const n of source){
+  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon});
+  fork.set(n.id,ent);
+ }
+ for(const {a,b} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id});
+ return fork.get(id);
+}
+export function copyPage(src,name,mode){
+ if(mode==='all'){
+  const out=structuredClone(src);
+  const ids=new Map(out.nodes.map(n=>[n.id,uid()]));
+  out.id=uid();
+  for(const n of out.nodes){n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false}
+  out.links=out.links.map(({a,b})=>({a:ids.get(a),b:ids.get(b)}));
+  rootOf(out).title=name;
+  return out;
+ }
+ const out=page(name);
+ if(mode==='template')for(const n of src.nodes.filter(n=>n.parent===rootOf(src).id)){
+  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side});
+ }
+ return out;
+}
+export function connect(p,a,b){
+ if(a===b||!find(p,a)||!find(p,b))return false;
+ const matching=p.links.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
+ if(matching){p.links.splice(p.links.indexOf(matching),1);return 'removed'}
+ if(find(p,a).parent===b||find(p,b).parent===a)return false;
+ p.links.push({a,b});return 'created';
+}
+export function outline(p,id){
+ const tree=descendants(p,id), rows=[];
+ for(const n of p.nodes)if(tree.has(n.id)){
+  const parent=find(p,n.parent);
+  rows.push((parent&&n.id!==id?parent.title+' → ':'')+n.title+(n.note?' — '+n.note:''));
+ }
+ for(const {a,b} of p.links)if(tree.has(a)&&tree.has(b))rows.push(find(p,a).title+' ↔ '+find(p,b).title);
+ return rows.join('\n');
+}
+export function readBook(data){
+ const bad=()=>{throw Error('Arquivo de mapa inválido.')};
+ const str=(x,n=100)=>{if(typeof x!=='string'||x.length>n)bad();return x};
+ const key=x=>{if(!/^[a-z0-9_-]{1,64}$/i.test(str(x)))bad();return x};
+ if(data.v!==1||!Array.isArray(data.pages)||!data.pages.length)bad();
+ const pages=data.pages.map(p=>{
+  if(!Array.isArray(p.nodes)||!p.nodes.length||!Array.isArray(p.links))bad();
+  const ids=new Set(),depth=new Map();
+  const nodes=p.nodes.map((n,i)=>{
+   if(ids.has(key(n.id))||(i?!ids.has(n.parent):n.parent!==null))bad();
+   ids.add(n.id);
+   depth.set(n.id,i?depth.get(n.parent)+1:0);
+   if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
+   const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
+   return {id:n.id,title:n.title,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
+    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy)};
+  });
+  const links=p.links.map(({a,b})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b}});
+  return {id:key(p.id),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links};
+ });
+ if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
+ return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id};
+}
+
+// Measure the real wrapped labels before packing subtrees. Offsets are manual,
+// relative to the automatic positions, and carry the whole branch with them.
+export function layout(p,sizes,compact=false){
+ const map=new Map(p.nodes.map(n=>[n.id,{...sizes.get(n.id),n,kids:[]}]));
+ const root=map.get(rootOf(p).id);
+ for(const item of map.values()){
+  const parent=map.get(item.n.parent);
+  if(parent&&!parent.n.collapsed)parent.kids.push(item);
+ }
+ const gap=compact?12:21;
+ const sum=(list,g)=>list.reduce((a,b)=>a+b.block,0)+Math.max(0,list.length-1)*g;
+ function measure(q){
+  q.kids.forEach(measure);
+  q.block=Math.max(q.h,sum(q.kids,gap));
+ }
+ const visible=[];
+ function place(q,x,y){
+  q.x=x+(q.n.dx||0);q.y=y+(q.n.dy||0);
+  visible.push(q);
+  let top=q.y-sum(q.kids,gap)/2;
+  for(const c of q.kids){
+   place(c,q.x+q.n.side*(q.w/2+c.w/2+(compact?32:63)),top+c.block/2);
+   top+=c.block+gap;
+  }
+ }
+ measure(root);
+ root.x=root.n.dx||0;root.y=root.n.dy||0;
+ visible.push(root);
+ if(compact){
+  // A two-column overview on phones keeps each label upright and tappable.
+  let top=root.y+root.h/2+32;
+  for(let i=0;i<root.kids.length;i+=2){
+   const pair=root.kids.slice(i,i+2);
+   let bottom=top;
+   for(const [j,branch] of pair.entries()){
+    const x=root.x+(pair.length===1?0:j===0?-112:112);
+    branch.x=x+(branch.n.dx||0);branch.y=top+branch.h/2+(branch.n.dy||0);
+    visible.push(branch);
+    let start=branch.y+branch.h/2+12;
+    for(const child of branch.kids){
+     place(child,branch.x,start+child.block/2);
+     start+=child.block+gap;
+    }
+    bottom=Math.max(bottom,start);
+   }
+   top=bottom+18;
+  }
+ }else{
+  for(const side of [-1,1]){
+   const list=root.kids.filter(q=>q.n.side===side);
+   const pitch=list.length===2?78:42;
+   let y=root.y-sum(list,pitch)/2;
+   for(const q of list){
+    place(q,root.x+side*(159+q.w/2),y+q.block/2);
+    y+=q.block+pitch;
+   }
+  }
+ }
+ let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+ for(const q of visible){
+  left=Math.min(left,q.x-q.w/2);right=Math.max(right,q.x+q.w/2);
+  top=Math.min(top,q.y-q.h/2);bottom=Math.max(bottom,q.y+q.h/2);
+ }
+ return {visible,map,bounds:{left,right,top,bottom,w:right-left,h:bottom-top}};
+}

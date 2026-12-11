@@ -4,6 +4,7 @@ Use este índice para saber por que o Atlas Viral funciona do jeito atual. As re
 
 | Decisão | Estado | Área |
 | --- | --- | --- |
+| [Mapa mental por páginas e conversa com o ChatGPT](mapa-mental.md) | Implementada | Estudo e armazenamento |
 | [Salvar o progresso por conta e por curso](progresso-por-conta.md) | Aceita | Login e armazenamento |
 | [Separar os capítulos respiratórios](capitulos-respiratorios.md) | Aceita | Jogo e conteúdo |
 | [Criar o capítulo hepático do Estige](arena-hepatica-estige.md) | Aceita | Jogo, arte e sorologia |

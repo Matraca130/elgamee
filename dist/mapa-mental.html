@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d101a">
+<title>Mapa mental · Atlas Viral</title>
+<link rel="stylesheet" href="./mapa-mental.css">
+<link rel="stylesheet" href="./mapa-chat.css">
+<script type="module" src="./mapa-mental.js"></script>
+</head>
+<body>
+<header>
+ <a class="brand" href="./" title="Voltar ao jogo" aria-label="Atlas Viral · Voltar ao jogo">
+  <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+   <g stroke="#afa3ff" stroke-width="2.3"><ellipse cx="20" cy="20" rx="18" ry="8.2" transform="rotate(44 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="8.2" transform="rotate(-44 20 20)"/></g>
+   <circle cx="20" cy="20" r="4.4" fill="#ccc3ff"/><circle cx="33" cy="8" r="3.6" fill="#65e9cc"/><circle cx="7" cy="32" r="3.6" fill="#b29afe"/>
+  </svg><strong>Atlas Viral</strong>
+ </a>
+ <span class="hair"></span><h1>Mapa mental</h1>
+ <div class="space"></div>
+ <button id="saved" data-do="backup" title="Salvamento e cópia de segurança"><i data-i="check"></i><span>Salvo neste navegador</span></button>
+ <span class="hair optional"></span>
+ <button data-do="undo" title="Desfazer (Ctrl+Z)" data-i="undo"></button>
+ <button data-do="redo" title="Refazer (Ctrl+Shift+Z)" data-i="redo"></button>
+ <button data-do="chat" class="ai" title="Perguntar à IA"><i data-i="spark"></i><span>Perguntar à IA</span></button>
+ <button data-do="menu" title="Mais opções" data-i="more"></button>
+</header>
+<main>
+ <div id="board" aria-label="Área do mapa mental" tabindex="0">
+  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="nodes"></div></div>
+ </div>
+ <div id="pages">
+  <button data-do="list" title="Todas as páginas" data-i="pages"></button>
+  <nav id="tabs" aria-label="Minhas páginas"></nav>
+  <button class="new" data-do="new" title="Nova página"><i data-i="plus"></i><span>Nova página</span></button>
+  <div class="space"></div>
+  <div class="tiny-shelf">
+   <button data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
+   <button data-do="full" title="Tela cheia" data-i="full"></button>
+  </div>
+ </div>
+ <div id="hint" hidden></div>
+ <div id="selection" hidden></div>
+ <button id="mini" data-do="mini" aria-label="Navegar pela miniatura do mapa" title="Navegar pela miniatura"><svg viewBox="0 0 172 104" aria-hidden="true"></svg></button>
+ <div class="shelf tools" role="toolbar" aria-label="Ferramentas do mapa">
+  <button data-do="select" data-i="cursor" title="Selecionar e mover (V)" aria-pressed="true"></button>
+  <button data-do="hand" data-i="hand" title="Mover o mapa (H)" aria-pressed="false"></button>
+  <span class="hair"></span>
+  <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>
+  <button data-do="link" data-i="link" title="Conectar dois tópicos (L)" aria-pressed="false"></button>
+  <button data-do="reuse" data-i="copy" title="Reutilizar um ramo de outra página"></button>
+  <span class="hair"></span>
+  <button data-do="organize" data-i="tree" title="Organizar e expandir o mapa"></button>
+ </div>
+ <div class="shelf zoom" role="toolbar" aria-label="Visualização">
+  <button data-do="less" title="Diminuir" data-i="minus"></button><button data-do="reset" id="pct" title="Voltar a 100%">100%</button><button data-do="more" title="Ampliar" data-i="plus"></button>
+  <span class="hair"></span><button data-do="fit" data-i="fit" title="Ver todo o mapa (F)"></button>
+ </div>
+ <div id="notice" hidden role="status"></div>
+</main>
+<dialog id="box" aria-labelledby="heading"></dialog>
+<div id="popup" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<noscript>Ative o JavaScript para editar seu mapa.</noscript>
+</body>
+</html>
