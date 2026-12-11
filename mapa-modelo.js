@@ -4,14 +4,15 @@ export const uid = () => crypto.randomUUID();
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export const rootOf=p=>p.nodes[0];
 export const find=(p,id)=>p.nodes.find(n=>n.id===id);
+const freshMemory=()=>({memory:[],memorySplit:50,memoryDual:false});
 export function page(title,avatar='livre',note=''){
- return {id:uid(),avatar,nodes:[{id:uid(),parent:null,title,note,color:0,side:0}],links:[]};
+ return {id:uid(),avatar,nodes:[{id:uid(),parent:null,title,note,color:0,side:0,memorySide:0}],links:[],...freshMemory()};
 }
 export function makeNode(p,parent,title,note='',extra={}){
  const siblings=p.nodes.filter(n=>n.parent===parent.id);
  const isMain=!parent.parent;
  const side=isMain?(siblings.filter(s=>s.side===-1).length<=siblings.length/2?-1:1):parent.side;
- const node={id:uid(),parent:parent.id,title,note,color:isMain?siblings.length%colors.length:parent.color,side,...extra};
+ const node={id:uid(),parent:parent.id,title,note,color:isMain?siblings.length%colors.length:parent.color,side,memorySide:0,...extra};
  parent.collapsed=false;
  p.nodes.push(node);
  return node;
@@ -27,6 +28,7 @@ export function removeBranch(p,id){
  const ids=descendants(p,id);
  p.nodes=p.nodes.filter(n=>!ids.has(n.id));
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
+ for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
 }
 export function copyBranch(from,id,to,parent){
  const ids=descendants(from,id), fork=new Map();
@@ -44,11 +46,13 @@ export function copyPage(src,name,mode){
   const out=structuredClone(src);
   const ids=new Map(out.nodes.map(n=>[n.id,uid()]));
   out.id=uid();
-  for(const n of out.nodes){n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false}
+  for(const n of out.nodes){
+   n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
+   n.forgot=false;n.memorySide=0;
+  }
   out.links=out.links.map(({a,b})=>({a:ids.get(a),b:ids.get(b)}));
   rootOf(out).title=name;
-  out.explanation='';
-  for(const n of out.nodes)n.forgot=false;
+  Object.assign(out,freshMemory(),{explanation:''});
   return out;
  }
  const out=page(name);
@@ -80,6 +84,7 @@ export function readBook(data){
  const bad=()=>{throw Error('Arquivo de mapa inválido.')};
  const str=(x,n=100)=>{if(typeof x!=='string'||x.length>n)bad();return x};
  const key=x=>{if(!/^[a-z0-9_-]{1,64}$/i.test(str(x)))bad();return x};
+ const size=(x,min,max,fallback)=>Number.isFinite(x)?clamp(x,min,max):fallback;
  if(data.v!==1||!Array.isArray(data.pages)||!data.pages.length)bad();
  const pages=data.pages.map(p=>{
   if(!Array.isArray(p.nodes)||!p.nodes.length||!Array.isArray(p.links))bad();
@@ -90,11 +95,22 @@ export function readBook(data){
    depth.set(n.id,i?depth.get(n.parent)+1:0);
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
-   return {id:n.id,title:n.title,image:validImage(n.image),forgot:n.forgot===true,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
+   return {id:n.id,title:n.title,image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy)};
   });
   const links=p.links.map(({a,b})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b}});
-  return {id:key(p.id),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links};
+  // As bandeiras continuam nos tópicos. Somente as anotações livres entram nesta lista.
+  if(p.memory!==undefined&&!Array.isArray(p.memory))bad();
+  const rows=new Set();
+  const memory=(p.memory??[]).map(row=>{
+   const id=key(row?.id);
+   if(ids.has(id)||rows.has(id))bad();
+   rows.add(id);
+   return {id,text:str(row.text??'',16000),topic:ids.has(row.topic)?row.topic:null,side:row.side===1?1:0,
+    w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
+  });
+  return {id:key(p.id),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
+   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id};
