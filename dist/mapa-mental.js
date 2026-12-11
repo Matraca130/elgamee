@@ -1,5 +1,7 @@
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
+import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
 import {createMapSync} from './mapa-sync.js';
 import {tituloDireto} from './mapa-titulo.js';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
@@ -14,6 +16,8 @@ import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,descendants,r
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
+const retrato=p=>personajes.has(p.personaje)?
+ `<span class="thumb" aria-hidden="true"><img src="./${personajes.get(p.personaje).imagen}" alt="" draggable="false"></span>`:thumb(p.avatar);
 const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths'), tabs=$('#tabs'), selection=$('#selection'), box=$('#box'), pop=$('#popup'), mini=$('#mini');
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
@@ -100,10 +104,20 @@ function openPage(id){
  if(book.current!==id)suspendStudy(page());
  book.current=id;chosen=null;setTool('select');persist();render(true);
 }
+const fichas=catalogo({paginas:()=>book.pages,elegir:id=>{
+ titles.finish(true);memory.stop();chosen=null;setTool('select');
+ const existente=indiceFichas(book.pages).get(id);
+ if(existente){openPage(existente.id);return}
+ const p=fichaNueva(id);
+ if(book.pages.some(q=>q.id===p.id))p.id=uid();
+ commit(()=>{book.pages.push(p);book.current=p.id});
+ notify('Agregá tus palabras con + y marcá cada tema al terminar.');
+}});
 function renderTabs(){
  timer.refresh();
+ fichas.actualizar();
  document.title=root().title+' · Mapa mental · Atlas Viral';
- tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${thumb(p.avatar)}<span class="name">${escape(rootOf(p).title)}</span>${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
+ tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
  tabs.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
@@ -122,14 +136,15 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   return !hide;
  });
  nodes.innerHTML=visible.map(n=>{
-  const count=counts.get(n.id),isBase=n===base,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
+  const count=counts.get(n.id),isBase=n.id===base.id,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
   const label=escape(n.title),title='<strong><span class="title-text">'+label+'</span></strong>',desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
-  const content=isBase?`<div class="halo">${thumb(p.avatar)}</div>${title}`:
-    isTopic?`<div class="label">${icon(n.icon||'flow')}${title}</div>`:title;
+  const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):icon(n.icon||'flow');
+  const content=isBase?`<div class="halo">${retrato(p)}</div>${title}`:
+    isTopic?`<div class="label">${control}${title}</div>`:title;
   const flag=n===draft?.node?'':'<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${toggle}${flag}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
  }).join('');
  syncPhase(nodes);
  sizes.clear();
@@ -332,7 +347,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
   `<div class="row inline"><label for="note">Anotação</label><button id="mic" type="button" hidden>${icon('mic')}<span>Ditar</span></button></div>
    <textarea id="note" maxlength="16000" placeholder="O que você quer lembrar?">${escape(node?.note??preset)}</textarea>
    <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>`+
-  (isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':'<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
+  (isRoot&&page().personaje?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':'<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
    const title=$('#title').value.trim(),note=$('#note').value.trim();
    if(!title||note.length>16000)return false;
    commit(()=>{
@@ -356,6 +371,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    }
    if(!node)celebrate(graph.map.get(chosen)?.el);
   },node?'Salvar':'Adicionar');
+ if(isRoot&&page().personaje){voice();return}
  if(isRoot){
   const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
   swatch($('#portraits'),portraits.map((av,i)=>[av,names[i],thumb(av)]),avatar,x=>avatar=x);
@@ -412,7 +428,7 @@ function search(onlyPages=false){
   for(const p of book.pages)for(const n of (onlyPages?[rootOf(p)]:p.nodes)){
    if(clean(n.title+' '+n.note).includes(query))results.push({p,n});
   }
-  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${thumb(p.avatar)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
+  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
   $('#hits').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const {p,n}=results[+b.dataset.hit];box.close();
@@ -497,6 +513,7 @@ function act(key,anchor){
   case 'menu':menu(anchor);break;
   case 'help':help();break;
   case 'list':search(true);break;
+  case 'personajes':fichas.abrir();break;
   case 'search':search();break;
   case 'backup':backup();break;
   case 'new':newPage();break;
@@ -582,12 +599,24 @@ function fingers(){
  const [a,b]=[...pointers.values()];
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y))};
 }
+board.addEventListener('click',e=>{
+ const button=e.target.closest('.marcar-tema,.marcar-ficha');
+ if(!button||!page().personaje||memory.lists.isPicking())return;
+ const n=find(page(),button.closest('.node').dataset.id);
+ if(!n)return;
+ const teclado=e.detail===0;
+ let avance;
+ commit(()=>{avance=marcar(page(),n)},false,false,n.id);
+ if(teclado)document.getElementById('n-'+n.id)?.querySelector('.marcar-tema')?.focus({preventScroll:true});
+ if(avance.estado==='completo')notify('✓ '+root().title+' · Completado');
+});
 board.addEventListener('pointerdown',e=>{
  if(e.button>1||pointers.size>=2)return;
  board.classList.remove('from-memory');
  if(memory.lists.isPicking()&&e.target.closest('.node')){
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
+ if(e.target.closest('.marcar-tema,.marcar-ficha')){recent=null;return}
  if(e.target.closest('.flag')){
   e.preventDefault();
   const n=find(page(),e.target.closest('.node').dataset.id);mark(n);recent=null;return;
@@ -664,7 +693,7 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
- if(e.target.closest('textarea,input,select,[contenteditable=true]'))return;
+ if(e.target.closest('textarea,input,select,[contenteditable=true],.marcar-tema,.marcar-ficha'))return;
  if(memory.lists.isPicking()&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
   e.preventDefault();memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
@@ -683,7 +712,7 @@ document.addEventListener('keydown',e=>{
  if(k===' '&&e.target.closest('.node')){e.preventDefault();tap(find(page(),e.target.dataset.id),!!e.target.getAttribute('aria-expanded'));return}
  if(action){e.preventDefault();act(action,e.target)}
 });
-board.addEventListener('focusin',e=>{if(!gesture&&tool==='select'&&e.target.closest('.node'))choose(e.target.closest('.node').dataset.id)});
+board.addEventListener('focusin',e=>{if(!gesture&&tool==='select'&&!e.target.closest('button')&&e.target.closest('.node'))choose(e.target.closest('.node').dataset.id)});
 box.addEventListener('pointerdown',e=>{
  const r=box.getBoundingClientRect();
  if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
@@ -805,7 +834,7 @@ function refreshBook(next){
  keepDraftVisible();
 }
 window.addEventListener('storage',e=>{
- if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]')||gesture)return;
+ if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]:not(#catalogo-estudio)')||gesture)return;
  try{
   const latest=readBook(JSON.parse(e.newValue));
   if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
@@ -828,3 +857,7 @@ sync=createMapSync({
  },notice:notify
 });
 if(!loadError)sync.start();
+if(new URLSearchParams(location.search).has('personajes')){
+ fichas.abrir();
+ document.getElementById('catalogo-estudio').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
+}
