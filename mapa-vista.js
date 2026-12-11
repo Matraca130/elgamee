@@ -18,15 +18,10 @@ export function revealWord(view,word,area){
  };
 }
 
-// O campo cede espaço ao ramo, e não o contrário. Evite trocar de posição
-// entre palavras enquanto o campo não cobrir o pai nem o último tópico.
-export function editorPosition(area,width,height,targets,previous){
- const {left,top}=area,right=Math.max(left,area.right-width),bottom=Math.max(top,area.bottom-height);
- const center=(left+right)/2;
- const positions=[previous,{x:center,y:bottom},{x:left,y:bottom},{x:right,y:bottom},
-  {x:center,y:top},{x:left,y:top},{x:right,y:top}].filter(Boolean);
- const clear=(p,r)=>p.x+width+10<=r.left||p.x>=r.right+10||p.y+height+10<=r.top||p.y>=r.bottom+10;
- const options=positions.filter(p=>p.x>=left&&p.x<=right&&p.y>=top&&p.y<=bottom);
- return options.find(p=>targets.every(r=>clear(p,r)))||
-  options.find(p=>clear(p,targets[0]))||options[0];
+// Mesmo com o mapa distante o campo de digitação permanece legível.
+export function areaDoRascunho(label,area){
+ const x=(label.left+label.right)/2,y=(label.top+label.bottom)/2;
+ const w=Math.min(Math.max(144,label.width+26),Math.max(1,area.right-area.left-16));
+ const h=Math.max(36,label.height+6);
+ return {left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2};
 }
