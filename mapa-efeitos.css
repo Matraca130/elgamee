@@ -18,6 +18,8 @@
  clip-path:polygon(50% 0,62% 36%,100% 50%,62% 63%,50% 100%,37% 64%,0 50%,37% 36%)
 }
 .fx-stars #stars i{display:block;animation:map-twinkle 5s ease-in-out infinite alternate}
+/* Em mapas densos, o céu mantém a mesma distribuição de pontos. */
+#board.fx-dense #stars i:not(:nth-child(3n)){animation-name:none;opacity:.4}
 @keyframes map-twinkle{from{opacity:.18;transform:translateY(5px) scale(.72)}to{opacity:.78;transform:translateY(-7px) scale(1.06)}}
 
 #board .branch{
@@ -64,8 +66,13 @@
 #board.fx-orbit:not(.compact) .center:not(:has(.custom)) .halo:before{animation:map-revolve 16s linear infinite}
 #board.fx-orbit:not(.compact) .center:not(:has(.custom)) .halo:after{animation:map-revolve 24s linear infinite reverse}
 @keyframes map-revolve{to{transform:rotate(360deg)}}
-#board.fx-orbit:is(.compact,:has(.center .custom)) .halo{animation:map-aura 3.5s ease-in-out infinite alternate}
-@keyframes map-aura{to{border-color:#79ffeb;box-shadow:0 0 0 4px #54559f66,0 0 28px #63fdff4d}}
+/* A luz varia na camada sobre o aro, sem recalcular a sombra ou mover o retrato. */
+#board.fx-orbit:is(.compact,:has(.center .custom)) .halo:after{
+ display:block;inset:0;background:none;border:2px solid #79ffeb;
+ box-shadow:inset 0 0 12px #63fdff4d,0 0 25px #63fdff4d;
+ animation:map-aura 3.5s ease-in-out infinite alternate
+}
+@keyframes map-aura{from{opacity:.1}to{opacity:.95}}
 #lights{left:0;top:0;display:none}
 @supports (offset-path:path('M0 0L2 2')){
  #board.fx-flow #lights{display:block}
@@ -76,6 +83,7 @@
  box-shadow:0 0 2px 1px var(--c),0 0 8px 3px var(--c),0 0 20px 3px var(--c);
  animation:map-flow 4s linear infinite
 }
+#board.fx-dense #lights i.fx-extra{display:none}
 #lights i.comet:before{
  content:'';position:absolute;top:1px;right:4px;width:19px;height:5px;border-radius:50%;
  background:linear-gradient(90deg,transparent,var(--c) 65%,#fff);opacity:.82
@@ -120,25 +128,34 @@
 }
 .node.pulse .pulse-star svg{width:18px;height:18px;fill:currentColor;stroke-width:1.4}
 .node.leaf.pulse:has(.fold):not(.etapa-mapa) .pulse-star{top:auto;bottom:-15px;left:calc(50% - 11.5px)}
-.fx-active .node.pulse:after{animation:map-pulse 2.7s ease-in-out infinite}
-.fx-active .pulse-star{animation:map-glint 2.7s ease-in-out infinite}
-@keyframes map-pulse{0%,100%{opacity:.62}48%{opacity:1}}
-@keyframes map-glint{0%,100%{transform:scale(.96)}48%{transform:scale(1.09) rotate(8deg)}}
+/* Nos mapas maiores, preservar todos os destaques e animar o ponto em uso. */
+.fx-active:not(.fx-dense) .node.pulse,
+.fx-active.fx-dense .node.pulse:is(.selected,:hover,:focus-within){
+ --pulso:map-pulse;--cintilar:map-glint
+}
+.fx-active:not(.ba-marcando) .node.pulse:after{animation:var(--pulso,none) 2.7s ease-in-out infinite}
+.fx-active .pulse-star{animation:var(--cintilar,none) 2.7s ease-in-out infinite}
+@keyframes map-pulse{0%,100%{opacity:.68}48%{opacity:1}}
+@keyframes map-glint{0%,100%{transform:scale(.98) rotate(-2deg)}48%{transform:scale(1.08) rotate(6deg)}}
 .fx-burst{width:0;height:0;top:50%;left:0;z-index:3}
 .node.right .fx-burst,.compact .node .fx-burst{left:auto;right:0}
 .fx-active .fx-burst i{
  width:5px;height:5px;position:absolute;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);
- animation:map-burst .68s cubic-bezier(.15,.65,.28,1) both
+ --alcance:36px;animation:map-burst .52s cubic-bezier(.19,.64,.33,1) both
 }
-.fx-active .fx-burst i:nth-child(even){width:10px;height:10px;background:#fff;animation-delay:.045s}
+.fx-active .fx-burst i:nth-child(even){width:10px;height:10px;background:#fff;--alcance:46px;animation-delay:.045s}
 @keyframes map-burst{
  0%{transform:rotate(var(--angle)) translateX(6px) scale(.35);opacity:0}
- 22%{opacity:1}100%{transform:rotate(var(--angle)) translateX(45px) scale(.36);opacity:0}
+ 18%{opacity:1;transform:rotate(var(--angle)) translateX(19px) scale(1)}
+ 100%{transform:rotate(var(--angle)) translateX(var(--alcance)) scale(.2);opacity:0}
 }
 #board.fx-active #nodes .halo,#board.fx-active #nodes .halo:before,#board.fx-active #nodes .halo:after,
 #board.fx-active #nodes .node.pulse:after,#board.fx-active #nodes .pulse-star{animation-delay:var(--map-phase,0ms)}
-#board.fx-hidden .node.pulse:after,#board.fx-hidden :is(.pulse-star,#stars i,#lights i,.halo),
-#board.fx-hidden .halo:before,#board.fx-hidden .halo:after{animation-play-state:paused!important}
+/* O gesto acompanha o ponteiro. Só a decoração de fundo faz uma pausa. */
+#board:is(.fx-hidden,.dragging,.fx-interacting) :is(.pulse-star,#stars i,#lights i),
+#board:is(.fx-hidden,.dragging,.fx-interacting) .node.pulse:after,
+#board:is(.fx-hidden,.dragging,.fx-interacting) .halo:before,
+#board:is(.fx-hidden,.dragging,.fx-interacting) .halo:after{animation-play-state:paused!important}
 
 /* A paleta pode ser ajustada observando o resultado no próprio mapa. */
 .tiny-shelf #fx-open{color:#dedcff;gap:7px;padding:0 12px;font-size:.875rem}

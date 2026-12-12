@@ -56,7 +56,9 @@ export function seleccionMultiple({board,grafo,barra,marco,cancelar,aoMudar,perm
   marco.hidden=false;
   Object.assign(marco.style,{left:Math.min(inicio.x,fin.x)+'px',top:Math.min(inicio.y,fin.y)+'px',
    width:Math.abs(inicio.x-fin.x)+'px',height:Math.abs(inicio.y-fin.y)+'px'});
-  mostrar(dentroDelMarco(arrastre.cajas,inicio,fin,arrastre.previos));
+  const siguientes=dentroDelMarco(arrastre.cajas,inicio,fin,arrastre.previos);
+  if(siguientes.size===ids.size&&[...siguientes].every(id=>ids.has(id)))return;
+  mostrar(siguientes);
  }
  function soltar(inicio,fin){
   if(!arrastre)return;

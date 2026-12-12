@@ -99,6 +99,22 @@ export function activeEffects(state,reduced){
 // Recriar os nós ao editar não deve reiniciar a órbita nem as luzes.
 export function syncPhase(layer){
  layer.style.setProperty('--map-phase',-(document.timeline?.currentTime??performance.now())+'ms');
+ if(layer.id==='nodes'){
+  // Os nós já estão no DOM. Contar sem medir o layout nem observar o scroll.
+  const denso=layer.childElementCount>=80||layer.getElementsByClassName('pulse').length>12;
+  layer.closest('#board').classList.toggle('fx-dense',denso);
+ }
+}
+
+// O traçado pode permanecer idêntico ao marcar, digitar ou trocar de seleção.
+// Conservar os elementos evita reconstruir os caminhos e reiniciar as luzes.
+const desenhos=new WeakMap();
+export function renderLights(layer,lights){
+ const html=lights.join('');
+ if(desenhos.get(layer)===html)return;
+ desenhos.set(layer,html);
+ layer.innerHTML=html;
+ syncPhase(layer);
 }
 
 // Uma quantidade fixa de estrelas e um limite de luzes por mapa mantêm
@@ -113,7 +129,8 @@ export function branchLight(path,color,index,primary){
  if(index>=(primary?10:8))return '';
  const duration=(primary?3.8:5.7)+index%4*.45;
  const delay=(index*1.67+(primary ? .95 : 2.6))%duration;
- return '<i class="'+(primary?'comet':'speck')+'" style="--c:'+color+';animation-duration:'+duration+'s;animation-delay:calc(var(--map-phase,0ms) - '+delay+'s);offset-path:path(\''+path+'\')"></i>';
+ const classe=(primary?'comet':'speck')+(index>=(primary?5:3)?' fx-extra':'');
+ return '<i class="'+classe+'" style="--c:'+color+';animation-duration:'+duration+'s;animation-delay:calc(var(--map-phase,0ms) - '+delay+'s);offset-path:path(\''+path+'\')"></i>';
 }
 export function installEffects(board,onStyle){
  const byId=id=>document.getElementById(id);
@@ -163,6 +180,7 @@ export function installEffects(board,onStyle){
   }
   if(anterior?.colorMode!==state.colorMode)byId('fx-mode-tip').textContent=modos[state.colorMode][1];
   for(const [name,on] of Object.entries({active,flow,orbit,stars}))board.classList.toggle('fx-'+name,on);
+  if(!active)limparFaiscas(board);
   open.classList.toggle('fx-on',active);
   for(const btn of panel.querySelectorAll('[data-palette]'))btn.setAttribute('aria-pressed',String(btn.dataset.palette===state.palette));
   for(const btn of panel.querySelectorAll('[data-shape]'))btn.setAttribute('aria-pressed',String(btn.dataset.shape===state.shape));
@@ -239,22 +257,43 @@ export function installEffects(board,onStyle){
  window.addEventListener('resize',place);
  window.addEventListener('storage',e=>{if(e.key===KEY){Object.assign(state,read());paint()}});
  media.addEventListener('change',paint);
- document.addEventListener('visibilitychange',()=>board.classList.toggle('fx-hidden',document.hidden));
+ function visibilidade(){
+  board.classList.toggle('fx-hidden',document.hidden);
+  if(document.hidden)limparFaiscas(board);
+ }
+ document.addEventListener('visibilitychange',visibilidade);
+ visibilidade();
  paint();
  return state;
 }
 
-// Só o tópico recém-criado ou ativado recebe este efeito breve.
+// Uma operação em lote não deve iniciar centenas de animações individuais.
+// As partículas têm vida curta, mesmo quando o nó sai do DOM antes do fim.
+const faiscas=new WeakMap();
+function limparFaiscas(board){
+ faiscas.get(board)?.forEach(remover=>remover());
+}
 export function celebrate(el){
- if(!el?.closest('.fx-active'))return;
- el.querySelector('.fx-burst')?.remove();
- const burst=document.createElement('span');
+ const board=el?.closest('.fx-active');
+ if(!board||document.hidden||board.classList.contains('fx-hidden'))return;
+ const densas=board.classList.contains('fx-dense');
+ const ativas=faiscas.get(board)??new Map();
+ faiscas.set(board,ativas);
+ for(const [alvo,remover] of ativas)if(!alvo.isConnected||alvo===el)remover();
+ if(ativas.size>=(densas?2:4))return;
+ const burst=document.createElement('span'),total=densas?6:8;
  burst.className='fx-burst';burst.setAttribute('aria-hidden','true');
- for(let i=0;i<8;i++){
+ for(let i=0;i<total;i++){
   const dot=document.createElement('i');
-  dot.style.setProperty('--angle',i*45+'deg');
+  dot.style.setProperty('--angle',i*360/total+'deg');
   burst.append(dot);
  }
  el.append(burst);
- setTimeout(()=>burst.remove(),800);
+ function remover(){
+  clearTimeout(fim);
+  burst.remove();
+  ativas.delete(el);
+ }
+ const fim=setTimeout(remover,640);
+ ativas.set(el,remover);
 }
