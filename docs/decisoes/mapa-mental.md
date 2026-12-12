@@ -226,6 +226,8 @@ Abra **Cronômetro** na barra superior, escolha o modo e a etapa inicial e toque
 - **Pomodoro** começa com 25 minutos de foco e 5 de descanso. Ambos são ajustáveis. O descanso começa automaticamente e o próximo foco aguarda o estudante. Pausas e descansos ficam fora dos tempos de estudo.
 - **Por etapa** permite três limites, inicialmente 10, 15 e 10 minutos. Ao atingir um limite o relógio aguarda a escolha da próxima etapa. Quando as três terminam, a sessão é registrada automaticamente.
 
+O contador aparece em destaque na barra e continua visível no modo foco quando a barra se esconde. Em **Pomodoro** e **Por etapa**, o relógio central avisa quando faltam **8 minutos** (azul suave), **3 minutos** (vermelho) e **1 minuto** (vermelho mais intenso). Ao terminar, a tela volta ao azul com uma indicação de conclusão. Os avisos desaparecem sozinhos, permitem continuar digitando e respeitam a preferência de movimento reduzido. Antes de iniciar a contagem, use **Ver avisos** para testar cada animação.
+
 Cada página guarda a configuração, a sessão em andamento e o histórico em `study`. O mapa salva as transições e calcula o intervalo decorrido pelo relógio do dispositivo. A troca de página pausa a sessão. Desfazer uma edição preserva o histórico. Duplicar uma página inicia um histórico vazio. A cópia de segurança inclui os registros e pausa a sessão na cópia. Os mesmos dados acompanham a sincronização dos mapas quando o estudante entra na conta.
 
 ## Personajes e progresso por tema

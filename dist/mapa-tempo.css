@@ -120,3 +120,128 @@ body.focus #time-tools{position:fixed;right:12px;top:64px;z-index:8}
  #time-title{font-size:.95rem}
 }
 @media(max-height:530px){#time-open,#time-fast{height:34px;min-height:34px}}
+
+/* Um mostrador estável no topo e uma só leitura quando a barra se recolhe. */
+:is(#time-tools,#time-panel,#time-mini,#time-alert,#time-previews button){
+ --tm-luz:112 194 255;--tm-texto:#c3e7ff
+}
+:is(#time-tools,#time-panel,#time-mini,#time-alert)[data-marco="3"],#time-previews [data-min="3"]{
+ --tm-luz:255 85 98;--tm-texto:#ffbfc3
+}
+:is(#time-tools,#time-panel,#time-mini,#time-alert)[data-marco="1"],#time-previews [data-min="1"]{
+ --tm-luz:255 45 66;--tm-texto:#ff9da7
+}
+#time-tools.timing,#time-mini{
+ color:var(--tm-texto);border:1px solid rgb(var(--tm-luz)/.57);border-radius:12px;
+ background:linear-gradient(110deg,rgb(var(--tm-luz)/.16),rgb(var(--tm-luz)/.065)),#101929;
+ box-shadow:0 0 18px rgb(var(--tm-luz)/.1),inset 0 1px #ffffff0d
+}
+#time-tools.timing #time-open{padding-block:3px;gap:9px}
+.timing #time-open #time-progress{width:25px;height:25px}
+#time-tools.timing :is(#time-name,#time-open svg,#time-fast){color:var(--tm-texto)}
+#time-tools.timing #time-fast{border-color:rgb(var(--tm-luz)/.26)}
+#time-tools.timing #time-open[aria-expanded=true],#time-mini[aria-expanded=true]{background-color:#243854}
+#time-tools.timing #time-live,#time-mini span{
+ color:#f6fbff;font-size:1.4rem;line-height:1.2;font-weight:700;letter-spacing:-.025em;
+ font-variant-numeric:tabular-nums;text-shadow:0 0 13px rgb(var(--tm-luz)/.42)
+}
+#time-tools.timing.on-hold #time-live,#time-mini.on-hold span{color:#ffda9e}
+#time-panel[data-marco] #time-dial span{background:rgb(var(--tm-luz))}
+#time-panel:is([data-marco="1"],[data-marco="3"]) #time-digits{color:var(--tm-texto)}
+#time-mini{
+ display:none;position:fixed;z-index:8;top:max(16px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));
+ padding:6px 12px;min-height:42px;gap:9px
+}
+#time-mini::before{
+ content:"";display:block;width:8px;height:8px;border-radius:50%;
+ background:rgb(var(--tm-luz));box-shadow:0 0 9px rgb(var(--tm-luz)/.56)
+}
+#time-mini.on-hold::before{
+ width:4px;height:13px;background:none;box-shadow:none;border-radius:0;border-inline:3px solid #ffda9e
+}
+body.map-immersive:not(.bar-visible):has(#time-tools.timing:not(.tl-oculto)) #time-mini{display:inline-flex}
+#time-previews{
+ display:flex;align-items:center;justify-content:space-between;gap:4px;color:#bfcbe0;
+ margin:-1px 0 13px;font-size:.88rem
+}
+#time-previews span{margin-right:auto}
+#time-panel #time-previews button{
+ color:var(--tm-texto);background:rgb(var(--tm-luz)/.08);font-size:.875rem;
+ min-height:34px;min-width:38px;padding:5px 10px;border:1px solid rgb(var(--tm-luz)/.22);white-space:nowrap
+}
+#time-panel #time-previews button:hover{border-color:rgb(var(--tm-luz));background:rgb(var(--tm-luz)/.2)}
+@media(max-width:1190px){.timing #time-name{display:none}}
+@media(max-width:780px),(max-height:530px){
+ #time-tools.timing #time-live,#time-mini span{font-size:1.18rem}
+ #time-tools.timing #time-open{gap:5px}
+ .timing #time-open #time-progress{width:21px;height:21px}
+ #time-mini{left:max(8px,env(safe-area-inset-left));padding:5px 9px;min-height:38px}
+}
+@media(max-width:420px){
+ #time-panel #time-previews button{padding:4px 7px}
+ #time-mini{top:max(14px,env(safe-area-inset-top));padding:5px 7px;gap:5px}
+ #time-mini span{font-size:1.05rem}
+}
+@media(max-width:355px){
+ #time-panel #time-previews button{padding:4px 5px}
+ #time-previews{gap:3px}
+ #time-mini::before{display:none}
+}
+
+/* Relógio de tela inteira. A vinheta chega às quatro bordas, sem
+   capturar o teclado, o ponteiro ou os gestos que estão em andamento. */
+.time-voz{position:fixed;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;pointer-events:none}
+#time-alert{
+ --tm-duracao:2.4s;--tm-borda:.32;--tm-brilho:.54;
+ position:fixed;inset:0;z-index:110;width:100%;height:100%;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;background:transparent;overflow:hidden;
+ color:rgb(var(--tm-luz));isolation:isolate;user-select:none;-webkit-user-select:none;pointer-events:none
+}
+#time-alert::backdrop{background:transparent;pointer-events:none}
+#time-alert[data-marco="3"]{--tm-borda:.49;--tm-brilho:.68}
+#time-alert[data-marco="1"]{--tm-borda:.68;--tm-brilho:.86}
+#time-alert[data-marco="0"]{--tm-duracao:2.9s}
+.time-campo{
+ position:absolute;inset:0;display:grid;place-items:center;
+ background:
+  radial-gradient(ellipse at 50% 50%,transparent 37%,rgb(var(--tm-luz)/.09) 69%,rgb(var(--tm-luz)/var(--tm-borda)) 106%),
+  radial-gradient(circle at center,#060d20e8 0%,#070c1dbd 26%,#080d1c80 60%,#090e1d4d);
+ box-shadow:inset 0 0 8vmin rgb(var(--tm-luz)/var(--tm-brilho)),inset 0 0 1.5vmin rgb(var(--tm-luz)/.25)
+}
+.time-esfera{
+ position:relative;display:grid;place-items:center;width:min(78vmin,clamp(290px,42vmin,440px));aspect-ratio:1;
+ border-radius:50%;container-type:inline-size;
+ background:radial-gradient(closest-side,#0a1223 0%,#0b1223 60%,rgb(var(--tm-luz)/.12) 88%,transparent 89%),radial-gradient(closest-side,#091020 94%,transparent 100%);
+ box-shadow:0 0 100px rgb(var(--tm-luz)/.17)
+}
+.time-anel,.time-onda{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+.time-anel{stroke:currentColor;overflow:visible}
+.time-arco{filter:drop-shadow(0 0 4px currentColor)}
+.time-onda{border:1px solid rgb(var(--tm-luz)/.5);opacity:0}
+.time-centro{
+ position:absolute;inset:12%;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;color:var(--tm-texto);text-align:center;gap:3cqi
+}
+.time-centro span{font-size:clamp(.88rem,5.2cqi,1.3rem);font-weight:540;line-height:1.2}
+.time-centro span.time-chamada{
+ font-size:clamp(.81rem,4.7cqi,1.16rem);text-transform:uppercase;font-weight:680;letter-spacing:.12em
+}
+.time-centro strong{color:white;line-height:1.02;letter-spacing:-.04em;font-weight:680}
+.time-centro .time-valor{font-size:22cqi;font-variant-numeric:tabular-nums;text-shadow:0 0 .4em rgb(var(--tm-luz)/.36)}
+.time-centro strong.time-chamada{font-size:8.1cqi;line-height:1.13;text-wrap:balance}
+.time-check{width:16cqi;height:16cqi;stroke:currentColor;stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round;fill:none}
+@media(prefers-reduced-motion:no-preference){
+ body:has(#board.fx-active:not(.fx-hidden)) #time-alert:not([hidden]){
+  & .time-campo{animation:time-entrada var(--tm-duracao) ease-in-out both}
+  & .time-esfera{animation:time-chegada .52s cubic-bezier(.13,.74,.23,1) both}
+  & .time-onda{animation:time-expandir 1.46s .13s cubic-bezier(.2,.63,.33,1) both}
+  & .time-arco{animation:time-varrer .91s .09s cubic-bezier(.28,.64,.31,1) both}
+  & .time-check path{stroke-dasharray:1;animation:time-confirmar .45s .19s ease-out both}
+  &[data-marco="1"] .time-onda{animation-duration:1.08s;animation-iteration-count:2}
+ }
+}
+@keyframes time-entrada{0%,100%{opacity:0}13%,77%{opacity:1}}
+@keyframes time-chegada{from{transform:scale(.87);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes time-expandir{0%{transform:scale(.9);opacity:0}14%{opacity:.72}100%{transform:scale(2.35);opacity:0}}
+@keyframes time-varrer{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes time-confirmar{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}

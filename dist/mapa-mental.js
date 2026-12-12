@@ -36,7 +36,7 @@ import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
 import {editorCiclo} from './mapa-ciclo.js?v=escritura-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
-import {tempoDeEstudo} from './mapa-tempo.js';
+import {tempoDeEstudo} from './mapa-tempo.js?v=avisos-1';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=puntos-1';
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=puntos-1';
@@ -223,7 +223,7 @@ if(!estatico)try{
  else sessionStorage.removeItem(inicio);
 }catch{}
 const initialBook=JSON.stringify(libroCompleto(book));
-const timer=tempoDeEstudo({page,book:()=>book,save:()=>persist(false),notify});
+const timer=tempoDeEstudo({page,book:()=>book,save:()=>persist(false)});
 persist(false);
 function remember(before,correcao){
  historyStack.push(correcao?{before,correcao}:before);
@@ -1604,7 +1604,7 @@ function help(){
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
   <p>Clique no tópico que vai receber as palavras, como <b>Morfologia</b>. Dê dois cliques com o botão esquerdo ou direito no fundo e escreva ali. O botão <b>+</b> da barra mostra o destino. Ele se mantém até você escolher outro tópico, clicar no centro ou pressionar Esc. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
-  <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
+  <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas. Em Pomodoro e Por etapa, veja os avisos com <b>Ver avisos</b> antes de iniciar. A tela fica azul aos 8 minutos restantes e ao terminar. O vermelho indica os últimos 3 minutos e se intensifica no último minuto.</p>
   <p>Clique no marcador <b>+</b> ao lado da palavra ou em <b>Memória</b> na barra da palavra. O marcador dourado indica que ela foi salva. Clique outra vez para retirar. Você também pode marcar enquanto digita ou usar <kbd>M</kbd> com uma palavra selecionada. Na anotação ou no PDF, selecione uma expressão e toque em <b>Guardar seleção na Memória</b>.</p>
   <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Memória → Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
@@ -2192,7 +2192,7 @@ document.addEventListener('keydown',e=>{
   }
   return;
  }
- if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools,.map-flyout'))return;
+ if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools,#time-mini,.map-flyout'))return;
  if(correccion.origen()){
   if(e.key==='Escape'){e.preventDefault();correccion.cancelar();return}
   const nodo=e.target.closest('.node');
