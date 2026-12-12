@@ -109,7 +109,7 @@ main{flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden}
 .leaf.left{text-align:right}.leaf.left:before{right:-16px}.leaf.right:before{left:-16px}
 .leaf strong{font-size:1.055rem;letter-spacing:-.015em;font-weight:600}
 .leaf .fold{width:18px;height:18px}
-.leaf.right .fold{right:-23px}.leaf.left .fold{left:-23px}
+.leaf.right .fold{right:-38px}.leaf.left .fold{left:-38px}
 .leaf .desc,.branch .desc,.center .desc{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 #popup{position:fixed;border-radius:14px;min-width:210px;padding:6px;max-width:calc(100vw - 20px);overflow:auto;max-height:75vh;z-index:6}
 #popup button,.results button{width:100%;text-align:left;justify-content:flex-start;gap:12px;color:#e7ebf6;padding:10px 12px;overflow-wrap:anywhere}
@@ -212,3 +212,12 @@ body.focus header{display:none}
 .node.draft{pointer-events:none}
 .node.draft .title-text{visibility:hidden}
 #map-title-editor::placeholder{color:currentColor;opacity:.66}
+
+/* A bifurcação acompanha a palavra, inclusive quando o ramo está recolhido. */
+#board .leaf:has(.fold){width:max-content;min-width:18px;max-width:214px}
+#board.compact .leaf:has(.fold){max-width:178px}
+#board.compact .leaf.left:is(:has(.fold),.nested){text-align:right}
+#board.compact .leaf.left:is(:has(.fold),.nested)::before{left:auto;right:-14px}
+#board.compact .leaf.left:is(:has(.fold),.nested) .flag{left:-18px;right:auto}
+#board.compact .leaf:is(:has(.fold),.nested) strong{padding:0}
+#board .leaf:has(.fold) .flag{top:-2px}
