@@ -7,6 +7,7 @@ import {tituloDireto} from './mapa-titulo.js';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js';
 import {memoria} from './mapa-memoria.js';
+import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
 import {initial,sources} from './mapa-exemplos.js';
@@ -14,7 +15,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -161,6 +162,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  const p=projetarRascunho(page(),draft),base=root();
  if(!selected())chosen=null;
  const counts=new Map(),hidden=new Set();
+ const missed=new Set(),details=new Set();
+ for(const o of p.olvidos||[])(o.text?details:missed).add(o.topic);
  for(const n of p.nodes)counts.set(n.parent,1+(counts.get(n.parent)||0));
  const visible=p.nodes.filter(n=>{
   const hide=hidden.has(n.parent);
@@ -173,10 +176,13 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):icon(n.icon||'flow');
   const content=isBase?`<div class="halo">${retrato(p)}</div>${title}`:
     isTopic?`<div class="label">${control}${title}</div>`:title;
-  const flag=n===draft?.node?'':'<button class="flag" tabindex="-1" title="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-label="'+(n.forgot?'Já lembrei':'Não lembrei')+'" aria-pressed="'+!!n.forgot+'">'+icon('flag')+'</button>';
+  const action=(n.forgot?'Retirar da Memória':'Guardar na Memória')+' · '+label;
+  const loss=accionOlvido(missed.has(n.id))+' · '+label;
+  const miss=n===draft?.node?'':`<button class="miss-node${details.has(n.id)?' has-details':''}" lang="es" title="${loss}" aria-label="${loss}" aria-pressed="${missed.has(n.id)}">${icon('doubt')}</button>`;
+  const flag=n===draft?.node?'':`<button class="flag" title="${action}" aria-label="${action}" aria-pressed="${!!n.forgot}">${icon('flag')}</button>`;
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
  }).join('');
  syncPhase(nodes);
  sizes.clear();
@@ -303,18 +309,21 @@ function drawMini(){
  mini.querySelector('svg').innerHTML=svg.join('');
 }
 function positionActions(){
- const q=graph?.map.get(chosen);
- if(draft||!q?.el||tool!=='select'){selection.hidden=true;return}
+ const q=graph?.map.get(draft?.node.id||chosen);
+ if(!q?.el||tool!=='select'){selection.hidden=true;return}
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
  const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['pulse','star','Brilho contínuo'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
- selection.innerHTML=buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join('');
- selection.querySelector('[data-do=pulse]').setAttribute('aria-pressed',String(!!q.n.pulse));
+ const missed=draft?!!draft.missed:tieneOlvido(page(),q.n);
+ const action=accionOlvido(missed);
+ const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
+ selection.innerHTML=pin+(draft?'':buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.hidden=false;
  const boundary=selection.offsetWidth/2+5;
  selection.style.left=clamp(px,boundary,w-boundary)+'px';
- let at=py-q.h/2*z-12;
+ let at=py-Math.max(19,q.h/2*z)-20;
  if(at<top+selection.offsetHeight)at=py+q.h/2*z+selection.offsetHeight+10;
  selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
 }
@@ -375,6 +384,7 @@ function voice(){
  box.addEventListener('close',()=>recorder?.abort(),{once:true});
 }
 function editNode(node=null,parent=selected()||root(),preset='',point=null){
+ const pendingMarks=new Map();
  const isRoot=node===root(),isBranch=(node?node.parent:parent.id)===root().id;
  const colorIndex=page().nodes.filter(n=>n.parent===root().id).length%colors.length;
  let color=node?.color??(isBranch?colorIndex:parent.color),avatar=page().avatar;
@@ -386,7 +396,8 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
   (guesses.length?`<div id="quick">${guesses.map(t=>`<button type="button">${t}</button>`).join('')}</div>`:'')+
   `<div class="row inline"><label for="note">Anotação</label><button id="mic" type="button" hidden>${icon('mic')}<span>Ditar</span></button></div>
    <textarea id="note" maxlength="16000" placeholder="O que você quer lembrar?">${escape(node?.note??preset)}</textarea>
-   <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>`+
+   <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>
+   <div id="edit-marks" lang="es"></div>`+
   (isRoot&&page().personaje?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':'<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
    const title=$('#title').value.trim(),note=$('#note').value.trim();
    if(!title||note.length>16000)return false;
@@ -402,7 +413,9 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
      const child=makeNode(page(),parent,title,note,{color,icon:Object.hasOwn(look,title)?look[title]:'note'});
      if(point&&isBranch&&!compact)child.side=point.x<0?-1:1;
      chosen=child.id;
+     if(pendingMarks.get(null))setOlvido(page(),child,true);
     }
+    for(const [item,value] of pendingMarks)if(item)setOlvido(page(),item,value);
    },!point);
    if(point){
     const item=graph.map.get(chosen);
@@ -411,6 +424,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    }
    if(!node)celebrate(graph.map.get(chosen)?.el);
   },node?'Salvar':'Adicionar');
+ controlesOlvido($('#edit-marks'),page(),node,{toggle:(item,value)=>pendingMarks.set(item,value)});
  if(isRoot&&page().personaje){voice();return}
  if(isRoot){
   const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
@@ -565,7 +579,8 @@ function help(){
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
-  <p>Em <b>Memória</b>, selecione uma palavra na anotação ou em um trecho de PDF e clique em <b>Marcar seleção</b>. Ela entra no ramo e na lista de revisão. Clique no ✓ quando lembrar.</p>
+  <p>Guarde pontos de estudo em <b>Memória</b> pela bandeira ou com <kbd>M</kbd>. Na anotação ou no PDF, selecione uma expressão e toque em <b>Guardar seleção na Memória</b>.</p>
+  <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
   <p>Use <b>Dividir</b> e arraste a barra central. O olho oculta uma lista, e a lixeira limpa apenas aquela lista. Juntar preserva os dois lados.</p>
@@ -602,6 +617,13 @@ function act(key,anchor){
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;
   case 'add':quick();break;
+  case 'pin-draft':
+   if(draft){draft.missed=!draft.missed;positionActions()}
+   break;
+  case 'pin':
+   if(n)memory.missed.change(n,!tieneOlvido(page(),n));
+   selection.querySelector('.action-pin')?.focus({preventScroll:true});
+   break;
   case 'pulse':
    if(!n)break;
    commit(()=>{if(n.pulse)delete n.pulse;else n.pulse=true},false);
@@ -610,6 +632,7 @@ function act(key,anchor){
    selection.querySelector('[data-do=pulse]')?.focus({preventScroll:true});
    break;
   case 'memory':memory.toggle();break;
+  case 'olvidos':memory.toggle(undefined,'olvidos');break;
   case 'keywords':keywords=!keywords;updateMode();try{localStorage.setItem('atlas-somente-palavras',keywords?'1':'0')}catch{}render(true);break;
   case 'image':if(n)abrirImagem({image:n.image||'',save:url=>commit(()=>{n.image=url})});break;
   case 'edit':editNode(n||root());break;
@@ -632,6 +655,7 @@ function act(key,anchor){
  }
 }
 document.addEventListener('pointerdown',e=>{
+ if(e.target.closest('[data-do=pin-draft]'))e.preventDefault();
  if(!e.target.closest('#popup,[data-do=menu],.kebab'))pop.hidden=true;
 });
 document.addEventListener('click',e=>{
@@ -678,6 +702,16 @@ function fingers(){
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y))};
 }
 board.addEventListener('click',e=>{
+ const flag=e.target.closest('.flag,.miss-node');
+ if(flag){
+  const id=flag.closest('.node').dataset.id;
+  const n=find(page(),id),isMiss=flag.classList.contains('miss-node');
+  if(!n)return;
+  if(isMiss)memory.missed.change(n,!tieneOlvido(page(),n));
+  else mark(n);
+  if(!e.detail)document.getElementById('n-'+id)?.querySelector(isMiss?'.miss-node':'.flag')?.focus({preventScroll:true});
+  return;
+ }
  const button=e.target.closest('.marcar-tema,.marcar-ficha,.repetir-onda');
  if(!button||!page().personaje||memory.lists.isPicking())return;
  if(button.classList.contains('repetir-onda')){celebrarFicha();return}
@@ -699,10 +733,7 @@ board.addEventListener('pointerdown',e=>{
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
  if(e.target.closest('.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
- if(e.target.closest('.flag')){
-  e.preventDefault();
-  const n=find(page(),e.target.closest('.node').dataset.id);mark(n);recent=null;return;
- }
+ if(e.target.closest('.flag,.miss-node')){e.preventDefault();recent=null;return}
  const pt=coords(e),el=e.target.closest('.node');
  pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
  if(pointers.size===2){
@@ -777,7 +808,7 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
- if(e.target.closest('textarea,input,select,[contenteditable=true],.marcar-tema,.marcar-ficha,.repetir-onda'))return;
+ if(e.target.closest('textarea,input,select,[contenteditable=true],.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node'))return;
  if(memory.lists.isPicking()&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
   e.preventDefault();memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
@@ -808,11 +839,8 @@ const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal
  rememberWord:(parent,word)=>{
   let child;
   autoFit=false;
-  commit(()=>{
-   const existing=page().nodes.find(n=>n.parent===parent.id&&n.title.toLocaleLowerCase()===word.toLocaleLowerCase());
-   child=existing||makeNode(page(),parent,word);
-   parent.collapsed=false;child.forgot=true;
-  },false,false,parent.id);
+  commit(()=>{child=marcarTrecho(page(),parent,word)},false,false,parent.id);
+  if(!child)return;
   followWord(child.id);
   celebrate(graph.map.get(child.id)?.el);
   notify('Palavra marcada em Memória.');
@@ -837,7 +865,7 @@ function mark(n){
  if(!n)return;
  commit(()=>{n.forgot=!n.forgot},false);
  if(n.forgot&&$('#recall').hidden&&innerWidth>=1100)memory.toggle(true);
- else if($('#recall').hidden)notify(n.forgot?'Marcado em Memória.':'Removido das pendências.');
+ else notify((n.forgot?'Guardado na Memória':'Retirado da Memória')+' · '+n.title);
 }
 // Mesmas coordenadas da tela para o teclado virtual, o título e as barras.
 function writingArea(){

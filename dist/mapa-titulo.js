@@ -66,8 +66,8 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   finish(e.key!=='Escape',false,e.shiftKey&&e.key==='Tab'?'ShiftTab':e.key);
   if(!active)board.focus({preventScroll:true});
  };
- // Ajustes visuais podem ser experimentados sem confirmar uma palavra pela metade.
- const effects=el=>el?.closest?.('#fx-open,#fx-panel');
+ // Efeitos e a marca de memória do rascunho não interrompem a digitação.
+ const effects=el=>el?.closest?.('#fx-open,#fx-panel,[data-do=pin-draft]');
  input.onblur=e=>{if(!effects(e?.relatedTarget))finish(true)};
  input.oninput=place;
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.

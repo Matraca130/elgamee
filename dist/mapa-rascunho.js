@@ -1,4 +1,4 @@
-import {find,makeNode} from './mapa-modelo.js';
+import {find,makeNode,setOlvido} from './mapa-modelo.js';
 
 // O nó só existe na apresentação enquanto o usuário está escrevendo.
 // Assim, sincronização, exportação, memória e histórico nunca recebem tópicos vazios.
@@ -26,5 +26,7 @@ export function confirmarRascunho(p,draft,word){
  const parent=find(p,draft.parentId);
  const {id,dx,dy,side}=draft.node;
  const icon=Object.hasOwn(icons,title)?icons[title]:'flow';
- return makeNode(p,parent,title,'',{id,icon,side,dx,dy});
+ const child=makeNode(p,parent,title,'',{id,icon,side,dx,dy});
+ if(draft.missed)setOlvido(p,child,true);
+ return child;
 }

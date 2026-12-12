@@ -119,8 +119,11 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
    const on=b.dataset.section===to;
    b.setAttribute('aria-pressed',on);document.getElementById(b.dataset.section).hidden=!on;
   }
-  $('#rec-scroll').hidden=to==='lists';$('#divide').hidden=to!=='lists';
-  if(enabled()){draw();sizePanel()}
+  $('#rec-scroll').hidden=to==='lists'||to==='olvidos';$('#divide').hidden=to!=='lists';
+  $('#miss-tools').hidden=to!=='olvidos'&&to!=='explain';
+  $('#olvidos').hidden=to!=='olvidos';
+  if(enabled())draw();
+  sizePanel();
  }
  function closeMenu(){popup.hidden=true;popup.replaceChildren()}
  function paint(){
@@ -303,7 +306,7 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
    link.innerHTML=icon('flag');link.onclick=()=>light(row.id);
    const label=button('dot',row.title,link.onclick,'memo-name');label.textContent=row.title;
    body.append(label);item.label=label;
-   actions.append(button('check','Já lembrei de '+row.title,()=>remove(row),'memo-done'),more);
+   actions.append(button('minus','Retirar da Memória · '+row.title,()=>remove(row),'memo-done'),more);
   }else{
    const area=el('div','memo-area'),field=el('textarea','memo-text');
    const grip=button('resize','Ajustar largura e altura com o mouse, toque ou setas',null, 'memo-size');
@@ -354,8 +357,8 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   root.style.setProperty('--topic',topic?topicColor(topic.color):'#a2abbe');
   if(row.flag){
    item.label.textContent=row.title;name(item.label,'Destacar '+row.title);
-   name(root.querySelector('.memo-done'),'Já lembrei de '+row.title);
-   name(link,'Não lembrei · '+row.title);
+   name(root.querySelector('.memo-done'),'Retirar da Memória · '+row.title);
+   name(link,'Ponto de memória · '+row.title);
   }else{
    link.innerHTML=icon(draft?'plus':topic?'link':'unlinked');
    name(link,draft?'Nova anotação':topic?'Destacar '+topic.title+' · Arraste para trocar':'Conectar a um tópico');
@@ -390,6 +393,7 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
  function draw(){
   const p=page(),rows=visibleRows(p,selected()),count=rows.length;
   $('#total').textContent=count;$('#badge').textContent=count;$('#badge').hidden=!count;
+  name($('.memory-btn'),count?'Memória · '+count:'Memória e PDFs');
   if(active!==p){
    active=p;glow=null;cancel();closeMenu();cache.clear();concealed.clear();
    $('#board').classList.remove('from-memory');

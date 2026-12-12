@@ -22,6 +22,64 @@ export function makeNode(p,parent,title,note='',extra={}){
  p.nodes.push(node);
  return node;
 }
+export function pontosRelacionados(p,n){
+ if(!n||!find(p,n.id))return [];
+ const links=new Set(),vistos=new Set([n.id]),filhos=[],outros=[];
+ for(const {a,b} of p.links){
+  if(a===n.id)links.add(b);
+  if(b===n.id)links.add(a);
+ }
+ for(const item of p.nodes){
+  if(vistos.has(item.id))continue;
+  if(item.parent===n.id)filhos.push(item);
+  else if(links.has(item.id))outros.push(item);
+  vistos.add(item.id);
+ }
+ return filhos.concat(outros);
+}
+const limparTrecho=text=>text.replace(/\s+/g,' ').trim();
+export const chaveTrecho=text=>limparTrecho(text).normalize('NFC').toLowerCase();
+// A bandeira antiga (forgot) continua reservada para a lista de Memória.
+export function marcarTrecho(p,n,text){
+ const alvo=n&&find(p,n.id);
+ const titulo=typeof text==='string'?limparTrecho(text):'';
+ if(!alvo||!titulo||titulo.length>120)return null;
+ const chave=chaveTrecho(titulo);
+ let ponto=alvo;
+ if(chaveTrecho(alvo.title)!==chave){
+  ponto=p.nodes.find(item=>item.parent===alvo.id&&chaveTrecho(item.title)===chave)
+   ||makeNode(p,alvo,titulo);
+  alvo.collapsed=false;
+ }
+ ponto.forgot=true;
+ return ponto;
+}
+// Uma string vazia representa o tópico inteiro. Espaços sozinhos não criam uma marca.
+function textoOlvido(text){
+ if(text==='')return '';
+ if(typeof text!=='string')return null;
+ const trecho=limparTrecho(text);
+ return trecho&&trecho.length<=120?trecho:null;
+}
+function indiceOlvido(p,n,text){
+ const chave=chaveTrecho(text);
+ return p.olvidos?.findIndex(o=>o.topic===n.id&&chaveTrecho(o.text)===chave)??-1;
+}
+export function tieneOlvido(p,n,text=''){
+ return !!(p?.olvidos?.length&&n&&textoOlvido(text)!==null&&indiceOlvido(p,n,text)>=0&&find(p,n.id));
+}
+export function setOlvido(p,n,value,text=''){
+ const trecho=textoOlvido(text);
+ if(typeof value!=='boolean'||trecho===null||!p||!n||!find(p,n.id))return false;
+ const i=indiceOlvido(p,n,trecho);
+ if(value===(i>=0))return false;
+ if(value)(p.olvidos??=[]).push({topic:n.id,text:trecho});
+ else{
+  p.olvidos.splice(i,1);
+  if(!p.olvidos.length)delete p.olvidos;
+ }
+ return true;
+}
 export function descendants(p,id){
  const active=new Set([id]);
  // Parents precede children in normal documents and after import.
@@ -34,6 +92,10 @@ export function removeBranch(p,id){
  p.nodes=p.nodes.filter(n=>!ids.has(n.id));
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
  for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
+ if(p.olvidos){
+  p.olvidos=p.olvidos.filter(o=>!ids.has(o.topic));
+  if(!p.olvidos.length)delete p.olvidos;
+ }
 }
 export function copyBranch(from,id,to,parent){
  const ids=descendants(from,id), fork=new Map();
@@ -54,6 +116,7 @@ export function copyPage(src,name,mode){
   out.id=uid();
   delete out.study;
   delete out.personaje;
+  delete out.olvidos;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
    n.forgot=false;n.memorySide=0;delete n.completo;
@@ -123,8 +186,20 @@ export function readBook(data){
    return {id,text:str(row.text??'',16000),topic:ids.has(row.topic)?row.topic:null,side:row.side===1?1:0,
     w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
   });
+  if(p.olvidos!==undefined&&!Array.isArray(p.olvidos))bad();
+  const olvidos=[],vistos=new Set();
+  for(const entry of p.olvidos??[]){
+   if(!entry||typeof entry.topic!=='string')bad();
+   const {topic}=entry,text=textoOlvido(entry.text);
+   if(text===null)bad();
+   if(!ids.has(topic))continue;
+   const k=topic+':'+chaveTrecho(text);
+   if(vistos.has(k))continue;
+   vistos.add(k);
+   olvidos.push({topic,text});
+  }
   return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
-   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study)};
+   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),...(olvidos.length?{olvidos}:{})};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  const repaso=readRepaso(data.repaso);

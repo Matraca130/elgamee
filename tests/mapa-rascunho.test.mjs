@@ -76,3 +76,15 @@ test('remover o pai durante a digitação não deixa um subtópico órfão',()=>
  assert.equal(confirmarRascunho(p,draft,'Sem ramo'),null);
  assert.deepEqual(p,before);
 });
+
+test('O sinal de dúvida no rascunho só entra em Olvidos ao confirmar a palavra',()=>{
+ const {p,parent}=exemplo();
+ const draft=iniciarRascunho(p,parent);
+ draft.missed=true;
+ assert.equal(confirmarRascunho(p,draft,''),null);
+ assert.equal(p.olvidos,undefined);
+ const n=confirmarRascunho(p,draft,'Ponto');
+ assert.deepEqual(p.olvidos,[{topic:n.id,text:''}]);
+ assert.ok(!n.forgot);
+ assert.ok(parent.forgot);
+});

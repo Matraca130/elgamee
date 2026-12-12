@@ -53,6 +53,10 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 - Para criar ou revisar um personagem jogável, siga o [padrão de criação de personagens](docs/decisoes/criacao-de-personagens.md). Organize as características em uma ficha, reutilize `Personagem2D` e valide as formas e os movimentos na arena.
 - Entregue cada caminho como uma partida completa. Implemente repouso, movimento, esquiva, ataques, reação ao impacto e transições em todas as formas previstas. Jogue da entrada do curso à tela de conclusão com as habilidades equipadas e registre quais controles foram testados.
 
+## Mapa mental
+
+Mantenha **Memória** e **Olvidos** independentes. A bandeira dourada e a tecla M guardam pontos de estudo. O sinal de interrogação coral marca uma dificuldade de recordação. Uma ação jamais altera a outra lista ou o progresso da ficha. Preserve a distinção nas revisões, cópias de segurança e sincronização. Consulte [Memória e Olvidos](docs/decisoes/mapa-mental.md#olvidos).
+
 ## Continuidade do projeto
 
 - Use o [README](README.md) para retomar o projeto e consulte o [registro de decisões](docs/decisoes/README.md) antes de mudar uma área já documentada.
