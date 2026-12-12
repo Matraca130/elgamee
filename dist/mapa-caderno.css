@@ -1,4 +1,4 @@
-/* Papel de estudo ao lado do mapa. As duas listas têm rolagem independente. */
+/* Papel de estudo ao lado do mapa. Na vista dupla as duas colunas rolam juntas. */
 #recall{
  --lav:#684cce;--ink:#21273b;--sub:#5d667e;--rule:#e2e6f0;--wash:#f0edff;
  position:relative;inset:auto;flex:none;width:var(--extent,365px);min-width:0;min-height:0;
@@ -186,3 +186,55 @@ main{container:map / size}
 @container map (max-height:460px){
  .rec-open #selection{margin-top:0}
 }
+
+/* La fila compartida mantiene a la vista la relación entre las dos notas. */
+#sheets.dual .sheet-head{min-height:52px}
+#sheets.dual .sheet-head strong{line-height:1.15;overflow-wrap:anywhere;min-width:0}
+#sheets.dual .sheet:last-child .sheet-head strong{color:#087462}
+#sheets.dual .sheet:last-child .sheet-count{background:#ddf7f0;color:#096958}
+#sheets.dual .memo-list{overflow-anchor:none}
+#sheets.dual .memo-list:after{display:none}
+#sheets.dual .memo-row.paired{background:#f7f6fe;border-bottom-color:#e0dbf6}
+#sheets.dual .memo-row.key-point.paired{background:#edf9f6;border-bottom-color:#d2efe8}
+#recall .memo-row.key-point.paired :is(.memo-text,.memo-name,.memo-link){color:#075f54;font-weight:620}
+#recall .memo-row.key-point.paired .memo-text:focus{border-color:#40ab97}
+#sheets.dual .memo-row.lit{background:#eeeaff;box-shadow:inset 3px 0 #7653d1}
+#sheets.dual .memo-row.key-point.lit{background:#d8f7ef;box-shadow:inset 3px 0 #168f79}
+#sheets.dual .memo-row.paired:focus-within{border-radius:6px}
+#sheets.dual .memo-row.pair-slot .memo-link{display:none}
+#sheets.dual .memo-row.pair-slot .memo-text:not(:focus){border:1px dashed #dadfec}
+#sheets.dual .memo-row.pair-target{outline:1px dashed #7d6ec2;outline-offset:-2px;cursor:crosshair}
+#sheets.dual .memo-row.pair-target :is(.memo-text,button){cursor:crosshair}
+#sheets.dual .memo-row.pair-target:is(:hover,.memo-target){outline:2px solid #169a84;background:#dff9f2}
+#sheets.dual .memo-row{border-radius:6px;padding-inline:2px}
+#sheets.dual .memo-row .memo-text::placeholder{font-size:.895rem;font-weight:400}
+#sheets.dual .memo-row.key-point .memo-text::placeholder{color:#47736e}
+@container sheet (max-width:205px){
+ #sheets.dual .sheet-head{padding-inline:4px}
+ #sheets.dual .sheet-head strong{font-size:.8125rem}
+ #sheets.dual .memo-row.is-draft .memo-link{display:none}
+ #sheets.dual .memo-row .memo-text{padding-left:5px}
+}
+@container sheet (max-width:164px){
+ #sheets.dual .sheet-head strong{font-size:.76rem}
+ #recall #sheets.dual .sheet-head button{min-width:25px;padding:2px}
+}
+.memory-points{display:flex;flex-direction:column;align-items:inherit;gap:4px;max-width:100%;min-width:0;margin-top:6px}
+#board .memory-point{
+ color:#94f6dd;background:#133838;border:1px solid #49c6b08c;
+ gap:6px;min-width:0;max-width:100%;min-height:28px;padding:4px 9px;
+ border-radius:9px;font:600 .94rem/1.32 system-ui;text-align:left;
+}
+#board .memory-point::before{content:"";flex:none;background:#6de0c7;transform:rotate(45deg);width:6px;height:6px;border-radius:1px;margin:0 2px}
+#board .memory-point.memory-more{font-size:.875rem;background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+#board .memory-point.memory-more::before{display:none}
+#board .memory-point span{display:-webkit-box;min-width:0;overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#board .memory-point img{width:54px;height:38px;object-fit:contain;background:white;border-radius:5px;min-width:0}
+#board .memory-point:is(:hover,:focus-visible){color:#edfffa;background:#14504a;border-color:#8becd6}
+#board .node.memory-key .title-text{color:#90f6db}
+#board .leaf:has(.memory-points){min-height:54px}
+#board .leaf .memory-points{align-items:flex-start;margin-inline:6px}
+#board:not(.compact) .left.leaf .memory-points{align-items:flex-end}
+#board.compact .center:has(.memory-points){display:grid;grid-template-columns:75px minmax(0,1fr);gap:5px}
+#board.compact .center:has(.memory-points)>:is(.memory-points,.desc,strong,.error-hojas){grid-column:2;margin-top:0}
+#board.compact .center .memory-points{align-items:flex-start}

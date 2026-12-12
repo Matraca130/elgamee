@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMapSync} from '../dist/mapa-sync.js';
+import {vincularCorreccion} from '../dist/mapa-errores.js';
 import {page,makeNode,readBook,removeBranch,setOlvido,tieneOlvido,uid} from '../dist/mapa-modelo.js';
 
 // Dois editores partem da mesma revisão. O segundo já gravou no servidor
@@ -43,6 +44,32 @@ async function editores(t,iniciar=()=>{}){
    return livro.pages;
   }};
 }
+
+test('A correção acompanha a palavra que foi unificada ao sincronizar',async t=>{
+ const {a,b,combinar,notices}=await editores(t);
+ const x=makeNode(a,a.nodes[0],'Resposta'),y=makeNode(b,b.nodes[0],'Resposta');
+ vincularCorreccion(a.nodes[1],x);
+ b.nodes[1].dx=65;
+ const pages=await combinar();
+ assert.equal(pages.length,1);
+ const {nodes}=pages[0];
+ assert.equal(nodes.length,3);
+ assert.equal(nodes[1].correccionId,y.id);
+ assert.equal(nodes[1].title,'Resposta');
+ assert.equal(nodes[1].errorInicial.title,'Ramo');
+ assert.equal(nodes[1].dx,65);
+ assert.deepEqual(notices,[]);
+});
+
+test('Ligar a correção a um destino excluído no outro aparelho preserva ambas as versões',async t=>{
+ const {a,b,combinar}=await editores(t,p=>makeNode(p,p.nodes[0],'Resposta'));
+ vincularCorreccion(a.nodes[1],a.nodes[2]);
+ removeBranch(b,b.nodes[2].id);
+ const pages=await combinar();
+ assert.equal(pages.length,2);
+ assert.equal(pages[0].nodes[1].title,'Ramo');
+ assert.equal(pages[1].nodes[1].correccionId,pages[1].nodes[2].id);
+});
 
 test('Marcas de olvido combinam com a memória, o texto e a conclusão do mesmo ramo',async t=>{
  const edit=await editores(t),{a,b}=edit;

@@ -116,7 +116,11 @@ As bandeiras continuam em cada tópico. Toque no nome de uma marca para localiza
 
 Arraste o elo até o tópico ou toque no elo e depois no destino. A seta só acompanha o gesto. Um toque no elo ligado alterna o brilho do tópico. A ligação usa o identificador do tópico e permanece ao renomear. Excluir um ramo desliga suas notas livres e preserva o texto e o manuscrito.
 
-**Dividir** abre duas listas lado a lado. Arraste a barra central ou use as setas do teclado. **Juntar** preserva a lista de origem de cada item. Use o olho para estudar sem ver uma das listas. A lixeira pede confirmação antes de limpar a lista visível correspondente. A limpeza mantém os tópicos e aceita Desfazer. Em telas estreitas, a Memória fica abaixo do mapa e a barra externa ajusta a altura.
+**Dividir** mostra **Explicación** à esquerda e **Punto clave** à direita. Escrever na célula vazia da mesma linha forma o par. Tab leva da explicação ao ponto. Para ligar duas notas existentes, arraste o elo ou clique no elo e na linha da outra coluna. A altura e a rolagem das duas colunas acompanham os pares. **Separar el par** conserva os dois textos. **Juntar** mantém os vínculos e os lados originais.
+
+O ponto aparece em turquesa no tema da explicação, no tema do ponto se só ele estiver ligado, ou no centro da página se o par estiver solto. Um clique no ponto abre a Memória e destaca o par. O olho da direita esconde os pontos também no mapa. A lista mantém o texto integral e o mapa mostra até três linhas por ponto. **Ver … más** expande os pontos adicionais. O tamanho da etiqueta entra no cálculo das posições e das linhas. Os pontos nunca viram ramos adicionais ou marcas de Olvidos.
+
+O campo opcional `pair` referencia pelo ID a outra metade na mesma página. Fica na nota direita, ou na esquerda se a direita for uma bandeira. As notas antigas que compartilham um tópico já aparecem no mapa e só formam par automático se houver uma única candidata livre de cada lado. A barra central ajusta a largura de cada coluna. A lixeira pede confirmação e aceita Desfazer. Em telas estreitas o painel fica abaixo do mapa.
 
 A página guarda as notas em `memory`, a divisão em `memoryDual` e `memorySplit`, e o lado das marcas em `memorySide`. As páginas antigas começam com as marcas na primeira lista. A cópia de segurança e a sincronização incluem as duas listas. Uma página duplicada começa uma nova tentativa vazia. O tamanho externo do painel fica por navegador. Ocultar itens é temporário.
 
@@ -222,7 +226,11 @@ O navegador guarda as alterações enquanto está sem conexão e tenta reenviar 
 
 ## Erro e correção no mapa
 
-Selecione a palavra e use **Me equivoqué** para corrigir seu título ou a nota. O mapa preenche a folha de baixo com a resposta que estava escrita. A de cima recebe a correção. **Marcar para después** deixa a resposta inicial em vermelho e mostra **Por corregir** até a revisão. Um clique na folha de baixo reabre o par completo. **Quitar marca** conserva o valor atual. Desfazer e refazer incluem a marca e a correção na mesma operação.
+Selecione uma palavra e clique em **Me equivoqué**. Digite a resposta sobre a primeira tentativa e confirme com ✓ ou Enter. **Después** permite deixar o erro pendente. Clique em **Por corregir** ou na folha de cima para corrigir de novo. **Nota** abre a comparação do texto completo da anotação. A folha vermelha de baixo mostra a primeira tentativa e abre a comparação. **Quitar marca** conserva a resposta atual. Desfazer e refazer incluem a marca e a correção na mesma operação.
+
+Para aproveitar uma resposta já escrita, use **Elegir del mapa** e clique na palavra correta da mesma página. Uma linha verde pontilhada liga as duas palavras. O ícone de corrente localiza a referência mesmo em um ramo recolhido. O estudante pode voltar ao rascunho com **Volver** ou cancelar sem salvar com Esc. A referência fica separada das setas, dos grupos e dos ciclos.
+
+O campo opcional `correccionId` guarda o destino e o título recebe uma cópia da resposta escolhida. Renomear o destino mantém a resposta que o aluno registrou. Apagar o destino ou usar **Desvincular palabra** mantém as duas folhas. Uma nova correção manual do título substitui o vínculo. Ao copiar, o vínculo acompanha a cópia quando os dois extremos estão presentes. A sincronização conserva versões separadas em caso de ambiguidade.
 
 O campo opcional `errorInicial` do nó guarda somente a primeira versão de `title` ou `note` para cada marca. A resposta vigente continua no título ou na nota que o restante do mapa usa. Corrigir outra vez mantém a primeira tentativa. A aprovação de uma sugestão de título ou nota na revisão de sessão segue a mesma regra. Apenas abrir a revisão ou dispensar uma sugestão mantém o mapa intacto. A marca é independente da bandeira de Memória e de Olvidos.
 

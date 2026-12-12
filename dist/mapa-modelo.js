@@ -1,6 +1,7 @@
 import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {leerErrorInicial} from './mapa-errores.js';
+import {limpiarPares} from './mapa-pares.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -104,8 +105,10 @@ export function removeBranch(p,id){
  }
  const ids=descendants(p,id);
  p.nodes=p.nodes.filter(n=>!ids.has(n.id));
+ for(const n of p.nodes)if(ids.has(n.correccionId))delete n.correccionId;
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
  for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
+ limpiarPares(p);
  if(p.olvidos){
   p.olvidos=p.olvidos.filter(o=>!ids.has(o.topic));
   if(!p.olvidos.length)delete p.olvidos;
@@ -143,7 +146,11 @@ export function copyBranch(from,id,to,parent){
   fork.set(n.id,ent);
  }
  for(const {a,b,route} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id,...routeFields(route)});
- for(const n of source)if(n.ciclo)fork.get(n.id).ciclo=remapCiclo(n.ciclo,key=>fork.get(key).id);
+ for(const n of source){
+  const ent=fork.get(n.id);
+  if(n.ciclo)ent.ciclo=remapCiclo(n.ciclo,key=>fork.get(key).id);
+  if(fork.has(n.correccionId))ent.correccionId=fork.get(n.correccionId).id;
+ }
  return fork.get(id);
 }
 export function copyPage(src,name,mode){
@@ -157,6 +164,7 @@ export function copyPage(src,name,mode){
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
    if(n.ciclo)n.ciclo=remapCiclo(n.ciclo,key=>ids.get(key));
+   if(n.correccionId)n.correccionId=ids.get(n.correccionId);
    n.forgot=false;n.memorySide=0;delete n.completo;
    const route=n.parent&&readRoute(n.route);
    if(route)n.route=route;else delete n.route;
@@ -232,6 +240,12 @@ export function readBook(data){
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{}),
     ...(i&&n.agrupado===true?{agrupado:true}:{})};
   });
+  // El destino puede venir después del origen. Una referencia inválida
+  // nunca descarta el intento inicial ni la corrección ya escrita.
+  nodes.forEach((n,i)=>{
+   const id=p.nodes[i].correccionId;
+   if(n.errorInicial?.title&&n.errorInicial.title!==n.title&&ids.has(id)&&id!==n.id)n.correccionId=id;
+  });
   const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
   // Os ciclos são grafos dirigidos sobre os filhos. A árvore continua acíclica.
   if(p.nodes.some(n=>n.ciclo!==undefined)){
@@ -265,8 +279,10 @@ export function readBook(data){
    if(ids.has(id)||rows.has(id))bad();
    rows.add(id);
    return {id,text:str(row.text??'',16000),topic:ids.has(row.topic)?row.topic:null,side:row.side===1?1:0,
-    w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
+    w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image),
+    ...(typeof row.pair==='string'?{pair:row.pair}:{})};
   });
+  limpiarPares({nodes,memory});
   if(p.olvidos!==undefined&&!Array.isArray(p.olvidos))bad();
   const olvidos=[],vistos=new Set();
   for(const entry of p.olvidos??[]){
