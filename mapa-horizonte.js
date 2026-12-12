@@ -1,11 +1,4 @@
-import {galaxiasMapa} from './mapa-galaxias.js';
-
-// O centro geométrico do nó também inclui o nome, anotações e progresso.
-// O céu acompanha o centro do disco, inclusive no cartão horizontal compacto.
-export function centroDoHalo(q,halo){
- return {x:q.x-q.w/2+halo.offsetLeft+halo.offsetWidth/2,
-         y:q.y-q.h/2+halo.offsetTop+halo.offsetHeight/2};
-}
+import {galaxiasMapa} from './mapa-galaxias.js?v=profundidad-1';
 
 export function horizonteMapa(){
  let disco;
@@ -45,31 +38,23 @@ export function horizonteMapa(){
 // A preferência desligada dispensa o worker e os dois canvases do céu.
 export function universoMapa(capa){
  const montar=horizonteMapa();
- let situar,posicao,compacto,ativo=false,pendente=false;
+ let pintado=false,ativo=false,pendente=false;
  function pintar(){
   pendente=false;
   if(!ativo)return;
-  situar=galaxiasMapa(capa);
-  situar(posicao,compacto);
+  galaxiasMapa(capa);
+  pintado=true;
  }
- function acompanhar(centro){
-  // O arraste altera o translate dos nós sem recalcular o layout.
-  const deslocamento=centro.el.style.translate;
-  if(capa.style.translate!==deslocamento)capa.style.translate=deslocamento;
- }
- function atualizar(centro,compact,ligado){
+ // Só o anel pertence ao nó. O céu conserva sua posição na janela.
+ function atualizar(centro,ligado){
   ativo=ligado;
   if(!ativo)return;
-  const halo=centro.el.querySelector('.halo');
-  montar(halo);
-  posicao=centroDoHalo(centro,halo);
-  compacto=compact;
-  if(situar)situar(posicao,compacto);
-  else if(!pendente){
+  montar(centro.el.querySelector('.halo'));
+  if(!pintado&&!pendente){
    pendente=true;
    if(typeof requestIdleCallback==='function')requestIdleCallback(pintar,{timeout:350});
    else requestAnimationFrame(pintar);
   }
  }
- return {atualizar,acompanhar};
+ return {atualizar};
 }

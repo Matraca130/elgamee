@@ -17,7 +17,11 @@ export function destinoDelBoton(p,id,etapa){
 export function ubicarAtajos(rect,w,h,derecha,area,otros,ancla=rect,eje=h/2){
  const x=(ancla.left+ancla.right)/2,y=(ancla.top+ancla.bottom)/2;
  const izq=[rect.left-w-4,y-eje],der=[rect.right+4,y-eje];
- const lugares=[derecha?der:izq,derecha?izq:der,[x-w/2,rect.bottom+5],[x-w/2,rect.top-h-5]];
+ // Si la palabra está contra un borde, arriba y abajo suelen estar los
+ // otros pasos. Usar también las esquinas antes de cubrir un título.
+ const lados=derecha?[der,izq]:[izq,der],arriba=rect.top-h-5,abajo=rect.bottom+5;
+ const lugares=[...lados,[x-w/2,abajo],[x-w/2,arriba]];
+ for(const [a] of lados)lugares.push([a,abajo],[a,arriba]);
  let mejor,costo=Infinity;
  for(const [a,b] of lugares){
   const left=clamp(a,area.left,area.right-w),top=clamp(b,area.top,area.bottom-h);
@@ -132,6 +136,8 @@ export function atajosDelMapa({board,barra,page,contexto,crear,seleccionar,obsta
   const ancla=grupo?el.querySelector('.gv-linha')?.getBoundingClientRect():r;
   const limites={left:area.left+4,top:area.top+4,right:area.right-4,bottom:area.bottom-4};
   const otros=obstaculos(id,area);
+  const miniatura=board.parentElement?.querySelector('.mt-canto:not([hidden])');
+  if(miniatura)otros.push(miniatura.getBoundingClientRect());
   const derecha=el.classList.contains('right')||!n.parent;
   const eje=grupo&&!base.hidden?base.offsetTop+base.offsetHeight/2:barra.offsetHeight/2;
   const {left,top}=ubicarAtajos(rect,barra.offsetWidth,barra.offsetHeight,
