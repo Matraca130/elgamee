@@ -34,6 +34,12 @@ function conversation(input) {
   return null;
 }
 
+const chaveRascunho=id=>'atlas-mapa-rascunho-v1-'+id;
+const chaveEnvio=id=>'atlas-mapa-ultimo-v1-'+id;
+export function temConversaLocal(id){
+  return Boolean(read(chaveRascunho(id))||read(chaveEnvio(id)));
+}
+
 export function abrirChat({pageId, title, branch, all, insert, review, pending=[], truncated=false}) {
   if (document.querySelector('dialog.map-chat[open]')) return;
   const reviewing = typeof review === 'string' && Boolean(review.trim());
@@ -123,8 +129,8 @@ export function abrirChat({pageId, title, branch, all, insert, review, pending=[
     </div>`;
   const find = key => dialog.querySelector('[data-mc="' + key + '"]');
   const scope = find('scope'), question = find('question'), answer = find('answer');
-  const draftKey = 'atlas-mapa-rascunho-v1-' + pageId;
-  const sentKey = 'atlas-mapa-ultimo-v1-' + pageId;
+  const draftKey = chaveRascunho(pageId);
+  const sentKey = chaveEnvio(pageId);
   const status = text => { find('status').textContent = text; };
   if (reviewing) {
     question.value = reviewQuestion;

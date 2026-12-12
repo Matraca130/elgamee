@@ -34,9 +34,25 @@ export function marcar(p,n){
  }
  return progreso(p);
 }
+// El catálogo abre una ficha real. No suma marcas de versiones diferentes.
+function masAvanzada(p,actual){
+ const a=progreso(p),b=progreso(actual);
+ // Una ficha sin temas cuenta como 0 %. Las completas siempre alcanzan el 100 %.
+ const diferencia=a.hechos*(b.total||1)-b.hechos*(a.total||1);
+ if(diferencia)return diferencia>0;
+ if(a.hechos!==b.hechos)return a.hechos>b.hechos;
+ if((a.total===0)!==(b.total===0))return a.total>0;
+ // El orden de llegada puede cambiar al sincronizar. Desempatar por ID estable.
+ const original='estudio-'+p.personaje;
+ return p.id===original||(actual.id!==original&&p.id<actual.id);
+}
 export function indiceFichas(pages){
  const indice=new Map();
- for(const p of pages)if(personajes.has(p.personaje)&&!indice.has(p.personaje))indice.set(p.personaje,p);
+ for(const p of pages){
+  if(!personajes.has(p.personaje))continue;
+  const actual=indice.get(p.personaje);
+  if(!actual||masAvanzada(p,actual))indice.set(p.personaje,p);
+ }
  return indice;
 }
 export function listar(pages,grupo='',estado='',texto=''){
