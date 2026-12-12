@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {menuSeleccion} from '../dist/mapa-menu-seleccion.js';
+import {readFile} from 'node:fs/promises';
+import {menuSeleccion,accionesRaton} from '../dist/mapa-menu-seleccion.js';
 
 function ejemplo(){
  const area={left:70,top:90,right:870,bottom:690};
@@ -97,4 +98,58 @@ test('El observador solo sigue el tablero y el menú abiertos y no restaura una 
  assert.equal(observados.size,0);
  notificar();
  assert.equal(estilos.size,0);
+});
+
+function ejemploAcciones(){
+ const p={nodes:[
+  {id:'raiz'},{id:'a',parent:'raiz'},{id:'b',parent:'raiz',pulse:true},
+  {id:'ciclo',parent:'raiz',ciclo:{etapas:[{id:'etapa'}],enlaces:[]}},
+  {id:'etapa',parent:'ciclo'},{id:'detalle',parent:'etapa'}
+ ],links:[]};
+ const grafo={map:new Map(p.nodes.map(n=>[n.id,{n,el:{},etapa:n.id==='etapa'?1:0}]))};
+ return {p,grafo,estado:(...ids)=>accionesRaton(p,grafo,ids)};
+}
+
+test('El clic derecho muestra solo cuatro iconos, sin texto, títulos emergentes ni controles de tamaño',async()=>{
+ const html=await readFile(new URL('../dist/mapa-mental.html',import.meta.url),'utf8');
+ const botones=html.match(/<button [^>]*data-raton=[^>]*>.*?<\/button>/g);
+ assert.deepEqual(botones.map(b=>b.match(/aria-label="([^"]+)"/)[1]),['Agrupar','Essencial','Conectar','Adicionar subciclo']);
+ for(const b of botones){
+  assert.match(b,/data-i="\w+"><\/button>$/);
+  assert.doesNotMatch(b,/title=|data-do=/);
+ }
+ assert.doesNotMatch(html,/raton-palabras/);
+});
+
+test('Se puede iniciar una flecha o conectar dos en orden, sin repetir una conexión',()=>{
+ const {p,estado}=ejemploAcciones();
+ assert.deepEqual(estado('a'),{agrupar:true,pulse:true,marcado:'false',conectar:true,subciclo:false,abrir:false});
+ assert.equal(estado('b').marcado,'true');
+ assert.equal(estado('a','b').marcado,'mixed');
+ assert.equal(estado('a','b').conectar,true);
+ assert.equal(estado('b','a','detalle').conectar,false);
+ p.links.push({a:'b',b:'a',arrow:true});
+ assert.equal(estado('a','b').conectar,false);
+ assert.equal(estado('ciclo','etapa').conectar,false);
+});
+
+test('Solo una etapa numerada permite añadir o abrir su propio subciclo',()=>{
+ const {p,estado}=ejemploAcciones();
+ assert.equal(estado('etapa').subciclo,true);
+ assert.equal(estado('etapa').abrir,false);
+ assert.equal(estado('etapa','b').agrupar,false);
+ assert.equal(estado('etapa','b').subciclo,false);
+ assert.equal(estado('detalle').subciclo,false);
+ assert.equal(estado('ciclo').subciclo,false);
+ p.nodes.find(n=>n.id==='etapa').ciclo={etapas:[{id:'interno'}],enlaces:[]};
+ assert.equal(estado('etapa').abrir,true);
+});
+
+test('No se actúa en el centro, con una selección vacía o sobre un nodo que dejó de verse',()=>{
+ const {grafo,estado}=ejemploAcciones();
+ delete grafo.map.get('b').el;
+ for(const ids of [[],['raiz'],['falta'],['a','b']]){
+  const e=estado(...ids);
+  assert.ok(!e.agrupar&&!e.pulse&&!e.conectar&&!e.subciclo);
+ }
 });
