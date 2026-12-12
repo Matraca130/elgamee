@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=palavra-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
 <link rel="stylesheet" href="./mapa-efeitos.css?v=sistema-1">
-<link rel="stylesheet" href="./mapa-tempo.css?v=avisos-1">
+<link rel="stylesheet" href="./mapa-tempo.css?v=margens-2">
 <link rel="stylesheet" href="./mapa-personajes.css?v=niveles-1">
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
 <link rel="stylesheet" href="./mapa-olvidos.css">
@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
 <link rel="stylesheet" href="./mapa-puntos-libres.css">
 <link rel="stylesheet" href="./mapa-digitar.css?v=recorrido-1">
-<script type="module" src="./mapa-mental.js?v=recorrido-1"></script>
+<script type="module" src="./mapa-mental.js?v=margens-2"></script>
 </head>
 <body>
 <header>
@@ -96,8 +96,13 @@
    <div id="time-digits" role="timer" aria-live="off">00:00</div>
    <div id="time-dial" hidden><span></span></div>
    <div id="time-total"></div>
+   <div id="time-caption" aria-hidden="true" hidden></div>
   </div>
-  <div id="time-previews" role="group" aria-label="Prévia dos avisos de tela" hidden>
+  <div id="time-preferences" role="group" aria-label="Avisos do cronômetro">
+   <button type="button" id="time-ondas" role="switch" aria-checked="true">Ondas de plasma</button>
+   <button type="button" id="time-som" role="switch" aria-checked="true">Som final</button>
+  </div>
+  <div id="time-previews" role="group" aria-label="Prévia das ondas de plasma" hidden>
    <span>Ver avisos</span>
    <button type="button" data-min="8" aria-label="Prévia de 8 minutos">8 min</button>
    <button type="button" data-min="3" aria-label="Prévia de 3 minutos">3 min</button>
@@ -137,6 +142,7 @@
 <div class="space-map"><main>
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="stars" aria-hidden="true"></div>
+  <div id="time-alert" aria-hidden="true" hidden></div>
   <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="nodes"></div></div>
   <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
    <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
