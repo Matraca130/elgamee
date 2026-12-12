@@ -226,11 +226,13 @@ Abra **Cronômetro** na barra superior, escolha o modo e a etapa inicial e toque
 - **Pomodoro** começa com 25 minutos de foco e 5 de descanso. Ambos são ajustáveis. O descanso começa automaticamente e o próximo foco aguarda o estudante. Pausas e descansos ficam fora dos tempos de estudo.
 - **Por etapa** permite três limites, inicialmente 10, 15 e 10 minutos. Ao atingir um limite o relógio aguarda a escolha da próxima etapa. Quando as três terminam, a sessão é registrada automaticamente.
 
-O contador continua visível no modo foco quando a barra se esconde. Enquanto o relógio corre, ondas azuis entram pelas quatro bordas e se dissipam antes de alcançar os ramos centrais. Cada margem ocupa até 11% do lado menor do mapa, com limite de 104 px. Três curvas vetoriais por lado se alternam a cada 3,6 segundos. Ao pausar o relógio, as ondas desaparecem.
+O contador continua visível no modo foco quando a barra se esconde. As ondas indicam que o tempo está acabando. Em **Livre**, durante a pausa e quando faltam mais de 8 minutos, o fundo fica sem ondas.
 
-Em **Pomodoro** e **Por etapa**, o azul ganha brilho aos **8 minutos**. Aos **3 minutos**, a cor muda para vermelho e se intensifica um pouco no **último minuto**. Ao terminar, o azul volta por alguns segundos. A legenda de cada aviso é temporária. Enquanto a contagem continua, as ondas seguem em movimento mesmo depois de a legenda desaparecer.
+Em **Pomodoro** e **Por etapa**, ondas azuis aparecem nas quatro bordas quando faltam **8 minutos**. Aos **3 minutos**, elas ficam vermelhas, aceleram e avançam um pouco mais. No **último minuto**, o brilho, o alcance e a velocidade aumentam de acordo com os segundos restantes. Ao iniciar ou retomar uma contagem curta, o efeito já corresponde ao tempo que falta. Ao terminar, o azul volta por alguns segundos.
 
-Em **Cronômetro**, alterne **Ondas de plasma** e **Som final** separadamente, mesmo com a contagem em andamento. As escolhas ficam neste navegador e valem para os outros mapas. Desligar as ondas interrompe o efeito em curso. Com as ondas ligadas, use **Ver avisos** antes de iniciar para testar cada cor. A pausa dos efeitos do mapa e a preferência de movimento reduzido mantêm uma borda estática.
+As ondas se dissipam antes de atingir o centro. A faixa de cada lado ocupa de 10% a 20% da dimensão menor do mapa, com limite de 188 px. O fim da legenda mantém o movimento contínuo. A preferência de movimento reduzido e a pausa dos efeitos mantêm a indicação de cor e largura sem animação.
+
+Em **Cronômetro**, alterne **Ondas de plasma** e **Som final** separadamente, mesmo com a contagem em andamento. As escolhas ficam neste navegador e valem para os outros mapas. Desligar as ondas interrompe o efeito em curso. Com as ondas ligadas, use **Ver avisos** antes de iniciar para testar cada cor.
 
 Cada página guarda a configuração, a sessão em andamento e o histórico em `study`. O mapa salva as transições e calcula o intervalo decorrido pelo relógio do dispositivo. A troca de página pausa a sessão. Desfazer uma edição preserva o histórico. Duplicar uma página inicia um histórico vazio. A cópia de segurança inclui os registros e pausa a sessão na cópia. Os mesmos dados acompanham a sincronização dos mapas quando o estudante entra na conta.
 

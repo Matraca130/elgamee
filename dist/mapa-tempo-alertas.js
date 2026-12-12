@@ -38,9 +38,8 @@ export function preferenciasTempo(storage){
 // A faixa de fundo acompanha o relógio. O aviso pontual tem sua própria
 // duração para que o fim da legenda nunca corte uma onda em movimento.
 export function faixaTempo(view){
- if(!view?.running||view.remaining===0)return null;
- const ms=view.remaining;
- if(ms===null||ms>480000)return 'base';
+ const ms=view?.remaining;
+ if(!view?.running||!(ms>0&&ms<=480000))return null;
  return ms<=60000?'1':ms<=180000?'3':'8';
 }
 
@@ -62,7 +61,18 @@ export function alertasTempo(preferencias){
  const voz=document.createElement('div');
  voz.className='time-voz';voz.setAttribute('role','status');voz.setAttribute('aria-atomic','true');
  document.body.append(voz);
- let fim,pendente,fundo=null,aviso=null;
+ let fim,pendente,fundo=null,aviso=null,segundos=60;
+ // Mudar a duração no CSS deslocaria a posição das curvas em andamento.
+ // Ajuste apenas a velocidade, mantendo a fase de cada onda.
+ let ritmo=1;
+ function ajustarRitmo(){
+  for(const onda of tela.getAnimations?.({subtree:true})??[]){
+   if(onda.animationName==='time-onda'&&onda.playbackRate!==ritmo)onda.updatePlaybackRate?.(ritmo);
+  }
+ }
+ tela.addEventListener('animationstart',e=>{
+  if(e.animationName==='time-entrada')ajustarRitmo();
+ });
  function atualizar(){
   const marco=aviso??fundo;
   if(!preferencias.ondas||marco===null||document.hidden){
@@ -71,9 +81,12 @@ export function alertasTempo(preferencias){
   }
   if(!tela.firstElementChild)tela.innerHTML=margens();
   if(tela.dataset.marco!==marco)tela.dataset.marco=marco;
-  tela.toggleAttribute('data-aviso',aviso!==null);
+  const progresso=marco==='1'?1-segundos/60:0;
+  tela.style.setProperty('--tm-urgencia',String(progresso));
+  ritmo=marco==='1'?1.6+.55*progresso:marco==='3'?1.28:1;
   tela.removeAttribute('data-saida');
   if(tela.hidden)tela.hidden=false;
+  else ajustarRitmo();
  }
  function fechar(){
   clearTimeout(fim);pendente=null;aviso=null;
@@ -101,7 +114,11 @@ export function alertasTempo(preferencias){
   fechar,
   acompanhar(view){
    const faixa=faixaTempo(view);
-   if(fundo!==faixa){fundo=faixa;atualizar()}
+   // O relógio também pode começar ou ser retomado dentro do último minuto.
+   const saldo=faixa==='1'?Math.ceil(view.remaining/1000):60;
+   if(fundo===faixa&&segundos===saldo)return;
+   fundo=faixa;segundos=saldo;
+   atualizar();
   },
   retomar(){if(pendente)mostrar(pendente);else atualizar()},
   aviso(min,valor,etapa){

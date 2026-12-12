@@ -98,20 +98,24 @@ test('Com o armazenamento bloqueado, as escolhas continuam valendo na sessão at
  assert.deepEqual([atual.ondas,atual.som],[false,true]);
 });
 
-test('O fundo contínuo segue a sessão desde o início, mesmo com duração curta ou sem limite',()=>{
+test('O aviso contínuo só aparece nos oito minutos finais de uma contagem ativa',()=>{
  const faixa=remaining=>faixaTempo({remaining,running:true});
  assert.equal(faixaTempo(null),null);
  assert.equal(faixaTempo({remaining:120000,running:false}),null);
  assert.deepEqual([null,480001,480000,180001,180000,60001,60000,1,0].map(faixa),
-  ['base','base','8','8','3','3','1','1',null]);
+  [null,null,'8','8','3','3','1','1',null]);
 });
 
 test('O fim de um aviso preserva as quatro margens sem reiniciar a animação',t=>{
  const previa=globalThis.document;
  t.after(()=>{if(previa)globalThis.document=previa;else delete globalThis.document});
  const atributos=new Set(),legenda={dataset:{},hidden:true};
- let montagens=0,visibilidade;
+ let montagens=0,visibilidade,inicio,urgencia;
+ const onda={animationName:'time-onda',playbackRate:1,updatePlaybackRate(v){this.playbackRate=v}};
  const camada={hidden:true,dataset:{},
+  style:{setProperty(k,v){if(k==='--tm-urgencia')urgencia=Number(v)}},
+  getAnimations:()=>[onda],
+  addEventListener(k,f){if(k==='animationstart')inicio=f},
   set innerHTML(html){
    montagens++;
    assert.equal(html.match(/class="time-margem"/g).length,4);
@@ -129,19 +133,35 @@ test('O fim de um aviso preserva as quatro margens sem reiniciar a animação',t
  t.mock.timers.enable({apis:['setTimeout']});
  const preferencias={ondas:true},alertas=alertasTempo(preferencias);
  const correr=remaining=>alertas.acompanhar({remaining,running:true});
+ correr(null);
+ assert.equal(camada.hidden,true);
  correr(500000);
+ assert.equal(camada.hidden,true);
+ let anterior=0;
  for(const min of [8,3,1]){
   correr(min*60000);
+  inicio({animationName:'time-entrada'});
   alertas.aviso(min,'00:00','Foco');
+  assert.ok(onda.playbackRate>anterior);
+  anterior=onda.playbackRate;
   assert.equal(legenda.hidden,false);
   t.mock.timers.tick(5000);
   assert.equal(legenda.hidden,true);
   assert.equal(camada.hidden,false);
   assert.equal(camada.dataset.marco,String(min));
  }
- alertas.acompanhar({running:false,remaining:50000});
+ assert.equal(urgencia,0);
+ correr(30000);
+ assert.equal(urgencia,.5);
+ assert.ok(onda.playbackRate>anterior);
+ const ritmo=onda.playbackRate;
+ correr(1000);
+ assert.ok(urgencia>.98&&onda.playbackRate>ritmo);
+ alertas.acompanhar({running:false,remaining:1000});
  assert.equal(camada.hidden,true);
- correr(50000);
+ correr(20000);
+ inicio({animationName:'time-entrada'});
+ assert.ok(urgencia>.66&&urgencia<.67&&onda.playbackRate>ritmo);
  assert.equal(camada.hidden,false);
  preferencias.ondas=false;alertas.fechar();
  assert.equal(camada.hidden,true);
@@ -154,6 +174,8 @@ test('O fim de um aviso preserva as quatro margens sem reiniciar a animação',t
  alertas.concluir('Foco concluído','Descanso');
  correr(300000);
  assert.equal(camada.dataset.marco,'0');
+ assert.equal(onda.playbackRate,1);
+ assert.equal(urgencia,0);
  t.mock.timers.tick(5000);
  assert.equal(camada.dataset.marco,'8');
  assert.equal(camada.hidden,false);
