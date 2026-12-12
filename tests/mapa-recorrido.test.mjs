@@ -104,3 +104,16 @@ test('Un pasillo lateral evita la fila central cuando hay palabras sobre el orig
  assert.deepEqual(comprobar(b,a,otras),camino.toReversed());
  assert.ok(largo(camino)<530);
 });
+
+test('Genoma y Segmentos usan el hueco junto a Polaridade en lugar de rodear la fila',()=>{
+ const a={x:-455,y:-166.5,l:-541,r:-389,t:-190.5,b:-142.5};
+ const b={x:-266,y:23,l:-382,r:-202,t:-1,b:47};
+ const fila=[rect(-475.5,-97.5,173,48),rect(-248.5,-97.5,179,56)];
+ const girar=c=>({x:c.y,y:c.x,l:c.t,r:c.b,t:c.l,b:c.r});
+ const reflejar=c=>({...c,y:-c.y,t:-c.b,b:-c.t});
+ for(const vista of [c=>c,girar,reflejar,c=>reflejar(girar(c))]){
+  const camino=comprobar(vista(a),vista(b),fila.map(vista));
+  assert.ok(largo(camino)<300,'el recorrido queda dentro del hueco');
+  assert.deepEqual(camino,comprobar(vista(b),vista(a),fila.map(vista)).toReversed());
+ }
+});
