@@ -12,9 +12,11 @@ Revisado em 12 de dezembro de 2026.
 
 - **[Erros no mapa](../../dist/mapa-mental.html).** Com **Me equivoqué**, escreva a resposta por cima do primeiro erro ou use **Elegir del mapa** para aproveitar outra palavra da ficha. A corrente localiza a referência. A folha vermelha mantém a primeira tentativa. [Como corrigir e desvincular](../decisoes/mapa-mental.md#erro-e-correção-no-mapa).
 
-- **[Revisar sessão](../../dist/mapa-mental.html).** O painel mostra qual IA está em uso, o tempo de espera e quantos itens receberam uma avaliação válida. Avisa quando a IA está indisponível ou a revisão ficou parcial. Cada correção em vermelho requer **OK**. Em **Memória → Revisar tudo**, o aviso indica se a pergunta aguarda envio ou se a resposta será recebida fora do mapa. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
+- **[Revisar sessão](../../dist/mapa-mental.html).** O site oferece o plano do ChatGPT pelo iniciador no computador e a conversa com o complemento Lóbulo hepático. Também aceita respostas coladas do mesmo pedido. O painel mostra a origem da revisão, os itens avaliados e o que falta para concluir. Cada correção em vermelho requer **OK**. **Memória → Revisar tudo** começa em **Mi ChatGPT**. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
 
 - **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. Use **Sincronizar com o site** para vincular os mapas à sua conta e acompanhar as edições nos dois sentidos. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).
+
+- **[Bolinha de atalhos](../decisoes/mapa-mental.md#bolinha-de-atalhos).** Em qualquer perfil, inclusive no foco, toque em **Juntar** e escolha duas palavras para criar um grupo. Para mais palavras, use **Selecionar**. Arraste a bolinha ou use **Alt + setas**. Em **Personalizar tela**, você pode ocultá-la ou repor a posição.
 
 - **[Agrupar ramos](../../dist/mapa-mental.html).** **Agrupar** ou **G** permite marcar palavras direto no mapa, arrastar um retângulo ou aproveitar a seleção de **Várias**. Use **Daqui em diante** para as próximas palavras do ramo ou **Intervalo** para indicar os extremos com o mouse. **Novo grupo** mostra uma miniatura com nome automático. **Usar existente** permite clicar no destino. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
 

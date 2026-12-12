@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {setImmediate as turno} from 'node:timers/promises';
+import {receberNoPC,revisarNoPC} from '../dist/mapa-revisao-pc.js';
+
+const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
+const pc='http://127.0.0.1:47831';
+const item={id:'interno',no:'no-privado',pagina:'privada',imagem:'privada',campo:'nota',
+ rotulo:'Nota',caminho:'Estudo',texto:'2+2=3',limite:120};
+const mensagem=(alvo,data,source,origin,ports=[])=>alvo.dispatchEvent(Object.assign(new Event('message'),{data,source,origin,ports}));
+const janela=origin=>{
+ const w=new EventTarget();
+ w.location={origin,replace:url=>{w.redirecionou=url}};
+ w.top=w;
+ w.close=()=>{w.closed=true;w.dispatchEvent(new Event('pagehide'))};
+ return w;
+};
+function montar(t,{conta=true}={}){
+ const pai=janela(site),filha=janela(pc),ok={hidden:true},cancelar={},p={},strong={};
+ const box={querySelectorAll:()=>[ok,cancelar],querySelector:s=>s==='p'?p:strong};
+ const controle=new AbortController(),mensagens=[],consultas=[],estados=[],contador=[];
+ const doc={querySelector:()=>true,createElement:s=>s==='section'?box:{},head:{append(){}},body:{replaceChildren(){}}};
+ const abriu=Promise.withResolvers();
+ const pedido=()=>revisarNoPC([item],{signal:controle.signal,progresso:(n,total)=>contador.push([n,total]),
+  estado:(s,m)=>{estados.push([s,m]);if(m)abriu.resolve()}});
+ pai.open=url=>{assert.equal(url,pc+'/mapa-mental.html?revisaoPC=1');return filha};
+ filha.opener=pai;
+ pai.postMessage=(dados,origem)=>{
+  assert.equal(origem,site);mensagens.push(dados);
+  mensagem(pai,dados,filha,pc);
+ };
+ filha.postMessage=(dados,origem,ports)=>{
+  assert.equal(origem,pc);mensagens.push(dados);
+  mensagem(filha,dados,pai,site,ports);
+ };
+ globalThis.window=pai;
+ globalThis.document=doc;
+ t.after(()=>{controle.abort();filha.close();delete globalThis.window;delete globalThis.document});
+ t.mock.method(globalThis,'fetch',async(url,opcoes)=>{
+  if(url==='/plan/estado')return Response.json({active:'local',enabled:conta});
+  if(url==='/plan/modelos')return Response.json({models:[{slug:'gpt-teste',label:'gpt-teste'}]});
+  assert.equal(url,'/plan/responder');
+  consultas.push(JSON.parse(opcoes.body));
+  const texto=JSON.stringify({resultados:[{id:'1',estado:'erro',motivo:'A soma é quatro.',trocas:[{de:'3',para:'4'}]}]});
+  return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
+ });
+ return {pai,filha,ok,cancelar,strong,controle,mensagens,consultas,estados,contador,pedido,abriu:abriu.promise,
+  abrir:()=>{globalThis.window=filha;receberNoPC()}};
+}
+
+test('o canal do computador só usa o plano após a confirmação e devolve os resultados à ficha original',{timeout:3000},async t=>{
+ const app=montar(t),resposta=app.pedido();
+ app.abrir();
+ await app.abriu;
+ assert.equal(app.ok.hidden,false);
+ assert.equal(app.strong.textContent,'gpt-teste');
+ assert.equal(app.consultas.length,0);
+ assert.doesNotMatch(JSON.stringify(app.mensagens),/interno|privad|2\+2/);
+ app.ok.onclick();
+ app.ok.onclick();
+ const [linha]=await resposta;
+ assert.equal(app.consultas.length,1);
+ const [pedido]=app.consultas;
+ assert.equal(pedido.revisao,true);
+ assert.match(pedido.pregunta,/tutor científico/);
+ assert.equal(pedido.model,'gpt-teste');
+ assert.doesNotMatch(pedido.contexto,/interno|privad/);
+ assert.equal(linha.item,item);
+ assert.equal(linha.correcao,'2+2=4');
+ assert.equal(item.texto,'2+2=3');
+ assert.deepEqual(app.contador.at(-1),[1,1]);
+ assert.ok(app.estados.some(([s,m])=>s.includes('Recebendo')&&m==='gpt-teste'));
+ assert.ok(app.filha.closed);
+});
+
+test('outras origens, janelas e desafios são ignorados e dados antecipados encerram a sessão',{timeout:3000},async t=>{
+ const app=montar(t);
+ app.abrir();
+ const {port1,port2}=new MessageChannel();
+ t.after(()=>{port1.close();port2.close()});
+ const tentativa={...app.mensagens[0],total:1};
+ mensagem(app.filha,tentativa,app.pai,site+'.example',[port2]);
+ mensagem(app.filha,tentativa,janela(site),site,[port2]);
+ mensagem(app.filha,{...tentativa,nonce:'errado'},app.pai,site,[port2]);
+ await turno();
+ assert.equal(app.ok.hidden,true);
+ mensagem(app.filha,tentativa,app.pai,site,[port2]);
+ await once(port1,'message');
+ const falha=once(port1,'message');
+ port1.postMessage({itens:[item]});
+ assert.equal((await falha)[0].falha,'dados');
+ assert.equal(app.ok.hidden,true);
+ assert.equal(app.consultas.length,0);
+});
+
+test('a janela oferece configuração local sem transmitir credenciais ao site',{timeout:3000},async t=>{
+ const app=montar(t,{conta:false}),resposta=app.pedido();
+ app.abrir();
+ await assert.rejects(resposta,/Conecte seu ChatGPT/);
+ assert.ok(!app.filha.closed);
+ app.ok.onclick();
+ assert.equal(app.filha.redirecionou,'/mapa-mental.html?plan=cuenta');
+ assert.equal(app.consultas.length,0);
+});
+test('o site recusa conexões de terceiros, pop-ups bloqueados e resultados malformados',{timeout:3000},async t=>{
+ const app=montar(t);
+ app.pai.location.origin='https://example.com';
+ await assert.rejects(app.pedido(),/site oficial/);
+ app.pai.location.origin=site;
+ const abrir=app.pai.open;
+ app.pai.open=()=>null;
+ await assert.rejects(app.pedido(),/pop-ups/);
+ app.pai.open=abrir;
+ let porta;
+ app.filha.postMessage=(dados,origem,ports)=>{porta=ports[0]};
+ const resposta=app.pedido(),pronto={tipo:'atlas-revisao-pc-1',nonce:crypto.randomUUID()};
+ mensagem(app.pai,pronto,app.filha,pc+'8');
+ mensagem(app.pai,pronto,janela(pc),pc);
+ assert.equal(porta,undefined);
+ mensagem(app.pai,pronto,app.filha,pc);
+ porta.postMessage({modelo:'gpt-teste'});
+ porta.postMessage({confirmou:crypto.randomUUID()});
+ await once(porta,'message');
+ porta.postMessage({resultados:[{id:'2',estado:'correto',motivo:'Certo.',correcao:null}]});
+ await assert.rejects(resposta,/validar/);
+ porta.close();
+});
+test('cancelar no site encerra a confirmação e impede nova consulta',{timeout:3000},async t=>{
+ const app=montar(t),resposta=app.pedido();
+ app.abrir();await app.abriu;
+ app.controle.abort();
+ await assert.rejects(resposta,{name:'AbortError'});
+ assert.ok(app.filha.closed);
+ app.ok.onclick();
+ assert.equal(app.consultas.length,0);
+});
+test('um segundo lote enviado pelo site interrompe o canal e não reutiliza a autorização',{timeout:3000},async t=>{
+ const app=montar(t);
+ app.abrir();
+ const {port1,port2}=new MessageChannel();
+ t.after(()=>{port1.close();port2.close()});
+ mensagem(app.filha,{...app.mensagens[0],total:1},app.pai,site,[port2]);
+ await once(port1,'message');
+ app.ok.onclick();
+ const [aceite]=await once(port1,'message');
+ let sinal;
+ t.mock.method(globalThis,'fetch',async(url,opcoes)=>{
+  sinal=opcoes.signal;
+  app.consultas.push(url);
+  return new Promise((_,reject)=>sinal.addEventListener('abort',()=>reject(sinal.reason),{once:true}));
+ });
+ const fechado=once(port1,'close');
+ const pacote={...aceite,itens:[item]};
+ port1.postMessage(pacote);
+ await once(port1,'message');
+ port1.postMessage(pacote);
+ assert.equal((await once(port1,'message'))[0].falha,'dados');
+ await fechado;
+ assert.equal(sinal.aborted,true);
+ assert.deepEqual(app.consultas,['/plan/responder']);
+});

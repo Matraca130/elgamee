@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Na [bolinha de atalhos](docs/decisoes/mapa-mental.md#bolinha-de-atalhos), mantenha **Juntar** disponível no modo foco e permita agrupar palavras de ramos diferentes sem uma ligação prévia. Preserve os subtópicos e registre o agrupamento inteiro em uma ação de Desfazer.
+
 Nas [sequências livres](docs/decisoes/mapa-sequencias.md), permita alternar entre cliques, arraste, intervalos e escrita no mapa, inclusive entre grupos. Mantenha o modo ativo entre os passos e salve cada alteração desde o primeiro ponto confirmado. Preserve a posição e os vínculos dos ramos e converta em ciclo somente por **En columna**.
 
 Na [revisão da sessão](docs/decisoes/mapa-mental.md#revisar-sessão), mantenha a proposta em vermelho fora dos dados sincronizados até o aluno tocar em OK. Revalide cada campo antes de alterar o mapa.

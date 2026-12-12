@@ -20,6 +20,16 @@ Selecione o tópico e pressione **Delete** duas vezes ou clique duas vezes na me
 
 O atalho também funciona com o título inteiro selecionado pelo primeiro clique. Depois de posicionar o cursor ou começar a editar, a tecla apaga texto. O tema central, os rascunhos, as páginas e as propostas do assistente têm controles separados.
 
+## Bolinha de atalhos
+
+A bolinha fica sobre o mapa em todos os perfis, inclusive no modo foco. Arraste-a ou, com a bolinha selecionada, use **Alt + setas**. Em **Personalizar tela**, marque ou desmarque **Bolinha de atalhos** para exibi-la ou ocultá-la. **Repor posição** volta a mostrá-la no lugar inicial. Cada navegador guarda a posição e a visibilidade.
+
+- **Selecionar** permite tocar nos círculos para marcar ou desmarcar palavras e arrastar um retângulo para selecionar várias. Na barra, use **Limpar** para desmarcar todas, **Juntar** para agrupá-las ou **Secuencia** para ligá-las em ordem.
+- **Juntar** cria o grupo assim que você toca em duas palavras. Se uma já estiver selecionada, basta tocar na outra. Mesmo em ramos diferentes, elas ficam juntas em *Grupo 1*, *Grupo 2* ou no próximo nome livre, sob o ancestral comum mais próximo. Um toque em **Desfazer** restaura os ramos.
+- **Conectar** liga duas palavras, **Sequência** abre o [percurso numerado](#sequência-no-mapa) e **Enquadrar** ajusta a vista para mostrar o mapa inteiro.
+
+Para **Juntar**, escolha pelo menos dois ramos independentes. Um tópico e um descendente dele contam como um só ramo. O tema central e as etapas individuais de um ciclo ficam fora da seleção para agrupamento.
+
 ## Agrupar ramos
 
 Clique em **Agrupar** na barra inferior ou junto à palavra selecionada. O atalho **G** também funciona. Clique nas palavras do mapa para marcar ou desmarcar. Arraste um retângulo para selecionar várias. Se já usou **Várias**, toque em **Agrupar** para manter a seleção. Ao começar por uma folha, ela já vem marcada. Num tema com filhos, **Todos do ramo** marca os filhos visíveis.
@@ -92,9 +102,9 @@ O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e 0,84 s no ca
 
 ## ChatGPT
 
-**Hablar con IA** abre a consulta sobre o ramo selecionado ou a página. O botão também fica nas ações do tópico. Se houver reconhecimento de voz e o campo estiver vazio, o toque inicia o microfone em espanhol ou português. Apenas a transcrição final é enviada. O usuário também pode escrever e pressionar Enter. Shift+Enter insere uma quebra de linha. O painel identifica a origem da resposta.
+**Hablar con IA** abre a consulta sobre o ramo selecionado ou a página. O botão também fica nas ações do tópico. O usuário pode ditar em espanhol ou português, escrever e pressionar Enter. Shift+Enter insere uma quebra de linha. No site, confirme a transcrição antes de enviá-la ao ChatGPT. O painel identifica a origem da resposta.
 
-O navegador pode oferecer um modelo local em espanhol. Se for preciso baixar o modelo, o usuário escolhe iniciar a transferência. Onde não estiver disponível, o mapa pode recuperar texto e listar tópicos dos apontamentos selecionados. A busca local não gera conteúdo. Em clientes com envio à conversa e conta conectada, o complemento pode devolver a resposta do ChatGPT ao painel. O menu **ChatGPT y contexto** conserva a prévia, o link de conversa, a cópia manual, a resposta externa e a revisão de trechos dos PDFs. Não há chave de API no cliente.
+**Mi ChatGPT** é a opção inicial da conversa e de **Memória → Revisar tudo**. No site, envie o pedido na conversa da conta que tem o plano. Em clientes com envio direto e conta conectada, o complemento pode devolver a resposta ao painel. O menu **ChatGPT y contexto** conserva a prévia, o link de conversa, a cópia manual, a resposta externa e a revisão de trechos dos PDFs. A IA do navegador e a busca local ficam disponíveis por escolha do estudante. Não há chave de API no cliente.
 
 O Worker guarda em D1 apenas a última pergunta compartilhada e sua resposta por conta autenticada. A consulta seguinte pelo complemento substitui a anterior e o usuário pode apagá-la. O painel só associa a resposta ao pedido correspondente. A prévia do GitHub Pages usa os recursos locais e a cópia para o ChatGPT.
 
@@ -308,7 +318,11 @@ Em **Memória → Revisar tudo**, preparar a pergunta, enviar ao ChatGPT e receb
 
 O botão **Revisar sessão** envia para avaliação as alterações textuais desta aba desde a abertura ou desde **Nova sessão**. O registro atravessa recargas na aba e a primeira abertura da cópia pessoal em um navegador vazio. Ele guarda assinaturas dos valores e ignora movimentos, rascunhos vazios, reversões e textos que chegaram apenas pela sincronização. **Revisar ficha inteira** inclui o conteúdo já existente da ficha atual.
 
-A edição de computador usa o plano de ChatGPT autorizado. O site oferece a IA do navegador quando disponível e informa como abrir a edição para computador. A consulta contém os textos e o caminho dos tópicos, sem anexar imagens ou PDFs. Os lotes são avaliados por identificadores temporários. Erros, acertos, dúvidas e itens sem avaliação são separados. As propostas são temporárias e aparecem em vermelho. A revisão científica pode errar e não substitui a consulta às fontes da disciplina.
+A [revisão no site](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?revisao=1) começa pela prévia. Em **Usar meu plano pelo computador**, mantenha o iniciador atualizado aberto no mesmo perfil do navegador. A janela local identifica o modelo e pede confirmação antes de receber os textos. Apenas o site oficial e a janela local aberta por ele trocam dados. A consulta ao plano é feita no computador. A janela devolve as avaliações ao site e preserva o livro local e as credenciais.
+
+Em **Revisar com ChatGPT**, envie a mensagem na conversa com o complemento **Lóbulo hepático**. O painel aguarda até dez minutos e confere o pedido antes de exibir a resposta. A aba guarda apenas o código para retomar a consulta. Sem o complemento, copie o pedido completo e cole a resposta no mapa. Cada parte recebe um código próprio. A IA do navegador fica em **Outras opções**.
+
+A consulta contém os textos e o caminho dos tópicos, sem anexar imagens ou PDFs. Os lotes são avaliados por identificadores temporários. Erros, acertos, dúvidas e itens sem avaliação são separados. As propostas são temporárias e aparecem em vermelho. A revisão científica pode errar e não substitui a consulta às fontes da disciplina.
 
 Só **OK** modifica o campo proposto e aciona a sincronização normal. Confira o valor, o caminho de identificadores e o tamanho na hora de aplicar. Uma alteração concorrente invalida a proposta se o conteúdo ou a posição na hierarquia mudar. Relações estruturais recebem explicação sem alteração automática. **Manter original** e fechar preservam os itens pendentes. **Desfazer** também restaura a explicação quando o estudante ainda não a editou de novo.
 

@@ -56,9 +56,11 @@ export function iniciarTela({barra:atalhos,configurarPainel,preservar}){
       ${botao('origem','Voltar ao tamanho e à posição originais',icon('undo'))}
      </div>
     </div>
-    <p id="tela-info" hidden>O foco deixa só o mapa. Escolha outro perfil para personalizar as barras.</p>
+    <p id="tela-info" hidden>O foco oculta as barras. Você pode manter a bolinha de atalhos à vista.</p>
    </div>
    <div class="tl-rodape">
+    <div class="ba-ajuste"><label><input type="checkbox" id="ba-exibir" checked>Bolinha de atalhos</label>
+     <button type="button" id="ba-repor" aria-label="Repor posição da bolinha">Repor posição</button></div>
     <div class="tl-linha"><button id="tela-restaurar">${icon('history')} Restaurar</button>
      <button id="tela-mover" class="primary">${mover} Mover barras</button></div>
     <div id="tela-estado" role="status"></div>

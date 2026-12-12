@@ -1,12 +1,13 @@
 import {barraMapa} from './mapa-barra.js?v=grupos-1';
-import {iniciarTela} from './mapa-tela.js';
+import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
+import {atalhosFlutuantes} from './mapa-bolinha.js';
 import {navegacionMapa} from './mapa-volver.js';
 import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
 import {atajosDelMapa} from './mapa-atajos.js?v=entrar-1';
 import {entradaGrupo,incluirNoGrupo,confirmarEntrada} from './mapa-grupo-soltar.js?v=entrar-1';
 import {controleAbas} from './mapa-abas.js?v=ficha-1';
 import {limpiarPares} from './mapa-pares.js';
-import {abrirRevisao} from './mapa-revisar-painel.js?v=estado-1';
+import {abrirRevisao} from './mapa-revisar-painel.js?v=gpt-1';
 import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1';
 import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
@@ -26,7 +27,7 @@ import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js?v=lib
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
 import {agruparVarias} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais,sinalGrupo,realceGrupos,resumoGrupo} from './mapa-grupo-visual.js';
-import {grupoNoMapa} from './mapa-reagrupar.js?v=agrupar-3';
+import {grupoNoMapa} from './mapa-reagrupar.js?v=bolinha-1';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
@@ -39,7 +40,7 @@ import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,co
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=grupos-1';
 import {createMapSync} from './mapa-sync.js?v=libres-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
-import {tituloDireto} from './mapa-titulo.js?v=pasos-2';
+import {tituloDireto} from './mapa-titulo.js?v=bolinha-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
@@ -53,11 +54,16 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=tamano-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=estado-1';
-import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=estado-1';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
+import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,coresDoMapa,branchLight,celebrate,syncPhase} from './mapa-efeitos.js?v=barra-1';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=libres-1';
+// Uma confirmação no iniciador não carrega nem sincroniza o livro local.
+if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
+ const {receberNoPC}=await import('./mapa-revisao-pc.js');
+ receberNoPC();
+}else{
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -99,6 +105,7 @@ function updateMode(){
  btn.querySelector('span').textContent=keywords?'Palavras-chave':'Com anotações';
 }
 updateMode();
+let bolinha,paginaMarcada;
 let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFit=true;
 let originals,loadError=false,toastTimer,miniProjection,sync;
 const historyStack=[],future=[],sizes=new Map();
@@ -424,7 +431,7 @@ function refreshPoints(id){
 }
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
- if((tool==='tramo'&&!tramo.vigente())||(tool==='multi'&&!grupo.vigente()))setTool('select');
+ if((tool==='tramo'&&!tramo.vigente())||(tool==='multi'&&!grupo.vigente()&&paginaMarcada!==page().id))setTool('select');
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
@@ -495,6 +502,11 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  renderTabs();reflow(fit,anchorId);memory.draw();indicarDestino();
  if(tool==='tramo')tramo.repintar();
  if(tool==='multi'&&grupo.ativo()){multi.repintar();grupo.repintar()}
+ else if(tool==='multi'&&paginaMarcada){
+  const ids=multi.marcadas().filter(id=>graph.map.get(id)?.el);
+  multi.definir(ids);multi.repintar();
+ }
+ bolinha?.atualizar();
  if(pendingBurst){
   if(!draft&&chosen===pendingBurst)followWord(pendingBurst);
   celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null;
@@ -889,6 +901,7 @@ function setTool(next){
  if(next!=='link')apunte.cancelar();
  if(next==='multi'||tool==='multi'){
   if(tool==='multi')grupo.terminar();
+  fecharMarcacao();
   multi.modo(next==='multi');
  }
  if(tool==='tramo')tramo.cancelar();
@@ -1029,6 +1042,9 @@ function reuse(){
 const multi=seleccionMultiple({
  board,grafo:()=>graph,barra:$('#multi-bar'),marco:$('#multi-marco'),cancelar:()=>borrado.cancelar(),
  aoMudar:(ids,arrastando)=>{
+  bolinha?.contar(ids.size);
+  $('#ba-juntar').disabled=ids.size<2;
+  $('#ba-limpar').disabled=!ids.size;
   grupo.atualizar(ids,arrastando);
   if(!arrastando&&!grupo.ativo())$('#tamano-varias').innerHTML=controlesTamano(multi.seleccion(page()));
  },
@@ -1061,6 +1077,59 @@ function iniciarTramo(ids=[],modo='clic',idRuta=null){
  if(!loadError)retomadaMapa.escolher(page());
  choose(null);setTool('tramo');tramo.activar(ids,modo,idRuta);
 }
+function fecharMarcacao(){
+ paginaMarcada=null;
+ board.classList.remove('ba-marcando','ba-par');
+ $('#multi-bar').classList.remove('ba-multi');
+}
+function palavrasMarcadas(){
+ return tool==='multi'?multi.marcadas():selected()?.parent?[chosen]:[];
+}
+function comandoRapido(chave){
+ if(gesture||pinch||tramo.ocupado())return;
+ titles.finish(true);flushTitle();
+ if(correccion.origen())correccion.cancelar();
+ const ids=palavrasMarcadas();
+ const focar=()=>board.focus({preventScroll:true});
+ if(chave==='ver'){fitAll();focar();return}
+ if(chave==='desfazer'){act('undo');focar();return}
+ if(!loadError)retomadaMapa.escolher(page());
+ if(chave==='tramo'){
+  if(tool!=='tramo')iniciarTramo(ids.length?ids:chosen?[chosen]:[]);
+  focar();return;
+ }
+ if(chave==='ligar'){
+  if(ids.length>2){notify('Escolha duas palavras para conectar.');return}
+  if(ids.length===2&&page().links.some(l=>ids.includes(l.a)&&ids.includes(l.b))){
+   notify('Essas palavras já estão conectadas.');focar();return;
+  }
+  const anterior=selected();
+  act('link');
+  if(tool==='link'){
+   if(ids.length)choose(ids[0]);else if(anterior)choose(anterior.id);
+   if(ids.length===2)tap(find(page(),ids[1]));
+   else notify(chosen?'Toque no destino da ligação.':'Toque em duas palavras para conectar.');
+  }
+  focar();return;
+ }
+ if((chave==='multi'&&paginaMarcada)||(chave==='unir'&&grupo.direto())){
+  setTool('select');focar();return;
+ }
+ memory.lists.cancel();recent=null;
+ choose(null);setTool('multi');
+ board.classList.add('ba-marcando');
+ if(chave==='unir'){
+  board.classList.add('ba-par');
+  grupo.juntar(ids);
+ }else{
+  paginaMarcada=page().id;
+  $('#multi-bar').classList.add('ba-multi');
+  multi.definir(ids);
+ }
+ focar();
+}
+$('#ba-juntar').onclick=()=>comandoRapido('unir');
+$('#ba-limpar').onclick=()=>{multi.definir([]);board.focus({preventScroll:true})};
 function iniciarMultiple(n){
  const previo=selected();
  titles.finish(true);flushTitle();memory.lists.cancel();recent=null;
@@ -1368,6 +1437,8 @@ function help(){
   <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
   <p>Digite direto no mapa ou clique em <b>+ Paso</b>. <kbd>Enter</kbd> salva e abre o próximo passo. Com o campo vazio, <kbd>Enter</kbd> termina. <kbd>Esc</kbd> descarta só o texto em edição e sai. Clique de novo em uma palavra ou no × da barra para retirá-la da sequência. Reabra pelo seletor de sequências ou clique numa seta e em <b>Editar secuencia</b>. <b>Todo el grupo</b> inclui o grupo inteiro. Para alinhar irmãos como etapas de um ciclo, use <b>En columna</b>.</p>
   <p>Para escrever dentro de um grupo, passe o mouse sobre o nome e clique no <b>+</b> da mesma cor. Para incluir uma palavra existente, arraste-a até o contorno acender e solte. <kbd>Esc</kbd> cancela o arraste e <b>Desfazer</b> restaura o ramo.</p>
+  <p>Abra a <b>bolinha de atalhos</b> e escolha <b>Juntar</b>. Toque em duas palavras para criar um grupo, mesmo em ramos diferentes. Para mais palavras, use <b>Selecionar</b>, marque ou desmarque pelo círculo e toque em <b>Juntar</b>. <b>Conectar</b> desenha uma ligação. <b>Desfazer</b> reverte a última ação.</p>
+  <p>Arraste a bolinha ou use <kbd>Alt</kbd> e as setas com ela em foco. Em <b>Personalizar tela</b> você pode ocultá-la e repor a posição.</p>
   <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
@@ -1505,7 +1576,7 @@ function act(key,anchor){
    if(draft||gesture)break;
    titles.finish(true);flushTitle();memory.lists.cancel();recent=null;borrado.cancelar();
    if(tool!=='multi'){choose(null);setTool('multi')}
-   grupo.iniciar(anchor?.classList?.contains('g-abrir')?null:n);
+   fecharMarcacao();grupo.iniciar(anchor?.classList?.contains('g-abrir')?null:n);
    if(autoFit)fitAll();
    break;
   }
@@ -2301,6 +2372,13 @@ iniciarTela({barra,configurarPainel:memory.lists.configurarPainel,preservar(apli
  }else drawMini();
 }});
 
+bolinha=atalhosFlutuantes({
+ area:board,executar:comandoRapido,
+ estado:()=>({
+  quantidade:palavrasMarcadas().length,desfazer:historyStack.length>0,
+  modo:grupo.direto()?'unir':paginaMarcada?'multi':tool==='link'?'ligar':tool==='tramo'?'tramo':''
+ })
+});
 window.addEventListener('pageshow',e=>{
  if(e.persisted)incorporarOtraAba(undefined,true);
 });
@@ -2347,6 +2425,10 @@ if(conPlan&&resultado){
  else if(resultado==='cancelado')notify('Conexão cancelada. Os mapas continuam neste computador.');
  else notify('Não foi possível conectar. Abra Salvamento e cópias e tente novamente.');
 }
+if(!conPlan&&location.search==='?revisao=1'){
+ window.history.replaceState(null,'',location.pathname);
+ revisarSessao();
+}
 const abrirPlan=consultaInicial.get('plan');
 if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  if(conPlan)window.history.replaceState(null,'',location.pathname);
@@ -2362,4 +2444,5 @@ if(cicloInicial){
 }else if(new URLSearchParams(location.search).has('personajes')){
  fichas.abrir(new URLSearchParams(location.search).get('personajes'));
  document.getElementById('catalogo-estudio').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
+}
 }

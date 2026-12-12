@@ -61,10 +61,12 @@ export async function prepararRevisaoPlano(signal){
  let preferido;
  try{preferido=localStorage.getItem('atlas-modelo-'+conta)}catch{}
  const modelo=models.find(m=>m.slug===preferido)||models[0];
- return async({pergunta,contexto,signal,parcial=()=>{}})=>{
+ const consultar=async({pergunta,contexto,signal,parcial=()=>{}})=>{
   const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,anterior:'',revisao:true},signal);
   return leerRespuesta(res.body,parcial);
  };
+ consultar.modelo=modelo.label&&modelo.label!==modelo.slug?modelo.label+' ('+modelo.slug+')':modelo.slug;
+ return consultar;
 }
 
 export function panelPlan(box,{reset,signal,setup}){
