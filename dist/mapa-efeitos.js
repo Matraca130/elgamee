@@ -1,6 +1,7 @@
 import {colors,topicColor} from './mapa-modelo.js';
 import {icon} from './mapa-icones.js';
 
+const luminosidades=['escuro','medio','claro'];
 const KEY='atlas-mapa-efeitos-v1';
 export const palettes={
  neon:{title:'Neon',tones:['#b58aff','#29f4d3','#ff608d','#ffb347','#54beff','#d8ff48','#ff74ed','#58f695']},
@@ -88,7 +89,8 @@ export function appearance(raw){
   const num=value.sizes?.[key];
   if(Number.isInteger(num)&&num>=14&&num<=32)state.sizes[key]=num;
  }
- for(const key of ['motion','stars','flow','orbit','cosmos'])state[key]=value[key]!==false;
+ state.luz=luminosidades.includes(value.luz)?value.luz:'escuro';
+ for(const key of ['motion','stars','flow','orbit','cosmos','universo'])state[key]=value[key]!==false;
  return state;
 }
 export function activeEffects(state,reduced){
@@ -159,6 +161,9 @@ export function installEffects(board,onStyle){
   const {active,flow,orbit,stars}=activeEffects(state,media.matches);
   const style=document.body.style;
   palettes[state.palette].tones.forEach((c,i)=>style.setProperty('--map-color-'+i,c));
+  document.body.dataset.luz=state.luz;
+  for(const btn of panel.querySelectorAll('[data-luz]'))btn.setAttribute('aria-pressed',String(btn.dataset.luz===state.luz));
+  board.classList.toggle('fx-universo',state.universo);
   board.dataset.palette=state.palette;
   board.dataset.shape=state.shape;
   board.dataset.colorMode=state.colorMode;
@@ -190,7 +195,7 @@ export function installEffects(board,onStyle){
   byId('fx-reduced').hidden=!media.matches;
   for(const btn of panel.querySelectorAll('[data-layer]')){
    btn.setAttribute('aria-checked',String(state[btn.dataset.layer]));
-   btn.disabled=!active;
+   btn.disabled=!active&&btn.dataset.layer!=='universo';
   }
   if(anterior){
    const medir=anterior.sizeMode!==state.sizeMode||Object.keys(tamanhos).some(k=>state.sizes[k]!==anterior.sizes[k]);
@@ -236,8 +241,9 @@ export function installEffects(board,onStyle){
  panel.addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(!btn||btn.disabled)return;
-  const {palette,shape,layer,colorMode,sizeMode,base}=btn.dataset;
-  if(colorMode)state.colorMode=colorMode;
+  const {palette,shape,layer,colorMode,sizeMode,base,luz}=btn.dataset;
+  if(luminosidades.includes(luz))state.luz=luz;
+  else if(colorMode)state.colorMode=colorMode;
   else if(sizeMode)state.sizeMode=sizeMode;
   else if(base!==undefined)state.baseColor=Number(base);
   else if(palette)state.palette=palette;

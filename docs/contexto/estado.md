@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Luminosidade e galáxias](../../dist/mapa-mental.html?efeitos=1)**. Escolha **Escuro**, **Médio** ou **Claro** no início de **Efeitos**. O mapa abre mais escuro até você mudar a preferência. Para recuperar a imagem central em tamanho original, desligue **Buraco negro e galáxias**.
+
 - **[Recorrer y predecir](../../dist/mapa-mental.html?explorar=larvas&recorrer=1)**. A prática usa as setas das sequências e dos ciclos e permite repetir uma escolha. Há quatro modelos, incluindo [Chagas](../../dist/mapa-mental.html?ciclo=chagas) e [Hidatidosis](../../dist/mapa-mental.html?ciclo=hidatidosis). Em [Simular](../../dist/mapa-mental.html?repaso=dengue-1), responda e escolha **Comparar casos** para ver duas condições ao mesmo tempo. [Funcionamento e testes](../decisoes/mapa-mental.md#percorrer-e-comparar).
 
 - **[Mapa libre](../../dist/mapa-mental.html?libre=1)**. Comece só com o tema central, sem conta ou ficha da cursada. Para abrir de novo, escolha **Mis mapas → Mapas libres**. Sem entrar na conta, o navegador guarda as alterações localmente.
