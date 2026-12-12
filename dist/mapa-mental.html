@@ -18,7 +18,8 @@
 <link rel="stylesheet" href="./mapa-secuencia.css?v=tramo-1">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
-<script type="module" src="./mapa-mental.js?v=tramo-1"></script>
+<link rel="stylesheet" href="./mapa-revisar.css">
+<script type="module" src="./mapa-mental.js?v=revisao-1"></script>
 </head>
 <body>
 <header>
@@ -44,6 +45,9 @@
  <button data-do="rapida" id="ex-open" lang="es" aria-label="Explicación rápida" title="Explicar (E) · Palabras clave (K)" aria-keyshortcuts="E K" aria-controls="recall" aria-expanded="false"><i data-i="pen"></i><span>Explicar</span></button>
  <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
  <button data-do="olvidos" id="miss-open" lang="es" title="Olvidos" aria-controls="recall" aria-expanded="false"><i data-i="doubt"></i><span>Olvidos</span><b hidden id="miss-count"></b></button>
+ <button id="rs-abrir" data-do="revisar-sessao" title="Revisar sessão" aria-label="Revisar sessão" aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="#16302f"/><path d="m8 14 3 3 5-6"/></svg><span>Revisar sessão</span>
+ </button>
  <button data-do="chat" class="ai" lang="es" aria-haspopup="dialog" title="Hablar con IA"><i data-i="mic"></i><span>Hablar con IA</span></button>
  <button data-do="menu" title="Mais opções" data-i="more"></button>
 </header>

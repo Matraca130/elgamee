@@ -1,20 +1,21 @@
-ATLAS VIRAL   /   Mapa con mi plan de ChatGPT
+ATLAS VIRAL   /   Mapa com ChatGPT
 
-1. Descomprimí el ZIP y mantené los archivos juntos. Necesitás Node.js 22 o posterior. La versión LTS está en https://nodejs.org/es/download.
-2. En Mac abrí Abrir-Atlas.command. En Windows abrí Abrir-Atlas.cmd. Otra opción en cualquier sistema es abrir una terminal en esta carpeta y ejecutar node atlas.mjs.
-3. Para sincronizar, tocá Sincronizar com o site. Revisá la cuenta en el sitio oficial y elegí Autorizar sincronização. Al volver, esperá la indicación Sincronizado. Este permiso es independiente de tu suscripción a ChatGPT. Si actualizás la aplicación, cerrá la anterior con Ctrl+C antes de abrir la nueva en el mismo perfil del navegador.
-4. Dejá abierta la ventana de Atlas. En tu navegador elegí Continuar con ChatGPT y autorizá el uso de tu plan si tu cuenta ofrece esa opción. El navegador vuelve al mapa. Solo la primera vez aparece un aviso de uso.
-5. Seleccioná una rama y tocá Hablar con IA. Hablá y hacé una pausa, o escribí y pulsá Enter. El dictado depende de tu navegador y del permiso del micrófono. El texto aparece debajo. Probá «Explicame esta rama» o «Creá las ramas Fértil y No fértil». Las ediciones se revisan antes de autorizarlas.
-6. Para terminar, cerrá el mapa y pulsá Ctrl+C en la ventana de Atlas. Abrí el mismo archivo la próxima vez. Para desconectar tu cuenta, usá el botón del plan, luego Cerrar sesión.
+Para começar
+1. Extraia o ZIP inteiro. Mantenha os arquivos juntos.
+2. No Mac, abra Abrir-Atlas.command com dois cliques. No Windows, abra Abrir-Atlas.cmd. Se necessário, o Atlas baixa o Node.js oficial e verifica o arquivo antes de abrir o navegador. Deixe a janela do iniciador aberta enquanto estuda. Não precisa de VS Code.
+3. Escolha Continuar com ChatGPT e autorize o uso do seu plano, se a conta permitir. Para ver os mesmos mapas nos dois lugares, escolha Sincronizar com o site e confirme a conta. São permissões independentes.
 
-Tus mapas
-La copia con apuntes incluye mis-mapas.json. Conservá esa carpeta y el ZIP en privado. En un navegador que todavía no tiene mapas locales, Atlas carga esa copia inicial. Si ya tenías una edición local, conservamos tu trabajo y podés importar el archivo desde el menú Exportar ou importar. Después de autorizar, los mapas se actualizan en ambos sentidos. Si perdés la conexión, tus cambios quedan en el navegador. Dejá Atlas abierto o volvé a abrirlo con internet para enviarlos. Cuando hay ediciones incompatibles de la misma página, Atlas conserva ambas versiones. Los PDF se conectan por separado. Usá siempre el mismo perfil del navegador y exportá copias antes de borrar datos locales.
+Usar o mapa
+• Em Hablar con IA, fale ou escreva uma pergunta. O ditado depende do navegador e do acesso ao microfone.
+• Revisar sessão examina textos e conexões alterados nesta aba, inclusive em outras fichas. A edição de computador envia os itens e seus caminhos ao ChatGPT. Os PDFs não são enviados automaticamente. Revisar ficha inteira examina o conteúdo da ficha atual. A IA pode errar. Confira as explicações e aprove apenas as alterações que quiser.
+• A sugestão em vermelho só é aplicada quando você clica em OK. Manter original descarta a proposta. Nova sessão limpa apenas a lista de itens para revisão.
+• Quando terminar, feche o mapa e pressione Ctrl+C na janela do iniciador. Na próxima vez, abra o mesmo atalho. Para atualizar, feche a edição anterior antes de abrir a nova e use o mesmo perfil do navegador.
 
-En Salvamento e cópias podés desconectar el equipo o volver a vincularlo. Desde el sitio, también podés revocar el acceso en Computadores vinculados. El permiso vence a los 90 días. Cerrar la sesión del chat no desconecta la sincronización de mapas.
+Seus dados
+Guarde o ZIP com seus mapas e a pasta extraída em privado. Em um perfil vazio, o arquivo mis-mapas.json inicializa os mapas e leva o registro da revisão para a nova aba. Se já existem mapas neste perfil, o Atlas preserva esses dados. Você pode importar ou exportar arquivos por Salvamento e cópias. Os PDFs são conectados em cada aparelho.
 
-Privacidad y uso
-El proceso escucha en 127.0.0.1, puerto 47831. Guarda la autorización en la carpeta privada .atlas-viral/plan de tu usuario. No compartas esa carpeta. El sitio público no recibe tus credenciales de ChatGPT. Los perfiles de ChatGPT de este equipo comparten los mapas del mismo perfil del navegador. La cuenta activa aparece en el panel del plan. Para elegir otra, seleccioná una cuenta guardada o Agregar otra cuenta y continuá con ChatGPT.
+Após autorizar a sincronização, as alterações são enviadas nos dois sentidos. Se ficar sem internet, reabra o Atlas com conexão para enviá-las. Para desconectar o dispositivo, use Salvamento e cópias. O acesso à sincronização vence em 90 dias. Sair da conta do chat mantém a sincronização dos mapas.
 
-Las preguntas envían a OpenAI tu texto, el contexto que elegiste y, si corresponde, el intercambio anterior de este panel. No importamos otras conversaciones de ChatGPT. El dictado usa el servicio de voz de tu navegador. No se requiere una clave API. El permiso de tu cuenta determina si hay modelos compatibles. Revisá los límites del plan y el uso de créditos en https://chatgpt.com/settings/usage. Atlas no cambia de forma automática a una cuenta de facturación por API.
+O servidor funciona em 127.0.0.1 na porta 47831. As autorizações ficam na pasta privada .atlas-viral/plan do seu usuário. Não compartilhe essa pasta. As contas de ChatGPT deste computador compartilham os mapas do mesmo perfil do navegador. O site não recebe as credenciais do plano de ChatGPT.
 
-Si no tenés acceso, revisá el permiso de tu plan y su disponibilidad. Si Atlas ya está abierto, usá la ventana de terminal de esa sesión para cerrarlo antes de volver a iniciarlo.
+As perguntas usam o texto, o contexto escolhido e a troca anterior do painel quando aplicável. A revisão de uma sessão grande pode precisar de várias consultas. Valem os limites e ajustes de créditos da conta disponíveis em https://chatgpt.com/settings/usage. O Atlas não configura cobrança separada por chave de API.

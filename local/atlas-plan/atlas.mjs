@@ -172,7 +172,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
    if((await auth.estado()).active!==data.cuenta)return deny();
    res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
    const parcial=delta=>{if(!signal.aborted)res.write(JSON.stringify({delta})+'\n')};
-   const texto=await consulta({token,model,pregunta,contexto,anterior,signal,parcial});
+   const texto=await consulta({token,model,pregunta,contexto,anterior,signal,parcial,revisao:data.revisao===true});
    res.end(JSON.stringify({texto})+'\n');
   }catch(e){
    if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
