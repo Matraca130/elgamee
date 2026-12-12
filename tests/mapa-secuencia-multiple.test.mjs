@@ -105,43 +105,53 @@ test('Un rectángulo que incluye un grupo y sus detalles no desarma la jerarquí
 });
 
 
-test('Los clics del mapa numeran los pasos sin guardar al segundo, permiten corregir y confirman una vez',t=>{
+test('Los clics numeran y guardan cada paso, Todo el grupo amplía la misma ruta sin tocar el ciclo',t=>{
  let p=page('Mapa');
  const tema=makeNode(p,rootOf(p),'Grupo 1');
  const seis=['A','B','C','D','E','F'].map(s=>makeNode(p,tema,s));
  const elementos=new Map();
  const el=k=>{
-  if(!elementos.has(k))elementos.set(k,{dataset:{},setAttribute(){},removeAttribute(){}});
+  if(!elementos.has(k))elementos.set(k,{dataset:{},setAttribute(){},removeAttribute(){},classList:{toggle(){}}});
   return elementos.get(k);
  };
- const anterior=globalThis.document;
- globalThis.document={getElementById:el};
- t.after(()=>{if(anterior)globalThis.document=anterior;else delete globalThis.document});
+ Object.assign(el('.tr-rutas'),{selectedOptions:[],replaceChildren(...opciones){this.opciones=opciones}});
+ for(const [k,value] of Object.entries({
+  document:{getElementById:el},Option:class{constructor(text,value){this.text=text;this.value=value}}
+ })){
+  const anterior=Object.getOwnPropertyDescriptor(globalThis,k);
+  t.after(()=>anterior?Object.defineProperty(globalThis,k,anterior):delete globalThis[k]);
+  Object.defineProperty(globalThis,k,{value,configurable:true});
+ }
  const board={addEventListener(){},classList:{add(){},remove(){}},focus(){}};
  const barra={querySelector:el};
- let guardados=0;
+ const guardados=[];
  const vista=tramoEnMapa({board,barra,page:()=>p,grupos:()=>gruposVisuais(p.nodes),
-  commit:fn=>{fn();guardados++},notify(){},salir:()=>vista.cancelar()});
+  commit:fn=>{fn();guardados.push(readBook({v:1,pages:[p]}).pages[0])},notify(){},salir:()=>vista.cancelar()});
  const numeros=()=>seis.map(n=>el('n-'+n.id).dataset.trPaso);
  vista.activar();
  for(const i of [2,4,0,3,1,5,4])vista.elegir(seis[i]);
- assert.equal(guardados,0);
+ assert.equal(guardados.length,7);
  assert.equal(tema.ciclo,undefined);
+ const id=guardados[0].secuencias[0].id;
+ assert.deepEqual(guardados.at(-1).secuencias,[{id,ids:[2,0,3,1,5].map(i=>seis[i].id)}]);
  assert.deepEqual(numeros(),[2,4,1,3,undefined,5]);
- assert.equal(el('.tr-conectar').textContent,'Conectar (5)');
  p=structuredClone(p);
  assert.ok(vista.vigente());
  vista.repintar();
  assert.deepEqual(numeros(),[2,4,1,3,undefined,5]);
+ assert.equal(el('.tr-grupo').hidden,false);
  el('.tr-grupo').onclick();
  assert.deepEqual(numeros(),[1,2,3,4,5,6]);
- assert.equal(guardados,0);
+ assert.deepEqual(guardados[7].secuencias,[{id,ids:seis.map(n=>n.id)}]);
+ assert.equal(el('.tr-grupo').hidden,true);
  el('.tr-conectar').onclick();
- assert.equal(guardados,1);
+ assert.equal(guardados.length,8);
  assert.ok(barra.hidden);
- assert.deepEqual(find(p,tema.id).ciclo.etapas.map(e=>e.id),seis.map(n=>n.id));
+ assert.equal(find(p,tema.id).ciclo,undefined);
  assert.ok(numeros().every(n=>n===undefined));
  vista.activar([seis[0].id,seis[1].id]);
  vista.cancelar();
- assert.equal(guardados,1);
+ assert.equal(guardados.length,9);
+ assert.deepEqual(p.secuencias[0],guardados[7].secuencias[0]);
+ assert.deepEqual(p.secuencias[1].ids,[seis[0].id,seis[1].id]);
 });

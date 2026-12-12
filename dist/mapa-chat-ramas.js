@@ -6,7 +6,7 @@ const limpio=s=>s.trim().replace(/\s+/gu,' ');
 const clave=s=>limpio(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').normalize('NFC');
 const cantidad=(n,uno,muchos=uno+'s')=>n+' '+(n===1?uno:muchos);
 const pendientes=new WeakMap();
-const firma=p=>JSON.stringify([p.id,p.personaje,p.nodes,p.links,p.memory,p.olvidos]);
+const firma=p=>JSON.stringify([p.id,p.personaje,p.nodes,p.links,p.memory,p.olvidos,p.secuencias]);
 function propuesta(p,plan){
  for(const lista of [plan.items,plan.titles,plan.ids])Object.freeze(lista);
  pendientes.set(plan,firma(p));
@@ -72,6 +72,7 @@ function borrar(p,ramas){
   [nodos.filter(n=>n.completo).length,'marca de completado','marcas de completado'],
   [(p.olvidos??[]).filter(o=>todos.has(o.topic)).length,'marca de Olvidos','marcas de Olvidos'],
   [p.links.filter(e=>todos.has(e.a)||todos.has(e.b)).length,'conexión','conexiones'],
+  [(p.secuencias??[]).reduce((s,r)=>s+r.ids.filter(id=>todos.has(id)).length,0),'paso de secuencia','pasos de secuencia'],
   [p.nodes.reduce((s,n)=>s+(n.ciclo?.etapas.filter(e=>todos.has(e.id)).length??0),0),'etapa de ciclo','etapas de ciclo'],
   [p.nodes.reduce((s,n)=>s+(n.ciclo?.enlaces.filter(e=>todos.has(e.de)||todos.has(e.a)).length??0),0),'flecha de ciclo','flechas de ciclo']
  ].filter(([n])=>n).map(([n,uno,muchos])=>cantidad(n,uno,muchos));

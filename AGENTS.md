@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Nas [sequências livres](docs/decisoes/mapa-sequencias.md), aceite cliques, arraste e intervalos entre grupos. Salve cada alteração desde o primeiro ponto, preserve a posição e os vínculos dos ramos e converta em ciclo somente por **En columna**.
+
 Na [revisão da sessão](docs/decisoes/mapa-mental.md#revisar-sessão), mantenha a proposta em vermelho fora dos dados sincronizados até o aluno tocar em OK. Revalide cada campo antes de alterar o mapa.
 
 A [edição local com o plano do ChatGPT](docs/decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt) usa a autorização do computador do estudante. Preserve o isolamento das credenciais e dos mapas no pacote público.
