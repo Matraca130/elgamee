@@ -13,13 +13,13 @@ const crearAncla=p=>makeNode(p,rootOf(p),'Ciclo biológico','',{icon:'cycle'});
 const numero=(c,id)=>c.etapas.findIndex(e=>e.id===id)+1;
 const salidas=(c,id)=>c.enlaces.filter(l=>l.de===id);
 
-export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,alSalir,ordenar}){
+export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,alSalir,ordenar,reverTermo,escreverTermo}){
  const dlg=document.createElement('dialog');
  dlg.id='bio-ciclo';dlg.lang='es';dlg.setAttribute('aria-labelledby','bc-titulo');
  document.body.append(dlg);
  const $=q=>dlg.querySelector(q);
  let paginaId,anclaId,actual,modelo,vista,conectando,rama,repaso,ediciones,borrador,ultimoCampo,anuncio;
- let localizar,medidas;
+ let localizar,medidas,termoAnterior;
  const contexto=()=>{
   if(vista)return vista;
   const p=page(),ancla=find(p,anclaId)||ramaCiclo(p);
@@ -113,6 +113,9 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   rama=conectando=false;actual=ids.at(-1);
   pintar();mostrarActual();
   if(modo!=='cerrado')$('#bc-nueva')?.focus({preventScroll:true});
+  if(confirmarTexto&&escreverTermo){
+   for(const id of ids)escreverTermo(find(p,id),undefined,$('[data-etapa="'+id+'"]'));
+  }
  }
  function grafico(soloTamano=false){
   const mapa=$('.bc-mapa');
@@ -293,7 +296,12 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  });
  dlg.addEventListener('focusout',e=>{
   if(e.target.dataset.campo==='title'&&!e.target.value.trim())e.target.value=find(page(),actual)?.title||'';
-  ultimoCampo=null;
+  const anterior=ultimoCampo===e.target?termoAnterior:null;
+  ultimoCampo=termoAnterior=null;
+  if(anterior&&paginaId===page().id&&!vista&&!repaso){
+   const n=find(page(),actual);
+   if(n&&(n.title!==anterior.title||n.note!==anterior.note))escreverTermo?.(n,anterior,e.target);
+  }
  });
  dlg.addEventListener('input',e=>{
   const el=e.target,k=el.dataset.campo;
@@ -309,6 +317,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   if(!obj||(k==='title'&&!valor)||obj[propiedad]===valor)return;
   // El campo registra un solo paso en Deshacer. Se guarda cada pulsación.
   const nuevo=ultimoCampo!==el;
+  if(nuevo)termoAnterior=escreverTermo&&obj===n?{title:n.title,note:n.note}:null;
   escribir(()=>obj[propiedad]=valor,nuevo);
   if(nuevo){ediciones++;ultimoCampo=el;$('[data-bc=deshacer]').disabled=false}
   if(k==='title'&&!rama)$('label[for=bc-nueva]').textContent='Después de '+numero(c,actual)+' · '+valor;
@@ -364,6 +373,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
     default:return;
    }
    pintar();
+   if(bc==='revelar')reverTermo?.(n,$('.bc-repaso'));
   }catch(error){mensaje(error.message)}
  });
  dlg.addEventListener('cancel',e=>{
