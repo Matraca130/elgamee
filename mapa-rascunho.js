@@ -42,6 +42,7 @@ export function confirmarRascunho(p,draft,word){
  const icon=Object.hasOwn(icons,title)?icons[title]:'flow';
  const child=makeNode(p,parent,title,'',{id,icon,side,dx,dy});
  if(draft.desde!==undefined)continuarSecuencia(p,parent,child,origen(parent,draft));
+ if(draft.node.forgot)child.forgot=true;
  if(draft.missed)setOlvido(p,child,true);
  return child;
 }
