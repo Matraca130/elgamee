@@ -238,7 +238,7 @@ export function connect(p,a,b){
 }
 // El atajo solo agrega flechas. Tocar de nuevo un destino nunca elimina un
 // enlace, y una flecha entre padre e hijo no modifica la rama subyacente.
-export function conectarFlecha(p,a,b){
+export function impedimentoFlecha(p,a,b){
  if(a===b||!Array.isArray(p?.nodes)||!Array.isArray(p.links))return 'invalid';
  const origen=find(p,a),destino=find(p,b);
  if(!origen||!destino)return 'invalid';
@@ -249,6 +249,10 @@ export function conectarFlecha(p,a,b){
   const ciclo=find(p,origen.parent)?.ciclo;
   if(ciclo?.enlaces.some(e=>mismoPar(a,b,e.de,e.a)))return 'sequence';
  }
+}
+export function conectarFlecha(p,a,b){
+ const motivo=impedimentoFlecha(p,a,b);
+ if(motivo)return motivo;
  p.links.push({a,b,arrow:true});
  return 'created';
 }

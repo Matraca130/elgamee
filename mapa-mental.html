@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./mapa-personajes.css?v=niveles-1">
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
 <link rel="stylesheet" href="./mapa-olvidos.css">
-<link rel="stylesheet" href="./mapa-ciclo.css?v=subciclos-1">
+<link rel="stylesheet" href="./mapa-ciclo.css?v=atajos-2">
 <link rel="stylesheet" href="./mapa-reagrupar.css?v=agrupar-3">
 <link rel="stylesheet" href="./mapa-grupo-previa.css?v=nome-1">
 <link rel="stylesheet" href="./mapa-secuencia.css?v=pasos-2">
@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="./mapa-grupo-visual.css?v=nome-1">
 <link rel="stylesheet" href="./mapa-contorno.css?v=borrar-grupo-1">
 <link rel="stylesheet" href="./mapa-tamano.css?v=orbita-1">
-<link rel="stylesheet" href="./mapa-atajos.css?v=entrar-1">
+<link rel="stylesheet" href="./mapa-atajos.css?v=atajos-2">
 <link rel="stylesheet" href="./mapa-barra.css?v=mapa-libre-1">
 <link rel="stylesheet" href="./mapa-tela-mover.css">
 <link rel="stylesheet" href="./mapa-tela.css">
@@ -47,9 +47,9 @@
 <link rel="stylesheet" href="./mapa-galaxia-paineis.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-ciclos.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-menu-seleccion.css?v=raton-1">
-<script type="module" src="./mapa-mental.js?v=raton-seleccion-1"></script>
+<script type="module" src="./mapa-mental.js?v=atajos-2"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="61791a9918a9">
+<meta name="atlas-edicao" content="f932e9158671">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -163,10 +163,14 @@
    </defs>
   </svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
   <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
+   <div class="atajos-base">
    <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
    <button type="button" data-atajo="palabra" data-i="plus"></button>
    <button type="button" data-atajo="esencial" lang="pt-BR" data-i="star"></button>
    <button type="button" data-atajo="mover"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M5 3h2v2H5zM11 3h2v2h-2zM5 8h2v2H5zM11 8h2v2h-2zM5 13h2v2H5zM11 13h2v2h-2z"/></svg></button>
+   <button type="button" data-atajo="varias" title="Seleccionar varias palabras" aria-label="Seleccionar varias palabras"><i data-i="check"></i><span>Seleccionar</span></button>
+   </div>
+   <div class="atajos-opciones"></div>
   </div>
   <div id="multi-marco" aria-hidden="true" hidden></div>
  </div>
