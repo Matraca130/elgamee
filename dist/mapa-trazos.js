@@ -59,20 +59,27 @@ export function placeRoutes(visible,compact){
     // Al salir hacia atrás, dejá libre la etiqueta de la rama anterior.
     const previous=byId.get(p.n.parent);
     if(previous){
-     // La colisión se resuelve antes del arrastre manual del tema de origen.
-     const a=bounds({...previous,x:previous.x+(p.n.dx||0),y:previous.y+(p.n.dy||0)});
+     const a=bounds(previous);
      if(b.l+dx<a.r+16&&b.r+dx>a.l-16&&b.t+dy<a.b+16&&b.b+dy>a.t-16){
       const sign=kids.indexOf(q)<kids.length/2?-1:1;
       if(vert)dx=sign<0?a.l-38-b.r:a.r+38-b.l;
       else dy=sign<0?a.t-38-b.b:a.b+38-b.t;
      }
     }
-    shift(q,dx+(q.n.dx||0),dy+(q.n.dy||0));
+    shift(q,dx,dy);
     occupied.push(b);start+=span(b)+gap;
    }
   }
   for(const child of p.kids)extend(box,boxes.get(child));
  }
+ // Si un hijo se mueve antes de centrar las cajas, cambia también
+ // la posición del padre. Aplicá cada arrastre una vez, de raíz a hojas.
+ function move(q,x,y){
+  x+=q.n.dx||0;y+=q.n.dy||0;
+  q.x+=x;q.y+=y;
+  for(const child of q.kids)move(child,x,y);
+ }
+ move(visible[0],0,0);
 }
 
 export function edgePort(q,side,outset=0){
