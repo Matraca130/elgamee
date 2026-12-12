@@ -119,3 +119,25 @@ test('mover una de las palabras seleccionadas a otra rama cancela sin conectar',
  tramo.confirmar();
  assert.equal(ui.guardados.length,0);
 });
+
+test('una recarga recupera los clics pendientes en orden y Conectar limpia el borrador',t=>{
+ const anterior=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+ const datos=new Map();
+ Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+  getItem:k=>datos.get(k)??null,setItem:(k,v)=>datos.set(k,v),removeItem:k=>datos.delete(k)
+ }});
+ t.after(()=>anterior?Object.defineProperty(globalThis,'sessionStorage',anterior):delete globalThis.sessionStorage);
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar();tramo.elegir(c);tramo.elegir(a);tramo.elegir(b);
+ assert.equal(ui.guardados.length,0);
+ const orden=[c.id,a.id,b.id];
+ assert.deepEqual(tramo.recuperar(),{ids:orden,extremos:false});
+ tramo.activar(tramo.recuperar().ids);
+ tramo.confirmar();
+ assert.deepEqual(rootOf(ui.guardados[0]).ciclo.etapas.map(e=>e.id),orden);
+ assert.equal(tramo.recuperar(),undefined);
+ tramo.activar([b.id],true);
+ assert.deepEqual(tramo.recuperar(),{ids:[b.id],extremos:true});
+ tramo.cancelar();
+ assert.equal(tramo.recuperar(),undefined);
+});

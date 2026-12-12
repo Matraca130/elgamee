@@ -40,7 +40,7 @@ import {tituloDireto} from './mapa-titulo.js?v=continuidad-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=ficha-1';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=continuidad-3';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
 import {memoria} from './mapa-memoria.js?v=niveis-1';
@@ -201,8 +201,11 @@ const tecladoDirecto=tecladoRaton({host:panelTeclas,words:campoDirecto,
 function ubicarTeclas(){
  if(!tecladoDirecto.isOpen()||campoDirecto.hidden)return;
  const r=campoDirecto.getBoundingClientRect();
- const abajo=innerHeight-r.bottom>=r.top;
- panelTeclas.style.top=(abajo?innerHeight-panelTeclas.offsetHeight-8:8)+'px';
+ const alto=panelTeclas.offsetHeight;
+ const margen=board.getBoundingClientRect().top+8;
+ const abajo=innerHeight-r.bottom>=r.top-margen;
+ const arriba=Math.max(6,Math.min(margen+62,r.top-alto-12));
+ panelTeclas.style.top=(abajo?innerHeight-alto-8:arriba)+'px';
  panelTeclas.style.left=clamp((r.left+r.right-panelTeclas.offsetWidth)/2,6,innerWidth-panelTeclas.offsetWidth-6)+'px';
 }
 // Uma reconstrução durante pointerdown removeria a aba ou o botão que receberá o clique.
@@ -772,7 +775,7 @@ function positionActions(){
  const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
  selection.innerHTML=otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
- selection.classList.toggle('se-lateral',!!q.etapa);
+ selection.classList.toggle('se-lateral',!!q.etapa&&!draft);
  selection.hidden=false;
  const ancho=selection.offsetWidth,alto=selection.offsetHeight,boundary=ancho/2+5;
  const colocar=(centro,at)=>{
@@ -783,9 +786,18 @@ function positionActions(){
   // El control para seguir escribiendo queda al lado del campo incluso
   // cuando otra rama haría saltar la barra completa al extremo del mapa.
   const margen=Math.max(q.h*z/2,22)+10;
-  const at=py-margen>=top+alto?py-margen:py+margen+alto;
-  selection.style.left=clamp(px,boundary,w-boundary)+'px';
-  selection.style.top=clamp(at,top+alto,h-6)+'px';
+  const centro=clamp(px,boundary,w-boundary);
+  const opciones=[py-margen,py+margen+alto].filter(v=>v>=top+alto&&v<=h-bottom);
+  const libre=at=>!graph.espacios.some(r=>x+r.l*z<centro+boundary&&x+r.r*z>centro-boundary&&
+   y+r.t*z<at&&y+r.b*z>at-alto);
+  const lugar=opciones.find(libre);
+  if(lugar!==undefined||!q.etapa)colocar(centro,lugar??opciones[0]??clamp(py-margen,top+alto,h-6));
+  else{
+   const lado=px+q.w*z/2+ancho+20<w?1:-1;
+   const cx=px+lado*(q.w*z/2+boundary+9);
+   if(cx>boundary&&cx<w-boundary)colocar(cx,py+alto/2);
+   else colocar(centro,opciones[0]??clamp(py-margen,top+alto,h-6));
+  }
   return;
  }
  if(q.etapa){
@@ -974,9 +986,9 @@ const tramo=tramoEnMapa({
  board,barra:$('#tramo-bar'),page,grupos:()=>grupos,commit,editar:secuencia,salir:()=>setTool('select'),
  notify:msg=>{if(!$('#saved').dataset.falhaLocal)notify(msg)}
 });
-function iniciarTramo(ids=[]){
+function iniciarTramo(ids=[],intervalo=false){
  titles.finish(true);flushTitle();memory.lists.cancel();recent=null;
- choose(null);setTool('tramo');tramo.activar(ids);
+ choose(null);setTool('tramo');tramo.activar(ids,intervalo);
 }
 function iniciarMultiple(n){
  const previo=selected();
@@ -2152,6 +2164,9 @@ if(!loadError&&!location.search){
    guardarEtapa();titles.place();positionActions();
    notify('Recuperé la etapa en curso. Hacé clic afuera para guardarla o usá Esc para descartarla.');
   }
+ }else{
+  const marcas=tramo.recuperar();
+  if(marcas)iniciarTramo(marcas.ids,marcas.extremos);
  }
 }
 if(!loadError)sync?.start();
