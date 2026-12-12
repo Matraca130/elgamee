@@ -16,8 +16,9 @@
 <link rel="stylesheet" href="./mapa-ciclo.css">
 <link rel="stylesheet" href="./mapa-reagrupar.css">
 <link rel="stylesheet" href="./mapa-secuencia.css">
-<link rel="stylesheet" href="./mapa-explicar.css">
-<script type="module" src="./mapa-mental.js?v=secuencia-1"></script>
+<link rel="stylesheet" href="./mapa-explicar.css?v=raton-1">
+<link rel="stylesheet" href="./mapa-teclado.css">
+<script type="module" src="./mapa-mental.js?v=raton-1"></script>
 </head>
 <body>
 <header>
@@ -103,6 +104,7 @@
   <button data-do="hand" data-i="hand" title="Mover o mapa (H)" aria-pressed="false"></button>
   <span class="hair"></span>
   <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>
+  <button data-do="claves" id="ex-words-open" lang="es" title="Agregar palabras clave (K)" aria-label="Agregar palabras clave" aria-controls="recall" aria-expanded="false"><i data-i="flow"></i><span>Palabras</span></button>
   <button data-do="ciclo" class="ciclo-abrir" title="Ciclo biológico" lang="es"><i data-i="cycle"></i><span>Ciclo</span></button>
   <button data-do="link" data-i="link" title="Conectar dois tópicos (L)" aria-pressed="false"></button>
   <button data-do="reuse" data-i="copy" title="Reutilizar um ramo de outra página"></button>
@@ -150,26 +152,38 @@
  </section>
  <div id="rec-scroll" hidden>
   <section class="rec-unit" id="explain" hidden>
-   <div class="rec-title"><label for="speech">Minha explicação</label><select id="speechLang" aria-label="Idioma do ditado"><option value="pt-BR">PT</option><option value="es-AR">ES</option></select></div>
+   <div class="rec-title"><label for="speech">Minha explicação</label><div class="ex-tools">
+    <button id="ex-type-speech" class="ex-type" type="button" lang="es" aria-label="Teclado para la explicación" title="Escribir la explicación con el mouse" aria-controls="ex-keyboard" aria-expanded="false"><i data-i="keyboard"></i></button>
+    <select id="speechLang" aria-label="Idioma do ditado"><option value="pt-BR">PT</option><option value="es-AR">ES</option></select></div></div>
    <textarea id="speech" rows="5" maxlength="16000" placeholder="Explique a página de memória, por voz ou por escrito."></textarea>
    <button id="pin-speech" lang="es" type="button" hidden><i data-i="doubt"></i>Agregar selección a Olvidos</button>
    <div id="interim" aria-live="polite"></div>
    <div class="ex-actions">
    <button id="talk"><i data-i="mic"></i><span>Explicar tudo</span></button>
-   <button class="primary" id="ex-extract" lang="es" title="Organizar las palabras de la explicación o la selección (Ctrl o ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><i data-i="flow"></i>Al mapa</button>
+   <button class="primary" id="ex-extract" lang="es" title="Organizar las palabras de la explicación o la selección (Ctrl o ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><i data-i="flow"></i><span>Al mapa</span></button>
    </div>
    <button id="review" class="primary"><i data-i="spark"></i>Revisar tudo</button>
    <div class="rec-msg" id="check-words" hidden></div>
    <div class="rec-msg" role="status" id="rev-status"></div>
    <div id="ex-keys" lang="es">
-    <label for="fast-words">Palabras clave</label>
+    <div class="ex-keys-top">
+     <label for="fast-words">Palabras clave</label>
+     <button class="ex-type" id="ex-type-words" type="button" aria-label="Teclado para palabras clave" title="Escribir palabras con el mouse" aria-expanded="false" aria-controls="ex-keyboard"><i data-i="keyboard"></i>Teclado</button>
+    </div>
     <div class="ex-row">
      <textarea id="fast-words" rows="1" enterkeyhint="done" placeholder="huevo, corticado…" aria-describedby="ex-help"></textarea>
-     <button id="ex-send" class="primary" aria-label="Ubicar palabras en el mapa" title="Ubicar palabras (Enter)" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M20 5v10H4m6-6-6 6 6 6"/></svg></button>
+     <button id="ex-send" class="primary" title="Agregar al mapa (Enter)" type="button">Agregar</button>
     </div>
-    <p id="ex-help">Separá con comas y pulsá Enter. El mapa elige la rama.</p>
-    <div id="ex-result" role="status" aria-live="polite"></div>
-    <button id="ex-undo" type="button" hidden><i data-i="undo"></i>Deshacer</button>
+    <p id="ex-help">Separá con comas. El mapa elige la rama.</p>
+    <div id="ex-keyboard" hidden></div>
+    <div id="ex-found" hidden>
+     <div class="ex-keys-top"><strong id="ex-from">De tu texto</strong><button type="button" id="ex-batch">Agregar todas</button></div>
+     <div id="ex-suggestions" role="group" aria-labelledby="ex-from"></div>
+    </div>
+    <div id="ex-feedback">
+     <div id="ex-result" role="status" aria-live="polite"></div>
+     <button id="ex-undo" type="button" hidden><i data-i="undo"></i>Deshacer</button>
+    </div>
    </div>
   </section>
   <section class="rec-unit" id="refs" hidden>
