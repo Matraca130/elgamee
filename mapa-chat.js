@@ -1,3 +1,4 @@
+import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js';
 import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js';
 import {consultarMapa} from './mapa-chat-consulta.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js';
@@ -44,11 +45,11 @@ export function temConversaLocal(id){
   return Boolean(read(chaveRascunho(id))||read(chaveEnvio(id)));
 }
 
-export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=false,page,selectedId,current,apply,notify}) {
+export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=false,page,selectedId,current,apply,notify,setup=false,backup}) {
  if(document.querySelector('dialog.map-chat[open]'))return;
  const reviewing=Boolean(review?.trim());
  const local=Boolean(document.querySelector('meta[name="atlas-progresso-local"]'));
- const bridge=typeof window.openai?.sendFollowUpMessage==='function';
+ const bridge=!conPlan&&typeof window.openai?.sendFollowUpMessage==='function';
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const dialog=document.createElement('dialog');
  dialog.className='map-chat';
@@ -57,10 +58,11 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
  // Las preguntas, los nombres de ramas y las respuestas siempre son texto plano.
  dialog.innerHTML=`
   <div class="mc-top">
-   <h2 id="mc-heading">${icon('bolt')} ${reviewing?'Revisar explicación':'IA del mapa'}</h2>
+   <h2 id="mc-heading">${icon('bolt')} ${reviewing?'Revisar explicación':conPlan?'ChatGPT en el mapa':'IA del mapa'}</h2>
    <button class="mc-icon" data-mc="close" aria-label="Cerrar conversación">${icon('close')}</button>
   </div>
   <div class="mc-body">
+   <section class="ap-box" data-mc="subscription"></section>
    <p class="mc-review" data-mc="intro" hidden></p>
    <div class="mc-select" ${reviewing?'hidden':''}>
     <select data-mc="scope" aria-label="Apuntes para la consulta"></select>${icon('down')}
@@ -320,8 +322,16 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   const active=()=>dialog.open&&job===pending&&!pending.signal.aborted;
   el('send').hidden=el('quick').hidden=true;
   el('stop').hidden=false;
-  status('Buscando una respuesta…');
+  status(conPlan?'Consultando a ChatGPT…':'Buscando una respuesta…');
   try{
+   if(conPlan){
+    const anterior=last?.scope===scope.value?last.prompt+'\n'+last.text:'';
+    const text=await consultarPlan({pregunta:q,contexto:ctx,anterior,signal:pending.signal,
+     parcial:text=>{if(active()){status('');showReply(q,'ChatGPT',text,false)}}
+    });
+    if(active())finish(text,'ChatGPT',q);
+    return;
+   }
    const state=cloud?'unavailable':await estadoIA();
    if(!active())return;
    const notes=reviewing?'':consultarMapa(q,ctx);
@@ -367,6 +377,10 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
    if(!active())return;
    status('');
    el('result').hidden=true;
+   if(conPlan){
+    status(error instanceof TypeError?'No hay conexión con Atlas. Revisá que siga abierto en tu equipo.':error.message);
+    return;
+   }
    if(watch){options.open=true;fallback('El pedido está guardado. Enviá la solicitud por el complemento para recibir la respuesta acá.')}
    else{
     const found=reviewing?'':consultarMapa(q,ctx);
@@ -536,10 +550,19 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
  update();
  document.body.append(dialog);
  dialog.showModal();
+ let consultarPlan;
+ if(conPlan){
+  // En la edición personal las consultas van solo a la cuenta autorizada.
+  options.before(el('preview'));
+  options.hidden=true;
+  consultarPlan=panelPlan(el('subscription'),{reset:()=>{reset();last=null},signal,setup});
+ }else{
+  ofrecerPlan(el('subscription'),{local,backup,setup,detener:()=>mic.cancelar()});
+ }
  if(reviewing){
   if(bridge&&!truncated)void native.onclick();
- }else if(Speech&&!input.value.trim())mic.iniciar();
- else input.focus();
+ }else if(!setup&&Speech&&!input.value.trim())mic.iniciar();
+ else if(!setup)input.focus();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)mic.cancelar()},{signal});
  if(local)return;
  const check=()=>{if(!document.hidden&&(!job||watch)&&!approval)void refresh()};
