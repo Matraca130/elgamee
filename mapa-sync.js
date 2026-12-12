@@ -17,7 +17,24 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,...mapa})
   nodes:nodes.map(({id,completo,...node})=>[id,fingerprint(node),!!completo])
  };
 }
-const fingerprints=book=>Object.fromEntries(book.pages.map(p=>[p.id,fingerprint(p)]));
+// O prefixo @ é reservado, pois os IDs de página aceitam apenas letras, números, _ e -.
+const REPASO='@repaso';
+function fingerprints(book){
+ const base=Object.fromEntries(book.pages.map(p=>[p.id,fingerprint(p)]));
+ if(book.repaso)base[REPASO]={...book.repaso};
+ return base;
+}
+function mergeRepaso(base={},local={},remote={}){
+ const keys=new Set([...Object.keys(local),...Object.keys(remote)]);
+ if(!keys.size)return;
+ return Object.fromEntries([...keys].sort().map(id=>{
+  const a=local[id],b=remote[id];
+  // Uma versão antiga pode omitir a marca. Para desmarcar, o cliente grava false.
+  if(a===undefined||b===undefined||a===b)return [id,a??b];
+  // Sem base comum e com opiniões opostas, manter o nome para revisar.
+  return [id,a===base[id]?b:b===base[id]?a:false];
+ }));
+}
 function snapshot(book){
  return {
   base:fingerprints(book),
@@ -106,6 +123,7 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
  const l=new Map(local.pages.map(p=>[p.id,p]));
  const pages=[];let conflicts=0;
  for(const id of new Set([...Object.keys(base||{}),...l.keys(),...r.keys()])){
+  if(id===REPASO)continue;
   const lp=l.get(id),rp=r.get(id),before=base?.[id]??null,lh=fingerprint(lp),rh=fingerprint(rp);
   if(lh===rh){if(lp)pages.push(lp);continue}
   if(lh===before){if(rp)pages.push(rp);continue}
@@ -123,7 +141,8 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
  }
  // A interface exige uma página; em conflito de exclusão mantenha a versão existente.
  if(!pages.length)pages.push(...remote.pages);
- return {book:{v:1,pages,current:pages.some(p=>p.id===local.current)?local.current:pages[0].id},conflicts};
+ const repaso=mergeRepaso(base?.[REPASO],local.repaso,remote.repaso);
+ return {book:{v:1,pages,current:pages.some(p=>p.id===local.current)?local.current:pages[0].id,...(repaso?{repaso}:{})},conflicts};
 }
 
 export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida}){
@@ -166,7 +185,8 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    // Calcule as assinaturas antes do PUT. O usuário pode continuar escrevendo durante o envio.
    const sent=snapshot(merged);
    // Trocar de aba em um dispositivo não deve gerar revisões sucessivas no outro.
-   if(remote&&JSON.stringify(merged.pages)===JSON.stringify(remote.pages)){
+   if(remote&&JSON.stringify(merged.pages)===JSON.stringify(remote.pages)&&
+      JSON.stringify(merged.repaso)===JSON.stringify(remote.repaso)){
     writeMeta(data.userId,data.revision,sent);show('account','Salvo na conta');return;
    }
    // Se o envio perder uma corrida, a próxima tentativa deve comparar com a

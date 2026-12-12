@@ -19,7 +19,7 @@ function chave({id,...p}){
 
 export function importarPaginas(book,data,now=Date.now()){
  const existentes=new Set(readBook(book).pages.map(chave)),novas=[];
- const {pages}=readBook(data);
+ const {pages,repaso}=readBook(data);
  for(const p of pages){
   suspendStudy(p,now);
   const key=chave(p);
@@ -28,7 +28,8 @@ export function importarPaginas(book,data,now=Date.now()){
   p.id=uid();
   novas.push(p);
  }
- return {novas,ignoradas:pages.length-novas.length};
+ const marcas=Object.entries(repaso||{}).filter(([k])=>!Object.hasOwn(book.repaso||{},k));
+ return {novas,ignoradas:pages.length-novas.length,...(marcas.length?{repaso:Object.fromEntries(marcas)}:{})};
 }
 
 // Apenas páginas idênticas que ainda não têm uma base em comum. Não mexer
