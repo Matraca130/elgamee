@@ -88,7 +88,7 @@ export function appearance(raw){
   const num=value.sizes?.[key];
   if(Number.isInteger(num)&&num>=14&&num<=32)state.sizes[key]=num;
  }
- for(const key of ['motion','stars','flow','orbit'])state[key]=value[key]!==false;
+ for(const key of ['motion','stars','flow','orbit','cosmos'])state[key]=value[key]!==false;
  return state;
 }
 export function activeEffects(state,reduced){
@@ -180,7 +180,7 @@ export function installEffects(board,onStyle){
   }
   if(anterior?.colorMode!==state.colorMode)byId('fx-mode-tip').textContent=modos[state.colorMode][1];
   for(const [name,on] of Object.entries({active,flow,orbit,stars}))board.classList.toggle('fx-'+name,on);
-  if(!active)limparFaiscas(board);
+  board.classList.toggle('fx-cosmos',active&&state.cosmos);
   open.classList.toggle('fx-on',active);
   for(const btn of panel.querySelectorAll('[data-palette]'))btn.setAttribute('aria-pressed',String(btn.dataset.palette===state.palette));
   for(const btn of panel.querySelectorAll('[data-shape]'))btn.setAttribute('aria-pressed',String(btn.dataset.shape===state.shape));
@@ -259,7 +259,6 @@ export function installEffects(board,onStyle){
  media.addEventListener('change',paint);
  function visibilidade(){
   board.classList.toggle('fx-hidden',document.hidden);
-  if(document.hidden)limparFaiscas(board);
  }
  document.addEventListener('visibilitychange',visibilidade);
  visibilidade();
@@ -271,34 +270,3 @@ export function installEffects(board,onStyle){
 const planeta='<i class="pulse-space" aria-hidden="true"><i class="pulse-orbit"></i>'+
  '<i class="pulse-star">'+icon('star')+'</i></i>';
 export function marcaEssencial(n){return n.pulse?planeta:''}
-
-// Uma operação em lote não deve iniciar centenas de animações individuais.
-// As partículas têm vida curta, mesmo quando o nó sai do DOM antes do fim.
-const faiscas=new WeakMap();
-function limparFaiscas(board){
- faiscas.get(board)?.forEach(remover=>remover());
-}
-export function celebrate(el){
- const board=el?.closest('.fx-active');
- if(!board||document.hidden||board.classList.contains('fx-hidden'))return;
- const densas=board.classList.contains('fx-dense');
- const ativas=faiscas.get(board)??new Map();
- faiscas.set(board,ativas);
- for(const [alvo,remover] of ativas)if(!alvo.isConnected||alvo===el)remover();
- if(ativas.size>=(densas?2:4))return;
- const burst=document.createElement('span'),total=densas?6:8;
- burst.className='fx-burst';burst.setAttribute('aria-hidden','true');
- for(let i=0;i<total;i++){
-  const dot=document.createElement('i');
-  dot.style.setProperty('--angle',i*360/total+'deg');
-  burst.append(dot);
- }
- el.append(burst);
- function remover(){
-  clearTimeout(fim);
-  burst.remove();
-  ativas.delete(el);
- }
- const fim=setTimeout(remover,640);
- ativas.set(el,remover);
-}

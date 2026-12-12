@@ -1,34 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {branchLight,celebrate,installEffects,renderLights,syncPhase} from '../dist/mapa-efeitos.js';
+import {branchLight,installEffects,renderLights,syncPhase} from '../dist/mapa-efeitos.js';
+import {movimentoMapa} from '../dist/mapa-movimento.js';
 
 function simular(t){
- const alvos=new Map(),eventos=new Map(),tempos=new Set(),classes=new Set();
+ const alvos=new Map(),eventos=new Map(),classes=new Set();
  const ouvir=(tipo,callback)=>eventos.set(tipo,callback);
  const style={setProperty(k,v){this[k]=v}};
  const classList={contains:k=>classes.has(k),toggle:(k,sim)=>sim?classes.add(k):classes.delete(k)};
- const board={id:'board',classList,dataset:{}};
+ function elemento(){
+  return {style:{setProperty(k,v){this[k]=v}},classList:{contains:()=>false},filhos:new Set(),
+   append(el){this.filhos.add(el);el.pai=this},remove(){this.pai.filhos.delete(this)},
+   setAttribute(){},querySelector:()=>null,
+   animate(){return this.animacao={cancel(){this.cancelada=true}}}
+  };
+ }
+ const cosmos=elemento(),poeira=elemento();
+ const board={id:'board',classList,dataset:{},querySelector:k=>({'#cosmos':cosmos,'#poeira':poeira})[k]};
  const documento={hidden:false,timeline:{currentTime:700},body:{style},addEventListener:ouvir,
   getElementById(id){
-   if(!alvos.has(id))alvos.set(id,{classList,addEventListener:ouvir,setAttribute(){},querySelectorAll:()=>[]});
+   if(!alvos.has(id))alvos.set(id,{classList,dataset:{},addEventListener:ouvir,setAttribute(){},querySelectorAll:()=>[]});
    return alvos.get(id);
   },
-  createElement:()=>({style:{setProperty(){}},filhos:[],append(el){this.filhos.push(el)},setAttribute(){},
-   remove(){this.pai?.delete(this)}})
+  createElement:elemento,createElementNS:elemento
  };
  const media={matches:false,addEventListener:ouvir};
  const mocks={document:documento,window:{addEventListener:ouvir},matchMedia:()=>media,
   localStorage:{getItem:()=>null,setItem(){}},
-  setTimeout:fn=>{tempos.add(fn);return fn},clearTimeout:fn=>tempos.delete(fn)};
+  MutationObserver:class{constructor(fn){this.fn=fn}observe(el){el.observar=this.fn}}};
  for(const [key,value] of Object.entries(mocks)){
   const old=Object.getOwnPropertyDescriptor(globalThis,key);
   Object.defineProperty(globalThis,key,{value,configurable:true});
   t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key]);
  }
- const ativas=new Set();
- const ponto=()=>({isConnected:true,closest:()=>classes.has('fx-active')?board:null,
-  append(el){ativas.add(el);el.pai=ativas}});
- return {documento,media,board,style,classes,eventos,ativas,tempos,ponto};
+ const movimento=movimentoMapa(board,elemento(),elemento());
+ const pintar=ids=>movimento.organizar('mapa',['raiz',...ids].map((id,i)=>({
+  n:{id,parent:i?'raiz':null},x:100*i,y:0,w:80,h:40,el:elemento()
+ })),null,new Set());
+ pintar([]);
+ return {documento,media,board,style,classes,eventos,movimento,pintar,entradas:cosmos.filhos,saidas:poeira.filhos};
 }
 
 test('o desenho das luzes só muda se a curva ou a cor mudar',t=>{
@@ -67,53 +77,72 @@ test('o mapa grande reduz a decoração e o mapa seguinte recupera o efeito comp
  assert.ok(!classes.has('fx-dense'));
 });
 
-test('as partículas são limitadas por mapa, substituídas no mesmo ponto e descartadas ao final',t=>{
- const {classes,ponto,ativas,tempos}=simular(t);
- classes.add('fx-active');
+test('as partículas têm limite por mapa, substituição pelo mesmo ID e limpeza ao terminar ou interromper',t=>{
+ const {board,classes,movimento,pintar,entradas,saidas}=simular(t);
+ installEffects(board);
  for(const [denso,total,quantidade] of [[false,4,8],[true,2,6]]){
   if(denso)classes.add('fx-dense');
-  const n=ponto();
-  celebrate(n);
-  const anterior=[...ativas][0];
-  celebrate(n);
-  assert.ok(!ativas.has(anterior));
-  assert.equal(tempos.size,1);
-  n.isConnected=false;
-  for(let i=0;i<200;i++)celebrate(ponto());
-  assert.equal(ativas.size,total);
-  assert.equal(tempos.size,total);
-  for(const b of ativas)assert.equal(b.filhos.length,quantidade);
-  for(const fim of tempos)fim();
-  assert.equal(ativas.size,0);
-  assert.equal(tempos.size,0);
+  pintar(['a']);
+  const [primeira]=entradas;
+  pintar([]);
+  assert.equal(primeira.animacao.cancelada,true);
+  assert.equal(entradas.size,0);
+  const [saida]=saidas;
+  pintar(['a']);
+  assert.equal(saida.animacao.cancelada,true);
+  assert.equal(saidas.size,0);
+  assert.equal(entradas.size,1);
+  pintar(['a',...Array.from({length:200},(_,i)=>String(i))]);
+  assert.equal(entradas.size,total);
+  for(const grupo of entradas){
+   const foco=[...grupo.filhos].find(el=>el.className==='astro-foco');
+   assert.equal([...foco.filhos].filter(el=>el.className==='astro-estrela').length,quantidade);
+   grupo.animacao.onfinish();
+   assert.equal(grupo.animacao.oncancel,null);
+  }
+  assert.equal(entradas.size,0);
+  pintar([]);
+  assert.equal(saidas.size,total);
+  const anteriores=[...saidas];
+  movimento.pararTudo(); // O pointerdown do quadro interrompe todas as camadas.
+  assert.ok(anteriores.every(grupo=>grupo.animacao.cancelada&&!grupo.animacao.onfinish));
+  assert.equal(saidas.size,0);
  }
 });
 
-test('aba oculta, pausa e movimento reduzido cancelam partículas e não iniciam novas',t=>{
- const {documento,media,board,classes,eventos,tempos,ativas,ponto}=simular(t);
+test('aba oculta, pausa, movimento reduzido e opção Cosmos cancelam partículas e bloqueiam novos efeitos',t=>{
+ const {documento,media,board,classes,eventos,pintar,entradas,saidas}=simular(t);
  documento.hidden=true;
- installEffects(board);
+ const preferencias=installEffects(board);
  assert.ok(classes.has('fx-hidden'));
- celebrate(ponto());
- assert.equal(ativas.size,0);
- for(const alterar of [
+ assert.equal(preferencias.cosmos,true);
+ pintar(['a']);
+ assert.equal(entradas.size,0);
+ const clicar=btn=>eventos.get('click')({target:{closest:()=>btn}});
+ const opcoes=[
   sim=>{documento.hidden=sim;eventos.get('visibilitychange')()},
   sim=>{media.matches=sim;eventos.get('change')()},
-  sim=>{
-   if(sim===classes.has('fx-active')){
-    const btn=documento.getElementById('fx-play');
-    btn.dataset={};
-    eventos.get('click')({target:{closest:()=>btn}});
-   }
-  }
- ]){
-  alterar(false);
-  celebrate(ponto());
-  assert.equal(ativas.size,1);
-  alterar(true);
-  celebrate(ponto());
-  assert.equal(ativas.size,0);
-  assert.equal(tempos.size,0);
-  alterar(false);
+  sim=>{if(sim===preferencias.motion)clicar(documento.getElementById('fx-play'))},
+  sim=>{if(sim===preferencias.cosmos)clicar({dataset:{layer:'cosmos'}})}
+ ];
+ for(const alterar of opcoes){
+  alterar(false);board.observar();
+  assert.ok(classes.has('fx-cosmos'));
+  pintar(['a','b']);
+  assert.equal(entradas.size,1);
+  const [grupo]=entradas;
+  alterar(true);board.observar();
+  assert.equal(grupo.animacao.cancelada,true);
+  assert.equal(entradas.size,0);
+  if(!preferencias.cosmos)assert.ok(classes.has('fx-active'));
+  pintar(['a','c']);
+  assert.equal(entradas.size+saidas.size,0);
+  alterar(false);board.observar();
+  pintar(['a']);
+  assert.equal(entradas.size,0);
+  assert.equal(saidas.size,1);
+  alterar(true);board.observar();
+  assert.equal(saidas.size,0);
+  alterar(false);board.observar();
  }
 });
