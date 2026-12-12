@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Antes de criar ou apagar ramos pelo assistente, mostre uma lista simples do que vai mudar e peça autorização explícita. Uma resposta recebida ou ditada não autoriza alterações. Mantenha [a confirmação e o desfazer](docs/decisoes/mapa-mental.md#autorização-das-mudanças) ao evoluir a conversa.
+
 Mantenha **Memória** e **Olvidos** independentes. A bandeira dourada e a tecla M guardam pontos de estudo. O sinal de interrogação coral marca uma dificuldade de recordação. Uma ação jamais altera a outra lista ou o progresso da ficha. Preserve a distinção nas revisões, cópias de segurança e sincronização. Consulte [Memória e Olvidos](docs/decisoes/mapa-mental.md#olvidos).
 
 ## Continuidade do projeto
