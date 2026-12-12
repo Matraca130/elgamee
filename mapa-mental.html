@@ -39,8 +39,11 @@
 <link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
 <link rel="stylesheet" href="./mapa-puntos-libres.css?v=cosmos-1">
 <link rel="stylesheet" href="./mapa-digitar.css?v=recorrido-1">
-<script type="module" src="./mapa-mental.js?v=cosmos-1"></script>
-<meta name="atlas-edicao" content="4014f271436b">
+<link rel="stylesheet" href="./mapa-galaxias.css">
+<link rel="stylesheet" href="./mapa-horizonte.css">
+<link rel="stylesheet" href="./mapa-luminosidade.css">
+<script type="module" src="./mapa-mental.js?v=universo-1"></script>
+<meta name="atlas-edicao" content="ccfe8200f8f3">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -146,7 +149,7 @@
   <div id="stars" aria-hidden="true"></div>
   <div id="time-alert" aria-hidden="true" hidden></div>
   <div id="poeira" aria-hidden="true"></div>
-  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
+  <div id="plane"><div id="galaxias" aria-hidden="true"></div><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
   <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
    <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
    <button type="button" data-atajo="palabra" data-i="plus"></button>
@@ -351,6 +354,13 @@
 </button>
 <section id="fx-panel" hidden aria-label="Efeitos do mapa">
  <div class="fx-head"><strong>Efeitos do mapa</strong><button type="button" title="Fechar efeitos" id="fx-close" data-i="close"></button></div>
+ <fieldset><legend>Luminosidade</legend>
+  <div id="fx-luz" class="fx-choices">
+   <button type="button" data-luz="escuro">Escuro</button>
+   <button type="button" data-luz="medio">Médio</button>
+   <button type="button" data-luz="claro">Claro</button>
+  </div>
+ </fieldset>
  <fieldset><legend>Cores do mapa</legend>
   <div id="fx-modes" class="fx-choices"></div>
   <p id="fx-mode-tip" aria-live="polite"></p>
@@ -377,6 +387,7 @@
  <div class="fx-head fx-motion"><strong>Animações</strong><button type="button" id="fx-play"></button></div>
  <p id="fx-reduced" hidden>O movimento está reduzido nas configurações do dispositivo.</p>
  <div id="fx-layers">
+  <button type="button" role="switch" data-layer="universo">Buraco negro e galáxias</button>
   <button type="button" role="switch" data-layer="cosmos">Efeitos cósmicos ao criar e apagar</button>
   <button type="button" role="switch" data-layer="flow">Luzes nos ramos</button>
   <button type="button" role="switch" data-layer="orbit">Órbitas</button>

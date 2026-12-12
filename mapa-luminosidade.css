@@ -1,0 +1,149 @@
+/* Amostras do céu. A seleção continua visível mesmo sem animações. */
+#fx-luz button{min-height:44px;gap:7px}
+#fx-luz button::before{
+ content:"";width:18px;height:18px;flex:none;border-radius:50%;
+ background:radial-gradient(circle at 66% 30%,white 1px,transparent 1.6px),var(--amostra);
+ box-shadow:0 0 0 1px #9aa8cf99
+}
+#fx-luz [data-luz="escuro"]{--amostra:linear-gradient(145deg,#172345,#020617)}
+#fx-luz [data-luz="medio"]{--amostra:linear-gradient(145deg,#8696de,#30335c)}
+#fx-luz [data-luz="claro"]{--amostra:linear-gradient(145deg,#fff,#add8ff)}
+#fx-luz [aria-pressed=true]::before{box-shadow:0 0 0 2px #2d2854,0 0 0 3px #cebaff}
+@media(max-width:360px){#fx-luz button{flex-direction:column;gap:4px}}
+
+/* O plano e as barras recebem luz separadamente. A posição da grade
+   continua sob controle do zoom, com a segunda camada fixa no centro. */
+body[data-luz="escuro"]{
+ --ceu:#030616;--centro-ceu:#0c1530;--grade:#8cabff19;
+ --cabecalho:#080f20;--painel-mapa:#0e162af5;--borda-mapa:#283453
+}
+body[data-luz="medio"]{
+ --ceu:#141a32;--centro-ceu:#272c50;--grade:#afbfff24;
+ --cabecalho:#192039;--painel-mapa:#202842f5;--borda-mapa:#404c6c
+}
+body[data-luz="claro"]{
+ --ceu:#dbeafd;--centro-ceu:#f8fbff;--grade:#4e77b12c;
+ --cabecalho:#f6faff;--painel-mapa:#fafdfff5;--borda-mapa:#bacce5;
+ --tinta-mapa:#192d52;--acao-mapa:#473792;--realce-mapa:#e5e2ff
+}
+body[data-luz] #board{
+ background-color:var(--ceu);
+ background-image:radial-gradient(circle,var(--grade) .9px,transparent 1.15px),
+  radial-gradient(ellipse at 50% 47%,var(--centro-ceu),transparent 78%)
+}
+body[data-luz] > header{background:var(--cabecalho);border-color:var(--borda-mapa)}
+body[data-luz] main #pages{
+ background:linear-gradient(var(--cabecalho),color-mix(in srgb,var(--cabecalho) 72%,transparent) 74%,transparent)
+}
+body[data-luz].map-immersive main #pages{background:var(--cabecalho)}
+body[data-luz] :is(.shelf.tools,.shelf.zoom:not(.tl-vazia),#mini){
+ background:var(--painel-mapa);border-color:var(--borda-mapa)
+}
+
+/* Céu claro. A névoa sob cada disco permite distinguir o núcleo branco. */
+body[data-luz="claro"] #stars{
+ background:radial-gradient(ellipse at 18% 23%,#945cff18,transparent 46%),
+  radial-gradient(ellipse at 85% 78%,#218feb19,transparent 44%)
+}
+body[data-luz="claro"] #stars i{color:color-mix(in srgb,var(--tone) 38%,#284585);box-shadow:none}
+body[data-luz="claro"] #galaxias>div::before{
+ content:"";position:absolute;inset:-7%;
+ background:radial-gradient(closest-side,#0e285fc4,#293b8861 44%,transparent 100%)
+}
+body[data-luz="claro"] #galaxias canvas{position:relative}
+body[data-luz="claro"] .astro-evento{--claro:color-mix(in srgb,var(--c) 38%,#344294)}
+body[data-luz="claro"] .astro-estrela:nth-of-type(3n+1){background:#5953c0}
+body[data-luz="claro"] #time-alert:not([data-marco="1"],[data-marco="3"],[data-marco="0"]){--tm-luz:26 108 220}
+
+/* Reforçar só o traço pintado. O alvo transparente e o contorno de
+   seleção são caminhos independentes e preservam a área de clique. */
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-0"]{stroke:color-mix(in srgb,var(--map-color-0) 53%,#28125c)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-1"]{stroke:color-mix(in srgb,var(--map-color-1) 43%,#05323e)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-2"]{stroke:color-mix(in srgb,var(--map-color-2) 55%,#651039)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-3"]{stroke:color-mix(in srgb,var(--map-color-3) 48%,#672408)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-4"]{stroke:color-mix(in srgb,var(--map-color-4) 51%,#002b60)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-5"]{stroke:color-mix(in srgb,var(--map-color-5) 37%,#37460c)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-6"]{stroke:color-mix(in srgb,var(--map-color-6) 49%,#6b1659)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-7"]{stroke:color-mix(in srgb,var(--map-color-7) 42%,#073e30)}
+body[data-luz="claro"] #paths :is(.map-wire,.se-flecha,.tr-linea,.se-punta,.gv-conexao){stroke:#485ca6}
+body[data-luz="claro"] #paths :is(.wire-guide,.cor-linea,.se-entrada){stroke:#057a72}
+body[data-luz="claro"] #paths .edge-target.edge-selected{stroke:#2b398e4a}
+body[data-luz="claro"] .gc-fundo{stroke:color-mix(in srgb,currentColor 47%,#142b4b)}
+body[data-luz="claro"] #mini :is(circle,rect[opacity]){stroke:#233e76;stroke-width:.8}
+body[data-luz="claro"] #mini rect:last-child{fill:#6753d413;stroke:#6045be}
+
+/* O fundo translúcido acompanha a área do título. As fichas de erro,
+   etiquetas de grupo e marcadores continuam com suas próprias superfícies. */
+body[data-luz="claro"] #board .node{
+ --tinta-no:color-mix(in srgb,var(--c) 24%,#051831);
+ --borda-no:color-mix(in srgb,var(--c) 51%,#15294c)
+}
+body[data-luz="claro"] #board #nodes .node:is(.branch,.etapa-mapa){
+ background:linear-gradient(120deg,#fff,color-mix(in srgb,var(--c) 22%,#fff));
+ color:var(--tinta-no);border-color:var(--borda-no);
+ box-shadow:0 4px 14px #233d721a,inset 0 1px white
+}
+body[data-luz="claro"] #board .branch .label svg{color:var(--borda-no);filter:none}
+body[data-luz="claro"] #board .branch .marcar-tema[aria-pressed=false]{color:var(--borda-no);background:white}
+body[data-luz="claro"] #board .node.leaf:before{background:var(--borda-no);box-shadow:0 0 0 3px #ffffff91}
+body[data-luz="claro"] #board .node:not(.gv-membro,.gv-destino) .title-text:not(.error-hojas *){
+ color:var(--tinta-no);text-shadow:0 1px 2px white,0 0 5px #fff9
+}
+body[data-luz="claro"] #board .node .desc{color:#344b68;text-shadow:0 1px 3px white}
+body[data-luz="claro"] #board .node.forgot{--tinta-no:#834600}
+body[data-luz="claro"] #board .node.pulse{--tinta-no:#4c2595}
+body[data-luz="claro"] #board .node.pulse .pulse-orbit{background:#f7f2ffcf;border-color:#755ac685}
+body[data-luz="claro"] #board .node:is(.pulse.forgot,.memory-key){--tinta-no:#006358}
+body[data-luz="claro"] #board .node.rs-aviso{--tinta-no:#a11238}
+body[data-luz="claro"] #board .center .avance-ficha{color:#493b87}
+body[data-luz="claro"] #board.compact .node.center{background:#f8fbfff7!important;border-color:#8c99bd}
+body[data-luz="claro"] #board .memory-point.memory-more{color:#005e55;background:#e6fff9}
+body[data-luz="claro"] #board .node:is(.selected,:focus-visible){outline-color:var(--borda-no)}
+body[data-luz="claro"] #board #nodes .leaf:is(.selected,:hover),
+body[data-luz="claro"] #board.ba-marcando #nodes .leaf{background:#ffffffbd}
+body[data-luz="claro"] #board #nodes .node:is(.multi-elegida,[data-tr-paso],.wire-target){
+ background:#d6fff5;outline-color:#097967
+}
+body[data-luz="claro"] #board #nodes .node:is(.memory-glow,.memo-target),
+body[data-luz="claro"] #board.memo-picking #nodes .node:hover{background-color:#fff4d2;outline-color:#aa6604}
+body[data-luz="claro"] #board #nodes .node.borrar-pendiente{background:#ffe1ec;outline-color:#ad1642}
+body[data-luz="claro"] #map-title-editor{
+ background:white;color:var(--tinta-mapa)!important;caret-color:#4b30ba;
+ border-color:color-mix(in srgb,var(--accent-title) 40%,#202f6e);box-shadow:0 2px 12px #30528838
+}
+body[data-luz="claro"] #map-title-editor.borrar-pendiente{border-color:#ad1642}
+
+/* Barras do mapa. Os estados de urgência do relógio e os avisos de
+   confirmação continuam com cor própria. */
+body[data-luz="claro"] :is(header,#pages,.tools,.zoom,#pl-nuevo,#tela-canto){--line:#bbcce8;--accent:#452290;color:var(--tinta-mapa)}
+body[data-luz="claro"] header :is(h1,.brand,#saved,button:not(.ai,#time-fast,#time-open)),
+body[data-luz="claro"] main #pages :is(#map-current,.bar-chevron,.tiny-shelf button,[data-do=volver]),
+body[data-luz="claro"] :is(.tools,.zoom)>button{color:var(--tinta-mapa)}
+body[data-luz="claro"] header .brand g{stroke:#574db3}
+body[data-luz="claro"] #saved:not(.warn) svg{color:#08705d}
+body[data-luz="claro"] header #saved.warn,body[data-luz="claro"] header #saved.warn svg{color:#923b0b}
+body[data-luz="claro"] header :is(.memory-btn,#ex-open,#miss-open,#rs-abrir,#time-tools:not(.timing)),
+body[data-luz="claro"] #tela-canto button:not(.primary),
+body[data-luz="claro"] #pl-nuevo{
+ color:var(--tinta-mapa);background:#fff;border-color:var(--borda-mapa)
+}
+body[data-luz="claro"] #time-tools:not(.timing) :is(#time-open,svg),
+body[data-luz="claro"] #pl-nuevo :is(i svg,b){color:var(--acao-mapa)}
+body[data-luz="claro"] header #miss-open svg{color:#af2549}
+body[data-luz="claro"] header #rs-abrir svg rect:last-of-type{fill:#d3ffef}
+body[data-luz="claro"] header #rs-abrir svg{color:#036658}
+body[data-luz="claro"] :is(.tools,.zoom,#mini,#pl-nuevo){box-shadow:0 5px 18px #3047781f}
+body[data-luz="claro"] .shelf.tools button{color:var(--tinta-mapa);background:transparent}
+body[data-luz="claro"] .shelf.tools :is(#ex-words-open,.add.tem-destino){color:var(--acao-mapa);background:#ede9ff}
+body[data-luz="claro"] .shelf.tools :is(.tr-abrir,.g-abrir){color:#005d66;background:#e2f5f8}
+body[data-luz="claro"] header :is(button:not(.ai,#time-fast,#time-open),#time-tools:not(.timing) #time-open):is(:hover,:focus-visible,[aria-expanded=true]),
+body[data-luz="claro"] main #pages :is(#map-current,.tiny-shelf button,[data-do=volver]):is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true]),
+body[data-luz="claro"] :is(.tools,.zoom)>button:is(:hover:enabled,:focus-visible,[aria-pressed=true],[aria-expanded=true]),
+body[data-luz="claro"] :is(#pl-nuevo,#tela-abrir):is(:hover,:focus-visible,[aria-expanded=true]){
+ background:var(--realce-mapa);color:var(--acao-mapa)
+}
+body[data-luz="claro"] #marca-cruce{border-color:#a34a04}
+body[data-luz="claro"] #board #multi-marco{border-color:#087269;background:#147f721e}
+body[data-luz="claro"] #paths .map-wire.wire-arrow,
+body[data-luz="claro"] #board.quick-wire #paths .wire-guide{stroke:#994517}
+body[data-luz="claro"] #punta-rapida polygon{fill:#994517}

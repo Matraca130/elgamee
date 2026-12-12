@@ -1,0 +1,27 @@
+#galaxias,#galaxias>div{position:absolute;top:0;left:0;pointer-events:none}
+#galaxias{width:0;height:0;display:none}
+#board.fx-universo #galaxias{display:block}
+#galaxias>div{
+ aspect-ratio:1;opacity:calc(.4 + var(--intensity,1) * .35);
+ transform:translate(-50%,-50%) translate(186px,-174px) rotate(-26deg) scaleY(.56)
+}
+#galaxias>div+div{
+ transform:translate(-50%,-50%) translate(-202px,211px) rotate(21deg) scaleY(.67)
+}
+#galaxias canvas{
+ display:block;width:100%;height:100%;
+ animation:galaxia-girar 158s linear infinite paused
+}
+#galaxias>div+div canvas{animation-direction:reverse;animation-duration:196s}
+@keyframes galaxia-girar{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-universo.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) #galaxias canvas{animation-play-state:running}
+}
+#board.fx-dense #galaxias{opacity:.55}
+#galaxias.galaxias-compactas>div{
+ opacity:.54;transform:translate(-50%,-50%) translate(114px,-119px) rotate(-24deg) scale(.56,.31)
+}
+#galaxias.galaxias-compactas>div+div{
+ transform:translate(-50%,-50%) translate(-108px,123px) rotate(30deg) scale(.56,.37)
+}
+#board.compact:has(.node.draft,.editing-name) #galaxias{opacity:.22}
