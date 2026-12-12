@@ -40,7 +40,7 @@ async function dispositivos(t,pagina){
     await sync.syncNow();
     assert.equal(sync.status(),'account');
    },
-   check(){assert.deepEqual(readBook(book),readBook(server.book))}
+   check(current=server.book.current){assert.deepEqual(readBook(book),{...readBook(server.book),current})}
   };
  }
  const a=dispositivo({v:1,current:pagina.id,pages:[pagina]},true);
@@ -55,7 +55,10 @@ async function dispositivos(t,pagina){
   const revision=server.revision;
   await b.send();
   await a.send();
-  a.check();b.check();
+  // Ambos recebem o mesmo conteúdo. Se B precisou de uma cópia, A
+  // continua no original e B retoma exatamente a sua própria edição.
+  a.check(pagina.id);b.check(server.book.pages.at(-1).id);
+  assert.equal(server.book.current,server.book.pages.at(-1).id);
   assert.equal(server.revision,revision,'Uma nova leitura não deve provocar mais gravações');
   return readBook(server.book).pages;
  }};

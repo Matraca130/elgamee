@@ -21,7 +21,8 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
-import {createMapSync} from './mapa-sync.js?v=flechas-1';
+import {createMapSync} from './mapa-sync.js?v=retomar-1';
+import {retomada} from './mapa-retomar.js';
 import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
@@ -96,12 +97,21 @@ try{
  if(conPlan&&!originals)originals=await abrirCopia();
  book=originals?readBook(JSON.parse(originals)):initial();
 }catch{book=initial();loadError=true}
+const retomadaMapa=retomada();
+const deepLink=new URLSearchParams(location.search).get('pagina');
+const anterior=page();
+const retomar=loadError?null:retomadaMapa.abrir(book,deepLink);
+if(retomar&&retomar!==anterior){
+ suspendStudy(anterior);book.current=retomar.id;
+}
+if(deepLink)window.history.replaceState(null,'',location.pathname);
 const sessaoRevisao=criarSessao(book);
-function persist(){
+function persist(lembrar=true){
  sessaoRevisao.registrar(book);
  const status=$('#saved');
  try{
   if(loadError)throw Error();
+  if(lembrar&&!document.hidden)retomadaMapa.escolher(page());
   const saved=JSON.stringify(book);
   localStorage.setItem(KEY,saved);
   if(sync)sync.changed();
@@ -111,23 +121,18 @@ function persist(){
   notify('O navegador não salvou as mudanças. Exporte uma cópia no menu.');
  }
 }
-const deepLink=new URLSearchParams(location.search).get('pagina');
-if(deepLink){
- const p=book.pages.find(p=>p.avatar===deepLink);if(p&&p!==page()){suspendStudy(page());book.current=p.id}
- window.history.replaceState(null,'',location.pathname);
-}
 let hadLocal=!!originals;
 // Um primeiro acesso em branco pode atravessar dois redirecionamentos antes do vínculo.
 // Só ignorar os exemplos se o livro estiver exatamente como foi criado.
-if(conPlan)try{
+if(!estatico)try{
  const inicio='atlas-inicio-sem-mapas';
  if(!originals)sessionStorage.setItem(inicio,JSON.stringify(book));
- if(sessionStorage.getItem(inicio)===JSON.stringify(book))hadLocal=false;
+ if(!retomadaMapa.ultima(book)&&sessionStorage.getItem(inicio)===JSON.stringify(book))hadLocal=false;
  else sessionStorage.removeItem(inicio);
 }catch{}
 const initialBook=JSON.stringify(book);
-const timer=tempoDeEstudo({page,book:()=>book,save:persist,notify});
-persist();
+const timer=tempoDeEstudo({page,book:()=>book,save:()=>persist(false),notify});
+persist(false);
 function remember(before,correcao){
  historyStack.push(correcao?{before,correcao}:before);
  if(historyStack.length>60)historyStack.shift();
@@ -1118,6 +1123,7 @@ tabs.onclick=e=>{
  const tab=e.target.closest('.tab');if(!tab)return;
  if(e.target.closest('.kebab')){if(pop.hidden)menu(tab,true);else pop.hidden=true;return}
  if(tab.dataset.id!==book.current){openPage(tab.dataset.id);celebrarFicha();return}
+ if(!loadError)retomadaMapa.escolher(page());
  if(e.target.closest('.name')){
   titles.finish(true);setTool('select');choose(null);titles.start(root(),true);return;
  }
@@ -1600,13 +1606,30 @@ window.addEventListener('storage',e=>{
  try{
   const latest=readBook(JSON.parse(e.newValue));
   if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
+  // Otra pestaña puede estar viendo otra ficha con idéntico contenido.
+  // No reiniciar el editor ni borrar el historial por esa navegación.
+  if(JSON.stringify(latest)===JSON.stringify(readBook(book)))return;
   refreshBook(latest);sync?.changed();
  }catch{}
 });
 render(true);
 
 
+// El historial del navegador puede reactivar una pestaña sin ejecutar el inicio.
+window.addEventListener('pageshow',e=>{
+ if(!e.persisted||loadError||draft||document.querySelector('dialog[open]'))return;
+ // Ler, sem regravar o livro antigo que o navegador manteve em memória.
+ try{
+  const salvo=localStorage.getItem(KEY);
+  if(!salvo)return;
+  const atual=readBook(JSON.parse(salvo));
+  const ultima=retomadaMapa.ultima(atual);
+  if(ultima)atual.current=ultima.id;
+  if(JSON.stringify(atual)!==JSON.stringify(readBook(book)))refreshBook(atual);
+ }catch{notify('Não foi possível recuperar a última ficha salva neste navegador.')}
+});
 sync=estatico?null:createMapSync({
+ emUso:retomadaMapa.emUso,
  fetchImpl:conPlan?solicitarMapa:fetch,
  paused:()=>desconectado,
  getBook:()=>book,
@@ -1615,6 +1638,7 @@ sync=estatico?null:createMapSync({
   !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
   !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),
  setBook:next=>{
+  retomadaMapa.receber(book.current,next);
   refreshBook(next);
   try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
  },

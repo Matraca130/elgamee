@@ -28,6 +28,12 @@ O arquivo `dist/mapa-mental.html` abre uma página por vez. Cada página é uma 
 
 Os mapas têm uma cópia local em `atlas-viral-mapas-1`. No Site oficial, a conta autenticada do ChatGPT permite recuperar o livro em outros dispositivos. O indicador informa se a conta confirmou o salvamento, se falta login ou se a sincronização falhou. O limite por livro na conta é de 1.500.000 bytes. Ao excedê-lo, a interface pede exportação. A prévia no GitHub Pages mantém uma cópia local, transferível por arquivo.
 
+### Retomar a última ficha
+
+A última ficha escolhida ou editada fica em `atlas-viral-mapa-ultima-ficha-v1`, separada do livro. O marcador contém apenas os identificadores da página e, quando disponível, do personagem. O mapa abre a versão exata. Se o ID mudou, só usa o personagem se houver uma única ficha correspondente. Um link que indica uma página tem prioridade. Na volta pelo histórico, o mapa lê o livro salvo antes de exibir a última ficha.
+
+Ao abrir o mapa, uma revisão mais nova da conta pode indicar a última ficha editada em outro aparelho se não houver mudanças locais pendentes, conflito nem nova escolha durante o carregamento. Depois da abertura, receber uma atualização mantém a ficha em uso. Quando um conflito cria uma cópia da edição local, a seleção acompanha essa cópia. Abrir uma ficha sem alterar o conteúdo não cria uma revisão na conta.
+
 ### Unificar atualizações e cópias
 
 A sincronização usa a última revisão comum. Compara assinaturas do mapa, dos tópicos, das marcas de conclusão, da Memória, da explicação e do cronômetro. Alterações independentes podem entrar na mesma página. Acréscimos simultâneos no fim da árvore conservam ramos diferentes e reconhecem palavras idênticas no mesmo pai quando os vínculos permitem. Edições incompatíveis ou sem base suficiente ficam separadas. Nomes repetidos têm uma indicação na aba e na busca, sem alterar o título salvo. Trocar de aba por si só não gera revisões na conta.
