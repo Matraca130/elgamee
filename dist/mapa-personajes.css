@@ -82,3 +82,102 @@
  .ce-grid{padding:10px 15px}
  .ce-ficha img{height:65px}
 }
+
+/* Nombres y consignas del segundo parcial */
+.ce-top{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;row-gap:13px;padding:21px 26px 15px}
+.ce-head,.ce-grupos{grid-column:1/-1}
+.ce-modos{display:flex;align-items:stretch;gap:3px;background:#0a0f1c;border:1px solid #2d3753;border-radius:13px;padding:4px}
+.ce-modos button{font-weight:650;flex:1 0 auto;padding:5px 15px}
+.ce-modos button[aria-pressed=true]{color:#f3eeff;background:#493b77;box-shadow:inset 0 0 0 1px #7963b9}
+.ce-controles{margin:0}
+.ce-grupos button{background:#1b2335}
+.ce-grupos button[aria-pressed=true]{color:#e6e0ff;background:#332c53;box-shadow:inset 0 0 0 1px #68598e}
+.ce-resumen{margin:0 27px}
+.ce-ayuda,.ce-nota,.ce-pregunta footer{color:#b5bfd8;font-size:.855rem;line-height:1.45}
+.ce-ayuda{margin:16px 1px -4px}
+.ce-extras{margin:17px 0 0;border-radius:15px;background:linear-gradient(112deg,#302638,#222033 64%,#1f2234);border:1px solid #544054;padding:10px 15px 13px}
+.ce-cabecera,.ce-cabecera h3,.ce-cuenta,.ce-pregunta footer{display:flex;align-items:center;gap:8px}
+.ce-cabecera,.ce-pregunta footer{justify-content:space-between}
+.ce-cabecera h3{font-size:1.05rem;font-weight:680;letter-spacing:-.014em;margin:0;line-height:1.25}
+.ce-extras h3{color:#ffce92;font-size:.97rem}
+.ce-extras svg,.ce-cuenta svg,.ce-nombre svg,.ce-opciones svg{width:17px;height:17px;flex:none}
+.ce-extras [data-ver=extra]{font-size:.85rem;color:#d5caff;padding:3px 4px;min-height:30px}
+.ce-extras>div+div,.ce-opciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ce-extras>div+div button{min-height:30px;border-radius:9px;background:#ffbb7712;color:#ffe0bb;font-size:.845rem;padding:4px 9px}
+.ce-extras>div+div button:hover{background:#ffc07526}
+.ce-nombre{border:1px solid #343e5c;border-radius:17px;background:radial-gradient(ellipse 90% 66% at 50% 20%,#353157,#1a2031);display:flex;flex-direction:column;min-width:0;padding:0 0 10px}
+.ce-grid .ce-nombre .ce-ficha{background:none;border:none;width:100%;flex:1;padding:12px 6px 5px}
+.ce-nombre .ce-ficha:hover{background:#aea1ff0d}
+.ce-nombre .ce-ficha span{margin-bottom:4px;font-size:.81rem}
+.ce-nombre:focus-within,.ce-nombre:hover{border-color:#9686cc}
+.ce-nombre.sabido{background:radial-gradient(ellipse at top,#204745,#162932);border-color:#2e8077}
+.ce-nombre [data-marca],.ce-opciones button{border:1px solid #424c6b;color:#dbe0f4;border-radius:10px;font-size:.89rem;letter-spacing:-.008em;min-height:36px;padding:6px 11px;background:#1119299e}
+.ce-nombre [data-marca]{margin:0 10px}
+.ce-nombre [data-marca] svg,.ce-opciones svg{color:#8593b1}
+.ce-nombre [data-marca]:hover,.ce-opciones button:hover{border-color:#9e91dd;background:#322c50}
+.ce-nombre [aria-pressed=true],.ce-opciones button[aria-pressed=true]{background:#13413f;border-color:#2c8477;color:#96f5d8}
+.ce-nombre [aria-pressed=true] svg,.ce-opciones [aria-pressed=true] svg{color:#67efc3;stroke-width:3}
+.ce-grid.ce-parciales{grid-template-columns:repeat(auto-fit,minmax(min(395px,100%),1fr))}
+.ce-pregunta{border:1px solid #343e5c;border-radius:16px;background:linear-gradient(118deg,#20283e,#192034);min-width:0;padding:17px 18px 10px;display:flex;flex-direction:column}
+.ce-cuenta{background:#3d3561;color:#ddd3ff;font-weight:700;font-size:.9rem;line-height:1;border-radius:8px;padding:7px 10px}
+.ce-pregunta.resuelta{border-color:#28645d}
+.resuelta .ce-cuenta{background:#154441;color:#87f3d2}
+.ce-falta{font-size:.84rem;color:#bfb4eb;margin:3px 0 6px}
+.ce-pregunta:has(.adicional[aria-pressed=false]) .ce-falta{color:#ffcb90}
+.resuelta .ce-falta{color:#8beed1}
+.ce-opciones{gap:7px;margin-bottom:7px}
+.ce-opciones button{min-height:38px;overflow-wrap:anywhere;gap:6px}
+.ce-opciones .adicional[aria-pressed=false]{background:#362b32;color:#ffdcaf;border-color:#825840}
+.ce-opciones .adicional[aria-pressed=false] svg{color:#e3a86f}
+.ce-opciones .adicional[aria-pressed=false]:hover{background:#533833}
+.ce-opciones small{font-size:.72rem;color:#ffcb90}
+.ce-nota{margin:4px 0 9px}
+.ce-pregunta footer{margin-top:auto;border-top:1px solid #38415b;padding-top:5px;font-size:.77rem;color:#abb4cf}
+.ce-incluir{font-size:.8rem;color:#c6b5ff;padding:4px;min-height:34px;flex:none}
+.ce-incluir[aria-pressed=false]{padding:6px 10px;background:#383055}
+.ce-otras{font-size:.825rem;color:#c6b5ff;margin-bottom:5px}
+.ce-otras summary{cursor:pointer;padding-block:5px;width:fit-content}
+.ce-otras summary:hover{color:white}
+.ce-nombre [aria-pressed=false] svg,.ce-opciones [aria-pressed=false] svg{border:1.6px solid currentColor;border-radius:50%;width:15px;height:15px}
+.ce-nombre [aria-pressed=false] path,.ce-opciones [aria-pressed=false] path{display:none}
+.ce-pregunta.inactiva{background:#151c2c}
+.inactiva footer{min-height:34px}
+@media(max-width:920px){
+ .ce-top{column-gap:9px;padding:16px;row-gap:9px}
+ .ce-modos button{padding-inline:9px}
+ .ce-controles{gap:6px}
+ .ce-resumen{margin:0 16px}
+ .ce-grid{padding:16px}
+}
+@media(max-width:770px){
+ .ce-top{grid-template-columns:minmax(0,1fr);padding:12px 13px 7px;row-gap:8px}
+ .ce-modos{width:100%;padding:3px}
+ .ce-modos button{padding:3px 6px;min-height:32px;font-size:.86rem}
+ .ce-controles input,.ce-controles select{height:38px}
+ .ce-grupos{padding:0;flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
+ .ce-grupos button{flex:none;min-height:31px}
+ .ce-resumen{margin:0 13px}
+ .ce-grid{padding:14px 13px 28px}
+ .ce-extras{margin-top:12px;padding:7px 10px 10px}
+ .ce-extras h3{font-size:.855rem;gap:5px}
+ .ce-extras [data-ver=extra]{font-size:.8rem}
+ .ce-extras [data-ver=extra] svg{display:none}
+ .ce-extras>div+div{margin-top:3px;gap:4px}
+ .ce-extras>div+div button{font-size:.78rem;padding:3px 6px}
+ .ce-ayuda{font-size:.8rem;margin-top:11px}
+ .ce-pregunta{padding:12px 12px 7px}
+ .ce-pregunta h3{font-size:1rem}
+ .ce-nombre .ce-ficha img{height:80px}
+ .ce-opciones button{font-size:.855rem;padding:6px 9px}
+ .ce-pregunta.inactiva .ce-cabecera{flex-wrap:wrap}
+}
+@media(max-height:510px){
+ .ce-top{display:flex;flex-wrap:wrap;padding:6px 12px;gap:5px 9px}
+ .ce-head{flex:auto}
+ .ce-modos{width:auto;flex:auto}
+ .ce-modos button{min-height:26px;padding:3px 5px}
+ .ce-total progress{width:60px}
+ .ce-controles{flex:1 0 50%}
+ .ce-grupos{width:100%;overflow:auto;flex-wrap:nowrap}
+ .ce-grupos button{min-height:26px;padding-block:2px;flex:none}
+}

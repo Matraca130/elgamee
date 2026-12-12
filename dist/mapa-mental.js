@@ -95,6 +95,7 @@ function rewind(back){
  const previous=book.current,answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
  const next=JSON.parse(from.pop());
  restoreStudyAfterUndo(book,next);
+ if(book.repaso)next.repaso=book.repaso;
  to.push(JSON.stringify(book));book=next;chosen=null;
  // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
  for(const p of book.pages)if(answers.has(p.id))p.explanation=answers.get(p.id);
@@ -105,7 +106,11 @@ function openPage(id){
  if(book.current!==id)suspendStudy(page());
  book.current=id;chosen=null;setTool('select');persist();render(true);
 }
-const fichas=catalogo({paginas:()=>book.pages,elegir:id=>{
+const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
+ registrar:(clave,valor)=>{
+  book.repaso={...book.repaso,[clave]:valor};
+  persist();
+ },elegir:id=>{
  titles.finish(true);memory.stop();chosen=null;setTool('select');
  const existente=indiceFichas(book.pages).get(id);
  if(existente){openPage(existente.id);return}
@@ -499,7 +504,11 @@ $('#file').onchange=async e=>{
  try{
   if(file.size>10000000)throw Error();
   const data=JSON.parse(await file.text());
-  const {novas,ignoradas}=importarPaginas(book,data);
+  const {novas,ignoradas,repaso}=importarPaginas(book,data);
+  if(repaso){
+   book.repaso={...book.repaso,...repaso};
+   if(!novas.length){persist();notify('Revisão dos nomes atualizada. As páginas já estavam no mapa.');return}
+  }
   if(!novas.length){notify('Tudo atualizado. Essas páginas já estão no mapa.');return}
   chosen=null;commit(()=>{book.pages.push(...novas);book.current=novas[0].id});
   notify(novas.length+' página(s) importada(s).'+(ignoradas?' '+ignoradas+' já estavam no mapa.':''));

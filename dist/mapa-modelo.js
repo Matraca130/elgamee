@@ -88,6 +88,12 @@ export function outline(p,id){
 export function validImage(raw){
  return typeof raw==='string'&&raw.length<=100000&&/^data:image\/(?:webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(raw)?raw:'';
 }
+function readRepaso(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
+ const keys=Object.keys(raw).filter(id=>/^[a-z][a-z0-9-]{0,63}$/.test(id)
+  &&!['constructor','proto','prototype'].includes(id)&&typeof raw[id]==='boolean').sort();
+ if(keys.length)return Object.fromEntries(keys.map(id=>[id,raw[id]]));
+}
 export function readBook(data){
  const bad=()=>{throw Error('Arquivo de mapa inválido.')};
  const str=(x,n=100)=>{if(typeof x!=='string'||x.length>n)bad();return x};
@@ -121,7 +127,8 @@ export function readBook(data){
    memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study)};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
- return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id};
+ const repaso=readRepaso(data.repaso);
+ return {v:1,pages,current:pages.some(p=>p.id===data.current)?data.current:pages[0].id,...(repaso?{repaso}:{})};
 }
 
 // Measure the real wrapped labels before packing subtrees. Offsets are manual,
