@@ -1,5 +1,5 @@
 import {cargarFirma,cargarTema,entradas,destacados} from './mapa-curso-indice.js';
-import {crearSimulador} from './mapa-simular.js?v=cursada-1';
+import {crearSimulador} from './mapa-simular.js?v=escritura-1';
 import {icon} from './mapa-icones.js';
 import {personajes} from './mapa-estudio.js';
 import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
@@ -52,12 +52,12 @@ function cargar(id){
 
 // No abre fichas ni guarda resultados. Puede apilarse sobre el catálogo y al
 // cerrar devuelve el foco al botón original, incluso en un mapa ya completado.
-export function abrirRepaso(tema){
+export function abrirRepaso(tema,inicio){
  if(!esRepaso(tema)||document.getElementById('repaso-animado'))return;
  const ficha=entradas.get(tema);
  const dialog=document.createElement('dialog');
  dialog.id='repaso-animado';dialog.lang='es';dialog.dataset.tema=tema;
- if(repasos[tema])return montar(dialog,tema,{...ficha,...repasos[tema]});
+ if(repasos[tema])return montar(dialog,tema,{...ficha,...repasos[tema]},null,inicio);
  dialog.dataset.grupo=ficha.grupo;
  dialog.setAttribute('aria-label',ficha.titulo);
  dialog.innerHTML='<div class="ra-cargando"><p role="status">Preparando '+ficha.titulo+'…</p><button>Cerrar</button></div>';
@@ -67,7 +67,7 @@ export function abrirRepaso(tema){
  dialog.showModal();
  Promise.all([cargarTema(tema),import('./mapa-curso-arte.js')]).then(([data,arte])=>{
   if(!dialog.open)return;
-  montar(dialog,tema,data,arte);
+  montar(dialog,tema,data,arte,inicio);
  }).catch(()=>{
   if(!dialog.open)return;
   dialog.innerHTML='<div class="ra-cargando"><p role="alert">No se pudo abrir este simulador. Revisá la conexión y volvé a intentarlo.</p><button>Cerrar</button></div>';
@@ -75,7 +75,20 @@ export function abrirRepaso(tema){
  });
  return dialog;
 }
-function montar(dialog,tema,d,arteCurso){
+// Una variante elegida acompaña al usuario al pasar del simulador al relato.
+// Nunca se altera el tema compartido ni el orden de las situaciones.
+export function escenasDelCaso(d,inicio){
+ const g=d.grupos?.[inicio?.eje],c=g?.casos[inicio?.caso];
+ if(!c||c===g.casos[0])return d.escenas;
+ const escenas=d.escenas.slice();
+ escenas[c.escena]={...escenas[c.escena],caso:c,titulo:c.entrada+' → '+c.salida,texto:c.razon,
+  pregunta:c.pista.trim().endsWith('?')?c.pista:c.pista+' '+g.pregunta,
+  respuesta:g.opciones[c.correcta].replace(/[.?!]+$/,'')+'. '+c.razon};
+ return escenas;
+}
+function montar(dialog,tema,d,arteCurso,inicio){
+ const originales=d;
+ d={...d,escenas:escenasDelCaso(d,inicio)};
  const fin=duracion*d.escenas.length;
  dialog.setAttribute('aria-labelledby','ra-titulo');
  dialog.innerHTML=`
@@ -134,7 +147,7 @@ function montar(dialog,tema,d,arteCurso){
   $('.ra-info p').hidden=pregunta;
   $('.ra-info p').textContent=practica?(revelado?s.respuesta:''):s.texto;
   const caso=simulando&&d.grupos?.[actual].casos.find(x=>x.clave===clave);
-  canvas.setAttribute('aria-label',caso?[caso.entrada,caso.medio,caso.salida,caso.razon].join('. '):s.titulo+'. '+s.texto);
+  canvas.setAttribute('aria-label',caso?[caso.entrada,caso.medio,caso.salida,caso.razon].join('. '):s.titulo+(/[.?!]$/.test(s.titulo)?' ':'. ')+s.texto);
   boton('accion').hidden=!practica;
   boton('accion').textContent=pregunta?'Ver respuesta':actual===pasos.length-1?'Volver a practicar':'Siguiente pregunta';
   pasos.forEach((b,i)=>{
@@ -179,8 +192,12 @@ function montar(dialog,tema,d,arteCurso){
   tiempo=duracion*(i+(estatico ? .97 : 0));
   revelado=false;actual=-1;pintar();correr(iniciar);
  }
- const activar=crearSimulador({dialog,tema,datos:d,arteCurso,animar,alCambiar:(i,visible,entrada)=>{
+ const activar=crearSimulador({dialog,tema,datos:d,arteCurso,animar,inicio,alCambiar:(i,visible,entrada)=>{
   clave=entrada;
+  if(d.grupos){
+   const caso=d.grupos[i].casos.findIndex(x=>x.clave===entrada);
+   d.escenas=escenasDelCaso(originales,{eje:i,caso});
+  }
   escena=i;cine=visible;ir(i,visible&&animar());
   if(visible&&animar())canvas.animate?.([{opacity:.48},{opacity:1}],{duration:250,easing:'ease-out'});
  },verEscena:i=>modo('ver',i)});
@@ -212,6 +229,7 @@ function montar(dialog,tema,d,arteCurso){
   reducido.removeEventListener('change',pausar);dialog.remove();
  },{once:true});
  barra.max=duracion;activar(true);
+ if(inicio?.modo==='animacion')modo('ver',escena);
  if(!dialog.open)dialog.showModal();else boton('simular').focus({preventScroll:true});
  tamano.observe(canvas);
  document.addEventListener('visibilitychange',pausar);

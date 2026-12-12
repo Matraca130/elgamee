@@ -294,10 +294,70 @@ export function ilustrar(c,tipo,u,imagen,tema=''){
   case 'heces':
    figura('M20 83Q2 71 20 58Q9 46 30 39Q28 31 43 27L44 9Q69 16 69 40Q93 42 80 59Q99 70 81 83Z',degradado('#e9ae65','#965547'));
    tr('M21 58Q47 68 80 59M30 39Q53 46 69 40','#75404a',4);break;
-  case 'comida':
-   oval(50,75,44,12,frio,NEG);
-   figura('M22 71Q8 25 37 31L50 35Q89 18 78 61Q67 87 51 74Q39 88 22 71Z',rojo);
-   oval(57,22,14,7,VERDE,NEG,2,-.5);tr('M30 43Q25 47 29 57',CREMA,4);break;
+  case 'verduras':
+   oval(50,76,43,12,frio,NEG);
+   sitio(50,76,0,.97,()=>{
+    for(let j=-2;j<=2;j++)sitio(0,0,j*.46,.92-.05*Math.abs(j),()=>{
+     figura('M0 1C-14-6-21-32-13-42Q-16-59 0-65Q13-69 14-46C25-34 14-9 0 1Z',j%2?'#6eb960':'#98df72');
+     tr('M0-4V-52M0-21L-9-30M0-30L8-41','#d6f78a',2.5);
+    });
+   });
+   for(let i=0;i<4;i++)bola(19+i*21,55+6*(i%2),3.2,'#986248','#613b33',1.5);
+   break;
+  case 'carne':
+   oval(50,68,45,19,frio,NEG);oval(50,64,40,15,'#d0eafa');
+   figura('M9 53L12 70C20 89 53 77 62 67C79 62 96 54 90 34L74 29Z',VINO);
+   figura('M9 55C7 33 23 22 44 25C58 27 66 8 85 27C99 42 77 53 63 54C45 77 12 73 9 55Z',CREMA);
+   figura('M16 54C13 39 24 28 42 31Q57 31 66 25Q79 19 84 34Q88 47 59 49C45 65 20 70 16 54Z',rojo,VINO,2);
+   tr('M22 43Q38 47 40 60M30 34Q47 35 53 50','#ffb399',3);
+   oval(68,36,8,6,CREMA,VINO,2,-.2);bola(68,36,3,VINO);break;
+  case 'chacinados':
+   tr('M14 44Q34 59 57 39T82 35',NEG,29);
+   tr('M14 44Q34 59 57 39T82 35',VINO,24);
+   tr('M14 40Q34 55 57 35T82 31',ROJO,15);
+   tr('M19 36Q27 43 38 41',DURAZNO,3);
+   for(let j=0;j<3;j++)sitio(39+j*18,74-5*j,-.37,1,()=>{
+    oval(0,0,14,11,VINO,NEG,2);oval(0,-4,14,10,ROJO,NEG,2);
+    bola(4,-7,3,CREMA);bola(-6,-2,2.3,CREMA);bola(4,0,1.7,CREMA);
+   });
+   break;
+  case 'ninfaTriatoma':
+   mx(()=>tr('M42 22L36 9L22 5M40 40L24 32L17 17M36 49L15 48L9 57M39 63L24 70L15 89',DORADO,3));
+   oval(50,62,23,30,NEG,DORADO,3);
+   for(let i=0;i<4;i++){
+    const y=46+i*10;
+    tr('M32 '+y+'Q50 '+(y+8)+' 68 '+y,ROJO,3);
+   }
+   oval(50,33,14,12,VINO,NEG);oval(50,20,8,14,NEG,DURAZNO,1.8);
+   mx(()=>bola(43,22,3,ROJO));break;
+  case 'pupaAedes':
+   tr('M9 18Q20 11 33 18T58 18T91 18',AZUL,3);
+   tr('M39 32L32 17M57 34L61 16',CREMA,6);
+   tr('M66 43C100 63 55 96 33 69',NEG,15);
+   tr('M66 43C100 63 55 96 33 69',DURAZNO,10);
+   oval(48,44,26,23,tejido,NEG);par(36,42,8,NEG,HIELO);
+   oval(23,65,11,5,DORADO,NEG,2,.56);oval(24,75,11,5,DORADO,NEG,2,-.3);break;
+  case 'huevoBipolar':
+   mx(()=>oval(15,50,9,12,CREMA,VINO,2));
+   figura('M19 38Q49 12 81 38V62Q50 87 19 62Z',DORADO,VINO,4);
+   oval(50,50,23,12,'#b36a42');tr('M33 38Q51 28 67 38',CREMA,3);break;
+  case 'huevoPlano':
+   figura('M34 12V88C84 85 84 12 34 12Z',CREMA,DORADO,3);
+   tr('M43 24C76 46 46 91 45 64T55 47',TURQUESA,4);break;
+  case 'huevoMamelonado':case 'huevoInfertil':{
+   const infertil=tipo==='huevoInfertil',r=infertil?21:30;
+   oval(50,50,r,36,'#955733',NEG);
+   for(let j=0;j<24;j++)bola(50+r*Math.cos(TAU*j/24),50+36*Math.sin(TAU*j/24),4.9,DORADO,'#944334',1);
+   oval(50,50,r-4,31,CREMA,VINO,2);
+   if(infertil){
+    for(let j=0;j<22;j++)bola(50+12*Math.sin(j*2.8),25+2.4*j,3+j%2,'#bd764a');
+   }else oval(50,50,18,23,DURAZNO,VINO,2);
+   tr('M44 30Q36 38 38 45',HIELO,3);break;
+  }
+  case 'placas':
+   oval(50,50,39,41,tejido,NEG);oval(50,50,29,32,'#54233c');
+   mx(()=>figura('M50 81Q26 78 22 52Q34 59 48 58Z',CREMA,VINO,2.3));
+   tr('M45 21L50 43L55 21',DORADO,3);break;
   case 'ropa':
    figura('M9 30L34 13Q50 35 66 13L92 30L78 53L70 48V85H30V48L20 53Z',degradado(AZUL,MORADO));tr('M31 18Q48 46 68 18',HIELO,4);
    tr('M35 75H64',LILA,4);break;
@@ -326,7 +386,14 @@ export function ilustrar(c,tipo,u,imagen,tema=''){
    bola(50,50,37,verde,NEG);bola(50,50,30,TURQUESA);giro(4,50,50,()=>par(0,-14,8,CREMA));break;
   case 'huevo':
    if(imagen){organismo();break}
-   if(tema==='taenia-solium-adulto'){
+   if(tema==='triatoma-infestans'){
+    oval(50,54,24,34,CREMA,DURAZNO,4);oval(50,23,16,6,DURAZNO,VINO,2);
+    tr('M36 46Q32 61 43 74',HIELO,5);
+   }else if(tema==='pediculus-humanus'||tema==='pthirus-pubis'){
+    tr('M32 6L41 96',NEG,12);tr('M32 6L41 96','#976949',7);
+    oval(56,49,18,28,CREMA,DORADO,3,.3);oval(64,23,12,5,DURAZNO,VINO,2,.3);
+    tr('M46 67L37 77',CREMA,7);
+   }else if(tema==='taenia-solium-adulto'){
     bola(50,50,39,DORADO,VINO);giro(25,50,50,()=>tr('M0-31V-36','#a3423b',2));
     bola(50,50,27,CREMA);giro(3,50,50,()=>tr('M-5-7Q-12-19-3-17M5-7Q12-19 3-17','#943942',2.4));
    }else if(tema==='enterobius-vermicularis'){
@@ -354,7 +421,7 @@ export function ilustrar(c,tipo,u,imagen,tema=''){
   case 'condon':
    figura('M29 77V33Q29 19 43 17V13Q50 3 57 13V17Q71 19 71 33V77Z',frio);
    tr('M26 78H74',NEG,15);tr('M26 78H74',VERDE,10);tr('M38 35V62',HIELO,4);break;
-  case 'protozoo':
+  case 'epimastigota':case 'tripomastigota':case 'amastigota':case 'protozoo':
    if(!imagen){tr('M18 70Q23 12 47 50T86 28',VERDE,10);bola(39,41,5,MORADO);tr('M86 28Q89 12 76 9',VERDE,2);break}
    organismo();break;
   case 'personaje':case 'adulto':case 'virus':organismo();break;

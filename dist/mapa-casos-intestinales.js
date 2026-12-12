@@ -16,9 +16,9 @@ export const cursos={
    ['Transmisión','Cambiá el estado del huevo','¿Qué pasaría si alguien lo ingiriera?',
     ['Aún le falta madurar en el suelo','Puede iniciar la infección','Nunca dará una larva viable'],
     [
-     ['Verdura con tierra','En la superficie hay un huevo fértil con una larva ya desarrollada.','Ingestión del huevo','Eclosión en el delgado',1,'La forma infectante es el huevo embrionado. La larva sale en el intestino delgado, atraviesa la mucosa y alcanza la circulación portal.','comida','larva'],
+     ['Verdura con tierra','En la superficie hay un huevo fértil con una larva ya desarrollada.','Ingestión del huevo','Eclosión en el delgado',1,'La forma infectante es el huevo embrionado. La larva sale en el intestino delgado, atraviesa la mucosa y alcanza la circulación portal.','verduras','larva'],
      ['Recién eliminado','El huevo fértil acaba de salir con las heces de una persona infectada.','Falta el desarrollo','Todavía no infecta',0,'La hembra libera huevos aún inmaduros. El desarrollo de la larva en el ambiente explica por qué Ascaris es un geohelminto.','heces','suelo'],
-     ['Sin fecundar','El huevo es alargado, con contenido granular y sin fecundación.','No hay embrión viable','Sin transmisión',2,'Un huevo infértil puede revelar una infección intestinal en quien lo eliminó. Aunque pase tiempo en el suelo, no origina una nueva infección.','huevo','barrera']
+     ['Sin fecundar','El huevo es alargado, con contenido granular y sin fecundación.','No hay embrión viable','Sin transmisión',2,'Un huevo infértil puede revelar una infección intestinal en quien lo eliminó. Aunque pase tiempo en el suelo, no origina una nueva infección.','huevoInfertil','barrera']
     ]],
    ['Recorrido','Seguí el trayecto larvario','¿Qué paso viene después?',
     ['Ascenso bronquial y deglución','Paso por el hígado','Maduración en el delgado'],
@@ -50,8 +50,8 @@ export const cursos={
     ['Enterobius vermicularis','Ascaris lumbricoides','Trichuris trichiura'],
     [
      ['Dos extremos','El huevo parece un barril con un tapón en cada polo.','Tapones bipolares','Trichuris trichiura',2,'Los dos tapones orientan a Trichuris. El huevo sale sin embrionar en las heces y adquiere capacidad infectante después de madurar en el suelo.','lupa','huevo'],
-     ['Asimetría','En una muestra perianal se ve un huevo transparente con una cara plana y otra convexa.','Perfil planoconvexo','Enterobius vermicularis',0,'La asimetría y el sitio de la puesta orientan a Enterobius. La hembra deposita los huevos en los pliegues perianales.','cinta','huevo'],
-     ['Relieve externo','Se observa un huevo ovalado, de pared gruesa y cubierta externa mamelonada.','Cubierta mamelonada','Ascaris lumbricoides',1,'Es el aspecto del huevo fértil corticado de Ascaris. Si pierde la cubierta externa se denomina decorticado.','muestra','huevo']
+     ['Asimetría','En una muestra perianal se ve un huevo transparente con una cara plana y otra convexa.','Perfil planoconvexo','Enterobius vermicularis',0,'La asimetría y el sitio de la puesta orientan a Enterobius. La hembra deposita los huevos en los pliegues perianales.','cinta','huevoPlano'],
+     ['Relieve externo','Se observa un huevo ovalado, de pared gruesa y cubierta externa mamelonada.','Cubierta mamelonada','Ascaris lumbricoides',1,'Es el aspecto del huevo fértil corticado de Ascaris. Si pierde la cubierta externa se denomina decorticado.','muestra','huevoMamelonado']
     ]],
    ['Ciclo','Cambiá la etapa de Trichuris','¿Dónde sucede este paso?',
     ['En el intestino delgado','En el ciego y colon ascendente','En el suelo'],
@@ -80,7 +80,7 @@ export const cursos={
     [
      ['Cápsula bucal','En la boca del adulto se reconocen dos pares de dientes.','Fijación con dientes','Ancylostoma duodenale',0,'Estos dientes permiten que el adulto se fije y lesione la mucosa del intestino delgado. Necator se fija con placas cortantes.','lupa','adulto'],
      ['Coproparasitológico','Solo se ven huevos ovalados con cubierta delgada y células en división.','Morfología compartida','Huevo de uncinaria',2,'Los huevos de ambas especies se parecen al microscopio. Para diferenciarlas hace falta otro dato, como la morfología bucal del adulto.','heces','huevo'],
-     ['Borde de la boca','La cápsula bucal del adulto presenta placas cortantes en lugar de dientes.','Fijación con placas','Necator americanus',1,'Las placas distinguen a Necator entre estas dos uncinarias. Las dos pueden provocar anemia por pérdida crónica de sangre.','boca','adulto']
+     ['Borde de la boca','La cápsula bucal del adulto presenta placas cortantes en lugar de dientes.','Fijación con placas','Necator americanus',1,'Las placas distinguen a Necator entre estas dos uncinarias. Las dos pueden provocar anemia por pérdida crónica de sangre.','boca','placas']
     ]],
    ['Vías','Cambiá el destino de la larva','¿Qué particularidad del ciclo explica el caso?',
     ['Ingestión de larvas infectantes','Penetración cutánea de L3','Hipobiosis larvaria'],
@@ -122,7 +122,7 @@ export const cursos={
     ['Entrada de L3 por la piel','Contaminación del suelo con huevos','Ingestión de huevos de otros helmintos'],
     [
      ['Calzado protector','Una persona evita que sus pies descalzos toquen tierra contaminada.','Barrera física','Menor entrada cutánea',0,'El calzado reduce la exposición del pie a las larvas filariformes de Necator. El suelo puede seguir contaminado.','suelo','barrera'],
-     ['Lavado de verduras','Se retira la tierra de alimentos que se comerán crudos. ¿Qué vía de geohelmintiasis se reduce?','Menor ingesta de tierra','Menos huevos ingeridos',2,'Esta medida apunta especialmente a Ascaris y Trichuris. En Necator la larva infectante llega principalmente a través de la piel.','comida','huevo'],
+     ['Lavado de verduras','Se retira la tierra de alimentos que se comerán crudos. ¿Qué vía de geohelmintiasis se reduce?','Menor ingesta de tierra','Menos huevos ingeridos',2,'Esta medida apunta especialmente a Ascaris y Trichuris. En Necator la larva infectante llega principalmente a través de la piel.','verduras','huevo'],
      ['Saneamiento','Las excretas humanas dejan de llegar al suelo en el que camina la comunidad.','Contención de excretas','Menor aporte de huevos',1,'Al evitar la llegada de nuevos huevos al suelo se reduce el origen de futuras larvas infectantes. El beneficio alcanza a toda la comunidad.','heces','suelo']
     ]]
   ],
@@ -208,7 +208,7 @@ export const cursos={
     [
      ['Heces negativas','Un escolar se despierta por picazón anal. El examen de materia fecal no mostró huevos.','Puesta perianal','Test de Graham',1,'La hembra deposita los huevos en la piel perianal. La cinta adhesiva o el escobillado perianal permiten buscarlos donde se concentran.','heces','cinta'],
      ['Huevo asimétrico','En la cinta perianal se ve un huevo transparente con una cara plana y otra convexa.','Huevo planoconvexo','Enterobius vermicularis',0,'El aspecto asimétrico y la localización perianal son característicos del oxiuro. El hallazgo permite confirmar la infección.','cinta','huevo'],
-     ['Huevo en barril','Al revisar las heces se descubre un huevo con un tapón en cada extremo. ¿Qué indica ese huevo?','Dos tapones polares','Trichuris trichiura',2,'Los tapones corresponden al huevo de Trichuris. Ese hallazgo por sí solo no aclara si también hay una oxiuriasis.','lupa','huevo']
+     ['Huevo en barril','Al revisar las heces se descubre un huevo con un tapón en cada extremo. ¿Qué indica ese huevo?','Dos tapones polares','Trichuris trichiura',2,'Los tapones corresponden al huevo de Trichuris. Ese hallazgo por sí solo no aclara si también hay una oxiuriasis.','lupa','huevoBipolar']
     ]],
    ['Horario y lugar','Cambiá el momento del ciclo','¿Dónde ocurre el evento señalado?',
     ['En los pliegues perianales','En el intestino delgado','En el ciego y colon vecino'],

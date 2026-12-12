@@ -8,7 +8,14 @@ function setup(t){
  const p=page('Tema'),node=makeNode(p,rootOf(p),'Ramo','Nota preservada',{forgot:true});
  let current=p;
  const saves=[],events={},warnings=[];
- const input={style:{setProperty(){}},setAttribute(k,v){this[k]=v},select(){this.selected=true},focus(){}};
+ const input={
+  style:{setProperty(){}},setAttribute(k,v){this[k]=v},
+  select(){this.selected=true;this.setSelectionRange(0,this.value.length,'none')},
+  setSelectionRange(start,end,direction){
+   this.selectionStart=start;this.selectionEnd=end;this.selectionDirection=direction;
+  },
+  focus(options){this.lastFocus=options;this.focusCount++},focusCount:0
+ };
  const box={getBoundingClientRect:()=>({left:8,right:600,top:8,width:102,height:24}),classList:{add(){},remove(){}},
   focus(){},addEventListener(){},querySelector(){return box}};
  const env={document:{body:{append(){}},createElement:()=>input,getElementById:()=>box,
@@ -126,4 +133,70 @@ test('se puede continuar desde los botones de escritura con un solo guardado por
  edit.finish(true,false,'Enter');
  input.onblur();
  assert.deepEqual(words,[['Paso siguiente','Enter',false]]);
+});
+
+test('al abrir una animación se conserva el borrador y se restaura la selección hacia atrás',t=>{
+ const {node,input,edit,events,press}=setup(t),words=[];
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='Quiste con bradizoítos';input.oninput();
+ input.setSelectionRange(11,input.value.length,'backward');
+ // El pointerdown de la miniatura ocurre antes de que su clic suspenda el campo.
+ const mini={closest:s=>s.includes('[data-digitar]')?mini:null};
+ events.pointerdown({target:mini});
+ input.onblur({relatedTarget:mini});
+ assert.equal(input.hidden,false);
+ const volver=edit.suspender();
+ input.onblur({relatedTarget:null});
+ events.pointerdown({target:{}});
+ input.onblur({relatedTarget:{}});
+ assert.deepEqual(words,[]);
+ assert.equal(input.hidden,false);
+ input.setSelectionRange(0,0,'none');
+ volver();
+ assert.equal(input.focusCount,2);
+ assert.deepEqual(input.lastFocus,{preventScroll:true});
+ assert.equal(input.value,'Quiste con bradizoítos');
+ assert.deepEqual([input.selectionStart,input.selectionEnd,input.selectionDirection],[11,input.value.length,'backward']);
+ assert.deepEqual(words,[]);
+ press('Enter');input.onblur();
+ assert.deepEqual(words,[['Quiste con bradizoítos','Enter',false]]);
+});
+
+test('después de cerrar el simulador, el clic fuera del editor confirma una sola vez',t=>{
+ const {node,input,edit,events,saves}=setup(t);
+ edit.start(node);input.value='Graham';input.oninput();input.setSelectionRange(3,3,'none');
+ const volver=edit.suspender();
+ events.pointerdown({target:{}});input.onblur();
+ assert.equal(node.title,'Ramo');
+ input.select();volver();
+ assert.deepEqual([input.selectionStart,input.selectionEnd],[3,3]);
+ assert.deepEqual(saves,[]);
+ events.pointerdown({target:{}});input.onblur();
+ assert.deepEqual(saves,[{value:'Graham',defer:true}]);
+});
+
+test('al cambiar de página con el caso abierto no se enfoca ni se escribe el título anterior',t=>{
+ const {node,input,edit,events,saves,switchPage}=setup(t);
+ edit.start(node);input.value='Quiste';input.setSelectionRange(1,4,'forward');
+ const volver=edit.suspender();input.onblur();
+ switchPage();input.setSelectionRange(0,0,'none');volver();
+ assert.equal(input.focusCount,1);
+ assert.deepEqual([input.selectionStart,input.selectionEnd],[0,0]);
+ edit.place();events.pointerdown({target:{}});input.onblur();
+ assert.equal(input.hidden,true);
+ assert.equal(node.title,'Ramo');assert.deepEqual(saves,[]);
+});
+
+test('el cierre tardío de una animación no altera el editor reciclado para otra palabra',t=>{
+ const {p,node,input,edit,saves,press}=setup(t);
+ edit.start(node);input.value='Ascaris';input.setSelectionRange(0,5,'forward');
+ const cerrarAnterior=edit.suspender();
+ edit.finish(false);edit.start(rootOf(p));
+ input.value='Nuevo tema';input.setSelectionRange(2,2,'none');
+ cerrarAnterior();
+ assert.equal(input.focusCount,2);
+ assert.deepEqual([input.selectionStart,input.selectionEnd],[2,2]);
+ press('Escape');
+ assert.equal(rootOf(p).title,'Tema');assert.equal(node.title,'Ramo');
+ assert.deepEqual(saves,[]);
 });

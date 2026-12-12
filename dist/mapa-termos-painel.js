@@ -1,5 +1,6 @@
+import {completarPista,escrituraMapa,ilustrarPista} from './mapa-digitar.js';
 import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
-import {cantoTermos} from './mapa-termos-canto.js?v=puntos-1';
+import {cantoTermos} from './mapa-termos-canto.js?v=escritura-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 import {abrirAula} from './mapa-aula.js?v=cursada-1';
@@ -11,21 +12,23 @@ const arte=t=>arteTermo(t.tipo,t.id);
 const contar=t=>t.total?t.total+(t.total===1?' tópico':' tópicos'):'Exemplo';
 const buscar=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 
-export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,repaso}){
+export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,repaso,contexto,pausar}){
  const indice=indiceTermos({ler:()=>localStorage.getItem(chave),gravar:s=>localStorage.setItem(chave,s)});
  const movimento=()=>board.classList.contains('fx-active');
  const reduzido=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  const atualizar=()=>indice.carregar(livro().pages);
  atualizar();
- const consultar=n=>reconhecerTermo(n,indice.rever(n));
+ const consultar=(n,base=indice.rever(n),ficha=contexto())=>completarPista(reconhecerTermo(n,base),n?.title||'',ficha);
  const expandir=t=>abrirAula(t,{animar:movimento(),repaso});
  const estudar=(n,tipo)=>expandir(['huevoTaenido','oncosfera','hidatide'].includes(tipo)?
   {tipo,nome:n.title,aula:'hidatide'}:consultar(n)||{tipo,nome:n.title});
- const canto=cantoTermos({board,indice,no,podeEspiar,vista,rever:consultar,expandir});
+ const simular=t=>vivo.abrir(()=>repaso(t.hallazgo.tema,t.hallazgo));
+ const canto=cantoTermos({board,indice,no,podeEspiar,vista,rever:consultar,expandir:t=>vivo.abrir(()=>expandir(t)),simular,ilustrarPista});
+ const vivo=escrituraMapa({board,indice,canto,consultar,contexto,pausar,vista,expandir,repaso});
  let quadro,pendente,pagina=livro().current;
  function limpar(){
   cancelAnimationFrame(quadro);pendente=null;
-  canto.limpar();pagina=livro().current;
+  vivo.terminar();canto.limpar();pagina=livro().current;
  }
  function agendar(t,alvo,origem){
   if(!t||!indice.ativo()||indice.oculto(t.id))return;
@@ -33,12 +36,12 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
   pagina=id;
   cancelAnimationFrame(quadro);
   quadro=requestAnimationFrame(()=>{
-   if(livro().current===id&&(!dialogo||dialogo.open))canto.mostrar(t,dialogo,origem);
+   if(!vivo.visible()&&livro().current===id&&(!dialogo||dialogo.open))canto.mostrar(t,dialogo,origem);
   });
  }
  function escrever(n,anterior,alvo,adiar=false){
   if(!n)return;
-  const t=reconhecerTermo(n,indice.confirmar(n,anterior));
+  const t=consultar(n,indice.confirmar(n,anterior));
   if(adiar&&t)pendente={t,pagina:livro().current,id:n.id};
   else agendar(t,alvo,{id:n.id});
  }
@@ -83,7 +86,9 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
     </div>
    </div>
    <button id="mt-aulas" type="button">Todas as aulas e questões de parcial</button>
-   <label class="mt-modo"><input type="checkbox" id="mt-auto"> Mostrar a miniatura na lateral</label>
+   <button id="mt-escribir" type="button" lang="es">Escribir y animar · 46 temas</button>
+   <label class="mt-modo"><input type="checkbox" id="mt-auto"> Mostrar las miniaturas del mapa</label>
+   <label class="mt-modo"><input type="checkbox" id="mt-vivo"> Animar mientras escribo</label>
    <button type="button" id="mt-seguir" aria-pressed="false">${icon('check')} Acompanhar a palavra</button>
    <small id="mt-aviso" role="status"></small>
    <p>Passe o mouse sobre uma palavra para ver a miniatura. Toque na miniatura para explorar a cena e responder. Arraste para fixar o lado e a altura. Palavras livres ganham um cartão na terceira vez que você as escreve.</p>
@@ -100,7 +105,10 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
    seguir.setAttribute('aria-pressed','true');
   };
   auto.checked=indice.ativo();
-  auto.onchange=()=>{persistiu(indice.alternar());canto.atualizar()};
+  el('escribir').onclick=()=>vivo.practicar();
+  const alEscribir=el('vivo');alEscribir.checked=vivo.activo();alEscribir.disabled=!auto.checked;
+  alEscribir.onchange=()=>persistiu(vivo.habilitar(alEscribir.checked));
+  auto.onchange=()=>{persistiu(indice.alternar());alEscribir.disabled=!auto.checked;vivo.terminar();canto.atualizar()};
   if(!movimento()){
    aviso.textContent=reduzido()?'Movimento reduzido no dispositivo. A imagem fica parada.':'As animações estão pausadas em Efeitos.';
    el('revisao').classList.add('mt-estatico');
@@ -152,5 +160,6 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
   ocultar.onclick=()=>{persistiu(indice.ocultar(atual.id));canto.atualizar();marcar()};
   listar();escolher(atual);
  }
- return {reposicionar:canto.lateral.reposicionar,atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar,expandir,estudar};
+ function reposicionar(){canto.lateral.reposicionar();vivo.medir()}
+ return {practicar:vivo.practicar,digitar:vivo.digitar,terminar:vivo.terminar,reposicionar,atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar,expandir,estudar};
 }
