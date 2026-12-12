@@ -16,9 +16,9 @@
 <link rel="stylesheet" href="./mapa-ciclo.css">
 <link rel="stylesheet" href="./mapa-reagrupar.css">
 <link rel="stylesheet" href="./mapa-secuencia.css">
-<link rel="stylesheet" href="./mapa-explicar.css?v=raton-1">
+<link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
-<script type="module" src="./mapa-mental.js?v=varias-1"></script>
+<script type="module" src="./mapa-mental.js?v=seleccion-1"></script>
 </head>
 <body>
 <header>
@@ -173,6 +173,9 @@
    <div class="rec-msg" id="check-words" hidden></div>
    <div class="rec-msg" role="status" id="rev-status"></div>
    <div id="ex-keys" lang="es">
+    <div id="ex-target" hidden>
+     <span>En <strong></strong></span><button type="button" aria-label="Volver a ubicación automática" title="Volver a ubicación automática">Automático</button>
+    </div>
     <div class="ex-keys-top">
      <label for="fast-words">Palabras clave</label>
      <button class="ex-type" id="ex-type-words" type="button" aria-label="Teclado para palabras clave" title="Escribir palabras con el mouse" aria-expanded="false" aria-controls="ex-keyboard"><i data-i="keyboard"></i>Teclado</button>
@@ -206,6 +209,10 @@
   </section>
  </div>
 </aside></div>
+<button id="ex-flotante" type="button" lang="es" hidden aria-label="Agregar al mapa" tabindex="-1">
+ <span><i data-i="flow"></i><b>Agregar al mapa</b></span>
+ <small>o hacé clic en un tema</small>
+</button>
 <section id="fx-panel" hidden aria-label="Efeitos do mapa">
  <div class="fx-head"><strong>Efeitos do mapa</strong><button type="button" title="Fechar efeitos" id="fx-close" data-i="close"></button></div>
  <fieldset><legend>Paleta</legend><div id="fx-colors" class="fx-choices"></div></fieldset>

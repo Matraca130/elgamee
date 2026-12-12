@@ -1,4 +1,4 @@
-import {explicacionRapida} from './mapa-explicar.js?v=raton-1';
+import {explicacionRapida} from './mapa-explicar.js?v=seleccion-1';
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js';
 import {icon} from './mapa-icones.js';
 import {rootOf} from './mapa-modelo.js';
@@ -219,5 +219,9 @@ export function memoria(options){
   show('refs');status.textContent=msg.textContent;
   review({text:result.text,pending,truncated:result.truncated});
  };
- return {draw,toggle,stop,lists,missed};
+ function palabrasEn(n){
+  toggle(true,'rapida','#fast-words');
+  rapida.fijar(n.id);
+ }
+ return {draw,toggle,stop,lists,missed,palabrasEn};
 }
