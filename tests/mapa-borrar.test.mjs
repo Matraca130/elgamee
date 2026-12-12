@@ -15,7 +15,10 @@ function mapa(t){
  const acciones=borradoDoble({
   avisar:(n,cantidad,control)=>avisos.push([n,cantidad,control]),
   limpiar,
-  borrar:(actual,n)=>{borrados.push([actual,n]);removeBranch(actual,n.id)}
+  borrar:(actual,n)=>{
+   borrados.push([actual,n]);
+   for(const nodo of Array.isArray(n)?n:[n])removeBranch(actual,nodo.id);
+  }
  });
  return {p,raiz,rama,huevo,hoja,otra,avisos,borrados,limpiar,...acciones};
 }
@@ -119,4 +122,86 @@ test('Una tecla sostenida, una combinación o la composición de texto no confir
   }
  }
  for(const key of ['Enter','Escape','d',' '])assert.equal(teclaBorrar({key}),false);
+});
+
+test('Una lista con una sola palabra conserva el formato de selección múltiple',t=>{
+ const {p,hoja,avisos,borrados,pulsar}=mapa(t);
+ pulsar(p,[hoja],'Delete');
+ assert.deepEqual(avisos,[[[hoja],0,'Delete']]);
+ pulsar(p,[hoja],'Delete');
+ assert.deepEqual(borrados,[[p,[hoja]]]);
+});
+
+test('El aviso cuenta solo descendientes adicionales y el borrado agrupa las raíces una vez',t=>{
+ const {p,raiz,rama,hoja,otra,pulsar,avisos,borrados}=mapa(t);
+ const antes=structuredClone(p);
+ pulsar(p,[hoja,rama,otra,hoja],'papelera');
+ assert.deepEqual(p,antes);
+ assert.deepEqual(avisos,[[[hoja,rama,otra],1,'papelera']]);
+ pulsar(p,[otra,rama,hoja],'papelera');
+ assert.deepEqual(borrados,[[p,[rama,otra]]]);
+ assert.deepEqual(p.nodes,[raiz]);
+ assert.deepEqual(p.links,[]);
+});
+
+test('Cambiar la selección en la misma lista exige confirmar de nuevo aunque se borren las mismas raíces',t=>{
+ const {p,rama,huevo,hoja,avisos,borrados,pulsar}=mapa(t);
+ const lista=[rama,huevo];
+ pulsar(p,lista,'Delete');
+ lista[1]=hoja;
+ pulsar(p,lista,'Delete');
+ assert.equal(borrados.length,0);
+ assert.deepEqual(avisos,[[[rama,huevo],1,'Delete'],[[rama,hoja],1,'Delete']]);
+ pulsar(p,lista,'Delete');
+ assert.deepEqual(borrados,[[p,[rama]]]);
+});
+
+test('Una selección vacía, con raíz o con objetos obsoletos invalida la confirmación entera',t=>{
+ const {p,raiz,hoja,otra,avisos,borrados,pulsar}=mapa(t);
+ const antes=structuredClone(p);
+ for(const invalida of [[],[hoja,raiz],[hoja,{...otra}],[hoja,null]]){
+  pulsar(p,[hoja,otra],'Backspace');
+  pulsar(p,invalida,'Backspace');
+ }
+ assert.equal(avisos.length,4);
+ assert.equal(borrados.length,0);
+ assert.deepEqual(p,antes);
+});
+
+test('Cancelar, cambiar de control o esperar tres segundos evita el borrado múltiple',t=>{
+ const {p,hoja,otra,pulsar,cancelar,avisos,borrados}=mapa(t);
+ const lista=[hoja,otra];
+ pulsar(p,lista,'Delete');
+ cancelar();
+ pulsar(p,lista,'Delete');
+ pulsar(p,lista,'papelera');
+ t.mock.timers.tick(3000);
+ pulsar(p,lista,'papelera');
+ assert.equal(avisos.length,4);
+ assert.equal(borrados.length,0);
+});
+
+test('Cambiar la cantidad de descendientes entre pulsaciones actualiza el aviso',t=>{
+ const {p,rama,otra,avisos,borrados,pulsar}=mapa(t);
+ pulsar(p,[rama,otra],'Delete');
+ makeNode(p,rama,'Detalle nuevo');
+ pulsar(p,[rama,otra],'Delete');
+ assert.deepEqual(avisos.map(a=>a[1]),[2,3]);
+ assert.equal(borrados.length,0);
+});
+
+test('Quitar varias etapas de un ciclo conserva las demás y las flechas entre ellas',t=>{
+ const {p,raiz,pulsar,avisos,borrados}=mapa(t);
+ const ciclo=makeNode(p,raiz,'Ciclo biológico');
+ const etapas=['A','B','C','D'].map(letra=>makeNode(p,ciclo,letra));
+ const [a,b,c,d]=etapas;
+ makeNode(p,b,'Detalle');
+ const enlaces=etapas.map((n,i)=>({de:n.id,a:etapas[(i+1)%etapas.length].id,texto:''}));
+ ciclo.ciclo={etapas:etapas.map(n=>({id:n.id})),enlaces};
+ pulsar(p,[b,c],'Delete');
+ assert.deepEqual(avisos,[[[b,c],1,'Delete']]);
+ pulsar(p,[c,b],'Delete');
+ assert.deepEqual(borrados,[[p,[b,c]]]);
+ assert.deepEqual(ciclo.ciclo.etapas.map(e=>e.id),[a.id,d.id]);
+ assert.deepEqual(ciclo.ciclo.enlaces,[enlaces[3]]);
 });

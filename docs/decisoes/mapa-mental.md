@@ -6,6 +6,8 @@ O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia 
 
 ## Apagar um ramo ou uma palavra-chave
 
+Para apagar várias palavras, clique em **Várias** ou use **Shift + clique**. Clique em cada palavra, clique novamente para desmarcar ou arraste um retângulo sobre um grupo de títulos. A barra mostra a quantidade selecionada. Toque duas vezes em **Apagar** ou **Delete** para excluir o conjunto. Subtópicos que também estejam selecionados contam uma vez. Os tópicos ligados apenas por linhas pontilhadas são preservados. **Esc** sai da seleção e **Desfazer** restaura o conjunto em um passo. Arrastar com **Shift** no modo normal continua movendo uma única rama para outro tema.
+
 Selecione o tópico e pressione **Delete** duas vezes ou clique duas vezes na mesma lixeira. No Mac, também funciona com **⌫**. O primeiro toque mostra o nome e a quantidade de subtópicos, incluindo os recolhidos. O segundo confirma em até três segundos. **Esc**, mudar a seleção ou sair da janela cancela. Manter a tecla pressionada não confirma. Use **Ctrl+Z** ou **⌘Z** para restaurar o ramo em uma ação.
 
 O atalho também funciona com o título inteiro selecionado pelo primeiro clique. Depois de posicionar o cursor ou começar a editar, a tecla apaga texto. O tema central, os rascunhos, as páginas e as propostas do assistente têm controles separados.
