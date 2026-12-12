@@ -4,6 +4,12 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Seleção com o botão direito
+
+O arraste com o botão direito marca as palavras visíveis que tocam o retângulo. Cliques direitos alternam palavras individuais. O centro permanece protegido. Ao soltar, a barra de seleção se abre junto ao ponteiro, no quadrante que menos cobre os títulos selecionados. Esc ou um clique no fundo fecha o menu. Perder a captura durante o arraste recupera a seleção anterior.
+
+**Agrupar** abre a prévia antes de criar o grupo. O primeiro clique em **Apagar** mostra no botão o total de palavras afetadas, incluindo subtópicos. O segundo confirma em até três segundos e a ação pode ser desfeita. Com dois itens, **Conectar** usa a ordem de marcação para a seta pontilhada. Com um, **Palabras** abre a lista de palavras do tópico. O duplo clique direito ainda permite escrever diretamente.
+
 ## Pontos livres
 
 Use **+ Punto libre** no canto superior direito para guardar até cinco lembretes em cada mapa. Escreva uma palavra, o significado ou ambos. Com apenas o significado, aparece um ponto luminoso sem rótulo. Passe o mouse por cima para ler. Clique ou toque para editar ou remover. Arraste com o mouse ou o dedo, ou use **Alt + setas** com o ponto em foco. **Volver a la derecha** restaura o posicionamento automático. Cada ação pode ser desfeita.
@@ -197,7 +203,7 @@ Clique fora para confirmar. **Enter** confirma e abre outro no mesmo nível. **T
 
 O modo inicial mostra palavras-chave. Clique no marcador com **+** ao lado da palavra para guardá-la em **Memória** sem abrir o painel. O marcador dourado com visto indica que ela está na lista. Outro clique retira a marca. A barra da palavra também oferece **Memória**, inclusive durante a digitação. Ao cancelar o rascunho, a marca é descartada com ele. O atalho **M** continua disponível para a palavra selecionada. Em Memória, a lista prioriza o ramo atual. Selecione uma expressão na anotação ou em um trecho de PDF e use **Guardar seleção na Memória** para sinalizar uma palavra. O ícone de imagem permite desenhar, colar, carregar, editar ou remover a figura do tópico. Desenhos e explicações entram na cópia dos mapas. Ao duplicar para estudar de novo, as marcas e a explicação começam vazias.
 
-Em **Explicación rápida** e na aba **Explicar**, selecionar uma palavra ou frase exibe **Agregar al mapa** junto ao texto. Um clique posiciona o trecho automaticamente. Para indicar o destino de uma inclusão, clique no tópico com o trecho selecionado ou arraste a seleção até ele. Para adicionar várias palavras no mesmo lugar, clique com o botão direito em **Morfología** ou em qualquer outro tópico, ou use **Palabras** nas ações do tópico. As sugestões, a seleção e os lotes passam a usar esse destino e evitam repetições dentro dele. **Automático** libera o destino. Fechar o painel ou trocar de página também encerra essa escolha.
+Em **Explicación rápida** e na aba **Explicar**, selecionar uma palavra ou frase exibe **Agregar al mapa** junto ao texto. Um clique posiciona o trecho automaticamente. Para indicar o destino de uma inclusão, clique no tópico com o trecho selecionado ou arraste a seleção até ele. Para adicionar várias palavras no mesmo lugar, clique com o botão direito em **Morfología** ou em qualquer outro tópico e escolha **Palabras**. As sugestões, a seleção e os lotes passam a usar esse destino e evitam repetições dentro dele. **Automático** libera o destino. Fechar o painel ou trocar de página também encerra essa escolha.
 
 Na barra inferior, **Palabras** abre a entrada rápida com um clique. Clique em uma sugestão ou em **Agregar todas** para incluir o conjunto visível. A lista prioriza a explicação e as notas desta página e omite os títulos já presentes. No exemplo de Ascaris, as opções de **huevo** ficam disponíveis mesmo sem texto. **Usar selección** insere o trecho destacado com o mouse. **Teclado** permite escrever, corrigir e confirmar pelo painel. O teclado também está disponível ao lado do idioma da explicação. **Deshacer** reverte a última inclusão em lote e preserva o texto.
 
@@ -308,6 +314,10 @@ As fontes das perguntas e das alternativas são as de **Parciales**, exibidas de
 Ao criar um grupo ou uma palavra, o mapa procura espaço livre para fora, tomando o personagem como centro mesmo depois de um arraste. Os membros do grupo acompanham a direção do ramo. Quando o caminho está ocupado, o mapa compara as saídas laterais e procura uma posição próxima sem cobrir outra palavra.
 
 Depois de medir os textos, as notas, as folhas de correção e as marcas de grupo, o mapa separa os elementos visíveis. Os lugares escolhidos à mão têm prioridade quando estão livres. Ao soltar uma palavra em cima de outra, o ajuste visual preserva o conteúdo e os vínculos. Arrastar de novo parte da posição que está na tela. As etapas numeradas conservam a ordem da sequência.
+
+Para criar **setas pontilhadas**, passe o mouse sobre a palavra ou selecione-a pelo teclado. Use a corrente laranja no canto superior direito. Em telas de toque, a corrente já aparece. Cada clique em um destino cria uma seta a partir da mesma palavra e pode ser desfeito separadamente. Termine com **Listo**, **Esc** ou um clique no fundo ou na origem. O primeiro Esc mantém o modo foco.
+
+O atalho preserva ligações existentes mesmo ao repetir o par na ordem inversa. Setas de ciclos e sequências têm prioridade. Entre pai e filho, a seta ocupa o lugar da linha até ser apagada, mantendo a estrutura e o traçado original. A direção fica em `links` com `arrow: true` da origem `a` ao destino `b`. As ligações anteriores conservam o estilo. Testes em `tests/mapa-enlaces.test.mjs` e `tests/mapa-flechas-rapidas.test.mjs`.
 
 Com **Conectar** ou **L**, toque nos dois tópicos ou arraste do primeiro ao segundo. A guia verde mostra o percurso antes de soltar. Repetir o primeiro toque conserva a origem. Ao apontar para uma ligação direta da árvore, o ramo é realçado e a ferramenta espera outro destino. Repetir o par de uma ligação pontilhada a remove. **Esc** cancela a escolha.
 

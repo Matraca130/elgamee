@@ -49,7 +49,7 @@ const acciones={
  subciclo:['orbit','Subciclo','Crear subciclo'],
  secuencia:['flow','Secuencia','Crear una secuencia'],
  agrupar:['folder','Agrupar','Agrupar palabras'],
- conectar:['link','Conectar','Conectar las dos palabras'],
+ conectar:['link','Conectar','Conectar con flecha punteada en el orden de selección'],
  destacar:['star','','Destacar o quitar la estrella a la selección'],
  salir:['close','','Salir de la selección'],
  paso:['plus','Paso','Escribir otro paso'],

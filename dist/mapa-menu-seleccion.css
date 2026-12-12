@@ -1,0 +1,42 @@
+/* El menú comparte las acciones de la barra de selección, fuera del zoom. */
+#multi-bar.trazando{visibility:hidden;pointer-events:none}
+#multi-bar:not(.junto-raton) [data-do=tramo-multi] i{display:none}
+#multi-bar.junto-raton{
+ left:var(--menu-x);top:var(--menu-y);bottom:auto;transform:none;z-index:9;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-areas:"count count" "group route" "size size" "delete delete";
+ width:246px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ gap:6px;padding:8px;border-radius:16px;
+ background:linear-gradient(150deg,#202b42fa,#14192bf9);border:1px solid #628499ac;
+ box-shadow:0 12px 32px #02071880,inset 0 1px #ceeaff12;
+}
+#multi-bar.junto-raton:has(#raton-flecha:not([hidden])){
+ grid-template-areas:"count count" "group route" "size size" "connect delete";
+}
+#multi-bar.junto-raton output{
+ grid-area:count;line-height:28px;padding:0 28px 0 5px;text-align:left;color:#c3fff1;
+}
+#multi-bar.junto-raton button{
+ justify-content:center;gap:5px;padding:6px;min-height:34px;min-width:0;
+ font-size:.875rem;border-radius:9px;
+}
+#multi-bar.junto-raton button svg{width:16px;height:16px}
+#multi-bar.junto-raton [data-do=select]{
+ position:absolute;right:7px;top:6px;min-height:30px;width:30px;color:#cfd8ec;
+}
+#multi-bar.junto-raton [data-do=agrupar]{grid-area:group}
+#multi-bar.junto-raton :is([data-do=tramo-multi],#raton-palabras){
+ grid-area:route;background:#34365c;color:#e1e0ff;
+}
+#multi-bar.junto-raton #tamano-varias{grid-area:size;justify-content:space-between}
+#multi-bar.junto-raton [data-do=pulse]{flex:auto}
+#multi-bar.junto-raton .tamano-texto button{padding-inline:5px;min-width:30px}
+#multi-bar.junto-raton #raton-flecha{grid-area:connect;background:#493426;color:#ffcd95}
+#multi-bar.junto-raton [data-do=delete]{grid-area:delete}
+#multi-bar.junto-raton button:enabled:is(:hover,:focus-visible){
+ filter:brightness(1.2);box-shadow:inset 0 0 0 1px #d3eeff59;
+}
+@container map (max-width:260px){
+ #multi-bar.junto-raton button i,#multi-bar.junto-raton [data-do=pulse] span{display:none}
+}

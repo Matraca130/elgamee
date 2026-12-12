@@ -13,7 +13,7 @@ import {entradaGrupo,incluirNoGrupo,confirmarEntrada} from './mapa-grupo-soltar.
 import {controleAbas} from './mapa-abas.js?v=niveles-1';
 import {limpiarPares} from './mapa-pares.js';
 import {abrirRevisao} from './mapa-revisar-painel.js?v=gpt-1';
-import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1';
+import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=flechas-rapidas-1';
 import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
 import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
@@ -26,7 +26,7 @@ import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js?v=entrar-1';
 import {caja} from './mapa-recorrido.js?v=ramos-2';
 import {planDeRutas} from './mapa-rutas-limpias.js?v=gestos-1';
-import {conexiones,apuntar} from './mapa-enlaces.js?v=gestos-1';
+import {conexiones,apuntar,margenFlecha,trazoFlecha} from './mapa-enlaces.js?v=flechas-rapidas-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
 import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js?v=libres-1';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
@@ -50,6 +50,8 @@ import {createMapSync} from './mapa-sync.js?v=niveles-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=escritura-1';
 import {borradoDoble,teclaBorrar,raicesParaBorrar} from './mapa-borrar.js?v=grupo-1';
+import {menuSeleccion} from './mapa-menu-seleccion.js';
+import {botonDerecho} from './mapa-boton-derecho.js';
 import {seleccionMultiple} from './mapa-multiple.js?v=gestos-1';
 import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=pasos-2';
@@ -67,7 +69,7 @@ import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-2';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=atajos-2';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=atajos-2';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
  const {receberNoPC}=await import('./mapa-revisao-pc.js');
@@ -157,6 +159,8 @@ let bolinha,paginaMarcada;
 let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFit=true;
 let originals,loadError=false,toastTimer,miniProjection,sync;
 const historyStack=[],future=[],sizes=new Map();
+const barraFlecha=$('#flecha-rapida');
+let flechaRapida=false;
 const page=()=>book.pages.find(p=>p.id===book.current),root=()=>rootOf(page()),selected=()=>find(page(),chosen);
 const rapido=destinoRapido(),navegacion=navegacionMapa();
 function indicarDestino(){
@@ -507,6 +511,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  const p=orientedPage(projetarRascunho(page(),draft)),base=root();
  prepararEstilos(p.nodes);
  if(!selected())chosen=null;
+ if(flechaRapida&&!chosen)setTool('select');
  limparRealce();
  grupos=gruposVisuais(p.nodes,draft?.node.id);
  // O campo fica dentro do contorno. A contagem só muda ao confirmar.
@@ -547,9 +552,10 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const loss=accionOlvido(missed.has(n.id))+' · '+label;
   const miss=n===draft?.node?'':`<button class="miss-node${details.has(n.id)?' has-details':''}" lang="es" title="${loss}" aria-label="${loss}" aria-pressed="${missed.has(n.id)}">${icon('doubt')}</button>`;
   const flag=n===draft?.node?'':botaoMemoria(n);
+  const conectar=draft?'':`<button type="button" class="wire-shortcut" lang="es" title="Conectar con flecha punteada" aria-label="Conectar desde ${label} con flecha punteada" aria-controls="flecha-rapida">${icon('link')}</button>`;
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${marcaEssencial(n)}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${conectar}${marcaEssencial(n)}</div>`;
  }).join('');
  paintPoints();
  syncPhase(nodes);
@@ -566,7 +572,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  if(tool==='multi'&&grupo.ativo()){multi.repintar();grupo.repintar()}
  else if(tool==='multi'&&paginaMarcada){
   const ids=multi.marcadas().filter(id=>graph.map.get(id)?.el);
-  multi.definir(ids);multi.repintar();
+  if(!ids.length&&menuRaton.activo())salirDelMenu();
+  else{multi.definir(ids);multi.repintar()}
  }
  bolinha?.atualizar();
  libres.actualizar();
@@ -697,8 +704,15 @@ function drawEdges(){
   const m=graph.map.get(a),n=graph.map.get(b);
   if(!m?.box||!n?.box)continue;
   const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
-  const d=route&&routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style);
+  const llegada=opposite[dir];
+  const margen=link.arrow?margenFlecha(n,llegada):0;
+  const d=route&&routePath(edgePort(m,dir),edgePort(n,llegada,margen),dir,route.style);
   if(d)plan.fija(d,m.box,n.box);
+  // Ocultar solo el trazo de la rama mientras esté la flecha sobre el mismo par.
+  if(link.arrow){
+   if(m.n.parent===b)vista.sustituidas.add(a);
+   if(n.n.parent===a)vista.sustituidas.add(b);
+  }
   enlaces.push({link,m,n,d});
  }
  function tronco(pr,s,color){
@@ -802,9 +816,10 @@ function drawEdges(){
   target(d,de,{ciclo:ancla,de,a},col,punta);
  }
  for(const {link,m,n,d:fija} of enlaces){
-  const {a,b}=link,d=fija||plan.enlace(m.box,n.box,true).d;
-  trazos.manual(a,b,d);
-  target(d,a,link,'#d9d1ff');
+  const {a,b}=link,auto=!fija&&plan.enlace(m.box,n.box,true);
+  const d=fija||(link.arrow?trazoFlecha(auto,n):auto.d);
+  trazos.manual(a,b,d,link.arrow);
+  target(d,a,link,link.arrow?'#ffbd78':'#d9d1ff');
  }
  dibujarSecuencias({vista,graph,compact,plan,trazos,target});
  // Las referencias a respuestas correctas no son flechas de la estructura.
@@ -1003,7 +1018,19 @@ function choose(id){
  for(const el of nodes.children)el.classList.toggle('selected',el.dataset.id===id);
  positionActions();
 }
-function setTool(next){
+function terminarFlechas(){
+ if(!flechaRapida)return;
+ choose(null);setTool('select');board.focus({preventScroll:true});
+}
+barraFlecha.querySelector('button').onclick=terminarFlechas;
+// La salida del modo foco también escucha Esc en captura, en document.
+window.addEventListener('keydown',e=>{
+ if(!flechaRapida||e.key!=='Escape'||e.isComposing||
+  e.target.closest('input,textarea,[contenteditable=true]')||
+  $('dialog[open],#tela-painel:not([hidden]),#tela-concluir:not([hidden])'))return;
+ e.preventDefault();e.stopPropagation();terminarFlechas();
+},true);
+function setTool(next,rapida=false){
  limpiarGrupo();atajos.ocultar();
  const saindoDoGrupo=tool==='multi'&&grupo.ativo();
  clearEdge();
@@ -1018,7 +1045,10 @@ function setTool(next){
  tool=next;
  for(const key of ['select','hand','link'])$('.tools [data-do="'+key+'"]').setAttribute('aria-pressed',String(key===tool));
  board.classList.toggle('linking',tool==='link'||tool==='corregir');board.classList.toggle('hand',tool==='hand');
- $('#hint').hidden=tool!=='link';
+ flechaRapida=next==='link'&&rapida;
+ board.classList.toggle('quick-wire',flechaRapida);
+ barraFlecha.hidden=!flechaRapida;
+ $('#hint').hidden=tool!=='link'||flechaRapida;
  $('#hint').textContent=chosen?'Escolha o destino · Repita a ligação para remover':'Toque em dois tópicos ou arraste de um ao outro';
  if(saindoDoGrupo&&autoFit)fitAll();
  positionActions();
@@ -1172,6 +1202,17 @@ function reuse(){
  const fill=()=>$('#branch').innerHTML=src().nodes.slice(1).map(n=>`<option value="${n.id}">${escape(n.title)}${n.parent===rootOf(src()).id?'':' · '+escape(find(src(),n.parent).title)}</option>`).join('');
  $('#source').onchange=fill;fill();
 }
+const barraMulti=$('#multi-bar'),menuRaton=menuSeleccion(board,barraMulti);
+const palabrasRaton=$('#raton-palabras'),flechaRaton=$('#raton-flecha');
+function actualizarMenuRaton(){
+ const ids=multi.marcadas();
+ palabrasRaton.hidden=ids.length!==1;
+ flechaRaton.hidden=ids.length!==2||!!impedimentoFlecha(page(),ids[0],ids[1]);
+ if(!flechaRaton.hidden){
+  const [a,b]=ids.map(id=>find(page(),id));
+  flechaRaton.title='Flecha punteada de «'+a.title+'» a «'+b.title+'»';
+ }
+}
 const multi=seleccionMultiple({
  board,grafo:()=>graph,barra:$('#multi-bar'),marco:$('#multi-marco'),cancelar:()=>borrado.cancelar(),
  aoMudar:(ids,arrastando)=>{
@@ -1180,7 +1221,10 @@ const multi=seleccionMultiple({
   $('#ba-juntar').disabled=ids.size<2;
   $('#ba-limpar').disabled=!ids.size;
   grupo.atualizar(ids,arrastando);
-  if(!arrastando&&!grupo.ativo())$('#tamano-varias').innerHTML=controlesTamano(multi.seleccion(page()));
+  if(!arrastando&&!grupo.ativo()){
+   $('#tamano-varias').innerHTML=controlesTamano(multi.seleccion(page()));
+   if(menuRaton.activo())actualizarMenuRaton();
+  }
  },
  permitido:n=>!grupo.ativo()||!graph.map.get(n.id)?.etapa
 });
@@ -1212,6 +1256,8 @@ function iniciarTramo(ids=[],modo='clic',idRuta=null){
  choose(null);setTool('tramo');tramo.activar(ids,modo,idRuta);
 }
 function fecharMarcacao(){
+ menuRaton.cerrar();barraMulti.classList.remove('trazando');
+ palabrasRaton.hidden=flechaRaton.hidden=true;
  paginaMarcada=null;
  board.classList.remove('ba-marcando','ba-par');
  $('#multi-bar').classList.remove('ba-multi');
@@ -1318,7 +1364,8 @@ const borrado=borradoDoble({
    const itens=n.length===1?'1 palavra selecionada':n.length+' palavras selecionadas';
    notify(gesto+' para apagar '+itens+extras+'. Esc cancela.');
    for(const item of n)graph.map.get(item.id).el.classList.add('borrar-pendiente');
-   $('#multi-bar').classList.add('borrar-pendiente');
+   if(menuRaton.activo())$('#raton-borrar').textContent='Apagar '+(n.length+cantidad)+'?';
+   barraMulti.classList.add('borrar-pendiente');
    $('#notice').classList.add('borrar-pendiente');
    return;
   }
@@ -1330,6 +1377,7 @@ const borrado=borradoDoble({
    el.classList.add('borrar-pendiente');
  },
  limpiar(){
+  $('#raton-borrar').textContent='Apagar';
   if($('#notice').classList.contains('borrar-pendiente'))$('#notice').hidden=true;
   for(const el of $$('.borrar-pendiente'))el.classList.remove('borrar-pendiente');
  },
@@ -1605,7 +1653,9 @@ function help(){
   <p lang="es">Para empezar desde cero, tocá el título del mapa y elegí <b>Mapa libre</b>. Podés abrirlo después en <b>Mis mapas · Mapas libres</b>. Sin iniciar sesión, se guarda en este navegador.</p>
   <p>Em <b>Personalizar tela</b>, no canto superior direito, escolha um perfil ou crie uma cópia com <b>Novo perfil</b>. Escolha uma barra, arraste as ferramentas pela alça e use o olho para mostrar ou esconder. O alfinete coloca a ferramenta no início. Em <b>Mover barras</b>, arraste o nome para mover e o canto para redimensionar. Na Memória, arraste a divisória. <b>Restaurar</b> afeta apenas a tela do perfil atual.</p>
   <p>Selecione uma palavra e toque em <b>Me equivoqué</b>. Escreva por cima da palavra e confirme com ✓ ou Enter. Para usar uma resposta que já está no mapa, toque em <b>Elegir del mapa</b> e clique na palavra correta. O ícone de corrente localiza a palavra vinculada. Use <b>Después</b> para corrigir mais tarde ou <b>Nota</b> para corrigir a anotação. A correção aparece em cima e a primeira resposta fica na folha vermelha embaixo. Toque nela para comparar os textos completos. <b>Quitar marca</b> mantém o texto atual.</p>
+  <p>Use a corrente laranja no canto superior direito da palavra para criar uma seta pontilhada. Clique em cada destino e termine com <b>Listo</b> ou <kbd>Esc</kbd>.</p>
   <p>Clique na linha e em <b>Borrar flecha</b> ou pressione <kbd>Delete</kbd> uma vez. As palavras e notas ficam no lugar. Em um ramo, a linha fica oculta. Para mostrá-la outra vez, use <b>Conectar</b> nos mesmos tópicos. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> desfaz a alteração.</p>
+  <p>Arraste com o botão direito para marcar várias palavras. Solte e escolha uma ação junto ao cursor. Também dá para marcar ou desmarcar com cliques direitos. Para incluir subtópicos, clique duas vezes com o botão direito na palavra ou escolha <b>Palabras</b> no menu.</p>
   <p>Para apagar várias palavras de uma vez, escolha <b>Várias</b> ou use <kbd>Shift</kbd> + clique. Clique nas palavras para marcar ou desmarcar, ou arraste um retângulo em volta delas. Confira a quantidade e toque duas vezes em <b>Apagar</b>. O tema central fica protegido.</p>
   <p>Clique no contorno, na pasta ou no código do grupo e pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes. O mapa mostra quantos itens serão apagados, incluindo os subtópicos recolhidos. As palavras fora do grupo ficam no mapa.</p>
   <p>Para apagar uma palavra ou um ramo, pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes ou toque duas vezes na lixeira. O primeiro toque mostra os subtópicos afetados. Confirme em até três segundos ou use <kbd>Esc</kbd> para cancelar. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> restaura o ramo.</p>
@@ -1625,7 +1675,7 @@ function help(){
   <p>Arraste a bolinha ou use <kbd>Alt</kbd> e as setas com ela em foco. Em <b>Personalizar tela</b> você pode ocultá-la e repor a posição.</p>
   <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
-  <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
+  <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito e escolha <b>Palabras</b>. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
   <p>Clique no tópico que vai receber as palavras, como <b>Morfologia</b>. Dê dois cliques com o botão esquerdo ou direito no fundo e escreva ali. O botão <b>+</b> da barra mostra o destino. Ele se mantém até você escolher outro tópico, clicar no centro ou pressionar Esc. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas. Em Pomodoro e Por etapa, veja os avisos com <b>Ver avisos</b> antes de iniciar. Quando faltam 8 minutos, ondas azuis aparecem nas bordas. Aos 3 minutos, elas ficam vermelhas e avançam um pouco mais. No último minuto, o brilho e a velocidade aumentam aos poucos até o tempo acabar. O azul volta por alguns segundos no fim. Em Livre, o fundo fica sem ondas. Ligue ou desligue <b>Ondas de plasma</b> e <b>Som final</b> separadamente, mesmo durante a contagem.</p>
@@ -1775,9 +1825,11 @@ function act(key,anchor){
   }
   case 'agrupar':{
    if(draft||gesture)break;
+   const desdeMenu=menuRaton.activo();
    titles.finish(true);flushTitle();memory.lists.cancel();recent=null;borrado.cancelar();
    if(tool!=='multi'){choose(null);setTool('multi')}
    fecharMarcacao();grupo.iniciar(anchor?.classList?.contains('g-abrir')?null:n);
+   if(desdeMenu&&multi.marcadas().length)grupo.confirmar();
    if(autoFit)fitAll();
    break;
   }
@@ -1862,10 +1914,26 @@ document.addEventListener('click',e=>{
  act(btn.dataset.do,btn);
 });
 document.addEventListener('click',flushTitle);
+function unirConFlecha(desde,hasta){
+ let estado;
+ registrarCambio(()=>{estado=conectarFlecha(page(),desde,hasta)});
+ if(estado==='created'){
+  // Mantener el origen, el zoom y el foco de teclado entre destinos.
+  drawEdges();drawMini();trazos.mostrar(desde,hasta);
+ }else if(estado==='existing')notify('Ya hay una conexión entre estas palabras.');
+ else if(estado==='sequence')notify('El ciclo o la secuencia ya conecta estas palabras.');
+ return estado==='created';
+}
 function tap(n,fold=false){
  if(tool==='link'){
   if(!n){setTool('select');choose(null);return}
   const first=selected();
+  if(flechaRapida){
+   if(!first||first===n){terminarFlechas();return}
+   apunte.cancelar();
+   unirConFlecha(first.id,n.id);
+   return;
+  }
   if(!first||first===n){choose(n.id);setTool('link');return}
   const directo=first.parent===n.id?first:n.parent===first.id?n:null;
   if(directo){
@@ -1923,6 +1991,16 @@ board.addEventListener('click',e=>{
   memory.lists.reveal(id);
   return;
  }
+ const atajoFlecha=e.target.closest('.wire-shortcut');
+ if(atajoFlecha){
+  if(flechaRapida){terminarFlechas();return}
+  if(tool!=='select'||draft||memory.lists.isPicking())return;
+  const id=atajoFlecha.closest('.node').dataset.id;
+  titles.finish(true);flushTitle();recent=null;
+  if(!find(page(),id))return;
+  setTool('link',true);choose(id);
+  board.focus({preventScroll:true});return;
+ }
  const flag=e.target.closest('.flag,.miss-node');
  if(flag){
   const id=flag.closest('.node').dataset.id;
@@ -1951,7 +2029,8 @@ const atajos=atajosDelMapa({
  board,barra:$('#atajos-nodo'),page,
  destacar:n=>ajustarTexto('pulse',n),
  contexto(n,el){
-  if(gesture||pinch||memory.lists.isPicking()||tramo.ocupado()||board.classList.contains('ex-picking')||
+  if(gesture||pinch||derecho.ocupado()||menuRaton.activo()||memory.lists.isPicking()||
+   tramo.ocupado()||board.classList.contains('ex-picking')||
    $('dialog[open],#tela-painel:not([hidden]),#fx-panel:not([hidden])'))return;
   if(tool==='select')return {modo:'select',escribiendo:!!draft||!campoDirecto.hidden};
   if(draft||!campoDirecto.hidden)return;
@@ -1979,7 +2058,7 @@ const atajos=atajosDelMapa({
    case 'agrupar':
     if(tool==='select')choose(n.id);
     act('agrupar');break;
-   case 'conectar':comandoRapido('ligar');break;
+   case 'conectar':conectarSeleccion();break;
    case 'destacar':ajustarTexto('pulse');break;
    case 'salir':setTool('select');board.focus({preventScroll:true});break;
    case 'nuevo':$('#g-novo').click();break;
@@ -2022,51 +2101,94 @@ function palavraNoFundo(pai,pt){
  setTool('select');choose(null);
  quick(pai,esCiclo(pai)?null:world(pt));
 }
-// Esperar apenas no tópico. Abrir o painel no primeiro clique deslocaria
-// o mapa antes de o segundo clique direito alcançar a mesma palavra.
-let painelPendente;
-function cancelarDireito(){
- clearTimeout(painelPendente);rapido.cancelar();
+// La selección comparte el marco, el historial y la confirmación de Várias.
+function salirDelMenu(){
+ setTool('select');board.focus({preventScroll:true});
 }
+function mostrarMenuRaton(e){
+ if(!multi.marcadas().length){salirDelMenu();return}
+ paginaMarcada=page().id;
+ actualizarMenuRaton();
+ menuRaton.abrir(e.clientX,e.clientY);
+ board.focus({preventScroll:true});
+}
+function prepararSeleccion(){
+ titles.finish(true);flushTitle();recent=null;
+ if(tool!=='multi'){choose(null);setTool('multi')}
+ if(board.classList.contains('ba-marcando'))fecharMarcacao();
+ paginaMarcada=page().id;
+}
+palabrasRaton.onclick=()=>{
+ const [n]=multi.seleccion(page());
+ if(n)palabrasEn(n);
+};
+function conectarSeleccion(){
+ const ids=multi.marcadas();
+ if(ids.length===2&&unirConFlecha(...ids))salirDelMenu();
+}
+flechaRaton.onclick=conectarSeleccion;
 document.addEventListener('pointerdown',e=>{
- if(e.button!==2||!board.contains(e.target))cancelarDireito();
+ if(e.button!==2||!board.contains(e.target))rapido.cancelar();
+ if(menuRaton.activo()&&!board.contains(e.target)&&!barraMulti.contains(e.target))salirDelMenu();
 },true);
-document.addEventListener('keydown',cancelarDireito,true);
+document.addEventListener('keydown',rapido.cancelar,true);
 window.addEventListener('blur',()=>{
  if(gesture?.entrada)endGesture({pointerId:gesture.id,type:'pointercancel'});
+ rapido.cancelar();
 });
-window.addEventListener('blur',cancelarDireito);
-board.addEventListener('contextmenu',e=>{
- if(grupo.ativo()){e.preventDefault();return}
- if(tool!=='select'||e.target.closest('button,input,textarea,[contenteditable=true]'))return;
- e.preventDefault();
- if(draft)return;
- clearTimeout(painelPendente);
- const p=page(),el=e.target.closest('.node'),n=el&&find(p,el.dataset.id);
- const {pai,direto}=rapido.direito(p,n,e.clientX,e.clientY,performance.now());
- recent=null;
- if(direto){
-  if(el){choose(null);quick(pai)}
-  else palavraNoFundo(pai,coords(e));
- }else if(n){
+const derecho=botonDerecho({
+ board,
+ disponible:()=>!draft&&!gesture&&!pinch&&!pointers.size&&!grupo.ativo()&&!memory.lists.isPicking()&&
+  (tool==='select'||tool==='multi'),
+ empezar(){
+  rapido.cancelar();prepararSeleccion();
+  barraMulti.classList.add('trazando');
+ },
+ mover:multi.mover,
+ soltar(inicio,fin,e){
+  multi.soltar(inicio,fin);
+  barraMulti.classList.remove('trazando');
+  if(!fin){
+   if(!multi.marcadas().length)salirDelMenu();
+   return;
+  }
+  mostrarMenuRaton(e);
+ },
+ clic(id,e){
+  const p=page(),n=id&&find(p,id);
+  recent=null;
+  if(!n&&tool==='multi'){rapido.cancelar();salirDelMenu();return}
+  const {pai,direto}=rapido.direito(p,n,e.clientX,e.clientY,performance.now());
+  if(direto){
+   if(n){setTool('select');choose(null);quick(pai)}
+   else palavraNoFundo(pai,coords(e));
+   return;
+  }
+  if(!n)return;
   indicarDestino();
-  painelPendente=setTimeout(()=>{
-   if(tool==='select'&&page()===p&&find(p,n.id)===n&&!draft)palabrasEn(n);
-  },360);
+  if(!n.parent){palabrasEn(n);return}
+  prepararSeleccion();multi.alternar(n);mostrarMenuRaton(e);
  }
 });
+window.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.isComposing||(!derecho.ocupado()&&!menuRaton.activo())||
+  e.target.closest('input,textarea,[contenteditable=true]')||$('dialog[open]'))return;
+ e.preventDefault();e.stopPropagation();
+ if(derecho.ocupado())derecho.cancelar();
+ else salirDelMenu();
+},true);
 board.addEventListener('pointerdown',()=>{
  pintura.concluir();movimento.pararTudo();
 },true);
 board.addEventListener('pointerdown',e=>{
- if(e.button===2&&tool==='select'&&!e.target.closest('button,input,textarea,[contenteditable=true]'))e.preventDefault();
+ if(derecho.ocupado())return;
  if(e.button>1||pointers.size>=2)return;
  board.classList.remove('from-memory');
  if(memory.lists.isPicking()&&e.target.closest('.node')){
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
  if(e.target.closest('.memory-point,.cor-vinculo,.bc-ramo,.ra-abrir,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
- if(e.target.closest('.flag,.miss-node')){e.preventDefault();recent=null;return}
+ if(e.target.closest('.flag,.miss-node,.wire-shortcut')){e.preventDefault();recent=null;return}
  const atajo=e.target.closest('[data-atajo]');
  if(!atajo&&e.target.closest('#atajos-nodo'))return;
  if(atajo){
@@ -2104,6 +2226,7 @@ board.addEventListener('pointermove',e=>{
  pointers.set(e.pointerId,{x:g.pt.x+dx,y:g.pt.y+dy});
  if(!g.drag&&Math.hypot(dx,dy)<5)return;
  if(g.marco){
+  if(!g.drag&&menuRaton.activo())barraMulti.classList.add('trazando');
   g.drag=true;
   if(tool==='multi'&&!grupo.escolhendo())multi.mover(g.pt,pointers.get(g.id));
   return;
@@ -2152,7 +2275,12 @@ function destinoGrupo(g,e){
 }
 function finishDrag(g,e){
  board.classList.remove('dragging');
- if(g.marco){multi.soltar(g.pt,e?.type==='pointerup'?coords(e):null);return}
+ if(g.marco){
+  multi.soltar(g.pt,e?.type==='pointerup'?coords(e):null);
+  barraMulti.classList.remove('trazando');
+  if(menuRaton.activo()&&e?.type==='pointerup')mostrarMenuRaton(e);
+  return;
+ }
  if(g.mover){
   g.destino?.classList.remove('group-target');
   $('#hint').hidden=true;
@@ -2199,7 +2327,9 @@ function endGesture(e){
  }
  if(g.marco){
   if(tool==='multi'){
+   if(menuRaton.activo()&&!g.n){salirDelMenu();return}
    if(grupo.ativo())grupo.clicar(g.n,g.intervalo);else multi.alternar(g.n);
+   if(menuRaton.activo())mostrarMenuRaton(e);
    board.focus({preventScroll:true});
   }
   return;
@@ -2254,6 +2384,7 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onlostpointercapture=pintura.concluir;
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
+ if(derecho.ocupado())return;
  if(gesture?.bloco||gesture?.entrada){
   if(e.key==='Escape'){
    e.preventDefault();const g=gesture;gesture=null;pointers.delete(g.id);
@@ -2275,7 +2406,7 @@ document.addEventListener('keydown',e=>{
   if(teclaBorrar(e))borrarSeleccion(e.key);
   return;
  }
- if(e.target.closest('#teclas-nodo,textarea,input,select,[contenteditable=true],.bc-ramo,.ra-abrir,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
+ if(e.target.closest('#teclas-nodo,textarea,input,select,[contenteditable=true],.bc-ramo,.ra-abrir,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.wire-shortcut,.cor-vinculo,.memory-point'))return;
  if(grupoElegido&&e.key==='Escape'){e.preventDefault();limpiarGrupo();return}
  if(selectedEdge&&e.key==='Escape'){e.preventDefault();clearEdge();board.focus({preventScroll:true});return}
  if(tool==='tramo'){
@@ -2585,7 +2716,7 @@ function refreshBook(next,antes=book.current){
  keepDraftVisible();
 }
 function ocupado(){
- return !!gesture||libres.moviendo()||apunte.ocupado()||tramo.ocupado()||pendingTitle||!$('#map-title-editor').hidden||
+ return !!gesture||derecho.ocupado()||libres.moviendo()||apunte.ocupado()||tramo.ocupado()||pendingTitle||!$('#map-title-editor').hidden||
   document.querySelector('dialog[open]:not(#catalogo-estudio)')||
   document.activeElement?.matches('textarea:not([readonly]),[contenteditable=true]');
 }
