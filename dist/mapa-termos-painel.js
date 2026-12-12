@@ -1,4 +1,4 @@
-import {completarPista,escrituraMapa,ilustrarPista} from './mapa-digitar.js';
+import {completarPista,escrituraMapa,ilustrarPista} from './mapa-digitar.js?v=escritura-2';
 import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
 import {cantoTermos} from './mapa-termos-canto.js?v=escritura-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
@@ -18,7 +18,9 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
  const reduzido=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  const atualizar=()=>indice.carregar(livro().pages);
  atualizar();
- const consultar=(n,base=indice.rever(n),ficha=contexto())=>completarPista(reconhecerTermo(n,base),n?.title||'',ficha);
+ // El título de un mapa libre identifica la página, incluso si coincide con una clase.
+ const tituloLibre=n=>n?.parent===null&&livro().pages.some(p=>p.libre&&p.nodes[0]===n);
+ const consultar=(n,base=indice.rever(n),ficha=contexto())=>tituloLibre(n)?undefined:completarPista(reconhecerTermo(n,base),n?.title||'',ficha);
  const expandir=t=>abrirAula(t,{animar:movimento(),repaso});
  const estudar=(n,tipo)=>expandir(['huevoTaenido','oncosfera','hidatide'].includes(tipo)?
   {tipo,nome:n.title,aula:'hidatide'}:consultar(n)||{tipo,nome:n.title});
@@ -40,7 +42,7 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
   });
  }
  function escrever(n,anterior,alvo,adiar=false){
-  if(!n)return;
+  if(!n||tituloLibre(n))return;
   const t=consultar(n,indice.confirmar(n,anterior));
   if(adiar&&t)pendente={t,pagina:livro().current,id:n.id};
   else agendar(t,alvo,{id:n.id});

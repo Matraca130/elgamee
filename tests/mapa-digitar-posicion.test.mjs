@@ -61,3 +61,22 @@ test('en espacios chicos encuentra también los huecos descentrados sin invadir 
   }
  }
 });
+
+test('la miniatura de Graham queda fuera de Agregar, Dictar y el teclado del panel',async()=>{
+ const {obstaculosEditor}=await import('../dist/mapa-digitar.js');
+ const agregar=caja(1258.75,470.1,1344,514.1);
+ const fila=caja(993.5,470.1,1344,514.1);
+ const botones=caja(994,358,1344,399);
+ const teclado=caja(993.5,431,1344,463);
+ const mapa={'#explain .ex-row':fila,'#explain .ex-actions':botones,'#explain .ex-keys-top':teclado};
+ const raiz={querySelectorAll:q=>q.split(',').filter(s=>mapa[s]).map(s=>({
+  getBoundingClientRect:()=>({...mapa[s],width:350,height:40})
+ }))};
+ const campo={...caja(993.5,470.1,1250.75,514.1),closest:q=>q==='#recall'?raiz:null};
+ const obstaculos=obstaculosEditor(campo,{},raiz);
+ assert.equal(obstaculos.length,3);
+ const datos={limites:caja(5,5,1359,863),campo,obstaculos};
+ const p=posicionTrazo(datos);
+ assert.equal(p.lado,'izquierda');
+ comprobar({...datos,obstaculos:[...obstaculos,agregar]},p);
+});

@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Mapa libre](../../dist/mapa-mental.html?libre=1)**. Comece só com o tema central, sem conta ou ficha da cursada. Para abrir de novo, escolha **Mis mapas → Mapas libres**. Sem entrar na conta, o navegador guarda as alterações localmente.
+
 - **[Escribí para animar](../../dist/mapa-mental.html?escribir=1)** permite testar as pistas dos 46 temas sem modificar o mapa. Durante a edição, clique na miniatura ou use **Alt + Enter** para abrir o caso correspondente. Ao fechar, o cursor volta ao texto. [Funcionamento e testes](../decisoes/mapa-mental.md#animação-durante-a-escrita).
 
 - **[Pontos livres](../decisoes/mapa-mental.md#pontos-livres)**. Em **+ Punto libre**, crie até cinco palavras ou pontos com significado por mapa. Eles aparecem à direita. Arraste para mover e passe o mouse por cima para ler.

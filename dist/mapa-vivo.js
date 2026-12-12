@@ -186,7 +186,7 @@ export async function painelSite(box,estatico){
  try{
   const res=await fetch(api+'estado',{cache:'no-store',redirect:'error'});
   if(res.status===401){
-   texto.textContent='Entre com a mesma conta usada no computador para atualizar o mapa nos dois lugares.';
+   texto.textContent='Seus mapas ficam neste navegador. Para sincronizar com outros dispositivos, entre com a mesma conta em cada um.';
    const a=document.createElement('a');
    a.target='_top';
    a.href='/signin-with-chatgpt?return_to=%2Fmapa-mental.html';

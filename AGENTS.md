@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres) sem conta e sem ficha prévia. Use o ID para abrir o mapa. Um título igual ao de uma espécie ou ao de outro mapa livre não cria vínculos.
+
 Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.
 
 Na [bolinha de atalhos](docs/decisoes/mapa-mental.md#bolinha-de-atalhos), mantenha **Juntar** disponível no modo foco e permita agrupar palavras de ramos diferentes sem uma ligação prévia. Preserve os subtópicos e registre o agrupamento inteiro em uma ação de Desfazer.

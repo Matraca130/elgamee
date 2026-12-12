@@ -39,12 +39,13 @@ export function selectorRapido(picker,{paginas,actual,retrato}){
   const destino=n>1?'data-copies="'+escapar(item.id)+'"':n?'data-page-id="'+escapar(p.id)+'"':'data-new-ficha="'+ficha+'"';
   const titulo=n===1?rootOf(p).title:nombre;
   const nombreVisible=n===1&&p.personaje&&titulo.startsWith(nombre+' · ')?nombre:titulo;
-  const estadio=n===1&&!p.personaje?formaSolicitada(item.id,titulo):null;
+  const estadio=n===1&&ficha&&!p.personaje?formaSolicitada(item.id,titulo):null;
   const arte=ficha&&!(n===1&&p.personaje)?'<span class="thumb">'+imagen(estadio?.id||ficha)+'</span>':retrato(p);
   const hecho=n===1&&p.personaje&&progreso(p).estado==='completo';
   const estado=n>1?cantidad(n):!n?'Crear ficha':abierta?'Abierto':hecho?'Completado':
    nombreVisible!==titulo?titulo.replace(nombre+' · ',''):'Guardado';
-  const detalle=item.forma&&item.forma!==estado?item.forma+' · '+estado:estado;
+  const detalle=p?.libre===true?'Mapa libre'+(item.numero?' '+item.numero:'')+(abierta?' · Abierto':''):
+   item.forma&&item.forma!==estado?item.forma+' · '+estado:estado;
   return `<button type="button" class="map-item" ${destino} ${abierta?'aria-current="page"':''} title="${escapar(titulo)}">
    ${arte}${hecho?'<span class="hecha">'+icon('check')+'</span>':''}
    <span class="name">${escapar(nombreVisible)}</span><small>${!n?icon('plus'):''}${escapar(detalle)}</small></button>`;

@@ -16,7 +16,7 @@ export const grupos=[
  ]],
  ['view','Visualização','.tiny-shelf',[
   ['keywords','Palavras-chave e notas'],['search','Buscar'],['focus','Modo foco','#bar-focus'],
-  ['list','Meus mapas'],['new','Nova página'],['effects','Efeitos','#fx-open'],['full','Tela cheia'],['atalhos','Mais atalhos','#bar-more']
+  ['list','Meus mapas'],['new','Mapa libre'],['effects','Efeitos','#fx-open'],['full','Tela cheia'],['atalhos','Mais atalhos','#bar-more']
  ]],
  ['zoom','Zoom','.shelf.zoom',[
   ['less','Diminuir'],['reset','Voltar a 100%'],['more','Ampliar'],['fit','Enquadrar mapa']

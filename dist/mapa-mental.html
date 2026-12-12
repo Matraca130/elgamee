@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="./mapa-contorno.css?v=borrar-grupo-1">
 <link rel="stylesheet" href="./mapa-tamano.css?v=orbita-1">
 <link rel="stylesheet" href="./mapa-atajos.css?v=entrar-1">
-<link rel="stylesheet" href="./mapa-barra.css?v=grupos-1">
+<link rel="stylesheet" href="./mapa-barra.css?v=mapa-libre-1">
 <link rel="stylesheet" href="./mapa-tela-mover.css">
 <link rel="stylesheet" href="./mapa-tela.css">
 <link rel="stylesheet" href="./mapa-bolinha.css?v=orbita-1">
@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
 <link rel="stylesheet" href="./mapa-puntos-libres.css">
 <link rel="stylesheet" href="./mapa-digitar.css?v=escritura-1">
-<script type="module" src="./mapa-mental.js?v=escritura-1"></script>
+<script type="module" src="./mapa-mental.js?v=escritura-2"></script>
 </head>
 <body>
 <header>
@@ -105,6 +105,7 @@
 <button id="bar-reveal" type="button" hidden aria-label="Mostrar barra do mapa" title="Mostrar controles" data-i="more"></button>
 <section id="map-picker" class="map-flyout" hidden aria-label="Trocar de mapa">
  <div class="map-picker-nav">
+  <button data-do="new" type="button" class="crear-libre" lang="es" aria-haspopup="dialog"><i data-i="plus"></i>Mapa libre</button>
   <button data-do="personajes" title="Elegir microorganismo" aria-haspopup="dialog" lang="es"><i data-i="host"></i>Personajes</button>
   <button data-do="list" title="Mis mapas" aria-haspopup="dialog" lang="es"><i data-i="layout"></i>Mis mapas</button>
  </div>
@@ -147,7 +148,7 @@
    <button data-shortcut="search" data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
    <button data-shortcut="focus" id="bar-focus" type="button" title="Modo foco" aria-pressed="false" data-i="fit"></button>
    <button data-shortcut="list" data-do="list" hidden lang="es" title="Mis mapas" aria-haspopup="dialog" data-i="layout"></button>
-   <button data-shortcut="new" data-do="new" hidden title="Nova página" data-i="plus"></button>
+   <button data-shortcut="new" data-do="new" hidden title="Mapa libre" lang="es" aria-haspopup="dialog" data-i="plus"></button>
    <button data-shortcut="effects" id="fx-open" hidden type="button" aria-label="Efeitos" title="Efeitos do mapa" aria-expanded="false" aria-controls="fx-panel"><i data-i="orbit"></i></button>
    <button data-shortcut="full" data-do="full" hidden title="Tela cheia" data-i="full"></button>
    <button id="bar-more" type="button" title="Atalhos e opções do mapa" aria-controls="bar-options" aria-expanded="false" data-i="more"></button>
