@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {layout,makeNode,page,rootOf,readRoute} from '../dist/mapa-modelo.js';
 import {elegirSalida} from '../dist/mapa-auto-salida.js';
+import {separarMapa,radio} from '../dist/mapa-espacio.js';
 
 function ejemplo(compact=false,side=-1){
  const p=page('Ascaris'),root=rootOf(p);
@@ -106,7 +107,7 @@ test('Se puede continuar una familia de curvas sin modificar el trazo anterior',
 });
 
 test('Se elige una Z para alcanzar la salida libre junto a una hermana ya desplazada',()=>{
- const {p,parent,medir}=ejemplo();
+ const {p,parent,medir}=ejemplo(false,1);
  makeNode(p,parent,'Anterior','',{dy:205,route:{exit:'top',style:'straight'}});
  const graph=medir(),node=makeNode(p,parent,'Una palabra '.repeat(10));
  const config={p,parent,node,graph};
@@ -114,4 +115,29 @@ test('Se elige una Z para alcanzar la salida libre junto a una hermana ya despla
  // Tras un arrastre manda el cálculo automático de mapa-recorrido.
  node.dx=15;
  assert.equal(elegirSalida(config),undefined);
+});
+
+test('La misma Z a la izquierda volvería al centro y se prefiere la salida inferior libre',()=>{
+ const {p,parent,medir}=ejemplo();
+ makeNode(p,parent,'Anterior','',{dy:205,route:{exit:'top',style:'straight'}});
+ const graph=medir(),node=makeNode(p,parent,'Una palabra '.repeat(10));
+ assert.deepEqual(elegirSalida({p,parent,node,graph}),{exit:'bottom',style:'straight'});
+});
+
+test('Al añadir palabras sucesivas el final de la fila no vuelve al centro',()=>{
+ for(const compact of [false,true])for(const side of [-1,1]){
+  const {p,parent,medir}=ejemplo(compact,side);
+  let graph=separarMapa(medir(),compact);
+  for(let i=1;i<=12;i++){
+   const node=makeNode(p,parent,'Palabra '+i);
+   const salida=elegirSalida({p,parent,node,graph,compact});
+   if(salida)node.route=salida;
+   graph=separarMapa(medir(),compact);
+   const centro=graph.visible[0],a=graph.map.get(parent.id);
+   for(const b of a.kids){
+    assert.ok(radio(b,centro)>radio(a,centro),b.n.title+' vuelve al centro en el paso '+i);
+    assert.ok(!graph.visible.some(q=>q!==b&&superpuestos(q,b)));
+   }
+  }
+ }
 });
