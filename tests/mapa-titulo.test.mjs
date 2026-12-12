@@ -26,6 +26,23 @@ function setup(t){
  return {p,node,input,events,edit,press,saves,warnings,switchPage:()=>current=page('Outra página')};
 }
 
+test('el borrado doble solo se ofrece en la selección inicial del título guardado',t=>{
+ const {edit,node,input,p}=setup(t);
+ edit.start(node);
+ input.selectionStart=0;input.selectionEnd=input.value.length;
+ assert.equal(edit.seleccionInicial(input,node.id),true);
+ assert.equal(edit.seleccionInicial(input,rootOf(p).id),false);
+ input.selectionStart=1;
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+ input.selectionStart=0;input.onpointerdown();
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+ edit.start(node);input.oninput();
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+ edit.start(node,false,()=>{});
+ input.selectionStart=input.selectionEnd=0;
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+});
+
 test('editar o texto já selecionado confirma uma vez e preserva a anotação e a marca',t=>{
  const {node,input,edit,press,saves}=setup(t);
  edit.start(node);

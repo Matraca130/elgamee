@@ -4,6 +4,12 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Apagar um ramo ou uma palavra-chave
+
+Selecione o tópico e pressione **Delete** duas vezes ou clique duas vezes na mesma lixeira. No Mac, também funciona com **⌫**. O primeiro toque mostra o nome e a quantidade de subtópicos, incluindo os recolhidos. O segundo confirma em até três segundos. **Esc**, mudar a seleção ou sair da janela cancela. Manter a tecla pressionada não confirma. Use **Ctrl+Z** ou **⌘Z** para restaurar o ramo em uma ação.
+
+O atalho também funciona com o título inteiro selecionado pelo primeiro clique. Depois de posicionar o cursor ou começar a editar, a tecla apaga texto. O tema central, os rascunhos, as páginas e as propostas do assistente têm controles separados.
+
 ## Agrupar ramos
 
 Selecione o tema que contém os ramos e toque em **Agrupar** ou pressione **G**. Marque um ou mais ramos do mesmo nível. Por exemplo, em *Huevo*, marque *Corticado* e *Descorticado* e escolha *Fértil*. O ramo *No fértil* continua no lugar. Se *Fértil* ainda não existir, digite o nome para criar o grupo intermediário. A prévia mostra o caminho antes da confirmação. Esse exemplo ilustra a edição e não altera as fichas salvas.

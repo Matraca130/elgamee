@@ -268,3 +268,8 @@ body.focus header{display:none}
 #board.linking .node.selected{outline:2px solid #c8b2ff;outline-offset:4px}
 #board.linking .node button{pointer-events:none}
 #board.linking .title-text{cursor:crosshair}
+#board .node.selected.borrar-pendiente{outline:2px solid #ff8b9f;outline-offset:4px}
+#selection.borrar-pendiente [data-do="delete"]{background:#913146;color:#fff}
+#notice.borrar-pendiente{background:#411f30;border-color:#e97c93;color:#fff4f6;overflow-wrap:anywhere}
+#map-title-editor.borrar-pendiente{border-color:#ff8b9f}
+#map-title-editor.borrar-pendiente::selection{background:#913146}
