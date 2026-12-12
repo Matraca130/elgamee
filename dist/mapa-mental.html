@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d101a">
 <title>Mapa mental · Atlas Viral</title>
-<link rel="stylesheet" href="./mapa-mental.css?v=ficha-1">
+<link rel="stylesheet" href="./mapa-mental.css?v=pasillos-1">
 <link rel="stylesheet" href="./mapa-chat.css?v=plan-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=palavra-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="./mapa-contorno.css">
 <link rel="stylesheet" href="./mapa-tamano.css">
 <link rel="stylesheet" href="./mapa-atajos.css">
-<script type="module" src="./mapa-mental.js?v=escala-1"></script>
+<script type="module" src="./mapa-mental.js?v=pasillos-1"></script>
 </head>
 <body>
 <header>
@@ -174,9 +174,17 @@
   <button data-do="organize" data-i="tree" title="Organizar e expandir o mapa"></button>
  </div>
  <div class="shelf zoom" role="toolbar" aria-label="Visualização">
+  <div id="aviso-cruce" lang="es" hidden>
+   <button type="button" title="No quedó espacio libre. Ver el punto para mover una rama o ajustar el trazado.">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h4c4 0 6 14 10 14h4M3 19h4c4 0 6-14 10-14h4"/></svg>
+    <span role="status"></span><b>Ver</b>
+   </button>
+   <button type="button" aria-label="Cerrar aviso de cruce" data-i="close"></button>
+  </div>
   <button data-do="less" title="Diminuir" data-i="minus"></button><button data-do="reset" id="pct" title="Voltar a 100%">100%</button><button data-do="more" title="Ampliar" data-i="plus"></button>
   <span class="hair"></span><button data-do="fit" data-i="fit" title="Ver todo o mapa (F)"></button>
  </div>
+ <i id="marca-cruce" aria-hidden="true"></i>
  <div id="notice" hidden role="status"></div>
 </main>
 <aside id="recall" hidden aria-label="Memória e revisão">

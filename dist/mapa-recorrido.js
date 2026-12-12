@@ -44,12 +44,12 @@ export function ruta(a,b,cajas=[],interferencias){
  const [j,k]=a.y<=b.y?[p.b,q.t]:[p.t,q.b];
  const horizontal=Math.max(b.l-a.r,a.l-b.r)>5;
  const vertical=Math.max(b.t-a.b,a.t-b.b)>5;
- let mejor,coste=Infinity,libre=false;
+ let mejor,coste=Infinity,tapadas=Infinity,cortes=Infinity,libre=false;
  const bloqueos=new Set();
  function probar(puntos){
   let precio=(puntos.length-2)*10;
   for(let i=1;i<puntos.length;i++)precio+=largo(puntos[i-1],puntos[i]);
-  if(precio>=coste)return;
+  if(libre&&precio>=coste)return;
   let cruces=0;
   for(const c of cajas){
    if(c===a||c===b)continue;
@@ -58,13 +58,12 @@ export function ruta(a,b,cajas=[],interferencias){
     bloqueos.add(c);cruces++;break;
    }
   }
-  precio+=cruces*1000000;
-  if(precio>=coste)return;
-  // Se prefiere un codo a un cruce. Nunca sacrificar la lectura del texto
-  // ni recorrer el mapa entero para esquivar una sola conexión.
+  // Primero el texto, luego los cruces y recién después la longitud.
+  // Un rodeo de más de 320 px también puede ser la única salida limpia.
+  if(cruces>tapadas)return;
   const roces=interferencias?.(puntos,bloqueos)||0;
-  precio+=roces*320;
-  if(precio<coste){coste=precio;mejor=puntos;libre=!cruces&&!roces}
+  if(cruces===tapadas&&(roces>cortes||roces===cortes&&precio>=coste))return;
+  tapadas=cruces;cortes=roces;coste=precio;mejor=puntos;libre=!cruces&&!roces;
  }
  // La recta visible entre los bordes más cercanos tiene prioridad.
  if(horizontal)probar([u,v]);

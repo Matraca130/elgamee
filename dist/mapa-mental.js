@@ -11,12 +11,12 @@ import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=tamano-1';
 import {leerTamano,cambiarTamano,controlesTamano} from './mapa-tamano.js';
-import {separarMapa,colocarBarra} from './mapa-espacio.js?v=contorno-1';
+import {separarMapa,colocarBarra} from './mapa-espacio.js?v=pasillos-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js';
-import {caja} from './mapa-recorrido.js?v=cruces-1';
-import {planDeRutas} from './mapa-rutas-limpias.js';
+import {caja} from './mapa-recorrido.js?v=pasillos-1';
+import {planDeRutas} from './mapa-rutas-limpias.js?v=pasillos-1';
 import {conexiones,apuntar} from './mapa-enlaces.js?v=cruces-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
 import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
@@ -482,7 +482,7 @@ function reflow(fit,anchorId){
    graph=layout(presented,sizes,compact);
   }
  }
- separarMapa(graph,compact);
+ separarMapa(graph,compact,frame());
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const q of graph.visible){
   const {n,el,x,y}=q,parent=graph.map.get(n.parent);
@@ -574,7 +574,7 @@ function drawEdges(){
  const plan=graph.rutas=planDeRutas(graph.cajas),ramas=[],enlaces=[];
  const flechas=flechasCiclo(graph,compact),pares=new Set();
  for(const {de,a,d,punta} of flechas){
-  plan.fija(d);plan.fija(punta);
+  plan.fija(d,graph.map.get(de).box,graph.map.get(a).box,punta);
   pares.add(de+'>'+a);
  }
  for(const link of page().links){
@@ -584,7 +584,7 @@ function drawEdges(){
   if(!m?.box||!n?.box)continue;
   const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
   const d=route&&routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style);
-  if(d)plan.fija(d);
+  if(d)plan.fija(d,m.box,n.box);
   enlaces.push({link,m,n,d});
  }
  function tronco(pr,s,color){
@@ -603,7 +603,7 @@ function drawEdges(){
    // Los demás pasos reciben únicamente las flechas reales del recorrido.
    if(q.etapa===1){
     const d=entradaCiclo(pr,q,graph.cajas);
-    plan.fija(d,pr.box);
+    plan.fija(d,pr.box,q.box);
     trazos.lineaRama(d,col,2.6,.9,'se-entrada',n.id);
     target(d,n.id,{ciclo:pr.n.id},col);
    }
@@ -653,7 +653,7 @@ function drawEdges(){
    const end=x-s*(w/2+port);
    d=standard([joint,pr.y],[end,y],lateral,curve(joint,pr.y,end,y));
   }
-  const linea=(route||top&&d)?plan.fija(d,pr.box):plan.rama(pr.box,q.box,d);
+  const linea=route?plan.fija(d,pr.box,q.box):plan.rama(pr.box,q.box,d);
   ramas.push({q,pr,top,linea,membro,col,corPai});
  }
  plan.resolver();
@@ -701,10 +701,37 @@ function drawEdges(){
  }
  trazos.fin(redrawLights);
  if(redrawLights){
+  plan.incluirTrazos(graph.bounds);
+  mostrarCruce(plan.aviso());
   const layer=$('#lights');
   layer.innerHTML=lights.join('');syncPhase(layer);
  }
 }
+// El aviso queda fuera del plano para que se pueda leer con cualquier zoom.
+const avisoCruce=$('#aviso-cruce');
+function mostrarCruce(punto){
+ graph.conflicto=punto;
+ avisoCruce.hidden=!punto;
+ if(!punto)return;
+ const texto=punto.tipo==='texto'?'Línea sobre una palabra':'Cruce de líneas';
+ const label=avisoCruce.querySelector('span');
+ avisoCruce.querySelector('button').setAttribute('aria-label',texto+'. Ver en el mapa');
+ if(label.textContent!==texto)label.textContent=texto;
+}
+avisoCruce.querySelector('button').onclick=()=>{
+ const punto=graph.conflicto;
+ if(!punto)return;
+ const {cx,cy}=frame(),z=Math.max(view.z,1);
+ autoFit=false;
+ view={x:cx-punto.x*z,y:cy-punto.y*z,z};
+ transform();
+ const marca=$('#marca-cruce');
+ marca.style.left=cx+'px';marca.style.top=cy+'px';
+ marca.getAnimations().forEach(a=>a.cancel());
+ marca.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],{duration:1900});
+ board.focus({preventScroll:true});
+};
+avisoCruce.querySelector('button:last-child').onclick=()=>{avisoCruce.hidden=true};
 function frame(){
  const panel=$('dialog.map-chat[open],dialog.rs-painel[open]');
  const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
