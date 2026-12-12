@@ -52,3 +52,39 @@
 #bio-ciclo .bc-sub:has(.bc-ordenar){flex-wrap:wrap}
 #bio-ciclo .bc-sub:has(.bc-ordenar) span{flex:1 1 135px}
 @media(min-height:820px){#se-filas{max-height:min(51dvh,490px)}}
+
+/* Marcar dos extremos en el mapa sin pasar por el editor de títulos. */
+.shelf.tools .tr-abrir,#multi-bar [data-do=tramo-multi]{background:#19323e;color:#95edff;gap:5px}
+.shelf.tools .add.tem-destino{background:#2e2849;color:#e6deff}
+.shelf.tools .add span{max-width:9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tramo-bar{left:50%;transform:translateX(-50%);gap:6px;width:max-content;max-width:min(650px,calc(100% - 16px));border-color:#387c83}
+#tramo-bar output{min-width:0;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;font-size:.94rem;color:#e9faff}
+#tramo-bar button{flex:none;min-height:39px;white-space:nowrap}
+#tramo-bar .tr-modo{font-weight:650;font-size:.9rem;color:#89e6df;padding-left:8px}
+#tramo-bar .tr-lista{background:#23454f;color:#bbfcf6}
+#board.tr-activo,#board.tr-activo .node,#board.tr-activo .node .title-text{cursor:crosshair}
+#board.tr-activo .node button,#board.tr-activo #paths .edge-target{pointer-events:none}
+#board.tr-activo .node:hover{outline:2px dashed #b9dff9;outline-offset:3px}
+#board.tr-activo .node[data-tr-paso]{outline:2px solid #80eed2;outline-offset:3px;background-color:#133c40;box-shadow:0 0 20px #69e7cb38}
+#board.tr-activo .node[data-tr-paso]::after{
+ content:attr(data-tr-paso);pointer-events:none;position:absolute;top:-12px;left:-12px;z-index:4;
+ display:grid;place-items:center;min-width:24px;padding-inline:4px;height:24px;border-radius:13px;
+ background:#95f5dc;box-shadow:0 0 0 2px #142930;font-size:.86rem;font-weight:750;color:#092d32
+}
+#board.tr-activo .node[data-tr-paso] .bc-orden{visibility:hidden}
+@container map (max-width:1190px){.shelf.tools .add span{max-width:6.4rem}.tools .ciclo-abrir span{display:none}}
+@container map (max-width:1100px){.shelf.tools .add span:not(:only-child){max-width:5rem}.shelf.tools .hair{display:none}}
+@container map (max-width:1030px){.tools .tr-abrir span,.shelf.tools .add:not(.tem-destino) span{display:none}}
+@container map (max-width:960px){
+ #tramo-bar .tr-modo{display:none}
+ #tramo-bar{max-width:min(500px,calc(100% - 12px))}
+ main:has(#tramo-bar:not([hidden])) .zoom{bottom:78px}
+}
+@container map (max-width:810px){.shelf.tools .add span{display:none}}
+@container map (max-width:550px){
+ #tramo-bar{gap:3px;flex-wrap:wrap;justify-content:center}
+ #tramo-bar output{text-align:center;font-size:.86rem;max-width:100%}
+ #tramo-bar:has(.tr-lista:not([hidden])) output{width:100%}
+ main:has(#tramo-bar:not([hidden])) .zoom{bottom:102px}
+ #multi-bar:has([data-do=tramo-multi]:not([hidden])) output{display:none}
+}
