@@ -1,4 +1,5 @@
 import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
+import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
 import {elegirSalida} from './mapa-auto-salida.js';
 import {arrasteRamo} from './mapa-arraste.js';
 import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
@@ -16,7 +17,7 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
-import {createMapSync} from './mapa-sync.js';
+import {createMapSync} from './mapa-sync.js?v=vivo-1';
 import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js';
@@ -27,8 +28,8 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=plan-1';
-import {conPlan,abrirCopia} from './mapa-plan.js';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=vivo-1';
+import {conPlan,abrirCopia} from './mapa-plan.js?v=vivo-1';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
@@ -43,6 +44,20 @@ for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
 installEffects(board);
 const KEY='atlas-viral-mapas-1';
+const estatico=!conPlan&&!!document.querySelector('meta[name="atlas-progresso-local"]');
+let desconectado=false;
+function mostrarEstado(mode,message){
+ const el=$('#saved');
+ if(conPlan&&mode==='signin'){
+  desconectado=true;
+  message='Sincronizar com o site';
+ }
+ el.dataset.sync=mode;
+ el.querySelector('span').textContent=message;
+ el.setAttribute('aria-label',message+' · Salvamento e cópias');
+ el.title=message+' · Salvamento e cópias';
+ el.classList.toggle('warn',['signin','offline','conflict','large'].includes(mode));
+}
 let keywords=true;
 try{keywords=localStorage.getItem('atlas-somente-palavras')!=='0'}catch{}
 let draft=null;
@@ -84,7 +99,15 @@ if(deepLink){
  const p=book.pages.find(p=>p.avatar===deepLink);if(p&&p!==page()){suspendStudy(page());book.current=p.id}
  window.history.replaceState(null,'',location.pathname);
 }
-const hadLocal=!!originals;
+let hadLocal=!!originals;
+// Um primeiro acesso em branco pode atravessar dois redirecionamentos antes do vínculo.
+// Só ignorar os exemplos se o livro estiver exatamente como foi criado.
+if(conPlan)try{
+ const inicio='atlas-inicio-sem-mapas';
+ if(!originals)sessionStorage.setItem(inicio,JSON.stringify(book));
+ if(sessionStorage.getItem(inicio)===JSON.stringify(book))hadLocal=false;
+ else sessionStorage.removeItem(inicio);
+}catch{}
 const initialBook=JSON.stringify(book);
 const timer=tempoDeEstudo({page,book:()=>book,save:persist,notify});
 persist();
@@ -710,16 +733,18 @@ function backup(){
  const resumo=repetidas.size?
   `<button type="button" id="unify">${icon('pages')}Revisar cópias idênticas (${repetidas.size})</button>`:
   posicoes.size?'':`<p class="map-clean">${icon('check')} Nenhuma cópia idêntica para unir.</p>`;
- modal('Salvamento e cópias',`<p>Entre com a mesma conta nos seus dispositivos para sincronizar os mapas. Mudanças compatíveis são reunidas. Versões em conflito ficam separadas.</p>
-  <div class="results"><a href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top">Entrar com ChatGPT</a>
+ modal('Salvamento e cópias',`<section class="mv-conta" id="mv-conta"></section>
+  <div class="results">
   <button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button>
   <button type="button" id="import">${icon('upload')}Importar mapas</button>
   ${resumo}
   ${posicoes.size?`<button type="button" id="unify-layout">${icon('pages')}Revisar outras posições desta ficha (${posicoes.size})</button>`:''}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
- if(conPlan){
-  $('#box a[href^="/signin-with-chatgpt"]')?.remove();
-  $('#box p').textContent='Esta edición guarda los mapas en este navegador. Para mover los cambios a otro equipo o al sitio, exportá una copia e importala allí.';
- }
+ const painel=$('#mv-conta');
+ if(conPlan)void painelComputador(painel,{parar:()=>{
+  sync?.stop();
+  mostrarEstado('signin','Sincronizar com o site');
+ }});
+ else void painelSite(painel,estatico);
  if(posicoes.size)$('#unify-layout').onclick=()=>{
   modal('Manter esta disposição?',`<p>Você vai manter a ficha aberta de <b>${escape(root().title)}</b> e remover ${posicoes.size===1?'uma cópia':posicoes.size+' cópias'} em que só muda a posição dos tópicos.</p>
    <p>As anotações, as marcas e o histórico são iguais. Você pode desfazer com Ctrl+Z.</p>`,
@@ -1367,24 +1392,37 @@ window.addEventListener('storage',e=>{
 render(true);
 
 
-sync=conPlan?null:createMapSync({
+sync=estatico?null:createMapSync({
+ fetchImpl:conPlan?solicitarMapa:fetch,
+ paused:()=>desconectado,
  getBook:()=>book,
- movendo:()=>!!gesture?.n||apunte.ocupado(),
+ movendo:()=>!!gesture?.n||apunte.ocupado()||pendingTitle,
+ editando:()=>!!draft||
+  !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
+  !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),
  setBook:next=>{
   refreshBook(next);
   try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
  },
  readBook,uid,hadLocal:hadLocal||loadError,initialBook,protegida:temConversaLocal,
- status:(mode,message)=>{
-  const el=$('#saved');el.querySelector('span').textContent=message;
-  el.classList.toggle('warn',['signin','offline','conflict','large'].includes(mode));
- },notice:notify
+ status:mostrarEstado,notice:notify
 });
 if(!loadError)sync?.start();
-const abrirPlan=new URLSearchParams(location.search).get('plan');
-if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
+const consultaInicial=new URLSearchParams(location.search);
+const resultado=consultaInicial.get('sincronizar');
+if(conPlan&&resultado){
  window.history.replaceState(null,'',location.pathname);
+ if(resultado==='conectado')notify('Computador conectado. Conferindo seus mapas…');
+ else if(resultado==='cancelado')notify('Conexão cancelada. Os mapas continuam neste computador.');
+ else notify('Não foi possível conectar. Abra Salvamento e cópias e tente novamente.');
+}
+const abrirPlan=consultaInicial.get('plan');
+if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
+ if(conPlan)window.history.replaceState(null,'',location.pathname);
  chat({setup:true});
+ if(!conPlan)document.querySelector('dialog.map-chat')?.addEventListener('close',()=>{
+  window.history.replaceState(null,'',location.pathname);
+ },{once:true});
 }
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
 if(cicloInicial){
