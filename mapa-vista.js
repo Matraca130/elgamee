@@ -1,5 +1,12 @@
 import {clamp} from './mapa-modelo.js';
 
+// Al salir de un ciclo largo interesa una etapa, no la altura de todo el árbol.
+export function centrarEtapa(view,q,frame){
+ const ancho=Math.max(1,frame.w-32),alto=Math.max(1,frame.h-frame.top-frame.bottom-16);
+ const z=Math.max(.8,Math.min(Math.max(view.z,1),ancho/q.w,alto/q.h));
+ return {x:frame.cx-q.x*z,y:frame.cy-q.y*z,z};
+}
+
 // Ao distribuir os irmãos, o tópico de origem pode mudar de coordenadas no
 // mapa. Compense esse deslocamento na vista, sem gravar offsets nos tópicos.
 export function anchorBranch(view,before,after){

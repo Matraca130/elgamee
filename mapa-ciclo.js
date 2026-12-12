@@ -19,6 +19,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  document.body.append(dlg);
  const $=q=>dlg.querySelector(q);
  let paginaId,anclaId,actual,modelo,vista,conectando,rama,repaso,ediciones,borrador,ultimoCampo,anuncio;
+ let localizar,medidas;
  const contexto=()=>{
   if(vista)return vista;
   const p=page(),ancla=find(p,anclaId)||ramaCiclo(p);
@@ -69,11 +70,12 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   recuperarBorrador(ancla);
  }
  function abrir(n,clave){
+  localizar=undefined;
   iniciar(n);
   if(Object.hasOwn(plantillas,clave))previsualizar(clave);
   else pintar();
   if(!dlg.open)dlg.showModal();
-  grafico();
+  grafico();mostrarActual();
   if(!contexto().ancla?.ciclo&&innerWidth>760)$('#bc-nueva')?.focus();
  }
  function previsualizar(clave){
@@ -112,9 +114,15 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   pintar();mostrarActual();
   if(modo!=='cerrado')$('#bc-nueva')?.focus({preventScroll:true});
  }
- function grafico(){
+ function grafico(soloTamano=false){
   const mapa=$('.bc-mapa');
   if(!dlg.open||!mapa)return;
+  const w=mapa.clientWidth,h=mapa.clientHeight;
+  if(!w||!h)return;
+  // La primera notificación suele repetir el dibujo recién realizado.
+  // No reemplazar el botón que está recibiendo el clic o el foco.
+  if(soloTamano&&medidas?.mapa===mapa&&medidas.w===w&&medidas.h===h)return;
+  medidas={mapa,w,h};
   const {p,ancla}=contexto();
   if(ancla?.ciclo)dibujar(mapa,p,ancla,actual,conectando,repaso);
  }
@@ -122,7 +130,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   const el=$('[data-etapa][aria-pressed=true]');
   el?.scrollIntoView({block:'nearest',inline:'nearest'});
  }
- const observer=new ResizeObserver(grafico);
+ const observer=new ResizeObserver(()=>grafico(true));
  function entrada(p,ancla){
   const c=ancla?.ciclo;
   const libres=ancla?p.nodes.filter(t=>t.parent===ancla.id&&!c?.etapas.some(e=>e.id===t.id)):[];
@@ -304,7 +312,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   escribir(()=>obj[propiedad]=valor,nuevo);
   if(nuevo){ediciones++;ultimoCampo=el;$('[data-bc=deshacer]').disabled=false}
   if(k==='title'&&!rama)$('label[for=bc-nueva]').textContent='Después de '+numero(c,actual)+' · '+valor;
-  grafico();
+  if(k!=='note')grafico();
  });
  dlg.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -345,7 +353,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
     case 'deshacer':
      if(!ediciones)return;
      deshacer();ediciones--;conectando=rama=false;break;
-    case 'localizar':dlg.close();alSalir(actual);return;
+    case 'localizar':localizar=actual;dlg.close();return;
     case 'repaso':if(!repaso){repasar();return}terminarRepaso();break;
     case 'revelar':repaso.add(actual);break;
     case 'avanzar':{
@@ -361,7 +369,11 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  dlg.addEventListener('cancel',e=>{
   if(conectando||rama||repaso){e.preventDefault();conectando=rama=false;if(repaso)terminarRepaso();pintar()}
  });
- dlg.addEventListener('close',()=>{observer.disconnect();dlg.replaceChildren();alSalir()});
+ dlg.addEventListener('close',()=>{
+  if(dlg.open)return;
+  observer.disconnect();medidas=null;dlg.replaceChildren();
+  alSalir(localizar,anclaId,ediciones>0);
+ });
  function actualizar(){
   if(!dlg.open)return;
   ediciones=0;
