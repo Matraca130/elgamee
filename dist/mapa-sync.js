@@ -1,6 +1,7 @@
-import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js?v=pares-1';
+import {chaveTrecho,readBook,readRoute,remapCiclo} from './mapa-modelo.js?v=pares-1';
 import {alinharNovas,semPosicao} from './mapa-unificar.js?v=pares-1';
 import {paresValidos} from './mapa-pares.js';
+import {fichaNueva,personajes} from './mapa-estudio.js?v=versoes-1';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
@@ -278,11 +279,21 @@ function conciliar(base,local,remote){
  return result;
 }
 
+// Ao abrir o mesmo personagem antes do primeiro GET, a ficha recém-criada
+// tem ID estável. Só a estrutura original completa é uma ficha vazia.
+function preferirPreenchida(a,b){
+ if(a.id!=='estudio-'+a.personaje||a.personaje!==b.personaje||!personajes.has(a.personaje))return;
+ const [modelo]=readBook({v:1,pages:[fichaNueva(a.personaje)]}).pages;
+ const original=JSON.stringify(modelo);
+ if(JSON.stringify(a)===original)return b;
+ if(JSON.stringify(b)===original)return a;
+}
+
 export function mergeBooks(base,local,remote,uid,parts={},protegida){
  const r=new Map(remote.pages.map(p=>[p.id,p]));
  local=alinharNovas(base||{},local,r,protegida);
  const l=new Map(local.pages.map(p=>[p.id,p]));
- const pages=[];let conflicts=0,current=local.current;
+ const pages=[],reutilizadas=new Set();let conflicts=0,current=local.current;
  for(const id of new Set([...Object.keys(base||{}),...l.keys(),...r.keys()])){
   if(id===REPASO)continue;
   const lp=l.get(id),rp=r.get(id),before=base?.[id]??null,lh=fingerprint(lp),rh=fingerprint(rp);
@@ -290,8 +301,27 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
   if(lh===before){if(rp)pages.push(rp);continue}
   if(rh===before){if(lp)pages.push(lp);continue}
   if(lp&&rp){
+   const livre=!lp.study?.session&&!rp.study?.session&&!protegida?.(id);
+   if(!before&&livre){
+    const preenchida=preferirPreenchida(lp,rp);
+    if(preenchida){pages.push(preenchida);continue}
+   }
    const merged=conciliar(before?parts[id]:null,lp,rp);
    if(merged){pages.push(merged);continue}
+   // Uma tentativa anterior pode ter preservado exatamente esta versão.
+   // Só reutilizar IDs novos neste navegador, nunca uma aba que ele excluiu.
+   if(livre&&lp.personaje&&lp.personaje===rp.personaje){
+    const conteudo=JSON.stringify({...lp,id:null});
+    const copia=remote.pages.find(p=>p.personaje===lp.personaje&&!l.has(p.id)&&
+     !Object.hasOwn(base||{},p.id)&&!reutilizadas.has(p.id)&&!protegida?.(p.id)&&
+     JSON.stringify({...p,id:null})===conteudo);
+    if(copia){
+     reutilizadas.add(copia.id);
+     if(current===id)current=copia.id;
+     pages.push(rp);
+     continue;
+    }
+   }
   }
   conflicts++;
   if(rp)pages.push(rp);
@@ -396,8 +426,12 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     const retomavel=primeira&&dirtySince===null&&!emUso()&&!editando()&&JSON.stringify(raw)===initialBook;
     if(!hadLocal&&retomavel)merged=remote;
     else {
-     // Na mesma revisão, o servidor ainda tem a base exata, mesmo com assinaturas antigas.
-     const prior=meta?.revision===data.revision?{base:fingerprints(remote)}:meta;
+     // Se a resposta do PUT se perdeu, o GET completo pode confirmar o envio
+     // anterior. Uma edição feita depois dele continua pendente, sem conflito.
+     const recebida=fingerprints(remote);
+     const confirmado=meta?.userId===data.userId&&data.revision>meta.revision&&
+      meta.pending===fingerprint(recebida);
+     const prior=meta?.revision===data.revision||confirmado?{base:recebida}:meta;
      const result=mergeBooks(prior?.base||{},local,remote,uid,prior?.parts,protegida);
      merged=readBook(result.book);
      // Só a primeira leitura pode retomar a ficha de outro aparelho. Uma
@@ -410,7 +444,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
        merged.current=ativa.id;
       }
      }
-     if(result.conflicts)notice('Havia alterações diferentes: as duas versões foram preservadas em páginas separadas.');
+     if(result.conflicts)notice('Alterações diferentes foram preservadas. Confira as versões na aba ou em Todas as páginas.');
     }
     if(JSON.stringify(merged)!==JSON.stringify(local))setBook(merged);
    }
@@ -423,14 +457,17 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     if(!data.unchanged)writeMeta(data.userId,data.revision,sent);
     full=false;failures=0;done();return;
    }
-   // Até receber a confirmação do PUT, a base comum continua sendo o livro
-   // recebido, nunca o resultado já mesclado com nossas mudanças.
-   if(!data.unchanged)writeMeta(data.userId,data.revision,remote?snapshot(remote):{base:{},parts:{}});
+   // Conservar a base confirmada até o PUT retornar. Só a assinatura adicional
+   // precisa sobreviver ao fechamento da aba enquanto o envio está em curso.
+   const anterior=data.unchanged?{base:meta.base,parts:meta.parts}:remote?snapshot(remote):{base:{},parts:{}};
+   writeMeta(data.userId,data.revision,{...anterior,pending:fingerprint(sent.base)});
    const beforeSend=JSON.stringify(getBook());
    dirtySince=null;saving();
    const response=await fetchImpl('/api/mapas',{method:'PUT',credentials:'same-origin',
     headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:data.userId,revision:data.revision,book:merged})});
    if(stopped)return;
+   // Um erro do proxy pode chegar depois de o servidor já ter gravado.
+   if([401,403,409,413].includes(response.status))writeMeta(data.userId,data.revision,anterior);
    if(response.status===409){full=true;retryAt=Date.now()+150;return}
    if(response.status===401){full=true;show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
    if(response.status===403){differentAccount();return}
