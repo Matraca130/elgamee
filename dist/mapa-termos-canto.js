@@ -1,9 +1,9 @@
 import {lateralTermo} from './mapa-termos-lateral.js?v=lateral-1';
-import {arteTermo} from './mapa-termos-arte.js?v=sistema-1';
+import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 
 // A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
 // No ciclo, reutilizamos o lugar do ícone no cabeçalho do próprio diálogo.
-export function cantoTermos({board,indice,no,podeEspiar,vista}){
+export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.rever,vista}){
  const caixa=document.createElement('div');
  caixa.className='mt-canto';
  caixa.hidden=true;
@@ -14,7 +14,13 @@ export function cantoTermos({board,indice,no,podeEspiar,vista}){
  botao.setAttribute('aria-description','Passe o mouse ou toque para ampliar. Arraste ou use Alt e setas para fixar na lateral. Esc recolhe.');
  const previa=document.createElement('div');
  previa.className='mt-previa';
- previa.setAttribute('aria-hidden','true');
+ if(!expandir)previa.setAttribute('aria-hidden','true');
+ else {
+  caixa.classList.add('mt-interativa');
+  botao.setAttribute('aria-haspopup','dialog');
+  botao.setAttribute('aria-description','Toque para estudar. Arraste ou use Alt e setas para fixar na lateral.');
+  caixa.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')recolher()});
+ }
  previa.hidden=true;
  caixa.append(botao,previa);
  const mapa=board.parentElement;
@@ -35,6 +41,11 @@ export function cantoTermos({board,indice,no,podeEspiar,vista}){
   nome.textContent=atual.nome;
   previa.innerHTML=arteTermo(atual.tipo,atual.id);
   previa.append(nome);
+  if(expandir){
+   const estudar=document.createElement('button');estudar.type='button';estudar.textContent='Estudar';
+   estudar.onclick=()=>{recolher();expandir(atual)};
+   previa.append(estudar);
+  }
   previa.hidden=false;
   botao.setAttribute('aria-expanded','true');
  }
@@ -65,12 +76,11 @@ export function cantoTermos({board,indice,no,podeEspiar,vista}){
   caixa.hidden=false;
   lateral.mostrar(origem);
  }
- // Apenas o botão recebe eventos. A imagem ampliada não captura o ponteiro,
- // não recebe foco nem precisa reorganizar o mapa.
+ // A prévia e o botão ficam no mesmo canto, fora da área de arraste.
  botao.addEventListener('pointerenter',e=>{
   if(e.pointerType==='mouse'&&!e.buttons)ampliar();
  });
- botao.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')recolher()});
+ if(!expandir)botao.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')recolher()});
  botao.addEventListener('pointerdown',e=>{
   if(e.button!==0)return;
   e.preventDefault();
@@ -78,16 +88,18 @@ export function cantoTermos({board,indice,no,podeEspiar,vista}){
  });
  botao.onclick=e=>{
   if(lateral.consumir(e))return;
+  if(expandir&&atual){recolher();expandir(atual);return}
   if(!previa.hidden&&e.pointerType!=='mouse'){recolher();return}
   recolher();ampliar();
  };
- botao.onblur=recolher;
+ botao.onblur=e=>{if(!caixa.contains(e.relatedTarget))recolher()};
  botao.addEventListener('keydown',e=>{
   lateral.teclado(e);
   if(e.key==='Enter'||e.key===' ')e.stopPropagation();
  });
  document.addEventListener('keydown',e=>{
   cancelar();
+  if(expandir&&caixa.contains(e.target)&&e.key!=='Escape')return;
   if(e.key==='Escape'&&(!previa.hidden||lateral.arrastando())){
    lateral.cancelar();
    e.preventDefault();e.stopImmediatePropagation();
@@ -110,8 +122,8 @@ export function cantoTermos({board,indice,no,podeEspiar,vista}){
   cancelar();alvo=el;
   espera=setTimeout(()=>{
    if(alvo!==el||!el.isConnected||!podeEspiar())return;
-   const t=indice.rever(no(el.dataset.id));
-   if(t&&(t.id!==atual?.id||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
+   const t=rever(no(el.dataset.id));
+   if(t&&((t.id!==atual?.id||t.aula!==atual?.aula||t.passo!==atual?.passo)||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
   },260);
  });
  board.addEventListener('pointerout',e=>{

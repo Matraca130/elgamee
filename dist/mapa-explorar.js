@@ -84,7 +84,7 @@ function datos({nodo,etapa}){
  return info;
 }
 
-export function explorarPalabra({pagina,id,animar=true,arte,repaso}){
+export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar}){
  if(document.getElementById('explorar-palabra'))return;
  let actual=conexionesPalabra(pagina,id);
  if(!actual)return;
@@ -102,7 +102,7 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso}){
   </div>
   <div class="xp-cuerpo">
    <div class="xp-centro">
-    <div class="xp-arte" aria-hidden="true"></div>
+    <button type="button" class="xp-arte" aria-label="Explorar animación" aria-haspopup="dialog"></button>
     <h2 id="xp-titulo" tabindex="-1"></h2>
     <button type="button" class="xp-repetir" title="Repetir animación" aria-label="Repetir animación">${icon('play')}</button>
    </div>
@@ -175,7 +175,10 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso}){
   $('.xp-barra strong').hidden=!!historial.length;
   titulo.textContent=nombre(actual.nodo);
   const svg=arte?.(actual.nodo);
-  $('.xp-arte').innerHTML=svg||icon('flow');
+  const dibujo=$('.xp-arte');
+  dibujo.innerHTML=svg||icon('flow');
+  dibujo.disabled=!svg||!estudar;
+  dibujo.onclick=()=>estudar?.(actual.nodo,dibujo.querySelector('svg')?.classList[1]?.slice(7));
   $('.xp-repetir').hidden=!svg||!animar;
   $('.xp-repetir').onclick=()=>{$('.xp-arte').innerHTML=svg};
   conexiones(regreso);

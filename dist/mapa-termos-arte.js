@@ -31,21 +31,32 @@ function pulmoes(){
  return mover('respirar',lado(true)+em('translate(120 0) scale(-1 1)',lado(false)))+
   linha('M60 11V37','#89a9cb',11)+linha('M60 11V37',gelo,7)+
   linha('M56 13H64M56 19H64M56 25H64M56 31H64','#5d8bb4',2)+
-  fluxo('M60 10V35',menta,0,4);
+  ar('M60 10V38',menta,0,370);
 }
 function pontoLuz(x,y){return ponto(x,y,3.8,'#bd406c')+ponto(x,y,2,creme)}
+function ar(d,cor,atraso,duracao){
+ return linha(d,cor,5.4,`pathLength="100" stroke-dasharray="24 134" stroke-dashoffset="-104" data-dur="${duracao}" class="mt-art-fluxo" style="animation-delay:${atraso}ms"`);
+}
 function fluxoAr(via,esquerda){
- return fluxo(via,esquerda?menta:ouro,esquerda?90:210,6)+
-  fluxo('M60 38L45 47L38 39L39 30',esquerda?ouro:menta,esquerda?385:310);
+ const inicio=esquerda?308:334;
+ return ar('M60 38L45 47',menta,inicio,208)+
+  ar('M45 47Q36 53 30 68',menta,inicio+168,343)+
+  ar('M45 47L38 39L39 30',ouro,inicio+171,273)+
+  ar('M40 51L30 53L23 60',ouro,inicio+248,270)+
+  mover('alveolo',ponto(39,30,3.6,ouro),inicio+406)+
+  mover('alveolo',ponto(23,60,3.6,menta),inicio+487)+
+  mover('alveolo',ponto(30,68,3.6,menta),inicio+480);
 }
 
 function ovo(){
  const casca='M31 48L42 54L52 46L61 54L73 45L87 50C90 98 27 101 31 48Z';
  const broto='M49 59Q47 38 64 35C85 31 71 18 90 18';
- return mover('casca',em('translate(-3 -3) rotate(-18 31 48)',
+ return mover('tampa',em('rotate(-22 31 48)',
   forma('M31 48Q32 31 45 19Q55 10 66 16Q81 24 87 50L73 45L61 54L52 46L42 54Z',ouro)+
   linha('M39 38Q43 24 54 21',creme,5)))+
-  mover('nascer',linha(broto,'#219698',12)+linha(broto,menta,8)+ponto(90,18,5,menta)+brilho(103,10))+
+  linha(broto,'#219698',12,'class="mt-art-broto" pathLength="100" stroke-dasharray="100 110"')+
+  linha(broto,menta,8,'class="mt-art-broto" pathLength="100" stroke-dasharray="100 110"')+
+  mover('revelar',ponto(90,18,5,menta),1030)+mover('revelar',brilho(103,10),1170)+
   forma(casca,'#eb8f42')+forma('M32 50L42 56L52 49L61 56L73 49L82 52C80 83 39 94 32 50',ouro)+
   linha('M39 60Q41 70 50 73',creme,4)+ponto(69,63,3,'#df8344')+ponto(62,71,2,'#df8344');
 }
@@ -133,18 +144,22 @@ function anticorpo(){
  const ligante=forma('M22 11L38 12L45 21L32 34L20 27Z','#f69656')+linha('M26 16L35 17',creme,4);
  return linha(y,'#4975c1',15)+linha(y,'#8adfff',9)+
   linha('M49 52L30 33M71 52L90 33',menta,6)+linha('M60 57V76',gelo,3)+
-  mover('encaixar',ligante)+em('translate(120 0) scale(-1 1)',mover('encaixar',ligante,165))+
-  mover('pulso',ponto(60,51,6,ouro)+ponto(60,51,3,creme),230);
+  mover('ligar',ligante)+em('translate(120 0) scale(-1 1)',mover('ligar',ligante,405))+
+  mover('contato',ponto(34,26,8,creme),526)+mover('contato',ponto(86,26,8,creme),931)+
+  ponto(60,51,6,ouro)+ponto(60,51,3,creme);
 }
 
 function mosquito(){
  const asa=forma('M51 43Q49 10 85 13Q103 17 51 43',gelo)+linha('M53 40L82 17M59 30L61 23','#82bece',2);
- return linha('M50 44L31 55L21 79M57 44L71 58L61 84M51 43L91 48L108 76M48 42L32 25L13 36M52 44L80 32L101 38M48 45L50 68L37 79','#b4c4db',2.6)+
-  linha('M41 44L10 64M38 41L25 39',creme,2)+
-  mover('asa',em('rotate(-14 51 43)',asa))+mover('asa',asa,45)+
-  forma('M52 48Q83 81 103 67Q89 57 59 39Z','#696798')+
-  linha('M69 47L63 56M80 53L74 63M91 60L87 68',creme,4)+
-  ponto(53,43,11,'#9183b8')+ponto(40,42,8,'#dbc7e7')+ponto(38,41,4,marinho)+ponto(37,40,1.5,gelo);
+ const abdomen=forma('M52 48Q83 81 103 67Q89 57 59 39Z','#696798')+
+  linha('M69 47L63 56M80 53L74 63M91 60L87 68',creme,4);
+ return linha('M48 42L29 42L12 71M52 44L59 52L48 74M56 42L91 48L108 74','#889cb9',2.5,'class="mt-art-apoiar"')+
+  linha('M49 45L31 54L21 81M51 45L52 67L37 83M57 44L72 59L66 85','#c6d8ee',2.8,'class="mt-art-pousar"')+
+  mover('planar',linha('M41 44L10 64M38 41L25 39',creme,2)+
+   em('rotate(21 51 43)',mover('bater',em('rotate(-13 51 43)',asa)))+
+   mover('abdomen',abdomen)+
+   em('rotate(27 51 43)',mover('bater',asa))+
+   ponto(53,43,11,'#9183b8')+ponto(40,42,8,'#dbc7e7')+ponto(38,41,4,marinho)+ponto(37,40,1.5,gelo));
 }
 
 function sangue(){
@@ -153,9 +168,10 @@ function sangue(){
   forma('M-13-3A13 6 0 1 0 13-3A13 6 0 1 0-13-3','#d4385a')+
   linha('M-17-9Q-11-15 1-14','#ffc2b4',3);
  return linha('M10 56Q34 5 96 15M24 81Q83 91 110 44','#88395b',4)+
-  mover('corrente',em('translate(30 49) rotate(-40) scale(.73)',celula))+
-  mover('corrente',em('translate(89 35) rotate(29) scale(.73)',celula),130)+
-  mover('corrente',em('translate(61 61) rotate(-17)',celula)+ponto(58,27,3,ouro)+ponto(95,60,3,creme),260);
+  mover('distante',em('translate(89 35) rotate(29) scale(.73)',celula))+
+  mover('meio',em('translate(30 49) rotate(-40) scale(.73)',celula))+
+  mover('perto',em('translate(61 61) rotate(-17)',celula))+
+  mover('plasma',ponto(58,27,3,ouro)+ponto(95,60,3,creme));
 }
 
 function dna(){
@@ -191,9 +207,11 @@ function microscopio(){
   linha('M32 60H71',gelo,6)+linha('M58 64L52 78','#7183bd',10)+
   forma('M26 85Q26 75 37 75H85Q94 76 94 85Z','#8da6da')+
   ponto(70,28,10,marinho)+ponto(70,28,7,'#85a7ed')+ponto(70,28,3,gelo)+
-  em('rotate(31 52 35)',linha('M52 10V48','#8194d6',13)+linha('M52 18V37',gelo,20)+
-   linha('M45 8H59',menta,6)+linha('M46 42H58','#49619d',5))+
-  mover('lente',forma('M40 45L49 50L54 57H29Z','#70eccc')+linha('M33 55H48',creme,3));
+  mover('ajuste',linha('M70 22V25',marinho,2.4))+
+  mover('objetiva',em('rotate(31 52 35)',linha('M52 10V48','#8194d6',13)+linha('M52 18V37',gelo,20)+
+   linha('M45 8H59',menta,6)+linha('M46 42H58','#49619d',5)))+
+  mover('feixe',forma('M40 45L49 50L49 57H27Z','#70eccc'))+
+  linha('M28 56H49','#65a3c4',2.1)+mover('amostra',ponto(39,54,4,ouro)+ponto(38,53,1.6,creme));
 }
 
 function viral(){

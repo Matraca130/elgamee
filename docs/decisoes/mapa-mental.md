@@ -112,7 +112,11 @@ O mapa mantém uma única miniatura na lateral mais próxima, à altura da palav
 
 Para fixar a miniatura, arraste-a para a esquerda ou a direita na altura que preferir. O navegador guarda o lado e a altura. Para voltar ao modo automático, abra a bolinha de atalhos e escolha **Animações → Acompanhar a palavra**.
 
-Passe o mouse sobre a miniatura para ampliá-la na lateral, deixando o centro livre. Ao retirar o ponteiro, ela volta ao tamanho original. Também dá para ampliar pelo toque ou teclado. Para recolher a imagem, pressione **Esc** ou retome o trabalho no mapa.
+Passe o mouse sobre a miniatura para ampliá-la na lateral, deixando o centro livre. Ao retirar o ponteiro, ela volta ao tamanho original. Clique, toque ou use **Enter** na miniatura para estudar. O painel também abre pela imagem em **Explorar** ou pelo botão **Estudar** na galeria. **Esc** fecha a aula e mantém o mapa intacto. Arrastar fixa a miniatura sem abrir a aula.
+
+O [catálogo de aulas](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?aula=temas) reúne as 46 fichas da cursada em 28 aulas, com 95 etapas e perguntas de treino. **Explorar** permite tocar no desenho, escolher a etapa, pausar, arrastar a linha do tempo e rever em meia velocidade. **Preguntame** esconde as pistas até a resposta e oferece explicação, nova tentativa e revisão dos erros. Os acertos valem até fechar o painel. Termos livres têm um cartão de evocação com a própria miniatura.
+
+A aba [Parciales](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?aula=parciales) traz as 14 consignas obrigatórias de `mapa-cursada.js` com origem e exemplos de respostas ocultos até a abertura. A lista é histórica. As questões animadas são novas e têm fontes por aula. A extensão de triatomíneos continua opcional. Para abrir uma aula específica, use `?aula=hepatitis-b`, por exemplo.
 
 Na bolinha de atalhos, [**Animações**](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?animacoes=1) abre a galeria para repetir, ocultar ou restaurar cada miniatura sem apagar a palavra ou a anotação. No mapa, a animação se repete ao clicar na palavra e ao confirmar sua exclusão. A pausa em **Efeitos** e a preferência de movimento reduzido do dispositivo suspendem o movimento.
 

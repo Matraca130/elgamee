@@ -64,5 +64,5 @@ test('El satélite y el gesto de la larva no se repiten por el reloj del mapa',(
  assert.match(orbita,/arco-activo .pulse-orbit:after/);
  assert.doesNotMatch(orbita,/map-satellite [^}]*infinite/);
  const canto=readFileSync(new URL('../dist/mapa-termos-canto.js',import.meta.url),'utf8');
- assert.ok(canto.includes('mapa-termos-arte.js?v=sistema-1'));
+ assert.ok(canto.includes('mapa-termos-arte.js?v=aulas-1'));
 });
