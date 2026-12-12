@@ -10,7 +10,7 @@ export function origenSecuencia(p,n){
  return hijos>=2||(!padre.parent&&hijos)||!p.nodes.some(t=>t.parent===padre.id&&t!==n)?n:padre;
 }
 
-export function ordenarEnMapa({p,n,modal,box,guardar,escape}){
+export function ordenarEnMapa({p,n,modal,box,guardar,escape,marcadas}){
  let ancla,filas,elegidos,fijos;
  const padre=find(p,n.parent);
  const dos=padre&&p.nodes.some(t=>t.parent===n.id);
@@ -34,8 +34,11 @@ export function ordenarEnMapa({p,n,modal,box,guardar,escape}){
   const c=tema.ciclo,previas=c?.etapas.map(e=>e.id)||[];
   const hijos=p.nodes.filter(t=>t.parent===tema.id);
   fijos=new Set(previas);
-  filas=[...previas.map(id=>find(p,id)),...hijos.filter(t=>!fijos.has(t.id))];
-  elegidos=new Set(c?previas:filas.map(t=>t.id));
+  const seleccion=tema===padre&&marcadas;
+  const inicio=seleccion?new Set([...seleccion,...previas]):fijos;
+  const porId=new Map(hijos.map(t=>[t.id,t]));
+  filas=Array.from(inicio,id=>porId.get(id)).concat(hijos.filter(t=>!inicio.has(t.id)));
+  elegidos=new Set(seleccion?inicio:c?previas:filas.map(t=>t.id));
   cierre.checked=!!c?.enlaces.some(e=>e.de===previas.at(-1)&&e.a===previas[0]);
   for(const b of box.querySelectorAll('[data-base]'))b.setAttribute('aria-pressed',String((b.dataset.base==='hijos')===(tema===n)));
   $('#se-titulo').textContent=ancla.title;
@@ -80,6 +83,6 @@ export function ordenarEnMapa({p,n,modal,box,guardar,escape}){
   (boton.disabled?fila.querySelector('button:enabled'):boton)?.focus({preventScroll:true});
   fila.scrollIntoView({block:'nearest'});
  };
- empezar(origenSecuencia(p,n));
+ empezar(marcadas?padre:origenSecuencia(p,n));
  aceptar.focus({preventScroll:true});
 }
