@@ -1,4 +1,5 @@
-import {cantoTermos} from './mapa-termos-canto.js?v=sistema-1';
+import {projetarPalavra} from './mapa-termos-lateral.js?v=lateral-1';
+import {cantoTermos} from './mapa-termos-canto.js?v=lateral-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=sistema-1';
 import {icon} from './mapa-icones.js';
@@ -8,38 +9,38 @@ const arte=t=>arteTermo(t.tipo,t.id);
 const contar=t=>t.total?t.total+(t.total===1?' tópico':' tópicos'):'Exemplo';
 const buscar=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 
-export function animacoesTermos({board,livro,no,podeEspiar,modal,escape}){
+export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista}){
  const indice=indiceTermos({ler:()=>localStorage.getItem(chave),gravar:s=>localStorage.setItem(chave,s)});
  const movimento=()=>board.classList.contains('fx-active');
  const reduzido=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  const atualizar=()=>indice.carregar(livro().pages);
  atualizar();
- const canto=cantoTermos({board,indice,no,podeEspiar});
+ const canto=cantoTermos({board,indice,no,podeEspiar,vista});
  let quadro,pendente,pagina=livro().current;
  function limpar(){
   cancelAnimationFrame(quadro);pendente=null;
   canto.limpar();pagina=livro().current;
  }
- function agendar(t,alvo){
+ function agendar(t,alvo,origem){
   if(!t||!indice.ativo()||indice.oculto(t.id))return;
   const id=livro().current,dialogo=alvo?.closest?.('#bio-ciclo[open]');
   pagina=id;
   cancelAnimationFrame(quadro);
   quadro=requestAnimationFrame(()=>{
-   if(livro().current===id&&(!dialogo||dialogo.open))canto.mostrar(t,dialogo);
+   if(livro().current===id&&(!dialogo||dialogo.open))canto.mostrar(t,dialogo,origem);
   });
  }
  function escrever(n,anterior,alvo,adiar=false){
   if(!n)return;
   const t=indice.confirmar(n,anterior);
-  if(adiar&&t)pendente={t,pagina:livro().current};
-  else agendar(t,alvo);
+  if(adiar&&t)pendente={t,pagina:livro().current,id:n.id};
+  else agendar(t,alvo,{id:n.id});
  }
  function redesenhou(){
   if(pagina!==livro().current)limpar();
   if(!pendente)return;
   const salvo=pendente;pendente=null;
-  if(livro().current===salvo.pagina)agendar(salvo.t);
+  if(livro().current===salvo.pagina)agendar(salvo.t,null,{id:salvo.id});
  }
  // Abrir una ilustración a pedido no suma usos ni reactiva las miniaturas automáticas.
  function ilustrar(n,tipo){
@@ -49,12 +50,15 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape}){
   return t?arte(t):'';
  }
  function rever(n,alvo){
-  if(n&&!pendente)agendar(indice.rever(n),alvo);
+  if(n&&!pendente)agendar(indice.rever(n),alvo,{id:n.id});
  }
  function apagar(ramos){
   for(const n of ramos){
    const t=indice.rever(n);
-   if(t&&!indice.oculto(t.id)){agendar(t);break}
+   if(t&&!indice.oculto(t.id)){
+    const {graph,view}=vista();
+    agendar(t,null,{anterior:projetarPalavra(graph.map.get(n.id),view)});break;
+   }
   }
  }
  function abrir(inicial){
@@ -71,15 +75,22 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape}){
      </div>
     </div>
    </div>
-   <label class="mt-modo"><input type="checkbox" id="mt-auto"> Manter a miniatura no canto do mapa</label>
+   <label class="mt-modo"><input type="checkbox" id="mt-auto"> Mostrar a miniatura na lateral</label>
+   <button type="button" id="mt-seguir" aria-pressed="false">${icon('check')} Acompanhar a palavra</button>
    <small id="mt-aviso" role="status"></small>
-   <p>Passe o mouse sobre uma palavra para vê-la no canto. Passe sobre a miniatura ou toque nela para ampliar. Novos termos ganham animações na terceira vez que você os escreve.</p>
+   <p>Passe o mouse sobre uma palavra para ver a miniatura. Toque na imagem para ampliar ou arraste para fixar o lado e a altura. Novos termos ganham uma animação na terceira vez que você os escreve.</p>
    ${itens.length>18?'<input type="search" id="mt-busca" placeholder="Buscar termo" aria-label="Buscar termo">':''}
    <div id="mt-lista"></div></div>`);
   const el=id=>document.getElementById('mt-'+id);
   const lista=el('lista'),auto=el('auto'),repetir=el('repetir'),ocultar=el('ocultar'),aviso=el('aviso');
   let atual=itens.find(t=>t.tipo===inicial)||itens[0],limite=36;
   function persistiu(ok){if(!ok)aviso.textContent='A preferência vale só para esta sessão.'}
+  const seguir=el('seguir');
+  seguir.setAttribute('aria-pressed',String(!canto.lateral.fixa()));
+  seguir.onclick=()=>{
+   persistiu(canto.lateral.restaurar());
+   seguir.setAttribute('aria-pressed','true');
+  };
   auto.checked=indice.ativo();
   auto.onchange=()=>{persistiu(indice.alternar());canto.atualizar()};
   if(!movimento()){
@@ -131,5 +142,5 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape}){
   ocultar.onclick=()=>{persistiu(indice.ocultar(atual.id));canto.atualizar();marcar()};
   listar();escolher(atual);
  }
- return {atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar};
+ return {reposicionar:canto.lateral.reposicionar,atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar};
 }
