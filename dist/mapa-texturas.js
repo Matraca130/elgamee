@@ -1,5 +1,5 @@
-import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js';
-import {espiral,pintarDisco} from './mapa-galaxias-espirales.js';
+import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=solar-2';
+import {espiral,pintarDisco} from './mapa-galaxias-espirales.js?v=solar-2';
 
 function pintarGalaxia(ctx,disco){
  const escala=ctx.canvas.width/300;
@@ -81,7 +81,7 @@ export function textura(ctx,tipo,disco){
  pendientes.set(++id,trabajo);
  try{
   if(!tarea){
-   tarea=new Worker(new URL('./mapa-texturas.js',import.meta.url),{type:'module'});
+   tarea=new Worker(new URL('./mapa-texturas.js?v=solar-2',import.meta.url),{type:'module'});
    tarea.onmessage=recibir;
    tarea.onerror=tarea.onmessageerror=recuperar;
   }

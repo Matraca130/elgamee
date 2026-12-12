@@ -1,4 +1,4 @@
-import {textura} from './mapa-texturas.js';
+import {textura} from './mapa-texturas.js?v=solar-2';
 import {paralaje} from './mapa-paralaje.js';
 
 // El cielo se pinta una vez por tamaño de pantalla, detrás del plano del mapa.

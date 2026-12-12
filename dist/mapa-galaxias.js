@@ -1,4 +1,4 @@
-import {textura} from './mapa-texturas.js';
+import {textura} from './mapa-texturas.js?v=solar-2';
 
 // O disco é pintado de frente uma vez. Cada moldura inclina o plano enquanto
 // só a textura interna gira, de modo que o eixo da galáxia permanece estável.
