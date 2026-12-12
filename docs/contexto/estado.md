@@ -4,6 +4,8 @@ Revisado em 11 de dezembro de 2026.
 
 - **[Agrupar ramos](../../dist/mapa-mental.html).** Selecione o tópico de origem e use **Agrupar** ou **G**. Marque os ramos, escolha o destino ou crie um nível intermediário. Para mover um ramo direto no mapa, segure **Shift** ao arrastar. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
 
+- **[Sequência no mapa](../../dist/mapa-mental.html).** Selecione uma palavra ou o tema da lista e use **Secuencia → Conectar en orden** para transformar ramos em etapas numeradas. Cada seta leva ao próximo passo no próprio mapa. Use **+ Etapa** para inserir um passo e **Enter** para continuar. [Guia da sequência](../decisoes/mapa-mental.md#sequência-no-mapa).
+
 - **[Ciclo biológico](../../dist/mapa-mental.html?ciclo=1).** As etapas do ciclo são subtópicos do mapa. É possível colar sequências, criar bifurcações e praticar com os nomes ocultos. As prévias de Ascaris e Trichuris são opcionais. [Uso e armazenamento](../decisoes/mapa-mental.md#ciclo-biológico).
 
 - **[Personajes](../../dist/mapa-mental.html?personajes=1).** A coleção de estudo reúne 128 retratos por nome e forma. Ao completar uma ficha, toque no retrato ou em **Completado** para repetir a [onda de plasma branco](../decisoes/mapa-mental.md#onda-de-conclusão). Cada ficha começa com oito temas em espanhol, sem respostas. As marcas de conclusão ficam no livro de mapas e aparecem no catálogo. [Regras de progresso e acervo](../decisoes/mapa-mental.md#personajes-e-progresso-por-tema).

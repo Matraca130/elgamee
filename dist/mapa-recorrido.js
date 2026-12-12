@@ -3,6 +3,10 @@
 // de cada palabra. La posición del texto puede diferir del centro de su caja.
 export function caja(q,raiz,compacto){
  const {x,y,w,h,n}=q;
+ if(q.etapa){
+  const margen=(q.kids.length||q.n.collapsed)?(n.parent===raiz?12:38):0;
+  return {x,y,l:x-w/2-(n.side<0?margen:0),r:x+w/2+(n.side>0?margen:0),t:y-h/2,b:y+h/2};
+ }
  const palabra=n.parent!=null&&n.parent!==raiz;
  const bifurca=palabra&&(q.kids.length||n.collapsed);
  const lado=compacto&&palabra&&!bifurca&&!q.nested?1:n.side;
