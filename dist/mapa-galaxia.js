@@ -1,5 +1,5 @@
-import {sistemaSolar} from './mapa-galaxia-solar.js';
-import {espiral} from './mapa-galaxias-espirales.js';
+import {textura} from './mapa-texturas.js';
+import {paralaje} from './mapa-paralaje.js';
 
 // El cielo se pinta una vez por tamaño de pantalla, detrás del plano del mapa.
 // El zoom, la escritura y el arrastre no cambian sus coordenadas.
@@ -30,10 +30,10 @@ export function nebulosa(u,v){
  const velo=Math.exp(-16*d*d)+Math.exp(-20*(d-1.45)**2);
  return Math.min(1,periferia*velo*(.07+detalle**2*2.25));
 }
-function nubes(ctx,w,h){
+function crearNubes(w,h){
  const fondo=document.createElement('canvas');
- const ancho=fondo.width=Math.min(512,Math.ceil(w/2));
- const alto=fondo.height=Math.min(320,Math.ceil(h/2));
+ const ancho=fondo.width=Math.min(384,Math.ceil(w/2));
+ const alto=fondo.height=Math.min(240,Math.ceil(h/2));
  const c=fondo.getContext('2d');
  if(!c)return;
  const imagen=c.createImageData(ancho,alto),pixels=imagen.data;
@@ -46,7 +46,7 @@ function nubes(ctx,w,h){
   pixels[i+3]=luz*104;
  }
  c.putImageData(imagen,0,0);
- ctx.drawImage(fondo,0,0,w,h);
+ return fondo;
 }
 
 export function estrellas(w,h){
@@ -59,38 +59,6 @@ export function estrellas(w,h){
  });
 }
 
-function planeta(ctx,x,y,r,anillos){
- ctx.save();
- ctx.translate(x,y);ctx.rotate(anillos?-.34:.6);ctx.scale(r,r);
- function arco(frente){
-  for(const [radio,grosor,color] of [[1.39,.024,'#9886ec85'],[1.52,.115,'#8272d165'],[1.63,.029,'#d2baff99'],[1.79,.013,'#bcb8f7ab']]){
-   ctx.strokeStyle=color;ctx.lineWidth=grosor;
-   ctx.beginPath();ctx.ellipse(0,0,radio,radio*.235,0,frente?0:Math.PI,frente?Math.PI:Math.PI*2);ctx.stroke();
-  }
- }
- const aura=ctx.createRadialGradient(0,0,.84,0,0,1.66);
- aura.addColorStop(0,anillos?'#9484fa52':'#5ac9f244');aura.addColorStop(1,'#5267fb00');
- ctx.fillStyle=aura;ctx.fillRect(-1.7,-1.7,3.4,3.4);
- if(anillos)arco(false);
- ctx.save();
- const esfera=ctx.createRadialGradient(.38,.53,.04,.33,.43,1.56);
- esfera.addColorStop(0,'#080c1c');esfera.addColorStop(.58,'#10132b');
- esfera.addColorStop(.82,anillos?'#47377b':'#125575');
- esfera.addColorStop(.97,anillos?'#a18af4':'#66d2ff');
- esfera.addColorStop(1,'#dedaff');
- ctx.fillStyle=esfera;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.clip();
- if(anillos){
-  const rayo=generador(88);
-  for(let i=0;i<50;i++){
-   const latitud=rayo()*2-1;
-   ctx.strokeStyle=i%2?'#b899fa13':'#080d2419';ctx.lineWidth=.008+rayo()*.06;
-   ctx.beginPath();ctx.moveTo(-1,latitud);ctx.quadraticCurveTo(0,latitud+.28,1,latitud);ctx.stroke();
-  }
- }
- ctx.restore();
- if(anillos)arco(true);
- ctx.restore();
-}
 export function dimensiones(w,h,dpr){
  const escala=Math.min(dpr||1,2,Math.sqrt(3500000/(w*h)));
  return [Math.max(1,Math.round(w*escala)),Math.max(1,Math.round(h*escala))];
@@ -102,14 +70,16 @@ function instalar(cielo){
  const ctx=lienzo.getContext('2d');
  if(!ctx)return;
  cielo.append(lienzo);
- let ancho,alto,timer;
+ let ancho,alto,timer,nubes;
  function pintar(){
   const w=cielo.clientWidth,h=cielo.clientHeight;
   if(!w||!h||w===ancho&&h===alto)return;
   ancho=w;alto=h;
   [lienzo.width,lienzo.height]=dimensiones(w,h,window.devicePixelRatio);
   ctx.setTransform(lienzo.width/w,0,0,lienzo.height/h,0,0);
-  nubes(ctx,w,h);
+  // La niebla tiene coordenadas normalizadas y se puede reutilizar al redimensionar.
+  nubes??=crearNubes(w,h);
+  if(nubes)ctx.drawImage(nubes,0,0,w,h);
   for(const e of estrellas(w,h)){
    ctx.fillStyle=e.fria?'#a3e5fa':'#e3ddff';ctx.globalAlpha=e.brillo;
    ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();
@@ -162,17 +132,17 @@ function svg(tipo,attrs){
  for(const [k,v] of Object.entries(attrs))elemento.setAttribute(k,v);
  return elemento;
 }
-// Cambia la luz sin desplazar ni escalar los cuerpos del fondo.
+// El zoom sólo modifica la luz. El mouse desplaza cada capa sin repintarla.
 export function perspectiva(z){
  const t=suave(Math.min(1,Math.max(0,(1.45-z)/1.04)));
  return {solar:.82-.5*t,planeta:.67-.43*t,cercana:.49+.24*t,media:.34+.26*t,lejana:.5+.28*t};
 }
-function escena(cielo,clase,radio,pintar){
+function escena(cielo,clase,radio){
  const c=document.createElement('canvas');
  c.className='astro-distante '+clase;
- c.width=c.height=radio*2;
+ c.width=c.height=Math.round(radio*(window.innerWidth<640?1.25:2));
  const ctx=c.getContext('2d');
- if(ctx){pintar(ctx,radio);cielo.append(c)}
+ if(ctx){cielo.append(c);textura(ctx,clase)}
  return c;
 }
 export function muestra(nodos,color){
@@ -190,14 +160,12 @@ export function cieloDelMapa(board){
  const inerte={actualizar(){},zoom(){}};
  if(!cielo||typeof ResizeObserver==='undefined')return inerte;
  instalar(cielo);
- const sol=escena(cielo,'sistema',350,(ctx,r)=>sistemaSolar(ctx,r,r,r*.87,-.32,32));
- const planetas=escena(cielo,'planetas',230,(ctx,r)=>{
-  planeta(ctx,r,r,r*.51,true);
-  planeta(ctx,r*.28,r*1.56,r*.088,false);
- });
- const galaxia=escena(cielo,'espiral',370,(ctx,r)=>espiral(ctx,r,r,r*.88,-.47,412));
- const hermana=escena(cielo,'hermana',280,(ctx,r)=>espiral(ctx,r,r,r*.85,.54,7));
+ const sol=escena(cielo,'sistema',350);
+ const planetas=escena(cielo,'planetas',230);
+ const galaxia=escena(cielo,'espiral',370);
+ const hermana=escena(cielo,'hermana',280);
  const espirales=board.querySelector('#galaxias');
+ const movimiento=paralaje(board,{sol,planetas,galaxia,hermana,espirales});
  const fondo=svg('svg',{class:'constelaciones','aria-hidden':true});
  cielo.append(fondo);
  let ancho=0,alto=0,lista=[],anterior=new Map(),mapa,escala,pulso;
@@ -228,11 +196,15 @@ export function cieloDelMapa(board){
   anterior=puntos;
  }
  const observer=new ResizeObserver(([entrada])=>{
+  movimiento.revisar();
   ancho=entrada.contentRect.width;alto=entrada.contentRect.height;pintar(false);
  });
  observer.observe(cielo);
  const activo=()=>board.matches('.fx-universo.fx-active.fx-cosmos:not(.fx-hidden,.fx-dense,.dragging)');
- const pausa=new MutationObserver(()=>{if(!activo())pulso?.cancel()});
+ const pausa=new MutationObserver(()=>{
+  movimiento.revisar();
+  if(!activo())pulso?.cancel();
+ });
  pausa.observe(board,{attributes:true,attributeFilter:['class']});
  function actualizar(pagina,color){
   const centro=board.querySelector('.center .horizonte');
