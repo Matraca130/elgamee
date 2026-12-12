@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {page,rootOf,find,makeNode,readBook} from '../dist/mapa-modelo.js';
-import {destinoDelBoton,ubicarAtajos} from '../dist/mapa-atajos.js';
+import {page,rootOf,find,makeNode,readBook,impedimentoFlecha} from '../dist/mapa-modelo.js';
+import {destinoDelBoton,ubicarAtajos,opcionesCercanas,atajosDelMapa} from '../dist/mapa-atajos.js';
 import {iniciarRascunho,confirmarRascunho,respaldoEtapa} from '../dist/mapa-rascunho.js';
 import {organizarClaves} from '../dist/mapa-claves.js';
 import {ordenarSecuencia} from '../dist/mapa-secuencia-modelo.js';
@@ -78,4 +78,70 @@ test('El último texto sobrevive a una interrupción sin insertar dos veces ni r
  assert.equal(recuperar(recargar(p)),undefined);
  guardar(draft,'');
  assert.equal(recuperar(nuevo),undefined);
+});
+
+test('En una etapa con recorrido interno siguen disponibles ambos niveles sin mutar el libro',()=>{
+ const p=page('Ficha'),raiz=rootOf(p),tema=crear(p,raiz,'Ciclo');
+ const a=crear(p,tema,'Primera',true),b=crear(p,tema,'Segunda',true);
+ const interna=confirmarRascunho(p,iniciarRascunho(p,a,null,''),'Interna'),detalle=makeNode(p,a,'Una nota');
+ const original=structuredClone(p);
+ const opciones=n=>opcionesCercanas(n,!!destinoDelBoton(p,n.id,true)?.desde,{modo:'select'});
+ assert.deepEqual(opciones(raiz),['ciclo','secuencia']);
+ assert.deepEqual(opciones(tema),['ciclo','secuencia']);
+ assert.deepEqual(opciones(detalle),['secuencia','agrupar']);
+ for(const n of [a,b,interna])assert.deepEqual(opciones(n),['ciclo','subciclo','secuencia']);
+ assert.deepEqual(opcionesCercanas(a,true,{modo:'select',escribiendo:true}),[]);
+ assert.equal(impedimentoFlecha(p,b.id,a.id),'sequence');
+ assert.equal(impedimentoFlecha(p,b.id,detalle.id),undefined);
+ assert.deepEqual(p,original);
+});
+
+test('Las acciones dependen de la selección y de si es posible ordenar la secuencia',()=>{
+ const opciones=estado=>opcionesCercanas({},false,estado);
+ assert.deepEqual(opciones({modo:'multi',agrupar:true,conectar:true,cantidad:2}),
+  ['secuencia','agrupar','conectar','destacar','salir']);
+ assert.deepEqual(opciones({modo:'multi',agrupar:false,conectar:false,cantidad:3}),
+  ['secuencia','destacar','salir']);
+ assert.deepEqual(opciones({modo:'grupo',cantidad:2}),['nuevo','existente','intervalo']);
+ assert.deepEqual(opciones({modo:'tramo',columna:true,cantidad:2}),['paso','reiniciar','lista','listo']);
+ assert.ok(!opciones({modo:'tramo',columna:true,cantidad:1}).includes('lista'));
+ assert.ok(!opciones({modo:'tramo',columna:false,cantidad:3}).includes('lista'));
+});
+
+test('El puntero espera sobre la palabra, cruza al menú y valida el destino al hacer clic',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const p=page('Ficha'),n=crear(p,rootOf(p),'Palabra');
+ const eventos={},botones={},usos=[];
+ const receptor=nombre=>({addEventListener:(tipo,fn)=>eventos[nombre+tipo]=fn});
+ const doc={...receptor('doc'),defaultView:receptor('ventana')};
+ const board={...receptor('mapa'),ownerDocument:doc,clientWidth:800,
+  getBoundingClientRect:()=>({left:0,right:800,top:0,bottom:480})};
+ const elemento=()=>({classList:{contains:()=>false,toggle(){}},style:{removeProperty(){}},
+  setAttribute(){},querySelector(){return {}},querySelectorAll(){return []}});
+ const el={...elemento(),isConnected:true,dataset:{id:n.id},closest:()=>el,
+  getBoundingClientRect:()=>({left:300,right:410,top:100,bottom:144})};
+ const boton={dataset:{atajo:'secuencia'},closest:()=>boton};
+ const barra={...elemento(),...receptor('menu'),hidden:true,dataset:{},offsetWidth:210,offsetHeight:72,
+  contains:t=>t===boton,querySelector:k=>botones[k]??=elemento()};
+ const original=structuredClone(p);
+ atajosDelMapa({board,barra,page:()=>p,contexto:()=>({modo:'select'}),obstaculos:()=>[],
+  ejecutar:(clave,nodo)=>usos.push([clave,nodo.id])});
+ const pasar=(target,pointerType='mouse')=>eventos.mapapointerover({target,pointerType});
+ pasar(el,'touch');t.mock.timers.tick(400);assert.ok(barra.hidden);
+ pasar(el);t.mock.timers.tick(110);eventos.mapapointerleave();t.mock.timers.tick(500);assert.ok(barra.hidden);
+ pasar(el);t.mock.timers.tick(270);
+ assert.equal(barra.hidden,false);
+ assert.match(botones['.atajos-opciones'].innerHTML,/Secuencia/);
+ assert.deepEqual(p,original);
+ assert.deepEqual(usos,[]);
+ pasar({closest:()=>null});t.mock.timers.tick(190);pasar(boton);t.mock.timers.tick(350);
+ assert.equal(barra.hidden,false);
+ eventos.menuclick({target:boton});
+ assert.deepEqual(usos,[['secuencia',n.id]]);
+ assert.ok(barra.hidden);
+ pasar(el);t.mock.timers.tick(270);
+ el.isConnected=false;
+ eventos.menuclick({target:boton});
+ assert.equal(usos.length,1);
+ assert.ok(barra.hidden);
 });
