@@ -5,8 +5,10 @@ import {dibujoHuesped} from './mapa-simular-huesped.js';
 
 // La consigna es independiente del reproductor. La hipótesis solo se conserva
 // al comparar entradas del mismo experimento y nunca se escribe en la ficha.
-export function crearSimulador({dialog,tema,animar,alCambiar,verEscena}){
- const grupos=sistemas[tema];
+export function crearSimulador({dialog,tema,datos,arteCurso,animar,alCambiar,verEscena}){
+ const grupos=datos.grupos||sistemas[tema];
+ let detener;
+ function limpiar(){detener?.();detener=null}
  const dibujo=tema==='chagas'?dibujoCaso:dibujoHuesped;
  const zona=document.createElement('section');
  zona.className='si-zona';
@@ -30,6 +32,7 @@ export function crearSimulador({dialog,tema,animar,alCambiar,verEscena}){
   <div class="si-modelo">
    <strong>Tu hipótesis</strong>
    <h3 id="si-pregunta"></h3>
+   <p class="si-pista" hidden></p>
    <div class="si-elegir" role="group" aria-labelledby="si-pregunta"></div>
    <div role="status" aria-atomic="true" class="si-respuesta"></div>
    <div class="si-acciones">
@@ -60,9 +63,18 @@ export function crearSimulador({dialog,tema,animar,alCambiar,verEscena}){
   // La escena general muestra una exposición. No reproducirla como si la
   // barrera hubiese fallado ni atribuir una entrada cutánea al ojo.
   const cine=!!r&&!['sana','barrera','ojo'].includes(caso.clave);
+  $('.si-pista').hidden=!cine;
+  $('.si-pista').textContent=cine?caso.pista:'';
   $('.si-caso').hidden=cine;
   $('.si-escena').hidden=!cine;
-  $('.si-dibujo').innerHTML=cine?'':dibujo(caso.clave,movimiento);
+  limpiar();
+  const arte=$('.si-dibujo');
+  if(!cine&&arteCurso){
+   const lienzo=document.createElement('canvas');
+   lienzo.width=640;lienzo.height=480;lienzo.setAttribute('aria-hidden','true');
+   arte.replaceChildren(lienzo);
+   detener=arteCurso.dibujarEntrada(lienzo,caso,datos,movimiento,dialog.querySelector('.ra-cab img'));
+  }else arte.innerHTML=cine?'':dibujo(caso.clave,movimiento);
   const anterior=previa&&previa!==caso?'<small>Antes · '+previa.entrada+' → '+previa.salida+'</small>':'';
   const ruta=r?r.ruta:[caso.entrada,'¿Qué cambia?','¿Qué pasa?'];
   $('.si-ruta').innerHTML='<div class="si-flecha'+(r?' si-resuelta':'')+'">'+ruta.map(v=>'<b>'+v+'</b>').join('<i aria-hidden="true"></i>')+'</div>'+anterior;
@@ -105,11 +117,13 @@ export function crearSimulador({dialog,tema,animar,alCambiar,verEscena}){
   presentar();
  });
  iniciar();
- return activo=>{
+ const activar=activo=>{
   zona.hidden=!activo;
   normal.hidden=activo;
   dialog.querySelector('.ra-pasos').hidden=activo;
   if(activo){$('.si-escena').append(pantalla);presentar()}
-  else normal.prepend(pantalla);
+  else{limpiar();normal.prepend(pantalla)}
  };
+ activar.cerrar=limpiar;
+ return activar;
 }

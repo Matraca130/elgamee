@@ -1,3 +1,4 @@
+import {temaPersonaje} from './mapa-curso-indice.js';
 import {aulas,consignas,buscarAula,normalizar,pasoInicial} from './mapa-aulas.js';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 
@@ -225,8 +226,15 @@ export function abrirAula(entrada='temas',{animar=true,repaso}={}){
    texto(extra,'h3','En parciales anteriores');
    for(const p of a.exames)consigna(p,extra,false);
   }
-  const tema=({hidatide:'hidatidosis',vinchuca:'chagas'})[a.id];
-  if(tema&&repaso)boton(extra,'Abrir simulador completo','aa-enlace',()=>{reloj.detener();repaso(tema)});
+  if(repaso&&a.fichas.length){
+   const accesos=texto(extra,'div','');
+   accesos.className='aa-simuladores';
+   texto(accesos,'h3',a.fichas.length===1?'Simulador del tema':'Simuladores del tema');
+   a.fichas.forEach((id,i)=>{
+    const tema=temaPersonaje(id);
+    if(tema)boton(accesos,'Simular '+a.nomes[i],'aa-enlace',()=>{reloj.detener();repaso(tema)});
+   });
+  }
   const fuentes=$('.aa-fuentes');
   texto(fuentes,'p',a.fonte);
   if(a.nomes.length)texto(fuentes,'p',a.nomes.join(' · '));

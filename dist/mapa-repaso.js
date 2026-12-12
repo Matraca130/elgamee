@@ -1,28 +1,40 @@
-import {crearSimulador} from './mapa-simular.js?v=sistema-1';
+import {cargarFirma,cargarTema,entradas,destacados} from './mapa-curso-indice.js';
+import {crearSimulador} from './mapa-simular.js?v=cursada-1';
 import {icon} from './mapa-icones.js';
 import {personajes} from './mapa-estudio.js';
-import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js';
+import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
 
 export function botonRepaso(p){
  const tema=temaDeFicha(p);
  if(!tema)return '';
- const titulo='Simular y repasar '+repasos[tema].titulo;
+ const titulo='Simular y repasar '+(repasos[tema]||entradas.get(tema)).titulo;
  return `<button type="button" class="ra-abrir" lang="es" data-repaso="${tema}" title="${titulo}" aria-label="${titulo}">${icon('play')}<span>Simular</span></button>`;
 }
 export function accesosParciales(texto,grupo){
  const normalizar=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const palabras=normalizar(texto).trim().split(/\s+/);
- const temas=Object.entries(repasos).filter(([,d])=>{
-  const fichas=d.imagenes.map(id=>personajes.get(id));
-  const h=normalizar([d.titulo,d.especie,...fichas.map(f=>f.busqueda)].join(' '));
-  return (!grupo||fichas.some(f=>f.grupo===grupo))&&palabras.every(t=>h.includes(t));
+ const temas=destacados.filter(([id,titulo,,pista])=>{
+  const d=entradas.get(id);
+  const h=normalizar([titulo,pista,d.titulo,...d.imagenes.map(f=>personajes.get(f).busqueda)].join(' '));
+  return (!grupo||d.grupo===grupo)&&palabras.every(t=>h.includes(t));
  });
  if(!temas.length)return '';
- return `<section class="ra-accesos" aria-label="Repasos animados">
-  ${temas.map(([k,d])=>`<button type="button" data-repaso="${k}"><img alt="" width="62" height="62" src="./${personajes.get(d.portada).imagen}"><span><strong>${d.titulo}</strong>Simular</span>${icon('play')}</button>`).join('')}
- </section>`;
+ return `<section class="ra-destacados"><h3>Temas más repetidos</h3>
+  <p>Banco de preguntas · 14 bloques del segundo parcial, 12 comisiones. Cada tema cuenta una vez por bloque.</p>
+  <div class="ra-accesos" aria-label="Repasos animados">
+  ${temas.map(([k,titulo,n,pista])=>`<button type="button" data-repaso="${k}"><img alt="" width="52" height="52" src="./${personajes.get(entradas.get(k).portada).imagen}"><span><strong>${titulo}</strong>${pista}</span><b>${n}/14</b></button>`).join('')}
+ </div></section>`;
 }
 
+function fuentesTema(d){
+ const n=d.destacado;
+ const titulo=n?n[1]+' · '+n[2]+' de 14 bloques':'Segundo parcial · '+d.titulo;
+ const nota=n?' El recuento de la p. 1 corresponde al tema «'+n[1]+'» en 12 comisiones. Cada bloque cuenta una vez.':'';
+ return `<details><summary>${titulo} <span>Fuentes</span></summary>
+  <p>GP Cursada, pp. ${d.guia}. Banco de preguntas de Microbiología, UNLP, consignas relacionadas (${d.banco}).${nota} Los casos son de práctica y los dibujos son esquemas sin escala.</p>
+  ${d.fuentes.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}</a>`).join('')}
+ </details>`;
+}
 export const duracion=8;
 export function posicion(segundos,total=4){
  const valor=Math.max(0,Math.min(total*duracion,segundos));
@@ -42,9 +54,29 @@ function cargar(id){
 // cerrar devuelve el foco al botón original, incluso en un mapa ya completado.
 export function abrirRepaso(tema){
  if(!esRepaso(tema)||document.getElementById('repaso-animado'))return;
- const d=repasos[tema],fin=duracion*d.escenas.length;
+ const ficha=entradas.get(tema);
  const dialog=document.createElement('dialog');
  dialog.id='repaso-animado';dialog.lang='es';dialog.dataset.tema=tema;
+ if(repasos[tema])return montar(dialog,tema,{...ficha,...repasos[tema]});
+ dialog.dataset.grupo=ficha.grupo;
+ dialog.setAttribute('aria-label',ficha.titulo);
+ dialog.innerHTML='<div class="ra-cargando"><p role="status">Preparando '+ficha.titulo+'…</p><button>Cerrar</button></div>';
+ document.body.append(dialog);
+ dialog.querySelector('button').onclick=()=>dialog.close();
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.showModal();
+ Promise.all([cargarTema(tema),import('./mapa-curso-arte.js')]).then(([data,arte])=>{
+  if(!dialog.open)return;
+  montar(dialog,tema,data,arte);
+ }).catch(()=>{
+  if(!dialog.open)return;
+  dialog.innerHTML='<div class="ra-cargando"><p role="alert">No se pudo abrir este simulador. Revisá la conexión y volvé a intentarlo.</p><button>Cerrar</button></div>';
+  dialog.querySelector('button').onclick=()=>dialog.close();
+ });
+ return dialog;
+}
+function montar(dialog,tema,d,arteCurso){
+ const fin=duracion*d.escenas.length;
  dialog.setAttribute('aria-labelledby','ra-titulo');
  dialog.innerHTML=`
  <div class="ra-cab">
@@ -76,11 +108,8 @@ export function abrirRepaso(tema){
  <div class="ra-pasos" role="group" aria-label="Elegir escena">
   ${d.escenas.map((s,i)=>`<button data-paso="${i}">${s.nombre}</button>`).join('')}
  </div>
- <details><summary>Segundo parcial · 4 de 14 bloques <span>Fuentes</span></summary>
-  <p>Banco de preguntas de Microbiología, UNLP, p. 1 y ${d.paginas.includes('–')?'pp.':'p.'} ${d.paginas}. El recuento incluye 12 comisiones y cuenta cada tema una vez por bloque. Los dibujos son esquemas sin escala.</p>
-  ${d.fuentes.map(([t,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${t}</a>`).join('')}
- </details>`;
- document.body.append(dialog);
+ ${fuentesTema(d)}`;
+ if(!dialog.isConnected)document.body.append(dialog);
  const $=q=>dialog.querySelector(q),boton=id=>$('[data-ra="'+id+'"]');
  const canvas=$('canvas'),c=canvas.getContext('2d'),barra=$('input');
  const pasos=[...dialog.querySelectorAll('[data-paso]')];
@@ -104,7 +133,8 @@ export function abrirRepaso(tema){
   $('.ra-info h3').textContent=practica?s.pregunta:s.titulo;
   $('.ra-info p').hidden=pregunta;
   $('.ra-info p').textContent=practica?(revelado?s.respuesta:''):s.texto;
-  canvas.setAttribute('aria-label',s.titulo+'. '+s.texto);
+  const caso=simulando&&d.grupos?.[actual].casos.find(x=>x.clave===clave);
+  canvas.setAttribute('aria-label',caso?[caso.entrada,caso.medio,caso.salida,caso.razon].join('. '):s.titulo+'. '+s.texto);
   boton('accion').hidden=!practica;
   boton('accion').textContent=pregunta?'Ver respuesta':actual===pasos.length-1?'Volver a practicar':'Siguiente pregunta';
   pasos.forEach((b,i)=>{
@@ -130,7 +160,7 @@ export function abrirRepaso(tema){
   const ancho=Math.round(800*escala);
   if(canvas.width!==ancho){canvas.width=ancho;canvas.height=Math.round(380*escala)}
   c.setTransform(canvas.width/800,0,0,canvas.height/380,0,0);
-  dibujar(c,tema,indice,t,imagenes,simulando?clave:'');
+  dibujar(c,tema,indice,t,imagenes,simulando?clave:'',d);
  }
  function tick(ahora){
   if(!dialog.open||!corriendo)return;
@@ -149,7 +179,7 @@ export function abrirRepaso(tema){
   tiempo=duracion*(i+(estatico ? .97 : 0));
   revelado=false;actual=-1;pintar();correr(iniciar);
  }
- const activar=crearSimulador({dialog,tema,animar,alCambiar:(i,visible,entrada)=>{
+ const activar=crearSimulador({dialog,tema,datos:d,arteCurso,animar,alCambiar:(i,visible,entrada)=>{
   clave=entrada;
   escena=i;cine=visible;ir(i,visible&&animar());
   if(visible&&animar())canvas.animate?.([{opacity:.48},{opacity:1}],{duration:250,easing:'ease-out'});
@@ -178,17 +208,20 @@ export function abrirRepaso(tema){
  const pausar=()=>{if(document.hidden||reducido.matches)correr(false)};
  const tamano=new ResizeObserver(()=>{if(dialog.open&&!corriendo)pintar()});
  dialog.addEventListener('close',()=>{
-  cancelAnimationFrame(frame);tamano.disconnect();document.removeEventListener('visibilitychange',pausar);
+  activar.cerrar?.();cancelAnimationFrame(frame);tamano.disconnect();document.removeEventListener('visibilitychange',pausar);
   reducido.removeEventListener('change',pausar);dialog.remove();
  },{once:true});
- barra.max=duracion;activar(true);dialog.showModal();tamano.observe(canvas);
+ barra.max=duracion;activar(true);
+ if(!dialog.open)dialog.showModal();else boton('simular').focus({preventScroll:true});
+ tamano.observe(canvas);
  document.addEventListener('visibilitychange',pausar);
  reducido.addEventListener('change',pausar);
- Promise.all([import('./mapa-repaso-arte.js?v=sistema-1'),Promise.all(d.imagenes.map(cargar))])
-  .then(([arte,pares])=>{
+ Promise.all([arteCurso||import('./mapa-repaso-arte.js?v=cursada-1'),Promise.all(d.imagenes.map(cargar)),
+  d.grupos?cargarFirma(d.paquete):null])
+  .then(([arte,pares,firma])=>{
    if(!dialog.open)return;
    if(!c)throw Error('Canvas');
-   imagenes=Object.fromEntries(pares);dibujar=arte.cuadro;pintar();
+   imagenes=Object.fromEntries(pares);d.firma=firma?.firma;dibujar=arte.cuadro;pintar();
    $('.ra-estado').hidden=true;boton('reproducir').disabled=false;correr(corriendo);
   }).catch(()=>{
    if(!dialog.open)return;
