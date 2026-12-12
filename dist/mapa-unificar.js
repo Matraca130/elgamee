@@ -1,0 +1,68 @@
+import {initial} from './mapa-exemplos.js';
+import {readBook,uid} from './mapa-modelo.js';
+import {suspendStudy} from './mapa-tempo-paginas.js';
+
+// As cópias antigas da importação mudavam o ID da página, mas não os dos nós.
+// Só os exemplos originais intactos podem ter todos os IDs diferentes.
+let modelos;
+function exemplo({nodes,...rest}){
+ const indices=new Map(nodes.map((n,i)=>[n.id,i]));
+ return JSON.stringify({...rest,nodes:nodes.map(({id,parent,...n})=>({...n,parent:indices.get(parent)??null}))});
+}
+function chave({id,...p}){
+ if(['cruzi','gondii','influenza'].includes(p.avatar)&&!p.links.length&&!p.memory?.length&&!p.study){
+  modelos??=new Set(readBook(initial()).pages.map(({id,...p})=>exemplo(p)));
+  if(modelos.has(exemplo(p)))return 'exemplo-'+p.avatar;
+ }
+ return JSON.stringify(p);
+}
+
+export function importarPaginas(book,data,now=Date.now()){
+ const existentes=new Set(readBook(book).pages.map(chave)),novas=[];
+ const {pages}=readBook(data);
+ for(const p of pages){
+  suspendStudy(p,now);
+  const key=chave(p);
+  if(existentes.has(key))continue;
+  existentes.add(key);
+  p.id=uid();
+  novas.push(p);
+ }
+ return {novas,ignoradas:pages.length-novas.length};
+}
+
+// Apenas páginas idênticas que ainda não têm uma base em comum. Não mexer
+// nas outras abas do mesmo livro ou ressuscitar uma exclusão já sincronizada.
+export function alinharNovas(base,local,remote,protegida){
+ const novas=local.pages.filter(p=>!Object.hasOwn(base,p.id)&&!remote.has(p.id));
+ if(!novas.length)return local;
+ const originais=new Map(local.pages.map(p=>[p.id,p]));
+ const candidatas=new Map();
+ for(const p of remote.values()){
+  if(!originais.has(p.id)&&!Object.hasOwn(base,p.id))candidatas.set(chave(p),p);
+ }
+ if(!candidatas.size)return local;
+ let current=local.current;
+ for(const p of novas){
+  const key=chave(p),match=candidatas.get(key);
+  if(!match||protegida?.(p.id))continue;
+  if(current===p.id)current=match.id;
+  originais.set(p.id,match);
+  candidatas.delete(key);
+ }
+ return {...local,current,pages:[...originais.values()]};
+}
+
+// A limpeza manual conserva a aba ativa e não desvincula conversas locais.
+export function copiasIguais(book,protegida){
+ const grupos=new Map();
+ for(const p of readBook(book).pages){
+  if(p.study?.session||protegida?.(p.id))continue;
+  const key=chave(p);
+  if(!grupos.has(key))grupos.set(key,[]);
+  const ids=grupos.get(key);
+  if(p.id===book.current)ids.unshift(p.id);
+  else ids.push(p.id);
+ }
+ return new Set([...grupos.values()].flatMap(ids=>ids.slice(1)));
+}

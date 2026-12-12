@@ -10,7 +10,8 @@ import {memoria} from './mapa-memoria.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
 import {initial,sources} from './mapa-exemplos.js';
-import {abrirChat} from './mapa-chat.js';
+import {abrirChat,temConversaLocal} from './mapa-chat.js';
+import {copiasIguais,importarPaginas} from './mapa-unificar.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
@@ -113,11 +114,28 @@ const fichas=catalogo({paginas:()=>book.pages,elegir:id=>{
  commit(()=>{book.pages.push(p);book.current=p.id});
  notify('Agregá tus palabras con + y marcá cada tema al terminar.');
 }});
+// O nome continua editável. A indicação de versão nunca é gravada no título.
+function rotulosDeVersao(){
+ const grupos=new Map(),labels=new Map();
+ for(const p of book.pages){
+  const name=rootOf(p).title.trim().toLowerCase();
+  if(!grupos.has(name))grupos.set(name,[]);
+  grupos.get(name).push(p);
+ }
+ for(const group of grupos.values())if(group.length>1){
+  group.forEach((p,i)=>{
+   const {hechos,total}=progreso(p);
+   labels.set(p,p.personaje?'Ficha '+hechos+'/'+total+' · '+(i+1):'Mapa '+(i+1));
+  });
+ }
+ return labels;
+}
 function renderTabs(){
  timer.refresh();
  fichas.actualizar();
  document.title=root().title+' · Mapa mental · Atlas Viral';
- tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
+ const labels=rotulosDeVersao();
+ tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${labels.has(p)?'<small class="map-version">'+labels.get(p)+'</small>':''}${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
  tabs.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
@@ -424,11 +442,11 @@ function search(onlyPages=false){
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  modal(onlyPages?'Minhas páginas':'Buscar nos mapas',`<input type="search" id="query" aria-label="Buscar" placeholder="${onlyPages?'Nome da página':'Tópico ou palavra das notas'}"><div id="hits" class="results"></div>`);
  const fill=()=>{
-  const query=clean($('#query').value.trim()),results=[];
+  const query=clean($('#query').value.trim()),results=[],labels=rotulosDeVersao();
   for(const p of book.pages)for(const n of (onlyPages?[rootOf(p)]:p.nodes)){
    if(clean(n.title+' '+n.note).includes(query))results.push({p,n});
   }
-  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
+  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}${labels.has(p)?' · '+labels.get(p):''}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
   $('#hits').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const {p,n}=results[+b.dataset.hit];box.close();
@@ -446,7 +464,28 @@ function search(onlyPages=false){
  box.querySelector('form').onsubmit=e=>{e.preventDefault();$('#hits button')?.click()};
 }
 function backup(){
- modal('Salvamento e cópias',`<p>Entre com a mesma conta do ChatGPT em cada dispositivo para sincronizar seus mapas. Uma cópia também fica neste navegador. Caso haja alterações diferentes, as versões são preservadas em páginas separadas. O acervo de PDFs precisa ser conectado em cada dispositivo.</p><div class="results"><a href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top">Entrar com ChatGPT</a><button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button><button type="button" id="import">${icon('upload')}Importar mapas</button></div>`);
+ const repetidas=copiasIguais(book,temConversaLocal);
+ const resumo=repetidas.size?
+  `<button type="button" id="unify">${icon('pages')}Revisar cópias idênticas (${repetidas.size})</button>`:
+  `<p class="map-clean">${icon('check')} Nenhuma cópia idêntica para unir.</p>`;
+ modal('Salvamento e cópias',`<p>Entre com a mesma conta nos seus dispositivos para sincronizar os mapas. Mudanças compatíveis são reunidas. Versões em conflito ficam separadas.</p>
+  <div class="results"><a href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top">Entrar com ChatGPT</a>
+  <button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button>
+  <button type="button" id="import">${icon('upload')}Importar mapas</button>
+  ${resumo}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
+ if(repetidas.size)$('#unify').onclick=()=>{
+  const lista=book.pages.filter(p=>repetidas.has(p.id));
+  modal('Unir cópias idênticas?',`<p>Uma página de cada grupo vai ficar no mapa. As páginas com anotações diferentes, sessões em andamento ou conversas locais ficam separadas.</p>
+   <ul>${lista.map(p=>'<li>'+escape(rootOf(p).title)+'</li>').join('')}</ul>
+   <p>Você pode desfazer com Ctrl+Z.</p>`,()=>{
+    const atuais=copiasIguais(book,temConversaLocal);
+    if(atuais.size!==repetidas.size||[...atuais].some(id=>!repetidas.has(id))){
+     notify('Os mapas mudaram. Confira as cópias novamente.');backup();return false;
+    }
+    commit(()=>{book.pages=book.pages.filter(p=>!atuais.has(p.id))},false);
+    notify('Cópias idênticas reunidas.');
+   },'Unir cópias');
+ };
  $('#download').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(studyBackup(book),null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='Atlas-Viral-Mapas.json';link.click();
@@ -459,10 +498,11 @@ $('#file').onchange=async e=>{
  box.close();
  try{
   if(file.size>10000000)throw Error();
-  const fresh=readBook(JSON.parse(await file.text())).pages;
-  for(const p of fresh){p.id=uid();suspendStudy(p)}
-  chosen=null;commit(()=>{book.pages.push(...fresh);book.current=fresh[0].id});
-  notify(fresh.length+' página(s) importada(s).');
+  const data=JSON.parse(await file.text());
+  const {novas,ignoradas}=importarPaginas(book,data);
+  if(!novas.length){notify('Tudo atualizado. Essas páginas já estão no mapa.');return}
+  chosen=null;commit(()=>{book.pages.push(...novas);book.current=novas[0].id});
+  notify(novas.length+' página(s) importada(s).'+(ignoradas?' '+ignoradas+' já estavam no mapa.':''));
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
 };
 function chat(request){
@@ -850,7 +890,7 @@ sync=createMapSync({
   refreshBook(next);
   try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
  },
- readBook,uid,hadLocal:hadLocal||loadError,initialBook,
+ readBook,uid,hadLocal:hadLocal||loadError,initialBook,protegida:temConversaLocal,
  status:(mode,message)=>{
   const el=$('#saved');el.querySelector('span').textContent=message;
   el.classList.toggle('warn',['signin','offline','conflict','large'].includes(mode));

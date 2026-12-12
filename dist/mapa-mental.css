@@ -43,6 +43,10 @@ main{flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden}
 .tab[aria-current]{color:#e2dcff;background:#2b2647;border-color:#5c4e8a}
 .tab .kebab{display:flex;color:#c4b6fd;align-items:center;padding:6px 3px;margin:0 -4px 0 2px}
 .tab .kebab svg{width:16px}
+.tab .map-version{color:#d7cffc;background:#9381e326;padding:2px 6px;border-radius:6px;font-size:.8rem}
+#box .map-clean{display:flex;align-items:center;gap:10px;color:#7bdfc6;margin:7px 12px 15px}
+#box .map-clean svg{width:18px;flex:none}
+#box .results+small{display:block;color:var(--muted);line-height:1.5}
 .tab .thumb{width:25px;height:25px}
 #pages .new{color:#a7b1c7;padding:0 10px}
 #pages .new svg{width:17px}

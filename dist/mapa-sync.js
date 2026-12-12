@@ -1,3 +1,5 @@
+import {alinharNovas} from './mapa-unificar.js';
+
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
 const fingerprint=value=>{
@@ -6,19 +8,116 @@ const fingerprint=value=>{
  for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}
  return `${text.length}:${a>>>0}:${b>>>0}`;
 };
+// Guardamos assinaturas, sem repetir textos, desenhos ou histórico no armazenamento.
+// Metadados antigos com apenas a assinatura geral continuam válidos.
+function partes({nodes,study,explanation,memory,memorySplit,memoryDual,...mapa}){
+ return {
+  mapa:fingerprint(mapa),study:fingerprint(study),explanation:fingerprint(explanation),
+  memoria:fingerprint([memory,memorySplit,memoryDual]),
+  nodes:nodes.map(({id,completo,...node})=>[id,fingerprint(node),!!completo])
+ };
+}
 const fingerprints=book=>Object.fromEntries(book.pages.map(p=>[p.id,fingerprint(p)]));
-export function mergeBooks(base,local,remote,uid){
- const l=new Map(local.pages.map(p=>[p.id,p])),r=new Map(remote.pages.map(p=>[p.id,p]));
+function snapshot(book){
+ return {
+  base:fingerprints(book),
+  parts:Object.fromEntries(book.pages.map(p=>[p.id,partes(p)]))
+ };
+}
+function origem(base,l,r){
+ if(l===r||r===base)return 'local';
+ if(l===base)return 'remote';
+ return null;
+}
+// Ao digitar com +, os novos nós são anexados depois dos anteriores.
+// Só alinhe dois acréscimos iguais quando nenhum dos dois tem outras referências.
+function acrescentar(base,local,remote){
+ const n=base.nodes.length;
+ if(!base.nodes.every(([id],i)=>local.nodes[i]?.id===id&&remote.nodes[i]?.id===id))return;
+ const itens=[...remote.nodes],remotos=new Map(itens.map(node=>[node.id,node]));
+ const usados=new Set(local.nodes.slice(n).map(node=>node.id)),renomeados=new Map();
+ const chave=({id,...node})=>JSON.stringify(node);
+ const candidatos=new Map();
+ for(const node of remote.nodes.slice(n)){
+  const key=chave(node);
+  if(!candidatos.has(key))candidatos.set(key,[]);
+  candidatos.get(key).push(node.id);
+ }
+ for(const node of local.nodes.slice(n)){
+  if(remotos.has(node.id))continue;
+  const parent=renomeados.get(node.parent)??node.parent;
+  const novo=parent===node.parent?node:{...node,parent};
+  const iguais=candidatos.get(chave(novo));
+  const match=iguais?.find(id=>!usados.has(id));
+  if(!match){itens.push(novo);continue}
+  if(local.links.some(e=>e.a===node.id||e.b===node.id)||local.memory?.some(row=>row.topic===node.id))return;
+  usados.add(match);renomeados.set(node.id,match);
+ }
+ return itens;
+}
+function conciliar(base,local,remote){
+ if(!base?.nodes)return;
+ const l=partes(local),r=partes(remote);
+ const src=k=>origem(base[k],l[k],r[k]);
+ const mapa=src('mapa'),tempo=src('study'),texto=src('explanation'),memoria=src('memoria');
+ if(!mapa||!tempo||!texto||!memoria)return;
+ const pages={local,remote},m=pages[memoria];
+ const ids=p=>JSON.stringify(p.nodes.map(([id])=>id));
+ const ordem=origem(ids(base),ids(l),ids(r));
+ const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote);
+ if(!estrutura)return;
+ const index=p=>new Map(p.nodes.map(([id,hash,feito])=>[id,{hash,feito}]));
+ const anterior=index(base),esq=index(l),dir=index(r);
+ const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
+ const a=nodesById(local),b=nodesById(remote),nodes=[];
+ for(const [id,old] of anterior){
+  // Se um dispositivo removeu o ramo que o outro editou, mantenha as duas versões.
+  const left=esq.get(id),right=dir.get(id);
+  if(!left||!right){
+   const outro=left||right;
+   if(outro&&(old.hash!==outro.hash||old.feito!==outro.feito))return;
+  }
+ }
+ for(const n of estrutura){
+  const id=n.id,old=anterior.get(id),left=esq.get(id),right=dir.get(id);
+  if(!left||!right){nodes.push(n);continue}
+  const body=origem(old?.hash,left.hash,right.hash),done=origem(old?.feito,left.feito,right.feito);
+  if(!body||!done)return;
+  const merged={...(body==='local'?a:b).get(id)};
+  if((done==='local'?left:right).feito)merged.completo=true;
+  else delete merged.completo;
+  nodes.push(merged);
+ }
+ const result={...pages[mapa],nodes,study:pages[tempo].study,explanation:pages[texto].explanation,
+  memory:m.memory,memorySplit:m.memorySplit,memoryDual:m.memoryDual};
+ const seen=new Set();
+ for(const n of nodes){
+  if(n.parent!=null&&!seen.has(n.parent))return;
+  seen.add(n.id);
+ }
+ if(result.links.some(e=>!seen.has(e.a)||!seen.has(e.b))||
+    result.memory?.some(row=>seen.has(row.id)||(row.topic&&!seen.has(row.topic))))return;
+ return result;
+}
+
+export function mergeBooks(base,local,remote,uid,parts={},protegida){
+ const r=new Map(remote.pages.map(p=>[p.id,p]));
+ local=alinharNovas(base||{},local,r,protegida);
+ const l=new Map(local.pages.map(p=>[p.id,p]));
  const pages=[];let conflicts=0;
  for(const id of new Set([...Object.keys(base||{}),...l.keys(),...r.keys()])){
   const lp=l.get(id),rp=r.get(id),before=base?.[id]??null,lh=fingerprint(lp),rh=fingerprint(rp);
   if(lh===rh){if(lp)pages.push(lp);continue}
   if(lh===before){if(rp)pages.push(rp);continue}
   if(rh===before){if(lp)pages.push(lp);continue}
+  if(lp&&rp&&before){
+   const merged=conciliar(parts[id],lp,rp);
+   if(merged){pages.push(merged);continue}
+  }
   conflicts++;
   if(rp)pages.push(rp);
   if(lp){
-   if(rp){const copy=structuredClone(lp);copy.id=uid();copy.nodes[0].title=copy.nodes[0].title.slice(0,93)+' (cópia deste dispositivo)';pages.push(copy)}
+   if(rp){pages.push({...lp,id:uid()})}
    else pages.push(lp);
   }
  }
@@ -27,13 +126,13 @@ export function mergeBooks(base,local,remote,uid){
  return {book:{v:1,pages,current:pages.some(p=>p.id===local.current)?local.current:pages[0].id},conflicts};
 }
 
-export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice}){
+export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida}){
  let meta=null,started=false,running=false,dirty=false,timer=null,mode='connecting',blocked=false;
  try{meta=JSON.parse(localStorage.getItem(META)||'null')}catch{}
  const show=(state,message)=>{mode=state;status(state,message)};
  const schedule=(delay=800)=>{if(blocked)return;clearTimeout(timer);timer=setTimeout(sync,delay)};
- const writeMeta=(userId,revision,base)=>{
-  meta={userId,revision,base};
+ const writeMeta=(userId,revision,sent)=>{
+  meta={userId,revision,...sent};
   try{localStorage.setItem(META,JSON.stringify(meta))}catch{notice('Não foi possível guardar o estado da sincronização neste navegador.')}
  };
  async function sync(){
@@ -56,25 +155,30 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     if(!hadLocal&&!meta&&JSON.stringify(raw)===initialBook)merged=remote;
     else {
      // Na mesma revisão, o servidor ainda tem a base exata, mesmo com assinaturas antigas.
-     const base=meta&&meta.revision===data.revision?fingerprints(remote):meta?.base||{};
-     const result=mergeBooks(base,local,remote,uid);merged=result.book;
+     const prior=meta?.revision===data.revision?{base:fingerprints(remote)}:meta;
+     const result=mergeBooks(prior?.base||{},local,remote,uid,prior?.parts,protegida);
+     merged=readBook(result.book);
      if(result.conflicts)notice('Havia alterações diferentes: as duas versões foram preservadas em páginas separadas.');
     }
     if(JSON.stringify(merged)!==JSON.stringify(local))setBook(merged);
    }
    hadLocal=true;
    // Calcule as assinaturas antes do PUT. O usuário pode continuar escrevendo durante o envio.
-   const sent=fingerprints(merged);
-   if(remote&&JSON.stringify(merged)===JSON.stringify(remote)){
+   const sent=snapshot(merged);
+   // Trocar de aba em um dispositivo não deve gerar revisões sucessivas no outro.
+   if(remote&&JSON.stringify(merged.pages)===JSON.stringify(remote.pages)){
     writeMeta(data.userId,data.revision,sent);show('account','Salvo na conta');return;
    }
-   const snapshot=JSON.stringify(getBook());
+   // Se o envio perder uma corrida, a próxima tentativa deve comparar com a
+   // revisão que já incorporamos, sem recriar o mesmo conflito.
+   if(remote&&meta?.revision!==data.revision)writeMeta(data.userId,data.revision,snapshot(remote));
+   const beforeSend=JSON.stringify(getBook());
    const response=await fetch('/api/mapas',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:data.revision,book:merged})});
    if(response.status===409){dirty=true;return}
    if(response.status===413){show('large','Mapa grande demais · Exportar');notice('A cópia na conta excede o limite. Exporte seus mapas para preservá-los.');return}
    if(!response.ok)throw Error('network');
    const saved=await response.json();writeMeta(data.userId,saved.revision,sent);
-   if(JSON.stringify(getBook())!==snapshot)dirty=true;
+   if(JSON.stringify(getBook())!==beforeSend)dirty=true;
    show(dirty?'saving':'account',dirty?'Sincronizando…':'Salvo na conta');
   }catch{show('offline','Salvo neste navegador · Sem conexão')}
   finally{running=false;if(dirty&&!blocked)schedule(100)}
