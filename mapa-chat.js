@@ -218,9 +218,11 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   el('result').hidden=false;
   el('prompt').textContent=prompt;
   el('source').textContent=label;
-  el('reply').textContent=text;
+  el('reply').textContent=label==='Tus apuntes'?text.replace(/^De tus apuntes\n/,''):text;
   el('saveActions').hidden=!complete;
-  el('list').hidden=!complete||!titulosDeLista(text).length;
+  // No ofrecer una lista que solo volvería a crear los mismos temas.
+  el('list').hidden=!complete||!titulosDeLista(text).length||
+   Boolean(propuesta(page,target(),'',text,'lista').error);
   if(complete)last={prompt,text,scope:scope.value};
  }
  function preview(plan){

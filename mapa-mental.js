@@ -22,7 +22,7 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
 import {initial,sources} from './mapa-exemplos.js';
-import {abrirChat,temConversaLocal} from './mapa-chat.js';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=voz-1';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
