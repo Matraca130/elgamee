@@ -1,5 +1,5 @@
-import {barraMapa} from './mapa-barra.js?v=parasitos-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=gestos-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=canto-1';
+import {barraMapa} from './mapa-barra.js?v=canto-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
@@ -43,7 +43,7 @@ import {abrirRepaso,botonRepaso} from './mapa-repaso.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=parasitos-1';
 import {createMapSync} from './mapa-sync.js?v=essencial-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
-import {tituloDireto} from './mapa-titulo.js?v=bolinha-1';
+import {tituloDireto} from './mapa-titulo.js?v=canto-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=gestos-1';
 import {destinoRapido} from './mapa-destino-rapido.js';
@@ -227,7 +227,11 @@ function remember(before,correcao){
  if(historyStack.length>60)historyStack.shift();
  future.length=0;
 }
-const termos=animacoesTermos({board,vista:()=>({nos:graph.visible,view}),livro:()=>book,elemento:id=>graph?.map.get(id)?.el,modal,escape});
+const termos=animacoesTermos({
+ board,livro:()=>book,no:id=>graph?.map.get(id)?.n,modal,escape,
+ podeEspiar:()=>tool==='select'&&!gesture&&!pinch&&!draft&&campoDirecto.hidden&&
+  !memory.lists.isPicking()&&!document.querySelector('dialog[open]')
+});
 $('#fx-termos').onclick=()=>{$('#fx-close').click();comandoRapido('termos')};
 let pendingTitle=false,pendingAnchor,pendingBurst;
 const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,
@@ -2495,7 +2499,8 @@ sync=estatico?null:createMapSync({
  status:mostrarEstado,notice:notify
 });
 const abrirEfeitos=location.search==='?efeitos=1';
-if(abrirEfeitos)window.history.replaceState(null,'',location.pathname);
+const mostrarMiniatura=location.search==='?miniatura=1';
+if(abrirEfeitos||mostrarMiniatura)window.history.replaceState(null,'',location.pathname);
 if(!loadError&&!location.search){
  const pendiente=respaldo.recuperar(page()),marcas=tramo.recuperar();
  if(pendiente?.libre){
@@ -2513,6 +2518,7 @@ if(!loadError&&!location.search){
 }
 if(!loadError)sync?.start();
 if(abrirEfeitos&&!loadError&&!box.open)$('#fx-open').click();
+if(mostrarMiniatura&&!loadError&&!draft&&!box.open)termos.rever({title:'Síndrome de Löffler'});
 if(location.search==='?animacoes=1'){
  window.history.replaceState(null,'',location.pathname);
  if(!loadError&&!box.open)termos.abrir('pulmoes');
