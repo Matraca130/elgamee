@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {repasos,temaDeFicha,esRepaso} from '../dist/mapa-repaso-datos.js';
+import {accesosParciales,botonRepaso,duracion,posicion} from '../dist/mapa-repaso.js';
+import {personajes,fichaNueva} from '../dist/mapa-estudio.js';
+import {initial} from '../dist/mapa-exemplos.js';
+import {gerarPublicacao} from '../scripts/publicacao-atlas.mjs';
+import {fileURLToPath} from 'node:url';
+
+test('Auditoría del catálogo de parasitología y sus vectores',async()=>{
+ const grupos={},nombres=new Set(),hashes=new Set();
+ for(const f of personajes.values()){
+  if(f.grupo==='Virus')continue;
+  grupos[f.grupo]=(grupos[f.grupo]||0)+1;
+  if(f.grupo!=='Vectores')nombres.add(f.nombre);
+  assert.equal(f.imagen,'personajes-estudio/'+f.id+'.webp');
+  const b=await readFile(new URL('../dist/'+f.imagen,import.meta.url));
+  assert.equal(b.toString('ascii',8,12),'WEBP');
+  const hash=createHash('sha256').update(b).digest('hex');
+  assert.ok(!hashes.has(hash),f.id);
+  hashes.add(hash);
+ }
+ assert.deepEqual(grupos,{Protozoos:28,Helmintos:23,'Ectoparásitos':6,Vectores:4});
+ assert.equal(nombres.size,47);
+});
+
+test('Una misma animación en cada forma, sin editar fichas ni confundir al vector',()=>{
+ for(const [k,d] of Object.entries(repasos)){
+  assert.equal(d.escenas.length,4);assert.ok(d.imagenes.includes(d.portada));
+  for(const s of d.escenas)for(const key of ['nombre','titulo','texto','pregunta','respuesta'])assert.ok(s[key]);
+  for(const id of d.imagenes){
+   const f=fichaNueva(id),antes=structuredClone(f);
+   assert.equal(temaDeFicha(f),k);assert.ok(botonRepaso(f).includes('data-repaso="'+k+'"'));
+   assert.deepEqual(f,antes);
+  }
+ }
+ assert.equal(temaDeFicha(initial().pages[0]),'chagas');
+ assert.equal(botonRepaso(fichaNueva('taenia-solium-adulto')),'');
+ assert.equal(botonRepaso(fichaNueva('aedes-aegypti')),'');
+ assert.equal(esRepaso('__proto__'),false);assert.equal(esRepaso('constructor'),false);
+ assert.equal((accesosParciales('','').match(/data-repaso=/g)||[]).length,2);
+ assert.ok(accesosParciales('HIDATIDOSIS','Helmintos').includes('data-repaso="hidatidosis"'));
+ assert.equal(accesosParciales('Chagas','Virus'),'');
+});
+test('El reloj se detiene en el cuadro final y permite cambiar de etapa sin salteos',()=>{
+ for(let i=0;i<4;i++){
+  assert.deepEqual(posicion(i*duracion),{indice:i,t:0});
+  assert.deepEqual(posicion((i+.5)*duracion),{indice:i,t:.5});
+ }
+ assert.deepEqual(posicion(-1),{indice:0,t:0});
+ assert.deepEqual(posicion(32),{indice:3,t:1});
+ assert.deepEqual(posicion(50),{indice:3,t:1});
+});
+test('El mapa para el PC incluye ambos dibujos animados y las imágenes de estudio',async()=>{
+ const {assets,plan}=await gerarPublicacao(fileURLToPath(new URL('../dist',import.meta.url)));
+ const archivos=['mapa-repaso.js','mapa-repaso-arte.js','mapa-repaso-datos.js','mapa-repaso.css'];
+ for(const [k,d] of Object.entries(repasos)){
+  archivos.push('mapa-repaso-'+k+'.js',...d.imagenes.map(id=>personajes.get(id).imagen));
+ }
+ for(const ruta of archivos){assert.ok(plan.web[ruta],ruta);assert.ok(assets['/'+ruta],ruta)}
+});

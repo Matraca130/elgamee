@@ -1,5 +1,5 @@
 import {animacoesTermos} from './mapa-termos-painel.js?v=termos-1';
-import {barraMapa} from './mapa-barra.js?v=grupos-1';
+import {barraMapa} from './mapa-barra.js?v=parasitos-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
@@ -38,7 +38,9 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=libres-1';
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=essencial-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=grupos-1';
+import {esRepaso} from './mapa-repaso-datos.js';
+import {abrirRepaso,botonRepaso} from './mapa-repaso.js';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=parasitos-1';
 import {createMapSync} from './mapa-sync.js?v=essencial-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=bolinha-1';
@@ -503,14 +505,14 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const orden=etapas.get(n.id);
   const numero=orden?'<span class="bc-orden" aria-hidden="true">'+orden+'</span>':'';
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
-  const content=isBase?`<div class="halo">${retrato(p)}</div>${title}`:
+  const content=isBase?`<div class="halo">${retrato(p)}${botonRepaso(p)}</div>${title}`:
     numero+(isTopic?`<div class="label">${control}${title}${ciclo}</div>`:title+ciclo);
   const loss=accionOlvido(missed.has(n.id))+' · '+label;
   const miss=n===draft?.node?'':`<button class="miss-node${details.has(n.id)?' has-details':''}" lang="es" title="${loss}" aria-label="${loss}" aria-pressed="${missed.has(n.id)}">${icon('doubt')}</button>`;
   const flag=n===draft?.node?'':botaoMemoria(n);
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
  }).join('');
  paintPoints();
  syncPhase(nodes);
@@ -1744,6 +1746,8 @@ function fingers(){
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(b.x-a.x,b.y-a.y))};
 }
 board.addEventListener('click',e=>{
+ const repaso=e.target.closest('[data-repaso]');
+ if(repaso){if(!memory.lists.isPicking())abrirRepaso(repaso.dataset.repaso);return}
  const referencia=e.target.closest('.cor-vinculo');
  if(referencia&&tool==='select'){
   const n=find(page(),referencia.closest('.node').dataset.id);
@@ -1861,7 +1865,7 @@ board.addEventListener('pointerdown',e=>{
  if(memory.lists.isPicking()&&e.target.closest('.node')){
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
- if(e.target.closest('.memory-point,.cor-vinculo,.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
+ if(e.target.closest('.memory-point,.cor-vinculo,.bc-ramo,.ra-abrir,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
  if(e.target.closest('.flag,.miss-node')){e.preventDefault();recent=null;return}
  const atajo=e.target.closest('[data-atajo]');
  if(atajo){
@@ -2070,7 +2074,7 @@ document.addEventListener('keydown',e=>{
   if(teclaBorrar(e))borrarSeleccion(e.key);
   return;
  }
- if(e.target.closest('#teclas-nodo,textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
+ if(e.target.closest('#teclas-nodo,textarea,input,select,[contenteditable=true],.bc-ramo,.ra-abrir,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
  if(selectedEdge&&e.key==='Escape'){e.preventDefault();clearEdge();board.focus({preventScroll:true});return}
  if(tool==='tramo'){
   if(e.target.closest('#tramo-bar select'))return;
@@ -2500,7 +2504,13 @@ if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  },{once:true});
 }
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
-if(cicloInicial){
+const repasoInicial=consultaInicial.get('repaso');
+if(esRepaso(repasoInicial)){
+ abrirRepaso(repasoInicial)?.addEventListener('close',()=>{
+  consultaInicial.delete('repaso');
+  window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
+ },{once:true});
+}else if(cicloInicial){
  ciclos.abrir(null,cicloInicial);
  document.getElementById('bio-ciclo').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
 }else if(new URLSearchParams(location.search).has('personajes')){

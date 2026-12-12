@@ -1,4 +1,4 @@
-import {selectorRapido} from './mapa-seletor-vista.js?v=grupos-1';
+import {selectorRapido} from './mapa-seletor-vista.js?v=parasitos-1';
 import {icon} from './mapa-icones.js';
 
 const key='atlas-mapa-atalhos-1';

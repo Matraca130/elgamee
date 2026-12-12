@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Revisão animada dos parasitos](../../dist/mapa-mental.html?personajes=parcial)**. Em **Personajes → Parciales**, abra **Chagas** ou **Hidatidosis**. A aba **Preguntame** oculta o desenho até revelar a resposta. Em **Cursada** e no foco, a busca por estágio diferencia, por exemplo, amastigota e tripomastigota. [Acervo, critérios e testes](../decisoes/mapa-mental.md#revisão-animada-dos-parasitos).
+
 - **[Efeitos do mapa](../../dist/mapa-mental.html?efeitos=1)**. Combine cores e tamanhos sem alterar a ficha. **Tons do ramo** clareia a cor de cada tema conforme os tópicos se afastam do centro. **Por nível** usa a mesma cor para temas e muda a cor nos níveis seguintes. Os controles de tamanho ajustam todos os títulos juntos ou separam temas, palavras e detalhes. [Opções e preferências](../decisoes/mapa-mental.md#cores-formas-e-animações).
 
 - **[Animações dos termos](../decisoes/mapa-mental.md#animações-dos-termos)**. Na bolinha, abra **Animações** para repetir, ocultar ou restaurar uma miniatura sem apagar a palavra. *Löffler* e *Loafer* exibem a mesma imagem de pulmões. O mapa aprende expressões frequentes a partir de três confirmações.
