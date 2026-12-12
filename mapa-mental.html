@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="./mapa-olvidos.css">
 <link rel="stylesheet" href="./mapa-ciclo.css">
 <link rel="stylesheet" href="./mapa-reagrupar.css">
+<link rel="stylesheet" href="./mapa-explicar.css">
 <script type="module" src="./mapa-mental.js"></script>
 <meta name="atlas-progresso-local">
 </head>
@@ -39,6 +40,7 @@
   </button>
   <button id="time-fast" hidden></button>
  </div>
+ <button data-do="rapida" id="ex-open" lang="es" aria-label="Explicación rápida" title="Explicar (E) · Palabras clave (K)" aria-keyshortcuts="E K" aria-controls="recall" aria-expanded="false"><i data-i="pen"></i><span>Explicar</span></button>
  <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
  <button data-do="olvidos" id="miss-open" lang="es" title="Olvidos" aria-controls="recall" aria-expanded="false"><i data-i="doubt"></i><span>Olvidos</span><b hidden id="miss-count"></b></button>
  <button data-do="chat" class="ai" title="Perguntar à IA"><i data-i="spark"></i><span>Perguntar à IA</span></button>
@@ -152,10 +154,23 @@
    <textarea id="speech" rows="5" maxlength="16000" placeholder="Explique a página de memória, por voz ou por escrito."></textarea>
    <button id="pin-speech" lang="es" type="button" hidden><i data-i="doubt"></i>Agregar selección a Olvidos</button>
    <div id="interim" aria-live="polite"></div>
+   <div class="ex-actions">
    <button id="talk"><i data-i="mic"></i><span>Explicar tudo</span></button>
+   <button class="primary" id="ex-extract" lang="es" title="Organizar las palabras de la explicación o la selección (Ctrl o ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><i data-i="flow"></i>Al mapa</button>
+   </div>
    <button id="review" class="primary"><i data-i="spark"></i>Revisar tudo</button>
    <div class="rec-msg" id="check-words" hidden></div>
    <div class="rec-msg" role="status" id="rev-status"></div>
+   <div id="ex-keys" lang="es">
+    <label for="fast-words">Palabras clave</label>
+    <div class="ex-row">
+     <textarea id="fast-words" rows="1" enterkeyhint="done" placeholder="huevo, corticado…" aria-describedby="ex-help"></textarea>
+     <button id="ex-send" class="primary" aria-label="Ubicar palabras en el mapa" title="Ubicar palabras (Enter)" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M20 5v10H4m6-6-6 6 6 6"/></svg></button>
+    </div>
+    <p id="ex-help">Separá con comas y pulsá Enter. El mapa elige la rama.</p>
+    <div id="ex-result" role="status" aria-live="polite"></div>
+    <button id="ex-undo" type="button" hidden><i data-i="undo"></i>Deshacer</button>
+   </div>
   </section>
   <section class="rec-unit" id="refs" hidden>
    <div class="rec-title">PDFs de estudo</div>
