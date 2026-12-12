@@ -5,7 +5,7 @@ import {dibujoHuesped} from './mapa-simular-huesped.js';
 
 // La consigna es independiente del reproductor. La hipótesis solo se conserva
 // al comparar entradas del mismo experimento y nunca se escribe en la ficha.
-export function crearSimulador({dialog,tema,datos,arteCurso,animar,alCambiar,verEscena}){
+export function crearSimulador({dialog,tema,datos,arteCurso,animar,inicio,alCambiar,verEscena}){
  const grupos=datos.grupos||sistemas[tema];
  let detener;
  function limpiar(){detener?.();detener=null}
@@ -44,7 +44,9 @@ export function crearSimulador({dialog,tema,datos,arteCurso,animar,alCambiar,ver
  normal.before(zona);
  const $=s=>zona.querySelector(s);
  const marcar=(k,v)=>zona.querySelectorAll('[data-'+k+']').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset[k])===v));
- let eje=0,entrada=0,opcion=null,previa=null;
+ let eje=Number.isInteger(inicio?.eje)&&grupos[inicio.eje]?inicio.eje:0;
+ let entrada=Number.isInteger(inicio?.caso)&&grupos[eje].casos[inicio.caso]?inicio.caso:0;
+ let opcion=null,previa=null;
  function iniciar(){
   const grupo=grupos[eje];
   marcar('eje',eje);

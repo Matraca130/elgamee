@@ -1,5 +1,5 @@
 import {entradas,temaPersonaje} from './mapa-curso-indice.js';
-import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=cursada-1';
+import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=escritura-1';
 import {indiceDeMapas,gruposDelIndice,formaSolicitada,palabrasDeBusqueda} from './mapa-seletor.js?v=parasitos-1';
 import {portadaMapas} from './mapa-seletor-vista.js?v=parasitos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';
@@ -21,7 +21,7 @@ export function botonTema(n,titulo){
  const accion=(n.completo?'Reabrir ':'Completar ')+titulo;
  return '<button type="button" class="marcar-tema" lang="es" title="'+accion+'" aria-label="'+accion+'" aria-pressed="'+!!n.completo+'">'+icon('check')+'</button>';
 }
-export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:actualId,retrato,abrirMapa}){
+export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,mapas,actual:actualId,retrato,abrirMapa}){
  const dialog=document.createElement('dialog');
  dialog.id='catalogo-estudio';dialog.lang='es';dialog.setAttribute('aria-labelledby','ce-titulo');
  dialog.innerHTML=`
@@ -158,6 +158,11 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
    $('.ce-grupos').hidden=portada||!!unidad;
    grid.classList.toggle('ce-portada',portada);
    if(simular)resumen.innerHTML='<p class="ce-simulacion-nota">'+(unidad?unidad.clases.length:clases.length)+' temas · 9 casos y 4 preguntas orales por tema. Elegí una hipótesis y cambiá una condición para compararlas.</p>';
+   if(simular&&practicar){
+    const btn=document.createElement('button');btn.type='button';btn.className='dg-practicar';
+    btn.innerHTML=icon('pen')+'Escribir y animar';btn.onclick=()=>practicar();
+    resumen.querySelector('.ce-simulacion-nota').append(btn);
+   }
    if(portada)grid.innerHTML=galeriaTemas(bloques,simular);
    else{
     const temas=new Map(bloques.flatMap(b=>b.clases.map(c=>[c.id,b.area+' '+b.titulo])));

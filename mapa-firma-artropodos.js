@@ -56,6 +56,32 @@ export function firma(c,id,t,caso={},images={}){
   for(let i=-3;i<=3;i++)el(i*20,58-1.2*i*i,8,5,'#e87882',null,0,i*-.13);
  }
  function vinchuca(){
+  if(caso.entrada==='Antes de eclosionar'){
+   for(let i=-1;i<=1;i++)poner(i*46,i?20:-10,1.73+.52*f(.05,.84),i*.34,()=>{
+    huevo(0,0,1.68,0);el(0,-19,9,3,crema,tinta,1.6);
+   });
+   return;
+  }
+  if(caso.entrada==='Miocardio'||caso.entrada==='Intestino medio'){
+   const mio=caso.entrada==='Miocardio';
+   if(mio){
+    el(0,0,87,65,tono(-65,132,'#ffbd8f','#f06f6f','#a24774'));
+    el(-47,-1,25,31,'#a5548d','#803161');el(-51,-5,13,17,'#773462',null);
+   }else{
+    linea('M-61 -32Q0 -55 61 -32M-61 32Q0 55 61 32','#a94560',29);
+    linea('M-61 -32Q0 -55 61 -32M-61 32Q0 55 61 32',salmon,19);
+   }
+   for(let j=0;j<2;j++)for(let i=0;i<2;i++){
+    const u=f(.04,.44),v=f(.44,.91);
+    poner((mio?23:0)+(i*2-1)*v*22,(j*2-1)*u*20,(i?v:1)*(j?u:1),mio ? .2 : -.55,()=>{
+     el(0,0,16,mio?15:8,menta);
+     punto(-2,0,5,'#774895');punto(7,0,2.8,'#a65164');
+     if(!mio)linea('M7 -5Q20 0 26 -5T34 -3',menta,2.5);
+    });
+   }
+   return;
+  }
+  const ninfa=caso.entrada==='Sin alas'||caso.entrada==='Hematofagia';
   // El rastro fecal parte del extremo abdominal, separado de la probóscide.
   const baja=f(0,.36),gota=f(.37,.58),sale=f(.61,.92);
   const limpia=caso.entrada==='Hematofagia'||caso.entrada==='Sangre ingerida';
@@ -85,9 +111,13 @@ export function firma(c,id,t,caso={},images={}){
     const x=-62+15*j;
     linea('M'+x+' 7l3 '+(9+Math.min(j,3)*2),j%2?salmon:oro,6);
    }
+   if(ninfa){
+    for(let j=0;j<5;j++)linea('M'+(-48+j*14)+' '+(-6-7*Math.sin(j*.55))+'l-4 16','#662535',3);
+   }else{
    forma('M21 -11Q-17 -37 -67 5Q-13 15 21 -11Z',tono(-20,28,'#e9985a','#9c4242','#482142'));
    linea('M-58 2Q-19 -22 12 -12','#ffce80',3);
    linea('M-26 1L-10 -12M-21 1L3 -3','#662535',2);
+   }
    forma('M8 -19L29 -20L48 -8L28 8L17 4Z','#c64444');
    linea('M46 -10Q48 -37 24 -44M48 -7Q67 -39 75 -18','#ffa350',3);
    pata('M54 -3Q70 8 63 '+(30+21*baja),'#b4603d',4);
@@ -104,6 +134,13 @@ export function firma(c,id,t,caso={},images={}){
    const y=50-1.5*j*j;
    el(j*23,y,11,14,'#dc6070','#9a395d',2);
    el(j*23,y+2,5,7,'#ad4064',null);
+  }
+  if(['Contacto canino','Tras la eliminación'].includes(caso.entrada)){
+   for(let j=-2;j<3;j++){
+    const r=1-.60*f(.02+Math.abs(j)*.1,.92);
+    el(j*32,-25+7*(j%2),15*r,13*r,rosa,'#ffbd94');
+   }
+   return;
   }
   const trazo='M-68 -9Q-70 15 -35 10Q-6 7 '+x+' -3';
   linea(trazo,'#8b3754',33);linea(trazo,'#59334e',24);
@@ -136,8 +173,17 @@ export function firma(c,id,t,caso={},images={}){
    el(0,-14,8,4,'#f5ffdd',tinta,2);
   });
  }
+ function liendreDetalle(){
+  pelo(17,.14,23);
+  poner(-12,7,2.3+1.37*f(0,.81),-.2,()=>{
+   liendre(0,0,1);
+   el(-2,2,6,10,'#ab643d',null);punto(-4,-1,2.5,crema);
+  });
+ }
  function pediculus(){
-  const tela=caso.entrada==='En las costuras',avance=f(.06,.78);
+  if(caso.entrada==='Antes de eclosionar')return liendreDetalle();
+  const ninfa=caso.entrada==='Recién nacido';
+  const tela=caso.entrada==='En las costuras'||caso.entrada==='B. recurrentis',avance=f(.06,.78);
   if(tela){
    for(let i=0;i<8;i++)linea('M'+(-60+i*16)+' -61l-14 119','#555b99',13);
    for(let i=-3;i<=3;i++)linea('M'+(28-i*2)+' '+(17*i)+'l8 3','#cdc2fb',5);
@@ -145,14 +191,14 @@ export function firma(c,id,t,caso={},images={}){
    pelo(-46,-.03,10);pelo(38,.055,13);pelo(55,.024,6);
   }
   const suelta=caso.entrada==='Partícula suelta',vieja=caso.entrada==='A varios centímetros';
-  if(!suelta)liendre(26,52,f(.15,.43));
-  liendre(29,26,suelta?0:f(.40,.64));
+  if(!suelta)liendre(26,52,ninfa?1:f(.15,.43));
+  liendre(29,26,suelta||ninfa?0:f(.40,.64));
   if(vieja)return;
   if(suelta){
    const cae=f(.05,.92);
    poner(31-33*cae,-37+101*cae,1,1.3*cae,()=>forma('M-13 -12Q1 -7 12 -10L10 8Q-2 18 -11 11Z','#e2f1f7','#90afc4',2));return;
   }
-  poner(-4,20-49*avance,.89,.1,()=>{
+  poner(ninfa?13:-4,20-49*avance,ninfa ? .59 : .89,.1,()=>{
    // Tres pares de patas. Cada pinza cierra en un momento del ascenso.
    simetria(lado=>{
     for(let i=0;i<3;i++){
@@ -178,9 +224,11 @@ export function firma(c,id,t,caso={},images={}){
   });
  }
  function ladilla(){
+  if(caso.entrada==='Estructura inmóvil')return liendreDetalle();
+  const ninfa=caso.entrada==='Contenido intestinal';
   const cierra=f(.12,.72);
   pelo(48,.04,19);pelo(-48,-.04,19);
-  liendre(-32,51,f(.67,.92));
+  if(!ninfa)liendre(-32,51,f(.67,.92));
   poner(0,-7,.95,-.06*(1-cierra),()=>{
    const piel=tono(-44,86,'#ffb8a8','#cd7282','#793765');
    simetria(lado=>{
@@ -199,6 +247,7 @@ export function firma(c,id,t,caso={},images={}){
    });
    forma('M0 50Q-19 46 -26 22L-34 15L-29 -1Q-45 -20 -15 -29Q0 -37 15 -29Q45 -20 29 -1L34 15L26 22Q19 46 0 50Z',piel);
    for(let j=0;j<3;j++)linea('M'+(-25+j*5)+' '+(j*13+1)+'q'+(25-j*5)+' -8 '+(50-j*10)+' 0','#873c65',3);
+   if(ninfa)el(0,11,8,20*f(.31,.88),'#9d1538','#ffdc92',2);
    linea('M-25 -15Q-20 -24 -13 -22','#ffc8a9',4);
    simetria(()=>pata('M10 -41Q20 -55 25 -57','#ce8190',3));
    el(0,-36,19,15,tono(-52,31,'#ffcc97','#cd758a','#874163'));
@@ -206,6 +255,43 @@ export function firma(c,id,t,caso={},images={}){
   });
  }
  function pulga(){
+  if(caso.entrada==='En el ambiente'){
+   forma('M-83 41Q0 0 83 41Q5 108 -83 41Z',tono(23,54,'#965944','#4f3041'));
+   for(let j=-3;j<=3;j++)el(j*20,41+9*(j%2),7,4,'#e3a35f','#69324a',2);
+   const toma=f(.63,.92);
+   for(let j=0;j<3;j++)punto(68+5*j-9*toma,19+j*5,(4+j)*(1-toma),oro);
+   for(let i=0;i<11;i++){
+    const x=-68+i*11+21*f(.03*(10-i),.56+.03*(10-i)),y=10-22*Math.sin((x+60)*.026);
+    const color=i===10?'#893d36':tono(y-12,24,crema,'#e9be7e');
+    linea('M'+x+' '+(y-8)+'l-6 -10','#e2b07d',2);
+    el(x,y,10,13,color,'#78403d',2.5);
+    el(x-2,y-6,4,3,crema,null);
+   }
+   return;
+  }
+  if(caso.entrada==='En el capullo'){
+   poner(0,0,1,-.44,()=>{
+    el(0,0,51,76,tono(-76,149,'#ffe2b3','#da8553','#90504d'));
+    el(0,-27,30,28,'#b76242','#8c4733');
+    for(let i=0;i<5;i++)el(0,i*10,28-i*2,11,oro,'#99483d');
+    simetria(()=>linea('M22 -14Q46 9 15 24L29 43','#713538',6));
+    for(let j=0;j<17;j++){
+     const y=-65+8*j,w=47*Math.sqrt(1-y*y/5400),p=f(.03*j,.36+.03*j);
+     if(p>0)linea('M'+(-w)+' '+(y+6)+'l'+(2*w*p)+' '+(-12*p),j%2?'#ffd495':'#fceaba',2);
+    }
+   });
+   return;
+  }
+  if(caso.entrada==='Pulga ingerida'){
+   linea('M-63 -30Q28 -84 55 -26T-52 41','#a44555',45);
+   linea('M-63 -30Q28 -84 55 -26T-52 41','#ffa277',34);
+   const paso=f(0,.83);
+   poner(-50+60*paso,-40+74*paso,.5+.5*paso,-.5,()=>{
+    for(let i=7;i>=0;i--)el(-37+i*9,16*Math.sin(i*.7),9,16-i,crema,'#ad6b41',2);
+    el(33,-15,13,14,oro);punto(29,-19,4,'#964448');punto(38,-14,4,'#964448');
+   });
+   return;
+  }
   const salto=f(.13,.70),recoge=f(.01,.15),apoya=f(.56,.75),empuje=f(.14,.30)-apoya;
   const arco=4*salto*(1-salto);
   const x=-30+53*salto,y=17+6*recoge-65*arco-6*apoya;
@@ -370,7 +456,12 @@ export function firma(c,id,t,caso={},images={}){
  }
  const escala=id==='triatoma-infestans'?1:id==='pulex-irritans' ? .94 : .95;
  c.scale(escala,escala);
- if(id==='triatoma-infestans')vinchuca();
+ // En los diferenciales, el ejemplar sigue los rasgos de la consigna.
+ if(caso.entrada==='En vello grueso')ladilla();
+ else if(['Cuerpo alargado','Uñas prensiles','B. recurrentis'].includes(caso.entrada))pediculus();
+ else if(caso.entrada==='Cuerpo redondeado')acaro();
+ else if(['Escudo dorsal','Placa dorsal','B. burgdorferi'].includes(caso.entrada))garrapata(false);
+ else if(id==='triatoma-infestans')vinchuca();
  else if(id==='sarcoptes-scabiei')acaro();
  else if(id==='pediculus-humanus')pediculus();
  else if(id==='pthirus-pubis')ladilla();

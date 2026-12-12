@@ -46,7 +46,7 @@ export const cursos={
    ['Ciclo','Cambiá el sitio de observación','¿Qué forma encontrás en ese momento?',
     ['Larva recién nacida en migración','Larva muscular enquistada','Adulto intestinal'],
     [
-     ['Carne de jabalí','Una persona se infecta al comer carne con fibras musculares que contienen el parásito viable.','Cápsula en el miocito','Larva infectante',1,'La forma infectante de T. spiralis es la larva muscular enquistada. La digestión la libera y así comienza la fase intestinal.','comida','larva'],
+     ['Carne de jabalí','Una persona se infecta al comer carne con fibras musculares que contienen el parásito viable.','Cápsula en el miocito','Larva infectante',1,'La forma infectante de T. spiralis es la larva muscular enquistada. La digestión la libera y así comienza la fase intestinal.','carne','larva'],
      ['Mucosa intestinal','Tras cuatro mudas en el intestino delgado ya puede ocurrir la reproducción sexual.','Maduración sexual','Adulto intestinal',2,'Los adultos se aparean en la mucosa intestinal. Las hembras liberan larvas vivas que luego se diseminan por el organismo.','intestino','adulto'],
      ['Linfa y sangre','La descendencia de las hembras se desplaza hacia el músculo esquelético.','Diseminación sistémica','Larva migrante',0,'La larva recién nacida viaja por linfa y sangre. Al entrar en una fibra muscular esquelética la transforma en célula nodriza.','sangre','musculo']
     ]
@@ -54,7 +54,7 @@ export const cursos={
    ['Clínica','Cambiá la manifestación','¿Qué proceso explica mejor el cuadro?',
     ['Invasión muscular por larvas','Daño de la mucosa intestinal','Compromiso inflamatorio cardíaco'],
     [
-     ['Brote familiar','Tras compartir chacinados aparecen fiebre, dolor muscular, edema palpebral y eosinofilia.','Migración a los tejidos','Fase sistémica',0,'El conjunto orienta a triquinelosis. La migración larvaria desencadena inflamación y la invasión muscular explica las mialgias.','comida','musculo'],
+     ['Brote familiar','Tras compartir chacinados aparecen fiebre, dolor muscular, edema palpebral y eosinofilia.','Migración a los tejidos','Fase sistémica',0,'El conjunto orienta a triquinelosis. La migración larvaria desencadena inflamación y la invasión muscular explica las mialgias.','chacinados','musculo'],
      ['Síntomas iniciales','Al comienzo predominan diarrea, náuseas y cólicos, todavía sin mialgias.','Invasión de la mucosa','Fase digestiva',1,'La maduración del parásito en el intestino delgado puede causar síntomas digestivos antes de que las larvas alcancen los músculos.','diarrea','intestino'],
      ['Complicación','En un cuadro grave se suman arritmia y signos de lesión miocárdica.','Inflamación miocárdica','Miocarditis',2,'La miocarditis es una complicación de la fase sistémica. La localización habitual de las larvas enquistadas es el músculo esquelético.','inflamacion','corazon']
     ]
@@ -82,7 +82,7 @@ export const cursos={
     ['Taquizoíto','Quiste con bradizoítos','Ooquiste esporulado'],
     [
      ['Suelo y verduras','Se ingieren verduras con tierra contaminada tiempo atrás por heces de felinos.','Maduración ambiental','Ooquiste esporulado',2,'En el intestino del felino ocurre la reproducción sexual. Los ooquistes salen sin esporular y adquieren infectividad en el ambiente.','gato','suelo'],
-     ['Carne poco cocida','La exposición se produce al consumir músculo de un animal infectado.','Persistencia tisular','Quiste con bradizoítos',1,'Los bradizoítos persisten dentro de quistes en tejidos como el músculo y el cerebro de hospedadores intermediarios.','comida','quiste'],
+     ['Carne poco cocida','La exposición se produce al consumir músculo de un animal infectado.','Persistencia tisular','Quiste con bradizoítos',1,'Los bradizoítos persisten dentro de quistes en tejidos como el músculo y el cerebro de hospedadores intermediarios.','carne','quiste'],
      ['Paso al feto','Durante la primoinfección materna una forma de multiplicación rápida puede atravesar la placenta.','Diseminación aguda','Taquizoíto',0,'El taquizoíto invade células y se disemina durante la fase aguda. Si atraviesa la placenta puede producir toxoplasmosis congénita.','placenta','bebe']
     ]
    ],

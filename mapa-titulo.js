@@ -2,7 +2,7 @@ import {clamp,find,rootOf} from './mapa-modelo.js';
 
 // Um campo nativo fora do plano ampliado mantém o cursor legível no zoom mínimo.
 // A página e o tópico são resolvidos por ID para não escrever na aba errada.
-export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
+export function tituloDireto({page,board,tabs,scale,save,notify,addChild,finDeEdicion}){
  const input=document.createElement('input');
  input.id='map-title-editor';
  input.hidden=true;
@@ -51,7 +51,7 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   const {pageId,id,original,create,tab}=active;
   anchor()?.classList.remove('editing-name');
   active=null;
-  input.hidden=true;
+  finDeEdicion?.(input);input.hidden=true;
   const value=input.value.trim();
   if(create){create(apply?value:'',key,defer);return}
   if(!apply)return;
@@ -77,12 +77,27 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   if(!active)board.focus({preventScroll:true});
  };
  // Efeitos e a marca de memória do rascunho não interrompem a digitação.
- const effects=el=>el?.closest?.('.mt-canto,#ba-area,#tramo-bar .tr-escribir,#tramo-bar .tr-conectar,#bar-more,#bar-options,#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo],#teclas-nodo');
- input.onblur=e=>{if(!effects(e?.relatedTarget))finish(true)};
+ const effects=el=>el?.closest?.('.mt-canto,[data-digitar],#ba-area,#tramo-bar .tr-escribir,#tramo-bar .tr-conectar,#bar-more,#bar-options,#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo],#teclas-nodo');
+ input.onblur=e=>{if(!active?.pausa&&!effects(e?.relatedTarget))finish(true)};
  input.oninput=()=>{if(active)active.touched=true;place()};
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.
- document.addEventListener('pointerdown',e=>{if(active&&e.target!==input&&!effects(e.target))finish(true,true)},true);
+ document.addEventListener('pointerdown',e=>{if(active&&!active.pausa&&e.target!==input&&!effects(e.target))finish(true,true)},true);
  window.addEventListener('pagehide',()=>finish(true));
  tabs.addEventListener('scroll',place);
- return {start,place,finish,seleccionInicial};
+ // Un caso abierto desde el campo es una pausa, no una confirmación.
+ function suspender(){
+  const token=active;
+  if(!token)return ()=>{};
+  const inicio=input.selectionStart,fin=input.selectionEnd,direccion=input.selectionDirection;
+  token.pausa=true;
+  return ()=>{
+   if(active!==token)return;
+   token.pausa=false;
+   if(page().id!==token.pageId||input.hidden)return;
+   place();
+   if(active!==token)return;
+   input.focus({preventScroll:true});input.setSelectionRange(inicio,fin,direccion);
+  };
+ }
+ return {start,place,finish,seleccionInicial,suspender};
 }

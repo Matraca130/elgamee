@@ -7,7 +7,7 @@ const acento={Helmintos:'#ffd288',Protozoos:'#72efd5',Virus:'#9edbff',Vectores:'
 const etiquetas={
  personaje:'Agente',intestino:'Intestino',higado:'Hígado',pulmon:'Pulmón',musculo:'Músculo',cerebro:'Encéfalo',
  corazon:'Corazón',piel:'Piel',ojo:'Ojo',sangre:'Sangre',celula:'Célula',ganglio:'Ganglio',placenta:'Placenta',
- bebe:'Recién nacido',boca:'Vía oral',nariz:'Nariz',garganta:'Vía aérea',agua:'Agua',comida:'Alimentos',
+ bebe:'Recién nacido',boca:'Vía oral',nariz:'Nariz',garganta:'Vía aérea',agua:'Agua',carne:'Carne',verduras:'Verduras',chacinados:'Chacinados',
  cerdo:'Cerdo',gato:'Gato',perro:'Perro',roedor:'Roedor',suelo:'Suelo',mano:'Contacto',picadura:'Picadura',
  mosquito:'Mosquito',garrapata:'Garrapata',pelo:'Pelo',ropa:'Ropa',huevo:'Huevo',larva:'Larva',quiste:'Quiste',
  adulto:'Adulto',heces:'Heces',orina:'Orina',cinta:'Cinta adhesiva',lupa:'Observación',muestra:'Muestra',
@@ -74,10 +74,11 @@ function estela(c,x,y,x1,y1,avance,col,signo){
 }
 // Sólo se usa el retrato original cuando coincide con el estadio de la viñeta.
 function retrato(d,k,imgs){
- if(k==='quiste')return imgs[d.imagenes.find(id=>id.includes('quiste-')||id.endsWith('-quiste')||id.endsWith('-cisticerco'))];
+ if(d.tema==='triatoma-infestans'&&k.endsWith('mastigota'))return imgs['trypanosoma-cruzi-'+k];
+ if(k==='quiste')return imgs[d.imagenes.find(id=>id.includes('-quiste-')||id.endsWith('-quiste')||id.endsWith('-cisticerco'))];
  if(k==='huevo')return imgs[d.imagenes.find(id=>id.endsWith('-huevo'))];
  if(['adulto','personaje'].includes(k)||k==='protozoo'&&d.grupo==='Protozoos'||
-   k==='vector'&&d.grupo==='Vectores'||k==='mosquito'&&d.tema==='aedes-aegypti')return imgs[d.portada];
+   k==='vector'&&(d.grupo==='Vectores'||d.tema==='pediculus-humanus')||k==='mosquito'&&d.tema==='aedes-aegypti')return imgs[d.portada];
 }
 function icono(c,tipo,x,y,r,t,d,imgs){
  c.save();c.translate(x,y);c.scale(r/50,r/50);c.translate(-50,-50);

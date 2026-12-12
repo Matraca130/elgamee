@@ -77,13 +77,18 @@ function trichuris({c,forma,linea,el,color,grupo,brillo,p},caso){
   forma(d,color(-52,48,'#fff6a2','#efa035','#b74b1c','#5e1f23'));
   forma('M-59 -10Q-38 -40 0 -37Q42 -37 59 -10V10Q28 45 -21 32Q-46 28 -59 10Z',
    color(-33,31,'#ffa54b','#ac421f','#802730'),'#763222',3);
-  if(caso.entrada==='Tras la ingestión'){
+  const v=caso.entrada==='Tras la ingestión'?1:caso.entrada==='Huevo recién salido'?p(.35,.82):0;
+  if(v){
+   c.save();c.setLineDash([v*153,300]);
    const larva='M-42 4C-26 -40 13 45 42 -1Q39 -26 15 -15';
-   linea(larva,'#642035',15);linea(larva,'#ffd375',9);
-  }else for(let i=0;i<19;i++){
+   linea(larva,'#642035',15);linea(larva,'#ffd375',9);c.restore();
+  }
+  c.save();c.globalAlpha*=1-v;
+  for(let i=0;i<19;i++){
    const x=i%7*12-36+(i*13%7)-4,y=Math.floor(i/7)*13-12+(i*17%9)-4;
    el(x+(i%2)*4,y,4+i%3,3+i%4,i%2?'#ffb45682':'#ffe99451',null);
   }
+  c.restore();
   linea('M-39 -28Q-13 -45 21 -36',marfil,5);
   linea('M31 -33L40 -28','#ffd57d',4);
   c.save();c.clip(new Path2D(d));c.translate(-99+200*p(.27,.84),0);
@@ -284,14 +289,59 @@ function huevoAscaris({c,el,bola,color,grupo,p,linea,brillo},caso){
  });
 }
 
+// Con heces y huevo de uncinaria, ver una boca con placas o dientes daría
+// una falsa identificación de especie. Se enfoca la cubierta fina común.
+function huevoUncinaria({el,bola,grupo,color,p,linea,brillo}){
+ const u=p(0,.62),foco=p(.28,.86);
+ grupo(0,0,.19-u*.65,.72+.28*u,()=>{
+  el(0,0,88,55,color(-55,55,'#defbffe0','#a9e2e363','#509abb7d'),'#dbf6ff',3);
+  el(0,0,84,51,null,'#6796a8',1.7);
+  const membrana=color(-40,40,'#fff8b6','#df9c4b','#b04e38');
+  for(const [x,y,r] of [[-47,-8,20],[-26,20,19],[-11,-18,20],[13,17,20],[30,-20,18],[49,8,19]]){
+   bola(x,y,r,membrana,'#84482e',2);
+   for(let i=0;i<7;i++){
+    const a=i*2.39,radio=3+i*1.5;
+    bola(x+Math.cos(a)*radio,y+Math.sin(a)*radio,1.6+(i%2),'#7741337a',null);
+   }
+   el(x-6,y-7,5,2.5,'#ffedb8',null);
+  }
+  linea('M-71 -20Q-57 -41 -21 -45',luz,4);
+  if(foco)brillo(61,-38,13*foco);
+ });
+}
+
+// El quiste es el desenlace en heces formadas o tránsito al colon.
+function quisteGiardia({el,bola,color,grupo,p,linea}){
+ const u=p(.01,.69);
+ grupo(0,0,.22-.62*u,.77+.23*u,()=>{
+  el(0,0,61,83,color(-80,84,'#c8ff9a','#6daa72','#194353'));
+  el(0,0,54,75,null,'#cffcad',4);
+  linea('M-23 -42Q-10 11 21 59M-18 -52Q33 13 15 59M-8 -59Q-1 10 -19 57','#28676c',4);
+  linea('M-27 16Q-13 3 17 24M-29 22Q-9 12 14 30','#bdedc5',4);
+  for(let j=0;j<4;j++){
+   const x=(j%2)*32-16,y=Math.floor(j/2)*30-49,esc=p(.08+j*.13,.51+j*.13);
+   if(esc)grupo(x,y,0,esc,()=>{
+    bola(0,0,12,color(-12,12,'#d8aeff','#9f5bd9','#522672'),tinta,3);
+    bola(-3,-3,4,'#fff4fb',null);
+   });
+  }
+ });
+}
+
+// En un diagnóstico diferencial se dibuja el hallazgo de la consigna,
+// aunque corresponda a otra especie que la de la ficha abierta.
 const ilustraciones={
  'ascaris-lumbricoides-adulto':(a,b)=>['Verdura con tierra','Recién eliminado','Sin fecundar'].includes(b.entrada)?huevoAscaris(a,b):ascaris(a),
- 'trichuris-trichiura-adulto':trichuris,
- 'ancylostoma-duodenale':a=>uncinaria(a,false),
- 'necator-americanus':a=>uncinaria(a,true),
+ 'trichuris-trichiura-adulto':(a,b)=>{
+  if(b.entrada==='Asimetría')return enterobius(a);
+  if(b.entrada==='Relieve externo')return huevoAscaris(a,b);
+  trichuris(a,b);
+ },
+ 'ancylostoma-duodenale':(a,b)=>b.entrada==='Coproparasitológico'?huevoUncinaria(a):uncinaria(a,b.entrada==='Borde de la boca'),
+ 'necator-americanus':(a,b)=>['Salida del huésped','Dos uncinarias'].includes(b.entrada)?huevoUncinaria(a):uncinaria(a,true),
  'strongyloides-stercoralis':strongyloides,
- 'giardia-intestinalis-trofozoito':giardia,
- 'enterobius-vermicularis':enterobius
+ 'giardia-intestinalis-trofozoito':(a,b)=>['Tránsito al colon','Heces formadas'].includes(b.entrada)?quisteGiardia(a):giardia(a),
+ 'enterobius-vermicularis':(a,b)=>b.entrada==='Huevo en barril'?trichuris(a,b):enterobius(a)
 };
 export function firma(c,id,t,caso={},images){
  if(!Object.hasOwn(ilustraciones,id))return;

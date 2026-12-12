@@ -1,0 +1,163 @@
+import {entradas} from './mapa-curso-indice.js';
+import {crearTrazo} from './mapa-digitar-arte.js';
+import {detectarEscritura} from './mapa-digitar-claves.js';
+import {posicionTrazo} from './mapa-digitar-posicion.js';
+import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
+import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
+import {abrirPractica} from './mapa-digitar-practica.js';
+
+// Sólo editores del mapa. Quedan fuera búsquedas, respuestas de examen y chats.
+const editores='#map-title-editor,#fast-words,#speech,#pl-palabra,#pl-significado,#box #title,#box #note,#bio-ciclo #bc-nueva,#bio-ciclo input[data-campo],#bio-ciclo textarea[data-campo],#error-valor,textarea.memo-text';
+const controles='#selection,#puntos-libres button,#teclas-nodo,#atajos-nodo,#tramo-bar,#mini,#ba-botao,.shelf.tools,.shelf.zoom,#fx-panel,#multi-bar,#pages,body>header';
+export function fragmentoActivo(campo){
+ const s=campo.value||'',pos=campo.selectionStart??s.length;
+ const fin=pos+(s.slice(pos,pos+120).match(/^[\p{L}\p{M}\p{N}]+/u)?.[0].length||0);
+ // Una flecha empieza una etapa distinta. No se vuelve a analizar una nota entera.
+ return s.slice(Math.max(0,fin-230),fin).split(/[\n→;,|]|->/u).at(-1).trimStart();
+}
+export function completarPista(t,texto,contexto){
+ const h=detectarEscritura(texto,contexto);
+ if(!h)return t;
+ const entrada=entradas.get(h.tema);
+ const id=-(2**34+[...entradas.keys()].indexOf(h.tema)*9+h.eje*3+h.caso);
+ return {...(t||{id,tipo:'livre'}),nome:entrada.titulo,hallazgo:h};
+}
+export function ilustrarPista(el,t,animar){
+ if(!t.hallazgo)return;
+ const lienzo=document.createElement('canvas');
+ lienzo.setAttribute('aria-hidden','true');lienzo.className='dg-firma';
+ el.replaceChildren(lienzo);
+ const trazo=crearTrazo(lienzo);
+ trazo.escribir(t.hallazgo.clave,t.hallazgo,animar);
+ return trazo.destruir;
+}
+
+export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vista,expandir,repaso}){
+ const reducido=matchMedia('(prefers-reduced-motion: reduce)');
+ const movimiento=()=>board.classList.contains('fx-active')&&!reducido.matches;
+ let activo=true;
+ try{activo=localStorage.getItem('atlas-trazos-v1')!=='0'}catch{}
+ const b=document.createElement('button');
+ b.type='button';b.lang='es';b.className='dg-vivo';b.hidden=true;b.dataset.digitar='';
+ b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-keyshortcuts','Alt+Enter');
+ b.innerHTML='<canvas aria-hidden="true"></canvas><span class="dg-signo" hidden></span><i aria-hidden="true">↗</i>';
+ const lienzo=b.querySelector('canvas'),signo=b.querySelector('.dg-signo');
+ let campo,trazo,ultima,tema,anterior,frame=0,demo,escribiendo=false,modal=null;
+ const tamano=new ResizeObserver(medir);
+ function terminar(el=campo){
+  if(el!==campo)return;
+  if(frame)cancelAnimationFrame(frame);
+  frame=0;clearTimeout(demo);tamano.disconnect();
+  trazo?.destruir();trazo=campo=anterior=ultima=tema=null;b.hidden=true;b.remove();
+  signo.replaceChildren();signo.hidden=true;lienzo.hidden=false;
+ }
+ function ubicar(){
+  frame=0;
+  if(!campo||modal)return;
+  if(!campo.isConnected||campo.hidden||!campo.getClientRects().length){terminar();return}
+  const vv=window.visualViewport,left=vv?.offsetLeft||0,top=vv?.offsetTop||0;
+  const limites={left:left+5,top:top+5,right:left+(vv?.width||innerWidth)-5,bottom:top+(vv?.height||innerHeight)-5};
+  const cajas=[],dialog=campo.closest('dialog');
+  if(!dialog&&campo.id==='map-title-editor'){
+   const {graph,view}=vista(),r=board.getBoundingClientRect();
+   for(const item of graph?.visible||[]){
+    const q=projetarPalavra(item,view);
+    cajas.push({left:r.left+q.left,top:r.top+q.top,right:r.left+q.right,bottom:r.top+q.bottom});
+   }
+  }
+  const f=campo.getBoundingClientRect(),barras=[];
+  for(const el of (dialog||document).querySelectorAll(dialog?'input,textarea,button':controles)){
+   if(el===b||el===campo||el.hidden)continue;
+   const r=el.getBoundingClientRect();
+   if(r.width&&r.height)barras.push(r);
+  }
+  const p=posicionTrazo({campo:f,limites,obstaculos:[...barras,...cajas],anterior})||
+   posicionTrazo({campo:f,limites,obstaculos:barras,anterior});
+  if(!p){b.hidden=true;return}
+  const {x,y,tam}=p;
+  b.style.setProperty('--dg-size',tam+'px');b.style.left=x+'px';b.style.top=y+'px';
+  b.hidden=false;anterior=p;
+ }
+ function medir(){if(campo&&!frame&&!modal)frame=requestAnimationFrame(ubicar)}
+ function digitar(el){
+  if(!activo||!indice.ativo()||!el?.matches?.(editores)||modal||escribiendo)return;
+  const texto=fragmentoActivo(el);
+  if(!texto.trim())return terminar();
+  const t=consultar({title:texto.trim()});
+  if(t&&indice.oculto(t.id))return terminar();
+  if(campo!==el){
+   terminar();canto.limpar();
+   campo=el;(el.closest('dialog[open]')||document.body).append(b);
+   trazo=crearTrazo(lienzo);tamano.observe(campo);
+  }
+  medir();
+  const mover=movimiento();
+  if(ultima===texto&&b.dataset.animar===String(mover))return;
+  ultima=texto;tema=t;
+  b.dataset.animar=String(mover);
+  b.dataset.encontrado=t?.hallazgo?'caso':t?.aula?'aula':'libre';
+  const etiqueta=t?.hallazgo?'Simular · '+t.nome:t?.aula?'Explorar · '+t.nome:'Probar otra palabra';
+  b.title=etiqueta+' · Alt + Enter';b.setAttribute('aria-label',etiqueta);
+  clearTimeout(demo);signo.hidden=true;lienzo.hidden=false;
+  trazo.escribir(texto,t?.hallazgo,mover);
+  if(t&&!t.hallazgo&&t.tipo!=='livre'){
+   demo=setTimeout(()=>{
+    signo.innerHTML=arteTermo(t.tipo,t.id);signo.hidden=false;lienzo.hidden=true;
+   },mover?260:0);
+  }
+ }
+ // El diálogo toma el foco, pero jamás confirma o cancela una palabra pendiente.
+ function abrir(fn){
+  if(modal)return;
+  const origen=campo,inicio=origen?.selectionStart,fin=origen?.selectionEnd,dir=origen?.selectionDirection;
+  const restaurar=pausar?.();
+  if(origen)origen.dataset.dgPausa="1";
+  b.hidden=true;modal=true;
+  function volver(){
+   if(origen)delete origen.dataset.dgPausa;
+   modal=null;restaurar?.();
+   if(!origen||origen!==campo||!origen.isConnected||origen.hidden)return;
+   if(origen.id!=='map-title-editor'){
+    origen.focus({preventScroll:true});origen.setSelectionRange(inicio,fin,dir);
+   }
+   medir();
+  }
+  let d;
+  try{d=fn()}finally{if(!d)volver()}
+  if(!d)return;
+  modal=d;d.addEventListener('close',volver,{once:true});return d;
+ }
+ function practicar(id,texto=''){
+  return abrir(()=>abrirPractica({contexto:id??contexto(),texto,movimiento,expandir,repaso,consultar}));
+ }
+ function ejecutar(){
+  if(!campo||modal)return;
+  const h=tema?.hallazgo;
+  if(h)return abrir(()=>repaso(h.tema,h));
+  if(tema?.aula)return abrir(()=>expandir(tema));
+  return practicar(contexto(),ultima);
+ }
+ b.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
+ b.onclick=e=>{e.stopPropagation();ejecutar()};
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.altKey||e.isComposing||escribiendo||e.target!==campo||modal)return;
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)ejecutar();
+ },true);
+ document.addEventListener('input',e=>{if(!e.isComposing)digitar(e.target)},true);
+ document.addEventListener('compositionstart',e=>{if(e.target.matches?.(editores))escribiendo=true},true);
+ document.addEventListener('compositionend',e=>{escribiendo=false;digitar(e.target)},true);
+ document.addEventListener('focusout',e=>{
+  if(e.target!==campo||modal||e.relatedTarget===b||e.relatedTarget?.closest?.('#teclas-nodo'))return;
+  escribiendo=false;terminar();
+ },true);
+ document.addEventListener('close',e=>{if(campo&&e.target.contains(campo))terminar()},true);
+ document.addEventListener('scroll',medir,{passive:true,capture:true});
+ for(const target of [window,window.visualViewport])target?.addEventListener('resize',medir);
+ window.visualViewport?.addEventListener('scroll',medir);
+ window.addEventListener('pagehide',()=>terminar());
+ const ajustar=()=>{if(campo)digitar(campo)};
+ reducido.addEventListener('change',ajustar);
+ new MutationObserver(ajustar).observe(board,{attributes:true,attributeFilter:['class']});
+ return {digitar,terminar,practicar,medir,abrir,visible:()=>!!campo,activo:()=>activo,
+  habilitar(v){activo=v;if(!v)terminar();try{localStorage.setItem('atlas-trazos-v1',v?'1':'0');return true}catch{return false}}};
+}
