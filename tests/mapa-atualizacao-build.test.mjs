@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,generateKeyPairSync,verify} from 'node:crypto';
 import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {zipPlan} from '../dist/mapa-plan-zip.js';
 import {paquetePlan} from '../scripts/atlas-plan-paquete.mjs';
+import {validarAssinatura} from '../local/atlas-plan/atalho.mjs';
 import sinCompilar from '../worker/index.js';
 
 const sha=datos=>createHash('sha256').update(datos).digest('hex');
@@ -29,8 +30,9 @@ async function compilar(t){
  const file=join(dir,'worker.mjs');
  await writeFile(file,'const SITE_ASSETS = '+JSON.stringify(assets)+';\nconst ARCHIVO_PLAN = '+JSON.stringify(spec)+';\n'+source);
  const {default:worker}=await import(pathToFileURL(file).href);
- const fetch=(path,method='GET')=>worker.fetch(new Request('https://atlas.test'+path,{
-  method,headers:{'oai-authenticated-user-id':'privado'}}),{get DB(){throw Error('Sin consultas a cuentas')}});
+ const fetch=(path,method='GET',signingKey)=>worker.fetch(new Request('https://atlas.test'+path,{
+  method,headers:{'oai-authenticated-user-id':'privado'}}),
+  {ATLAS_RELEASE_SIGNING_KEY:signingKey,get DB(){throw Error('Sin consultas a cuentas')}});
  return {fetch,spec};
 }
 
@@ -61,8 +63,12 @@ test('el manifiesto y cada recurso público coinciden byte a byte con la edició
  assert.equal(entries['Atlas-Plan/versao.json'].toString(),version);
  assert.equal(JSON.stringify(spec.versao),version);
  for(const [name,code] of Object.entries(mapa))assert.equal(entries['Atlas-Plan/web/'+name].toString('base64'),code);
- const nativos=['Abrir-Atlas.cmd','Abrir-Atlas.command','atlas.mjs','atualizar.mjs','respuestas.mjs','sesion.mjs','vinculo.mjs'];
+ for(const nombre of ['Abrir-Atlas.cmd','Abrir-Atlas.command','atalho.mjs','chave.mjs']){
+  assert.ok(entries['Atlas-Plan/'+nombre]?.length);
+ }
+ const nativos=['atlas.mjs','atualizar.mjs','respuestas.mjs','sesion.mjs','vinculo.mjs'];
  const cliente=Object.fromEntries(nativos.map(name=>[name,entries['Atlas-Plan/'+name].toString('base64')]));
+ assert.equal(await (await fetch('/atlas/cliente.json')).text(),JSON.stringify(cliente));
  const {publicado}=spec.versao;
  assert.ok(Number.isSafeInteger(publicado)&&publicado>=inicio&&publicado<=Date.now());
  assert.deepEqual(spec.versao,{formato:1,publicado,sha256:sha(json),tamanho:Buffer.byteLength(json),cliente:sha(JSON.stringify(cliente))});
@@ -82,7 +88,7 @@ test('las huellas separan los recursos web del cliente y son independientes del 
 
 test('actualizaciones públicas de solo lectura sin caché ni consultas a cuentas',async t=>{
  const {fetch}=await compilar(t);
- for(const path of ['/atlas/versao.json','/atlas/mapa.json']){
+ for(const path of ['/atlas/versao.json','/atlas/mapa.json','/atlas/cliente.json']){
   for(const method of ['GET','HEAD']){
    const res=await fetch(path,method);
    assert.equal(res.status,200);
@@ -95,4 +101,39 @@ test('actualizaciones públicas de solo lectura sin caché ni consultas a cuenta
   assert.equal((await sinCompilar.fetch(new Request('https://atlas.test'+path),{})).status,404);
  }
  assert.equal((await fetch('/atlas/atlas.mjs')).status,404);
+ assert.equal((await fetch('/atlas/cliente.json?path=chave.mjs')).status,400);
+});
+
+test('solo se firma el manifiesto compilado con P-256, sin publicar la clave',async t=>{
+ const {fetch}=await compilar(t);
+ const {publicKey,privateKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+ const clave=privateKey.export({type:'pkcs8',format:'der'}).toString('base64');
+ const ruta='/atlas/iniciador.json';
+ const version=await (await fetch('/atlas/versao.json')).text();
+ const res=await fetch(ruta,'GET',clave);
+ assert.equal(res.status,200);
+ assert.equal(res.headers.get('Cache-Control'),'no-store');
+ assert.match(res.headers.get('Content-Type'),/^application\/json/);
+ const {versao,assinatura,...otras}=await res.json();
+ assert.deepEqual(otras,{});
+ assert.deepEqual(validarAssinatura({versao,assinatura},publicKey),versao);
+ assert.equal(JSON.stringify(versao),version);
+ assert.equal(versao.cliente,sha(await (await fetch('/atlas/cliente.json')).text()));
+ const firma=Buffer.from(assinatura,'base64');
+ assert.equal(firma.length,64);
+ assert.equal(firma.toString('base64'),assinatura);
+ const valido=s=>verify('sha256',Buffer.from(s),{key:publicKey,dsaEncoding:'ieee-p1363'},firma);
+ assert.ok(valido(version));
+ assert.ok(!valido(JSON.stringify({...versao,cliente:'f'.repeat(64)})));
+ const cabecera=await fetch(ruta,'HEAD',clave);
+ assert.equal(cabecera.status,200);
+ assert.equal(cabecera.body,null);
+ assert.equal((await fetch(ruta,'POST',clave)).status,405);
+ assert.equal((await fetch(ruta+'?versao=otra','GET',clave)).status,400);
+ for(const invalida of [undefined,'no-válida','YQ==']){
+  const fallo=await fetch(ruta,'GET',invalida);
+  assert.equal(fallo.status,503);
+  assert.equal(fallo.headers.get('Cache-Control'),'no-store');
+  assert.equal(await fallo.text(),'');
+ }
 });

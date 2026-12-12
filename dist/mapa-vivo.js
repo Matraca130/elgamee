@@ -54,27 +54,41 @@ async function painelAtualizacao(box){
  const versao=secao.querySelector('small'),botao=secao.querySelector('button');
  const aviso=secao.querySelector('p'),link=secao.querySelector('a'),dialogo=secao.closest('dialog');
  const mensagens={
-  atual:'O Atlas está atualizado.',
+  atual:'Mapa atualizado.',
   verificando:'Verificando atualizações…',
-  pronta:'Atualização pronta. Ela entra em uso na próxima vez que você abrir o Atlas pelo iniciador.',
+  pronta:'O mapa será atualizado na próxima vez que você abrir o Atlas.',
   offline:'Sem conexão. A última versão continua disponível.',
-  erro:'Não foi possível verificar a atualização. Tente de novo.',
+  erro:'Não foi possível verificar o mapa. Tente de novo.',
   incompativel:'A nova versão do mapa precisa de um iniciador mais recente.'
+ };
+ const mensagensInicio={
+  atual:'Iniciador atualizado. Ao abrir, o Atlas instala automaticamente as versões com assinatura verificada.',
+  verificando:'Verificando o iniciador…',
+  pronto:'Assinatura verificada. O novo iniciador entra em uso na próxima abertura.',
+  offline:'Sem conexão para verificar o iniciador. A versão em uso foi mantida.',
+  erro:'Falha ao verificar o iniciador. O Atlas manteve a última versão válida.',
+  recuperado:'O Atlas restaurou a última versão válida do iniciador.',
+  incompativel:'Baixe o novo ZIP para atualizar o iniciador.'
  };
  async function verificar(manual=false){
   botao.disabled=true;
+  link.hidden=true;
   aviso.textContent=mensagens.verificando;
   try{
    const res=await post(manual?'/atualizacao/verificar':'/atualizacao/estado');
    if(!res.ok)throw Error();
-   const {estado,atual,novoCliente}=await res.json();
-   if(!Object.hasOwn(mensagens,estado))throw Error();
+   const {estado,atual,novoCliente,iniciador}=await res.json();
+   if(!Object.hasOwn(mensagens,estado)||iniciador&&!Object.hasOwn(mensagensInicio,iniciador))throw Error();
    if(Number.isFinite(atual)&&atual>0){
     versao.textContent='Em uso · '+new Date(atual).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
    }
-   aviso.textContent=mensagens[estado];
-   link.hidden=!(novoCliente||estado==='incompativel');
-   if(estado==='verificando'){
+   const antigo=!iniciador&&(novoCliente||estado==='incompativel');
+   link.hidden=!(antigo||iniciador==='incompativel');
+   const inicio=antigo?'Baixe o ZIP uma vez para ativar as atualizações automáticas do iniciador.':mensagensInicio[iniciador];
+   if(iniciador==='offline'&&estado==='offline')aviso.textContent='Sem conexão. O mapa e o iniciador continuam disponíveis.';
+   else if(iniciador==='pronto'&&estado==='pronta')aviso.textContent='Assinatura do iniciador verificada. O mapa e o iniciador serão atualizados na próxima abertura.';
+   else aviso.textContent=[mensagens[estado],inicio].filter(Boolean).join(' ');
+   if(estado==='verificando'||iniciador==='verificando'){
     setTimeout(()=>{if(secao.isConnected&&(!dialogo||dialogo.open))void verificar()},2000);
     return;
    }

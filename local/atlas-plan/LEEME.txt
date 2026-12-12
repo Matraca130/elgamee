@@ -7,7 +7,8 @@ Para começar
 
 Atualizações automáticas
 Ao abrir, ao recuperar a conexão com o mapa aberto e a cada dez minutos, o Atlas consulta a versão publicada no site oficial. As mudanças do mapa entram em uso na próxima abertura pelo iniciador, sem interromper seus estudos. Se estiver sem internet ou se o download falhar, a última versão disponível continua funcionando.
-Em Salvamento e cópias, veja a versão em uso ou clique em Verificar agora. Se for necessário atualizar o próprio iniciador, use o link do painel, feche o anterior com Ctrl+C e abra a pasta nova. Mantenha o mesmo perfil de navegador.
+O mesmo atalho abre o iniciador atualizado. O Atlas confere a assinatura digital da publicação e o conteúdo dos módulos antes de ativá-los. Se a nova versão não conseguir iniciar o servidor, o Atlas tenta a anterior. Seus mapas e autorizações ficam separados.
+Em Salvamento e cópias, confira o estado do mapa e do iniciador ou clique em Verificar agora. Para começar a usar uma atualização já preparada, encerre com Ctrl+C e abra o mesmo atalho outra vez. Mantenha a pasta inteira e use o mesmo perfil de navegador. A instalação anterior à atualização automática do iniciador precisa de um novo ZIP uma vez. Em caso de mudança incompatível do próprio atalho, o painel oferece o download manual.
 
 Usar o mapa
 • Em Hablar con IA, fale ou escreva uma pergunta. O ditado depende do navegador e do acesso ao microfone.

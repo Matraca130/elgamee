@@ -63,13 +63,13 @@ async function baixar(fetchImpl,nome,maximo){
  return Buffer.concat(partes,tamanho);
 }
 
-async function salvar(caminho,m,bytes){
+async function salvar(caminho,metadados,bytes){
  // Um único arquivo de dados e uma troca atômica. Nenhum caminho vem da rede.
  const tmp=caminho+'.'+randomUUID();
  const arquivo=await open(tmp,'wx',0o600);
  try{
   try{
-   await arquivo.writeFile(Buffer.concat([Buffer.from(JSON.stringify(m)+'\n'),bytes]));
+   await arquivo.writeFile(Buffer.concat([Buffer.from(JSON.stringify(metadados)+'\n'),bytes]));
    await arquivo.sync();
   }finally{await arquivo.close()}
   await rename(tmp,caminho);
@@ -79,40 +79,54 @@ async function salvar(caminho,m,bytes){
  }
 }
 
-async function cache(caminho,base){
+async function cache(caminho,base,iniciador){
  const info=await lstat(caminho);
  if(!info.isFile()||info.nlink!==1||info.size>limite+4096||
    (process.getuid&&info.uid!==process.getuid()))erro();
  const dados=await readFile(caminho);
  const fim=dados.indexOf(10);
  if(fim<0||fim>4096)erro();
- const m=manifesto(dados.subarray(0,fim));
+ const cabecalho=dados.subarray(0,fim);
+ const m=iniciador?iniciador.validar(JSON.parse(cabecalho)):manifesto(cabecalho);
  if(m.publicado<=base.publicado)return null;
  return conferir(m,dados.subarray(fim+1));
 }
 
 // A edição selecionada é imutável enquanto o servidor está aberto. Uma consulta
 // que demore mais que a tolerância de início prepara a próxima abertura.
-export async function atualizarMapa({dir,carpeta,fetchImpl=fetch,espera=1600,intervalo=600000}){
+export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,espera=1600,intervalo=600000}){
  const base=manifesto(await readFile(join(dir,'versao.json')));
  if(base.formato!==formato)erro();
  const caminho=join(carpeta,'mapa-publicado-v1.cache');
- let proxima=await cache(caminho,base).catch(()=>null) || {m:base,recursos:null};
+ let proxima=await cache(caminho,base,iniciador).catch(()=>null) || {m:base,recursos:null};
  let ativa=proxima, andamento=null, situacao='atual', novoCliente=false;
+ let primeira=iniciador?.primeira;
  const estado=()=>({
+  ...(iniciador?{iniciador:iniciador.estado()}:{}),
   estado:andamento?'verificando':ativa!==proxima?'pronta':situacao,
   atual:ativa.m.publicado,disponivel:ativa!==proxima?proxima.m.publicado:null,novoCliente
  });
  async function buscar(){
-  const m=manifesto(await baixar(fetchImpl,'versao.json',4096));
+  let m,assinada;
+  if(iniciador){
+   const proximaConsulta=primeira||iniciador.consultar();
+   primeira=null;
+   assinada=await proximaConsulta;
+   if(!assinada){
+    const status=iniciador.estado();
+    situacao=['offline','incompativel'].includes(status)?status:'erro';
+    return;
+   }
+   m=iniciador.validar(assinada);
+  }else m=manifesto(await baixar(fetchImpl,'versao.json',4096));
   if(m.publicado<proxima.m.publicado)return;
-  novoCliente=m.cliente!==base.cliente;
+  novoCliente=!iniciador&&m.cliente!==base.cliente;
   if(m.formato!==formato){situacao='incompativel';return}
   if(m.publicado===proxima.m.publicado&&m.sha256!==proxima.m.sha256)erro();
   if(m.sha256!==proxima.m.sha256){
    const bytes=await baixar(fetchImpl,'mapa.json',m.tamanho);
    const pacote=conferir(m,bytes);
-   await salvar(caminho,m,bytes);
+   await salvar(caminho,assinada||m,bytes);
    proxima=pacote;
   }
   situacao='atual';
