@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {esfera} from '../dist/mapa-galaxia-solar.js';
+import {textura} from '../dist/mapa-texturas.js';
+
+function muestra(luz,anillos=false){
+ const w=219,h=115,datos=new Uint8ClampedArray(w*h*4);
+ esfera(datos,w,h,50,[182,148,105],luz,anillos);
+ return (x,y)=>Array.from(datos.slice(4*((57+y)*w+x+109),4*((57+y)*w+x+110)));
+}
+
+test('Al cambiar la dirección de la estrella se invierten la luz y la sombra del planeta',()=>{
+ for(const signo of [-1,1]){
+  const pixel=muestra([signo,0,0]);
+  assert.ok(pixel(40*signo,0)[0]>120);
+  assert.ok(pixel(-40*signo,0)[0]<18);
+  assert.equal(pixel(0,0)[3],255);
+  assert.equal(pixel(0,56)[3],0);
+  assert.equal(pixel(60,0)[3],0);
+ }
+});
+test('El disco proyecta la sombra sobre las partículas y oculta el lado posterior del anillo',()=>{
+ const con=muestra([1,0,0],true);
+ assert.ok(con(-4,-24)[0]<20);
+ assert.ok(con(-4,24)[0]>150);
+ assert.ok(con(76,0)[0]>con(-76,0)[0]*4);
+ assert.ok(con(76,0)[3]>110);
+ assert.equal(con(109,0)[3],0);
+});
+
+function sustituir(t,entorno){
+ for(const [clave,valor] of Object.entries(entorno)){
+  const inicial=Object.getOwnPropertyDescriptor(globalThis,clave);
+  Object.defineProperty(globalThis,clave,{configurable:true,value:valor});
+  t.after(()=>inicial?Object.defineProperty(globalThis,clave,inicial):delete globalThis[clave]);
+ }
+}
+
+test('Seis capas comparten un trabajador y liberan cada imagen al recibirla',t=>{
+ const encargos=[],pintados=[],libres=[];
+ let tarea,inicios=0;
+ sustituir(t,{
+  OffscreenCanvas:class {transferToImageBitmap(){}},
+  Worker:class {
+   constructor(url){assert.match(url.pathname,/mapa-texturas\.js$/);tarea=this;inicios++}
+   postMessage(p){encargos.push(p)}
+   terminate(){this.fin=true}
+  }
+ });
+ for(const tipo of ['sistema','planetas','espiral','hermana','disco','disco']){
+  const ctx={canvas:{width:780},drawImage(imagen){pintados.push(imagen.id)}};
+  textura(ctx,tipo);
+ }
+ assert.equal(inicios,1);
+ assert.equal(encargos.length,6);
+ assert.deepEqual(pintados,[]);
+ for(const {id} of encargos.reverse()){
+  assert.ok(!tarea.fin);
+  tarea.onmessage({data:{id,imagen:{id,close:()=>libres.push(id)}}});
+ }
+ assert.equal(pintados.length,6);assert.deepEqual(libres,pintados);
+ assert.ok(tarea.fin);
+});
+
+test('Sin procesamiento en segundo plano se aplaza cada disco y se limita la resolución',t=>{
+ const turnos=[],lienzos=[];
+ sustituir(t,{window:{},requestIdleCallback:fn=>turnos.push(fn)});
+ for(const lado of [984,792]){
+  const ctx={canvas:{width:lado},setTransform(){},fillRect(){},createRadialGradient(){return {addColorStop(){}}}};
+  textura(ctx,'disco',{semente:2,bracos:2,volta:3,centro:'#f5f3fa',gas:'#ff0000',nevoa:'#ff7f7f'});
+  lienzos.push(ctx.canvas);
+ }
+ assert.equal(turnos.length,1);
+ assert.deepEqual(lienzos.map(e=>e.width),[984,792]);
+ turnos.shift()();
+ assert.deepEqual(lienzos.map(e=>e.width),[512,792]);
+ turnos.shift()();
+ assert.deepEqual(lienzos.map(e=>e.width),[512,512]);
+ assert.equal(turnos.length,0);
+});
