@@ -1,4 +1,4 @@
-import {indiceDeMapas,buscarEnIndice,gruposDelIndice} from './mapa-seletor.js?v=grupos-1';
+import {indiceDeMapas,buscarEnIndice,gruposDelIndice,formaSolicitada} from './mapa-seletor.js?v=parasitos-1';
 import {personajes,progreso} from './mapa-estudio.js';
 import {rootOf} from './mapa-modelo.js';
 import {icon} from './mapa-icones.js';
@@ -39,10 +39,12 @@ export function selectorRapido(picker,{paginas,actual,retrato}){
   const destino=n>1?'data-copies="'+escapar(item.id)+'"':n?'data-page-id="'+escapar(p.id)+'"':'data-new-ficha="'+ficha+'"';
   const titulo=n===1?rootOf(p).title:nombre;
   const nombreVisible=n===1&&p.personaje&&titulo.startsWith(nombre+' · ')?nombre:titulo;
-  const arte=ficha&&!(n===1&&p.personaje)?'<span class="thumb">'+imagen(ficha)+'</span>':retrato(p);
+  const estadio=n===1&&!p.personaje?formaSolicitada(item.id,titulo):null;
+  const arte=ficha&&!(n===1&&p.personaje)?'<span class="thumb">'+imagen(estadio?.id||ficha)+'</span>':retrato(p);
   const hecho=n===1&&p.personaje&&progreso(p).estado==='completo';
-  const detalle=n>1?cantidad(n):!n?'Crear ficha':abierta?'Abierto':hecho?'Completado':
+  const estado=n>1?cantidad(n):!n?'Crear ficha':abierta?'Abierto':hecho?'Completado':
    nombreVisible!==titulo?titulo.replace(nombre+' · ',''):'Guardado';
+  const detalle=item.forma&&item.forma!==estado?item.forma+' · '+estado:estado;
   return `<button type="button" class="map-item" ${destino} ${abierta?'aria-current="page"':''} title="${escapar(titulo)}">
    ${arte}${hecho?'<span class="hecha">'+icon('check')+'</span>':''}
    <span class="name">${escapar(nombreVisible)}</span><small>${!n?icon('plus'):''}${escapar(detalle)}</small></button>`;
@@ -59,7 +61,8 @@ export function selectorRapido(picker,{paginas,actual,retrato}){
   let titulo='',html='',tipo='areas';
   const paso=pila.at(-1);
   if(paso?.copies){
-   const item=indice.items.find(x=>x.id===paso.copies);
+   const opcionesVisibles=busca.value.trim()?buscarEnIndice(indice,busca.value):indice.items;
+   const item=opcionesVisibles.find(x=>x.id===paso.copies);
    if(!item){pila.pop();return render()}
    titulo=item.nombre;tipo='rows';html=opciones(item);
   }else if(paso?.unit){

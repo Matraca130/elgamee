@@ -14,6 +14,38 @@ const unidades={
 const bloques=bloquesDeCursada(cursada);
 const normalizar=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
  .replace(/[.·_–-]+/g,' ').trim().replace(/\s+/g,' ');
+// Algunos alias de la especie se registraron en una sola ficha. No son
+// estadios y no deben desplazar una ficha guardada al buscar por nombre.
+const generales=new Set(['com','con','chagasico','lombriga','ascaridiase','tricocefalo','tricuriase']);
+const estadios=new Map();
+for(const c of cursada){
+ if(c.formas.length<2||!['Helmintos','Protozoos'].includes(c.grupo))continue;
+ estadios.set(c.id,c.formas.map(f=>({
+  f,terminos:normalizar(f.forma+' '+f.busqueda).split(' ').filter(t=>!generales.has(t))
+ })));
+}
+
+// Una búsqueda por nombre conserva la ficha elegida. Sólo un estadio
+// inequívoco cambia el retrato y el destino. «Quiste» no es «ooquiste».
+export function formaSolicitada(id,texto){
+ const formas=estadios.get(id);
+ if(!formas||!texto)return;
+ let elegida;
+ for(const palabra of normalizar(texto).split(' ')){
+  if(palabra.length<3)continue;
+  const termino=/^hidatid(osis|ose)$/.test(palabra)?'hidatidico':palabra;
+  const candidatas=formas.filter(({terminos})=>terminos.some(t=>t.startsWith(termino)));
+  if(candidatas.length!==1)continue;
+  if(elegida&&elegida!==candidatas[0].f)return;
+  elegida=candidatas[0].f;
+ }
+ return elegida;
+}
+
+export function palabrasDeBusqueda(texto){
+ const palabras=normalizar(texto).split(' ').filter(Boolean);
+ return palabras.length>1?palabras.filter(t=>t!=='de'&&t!=='del'):palabras;
+}
 const tituloBase=t=>t.replace(/(?:\s*(?:[·–-]\s*c[oó]pia(?:\s+\d+)?|\(c[oó]pia[^)]*\)))+\s*$/iu,'').trim();
 
 // Sólo coincidencias de título completo para páginas libres. Una búsqueda
@@ -119,8 +151,14 @@ export function indiceDeMapas(paginas){
 }
 
 export function buscarEnIndice(indice,texto){
- const palabras=normalizar(texto).split(' ').filter(Boolean);
+ const palabras=palabrasDeBusqueda(texto);
  return palabras.length?indice.items.filter(x=>palabras.every(p=>x.texto.includes(p)))
+  .map(x=>{
+   const f=formaSolicitada(x.id,texto);
+   if(!f)return x;
+   const paginas=x.paginas.filter(p=>(p.personaje||formaSolicitada(x.id,rootOf(p).title)?.id)===f.id);
+   return {...x,ficha:f.id,forma:f.forma,paginas};
+  })
   .sort((a,b)=>Number(!a.paginas.length)-Number(!b.paginas.length)):[];
 }
 

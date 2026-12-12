@@ -349,3 +349,16 @@ Só **OK** modifica o campo proposto e aciona a sincronização normal. Confira 
 ### Abrir no computador
 
 Depois de extrair o ZIP, o estudante abre **Abrir-Atlas.command** no Mac ou **Abrir-Atlas.cmd** no Windows. O iniciador reutiliza uma instalação compatível ou obtém o [Node.js 24.24.0 LTS](https://nodejs.org/en/blog/release/v24.24.0) de nodejs.org para a pasta do usuário. Confere os valores SHA-256 oficiais antes do primeiro uso e verifica o cache nos usos seguintes. Ao trocar a versão, atualize os hashes das arquiteturas Intel e ARM64 e os testes de ambos os iniciadores. A autorização do plano e o vínculo dos mapas continuam a cargo do titular.
+
+## Revisão animada dos parasitos
+
+Em 12/12/2026 a revisão dos retratos do [catálogo](../../dist/personajes-estudio.js) cobriu 28 protozoários, 23 helmintos e 6 ectoparasitos, contando cada forma separadamente, e os quatro vetores. Os 61 arquivos WebP de 264 × 264 tiveram leitura válida e conteúdos distintos. Os personagens são recursos de memória, sem escala para identificação microscópica.
+
+O seletor e a galeria mantêm o agrupamento por nome. Um estágio inequívoco na busca muda a imagem e o destino juntos. Para a pergunta de ciclo, a [ficha do mapa](../../dist/mapa-repaso-datos.js) reúne todas as formas do mesmo parasito. O botão do retrato, o catálogo e os links diretos abrem o mesmo diálogo. Ele não cria páginas, não altera o avanço e não usa os resultados de treino da arena. Em **Preguntame**, a figura fica oculta até a revelação da resposta.
+
+- [Chagas](../../dist/mapa-mental.html?repaso=chagas) usa os três estágios de Trypanosoma cruzi e a vinchuca. [Cenas](../../dist/mapa-repaso-chagas.js) de transmissão, formas, diagnóstico por fase e investigação congênita.
+- [Hidatidosis](../../dist/mapa-mental.html?repaso=hidatidosis) usa o adulto e o cisto de Echinococcus granulosus. [Cenas](../../dist/mapa-repaso-hidatidosis.js) do hospedeiro definitivo, ingestão de ovos, cisto fértil e ultrassonografia.
+
+A seleção usa o levantamento do Banco de preguntas de Microbiología, UNLP, segundo parcial, p. 1 e pp. 15–17. Cada um apareceu em 4 dos 14 blocos identificados em 12 comissões. Os links de referência clínica estão no diálogo. Para repetir uma tomada, chame quadro com o tema, índice de 0 a 3, tempo normalizado e os retratos por ID. Cada cena dura 8 segundos. Com movimento reduzido, o desenho começa parado em 78% da cena e o aluno pode iniciar a reprodução.
+
+Conferir com node --test tests/mapa-repaso.test.mjs tests/mapa-estadios.test.mjs tests/mapa-publicacao.test.mjs. No navegador, pesquisar amastigota, abrir a revisão, pausar em Fases, passar a Preguntame, revelar a resposta e conferir o retorno à busca. Repetir em Hidatidosis e conferir a camada germinativa e os protoescólices em Quiste.
