@@ -61,3 +61,9 @@
  #board .node.g-recebido{animation:g-realce 1.3s ease-out}
  @keyframes g-realce{0%,30%{box-shadow:0 0 0 3px #8fffe2,0 0 24px #7fffe27d}}
 }
+
+/* El cursor debe alcanzar la palabra de abajo, incluso bajo un botón del ramo. */
+#nodes .rama-en-movimiento,#nodes .rama-en-movimiento *{pointer-events:none!important}
+#nodes.con-destino .rama-en-movimiento{opacity:.18}
+#nodes.con-destino .node.group-target{z-index:3;background:#123935!important;color:#c3ffef;outline:3px solid #78f5d7;outline-offset:4px}
+#hint.traslado-listo{color:#c3ffef;background:#123935;border-color:#56c5ac;overflow-wrap:anywhere}
