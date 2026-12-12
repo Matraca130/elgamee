@@ -1,3 +1,4 @@
+import {planDeEstudio} from './mapa-cursada.js';
 import {icon} from './mapa-icones.js';
 import {personajes,listar,progreso} from './mapa-estudio.js';
 
@@ -12,44 +13,63 @@ export function botonTema(n,titulo){
  const accion=(n.completo?'Reabrir ':'Completar ')+titulo;
  return '<button type="button" class="marcar-tema" lang="es" title="'+accion+'" aria-label="'+accion+'" aria-pressed="'+!!n.completo+'">'+icon('check')+'</button>';
 }
-export function catalogo({paginas,elegir}){
+export function catalogo({paginas,elegir,repaso,registrar}){
  const dialog=document.createElement('dialog');
  dialog.id='catalogo-estudio';dialog.lang='es';dialog.setAttribute('aria-labelledby','ce-titulo');
  dialog.innerHTML=`
   <div class="ce-top">
    <div class="ce-head">
     <h2 id="ce-titulo">Personajes</h2>
-    <div class="ce-total"><span></span><progress aria-label="Personajes completados"></progress></div>
+    <div class="ce-total"><span aria-live="polite"></span><progress></progress></div>
     <button class="ce-cerrar" aria-label="Cerrar" type="button">${icon('close')}</button>
    </div>
+   <div class="ce-modos" role="group" aria-label="Qué estudiar">
+    <button data-modo="clase">Cursada</button>
+    <button data-modo="parcial">Parciales</button>
+    <button data-modo="todos">Todos · ${personajes.size}</button>
+   </div>
    <div class="ce-controles">
-    <label>${icon('search')}<input type="search" aria-label="Buscar personaje" placeholder="Buscar por nombre o sigla" autocomplete="off"></label>
-    <select aria-label="Progreso" class="ce-estado"><option value="">Todo el progreso</option><option value="pendiente">Sin empezar</option><option value="curso">En curso</option><option value="completo">Completados</option></select>
+    <label>${icon('search')}<input type="search" aria-label="Buscar nombre o consigna" placeholder="Buscar nombre o consigna" autocomplete="off"></label>
+    <select aria-label="Progreso" class="ce-estado"></select>
    </div>
    <div class="ce-grupos" role="group" aria-label="Grupos"></div>
   </div>
   <div class="ce-scroll">
+   <div class="ce-resumen"></div>
    <div class="ce-grid"></div>
-   <div class="ce-vacio" hidden><p>No hay personajes con esos filtros.</p><button>Ver todos</button></div>
+   <div class="ce-vacio" hidden><p>No hay resultados con esos filtros.</p><button>Limpiar filtros</button></div>
   </div>`;
  document.body.append(dialog);
  const $=q=>dialog.querySelector(q),grid=$('.ce-grid'),scroller=$('.ce-scroll'),input=$('input'),estado=$('select');
- let grupo='',pos=0;
+ let modo='clase',grupo='',pos=0;
  const grupos=['',...new Set([...personajes.values()].map(f=>f.grupo))].map(nombre=>{
   const btn=document.createElement('button');btn.textContent=nombre||'Todos';
   btn.onclick=()=>{grupo=nombre;dibujar()};
   $('.ce-grupos').append(btn);return {btn,nombre};
  });
- function dibujar(conservar=false){
-  if(!dialog.open)return;
-  const scroll=conservar?scroller.scrollTop:0;
-  const {resultados,completos,total}=listar(paginas(),grupo,estado.value,input.value);
-  $('.ce-total span').textContent=completos+' de '+total+' completados';
-  $('progress').max=total;$('progress').value=completos;
-  for(const g of grupos)g.btn.setAttribute('aria-pressed',String(grupo===g.nombre));
-  $('.ce-vacio').hidden=resultados.length>0;
-  const foco=dialog.querySelector(':focus')?.dataset.ficha;
-  // Solo datos del catálogo estático. Ningún título editable se inyecta en las tarjetas.
+ const filtros={
+  todos:[['','Todo el progreso'],['pendiente','Sin empezar'],['curso','En curso'],['completo','Completados']],
+  clase:[['','Todos los nombres'],['pendiente','Pendientes'],['completo','Aprendidos']],
+  parcial:[['','Todas las consignas'],['pendiente','Pendientes'],['extra','Faltan extras'],['completo','Resueltas'],['inactiva','Desactivadas']]
+ };
+ function cambiar(vista){
+  modo=vista;input.value=grupo='';
+  estado.innerHTML=filtros[modo].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
+  input.placeholder={clase:'Buscar nombre o sigla',todos:'Buscar personaje o forma',parcial:'Buscar nombre o consigna'}[modo];
+  dibujar();
+ }
+ cambiar(modo);
+ const normalizar=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.-]/g,'');
+ function total(listos,cantidad,titulo){
+  const texto=`${listos} de ${cantidad} ${titulo}`;
+  $('.ce-total span').textContent=texto;
+  $('progress').setAttribute('aria-label',texto);
+  $('progress').max=cantidad||1;$('progress').value=listos;
+ }
+ function atlas(){
+  const {resultados,completos,total:cantidad}=listar(paginas(),grupo,estado.value,input.value);
+  total(completos,cantidad,'fichas completas');
   grid.innerHTML=resultados.map(({f,estado,hechos,total})=>{
    const status=estado==='completo'?icon('check')+'Completado':estado==='curso'?'En curso · '+hechos+'/'+total:'Sin empezar';
    return `<button class="ce-ficha ${estado}" type="button" data-ficha="${f.id}">
@@ -58,17 +78,122 @@ export function catalogo({paginas,elegir}){
      <small>${status}</small>
     </button>`;
   }).join('');
-  if(foco)grid.querySelector('[data-ficha="'+foco+'"]')?.focus({preventScroll:true});
+ }
+ function tarjeta(x){
+  const f=personajes.get(x.ficha);
+  return `<article class="ce-nombre${x.sabe?' sabido':''}">
+   <button class="ce-ficha" data-ficha="${x.ficha}" title="Abrir ficha de ${f.nombre} · ${f.forma} · GP Cursada, pp. ${x.paginas}">
+    <img alt="" loading="lazy" width="98" height="98" src="./${f.imagen}">
+    <strong>${x.nombre}</strong><span>${x.detalle}</span>
+   </button>
+   <button data-marca="${x.id}" aria-pressed="${x.sabe}" aria-label="Lo sé, ${x.nombre}">${icon('check')}Lo sé</button>
+  </article>`;
+ }
+ function consigna(p){
+  const toggle=`<button class="ce-incluir" data-marca="incluir-${p.id}" aria-pressed="${p.activa}" aria-label="Incluir ${p.titulo} en el repaso">${p.activa?'Quitar del repaso':'Incluir en el repaso'}</button>`;
+  const fuente=p.opcional?`<a target="_blank" rel="noreferrer" href="https://www.paho.org/sites/default/files/2025-07/2011-cde-hsd-manual-capacitacao-malaria-chagas-laboratoristas-final-low.pdf#page=182">${p.fuente}</a>`:p.fuente;
+  const extra=p.opciones.filter(x=>!x.enClase&&!x.sabe).length;
+  const cubre=p.opciones.some(x=>!x.enClase&&x.sabe)?'Ya tenés los extras necesarios':'Alcanza con la cursada';
+  const otras=p.alternativas.length?`<details class="ce-otras">
+   <summary>Ya sé otro nombre</summary>
+   <div class="ce-opciones">${p.alternativas.map(x=>`<button data-marca="${x.id}" aria-pressed="false" aria-label="Lo sé, ${x.nombre}">${icon('check')}${x.nombre}</button>`).join('')}</div>
+  </details>`:'';
+  return `<article class="ce-pregunta${p.completa?' resuelta':''}${p.activa?'':' inactiva'}" id="ce-${p.id}">
+    <div class="ce-cabecera">
+     <h3>${p.cantidad} ${p.titulo}</h3>
+     ${p.activa?`<span class="ce-cuenta">${p.completa?icon('check'):''}${p.hechos}/${p.cantidad}</span>`:toggle}
+    </div>
+    ${p.activa?`<p class="ce-falta">${p.completa?'Consigna cubierta':extra?`Falta${extra>1?'n':''} ${extra} ${extra===1?'nombre extra':'nombres extra'}`:cubre}</p>
+    <div class="ce-opciones">${p.opciones.map(x=>`
+     <button data-marca="${x.id}" aria-pressed="${x.sabe}" aria-label="Lo sé, ${x.nombre}" class="${x.enClase?'':'adicional'}">
+      ${icon('check')}${x.nombre}${!x.enClase&&!x.sabe?'<small>Extra</small>':''}
+     </button>`).join('')}</div>${otras}`:''}
+    ${p.nota&&(p.activa||p.opcional)?`<p class="ce-nota">${p.nota}</p>`:''}
+    <footer><span>${fuente}</span>${p.activa?toggle:''}</footer>
+   </article>`;
+ }
+ function foco(){
+  const {clases,consignas,pendientes}=planDeEstudio(paginas(),repaso());
+  const palabras=normalizar(input.value).trim().split(/\s+/);
+  const coincide=(g,t)=>(!grupo||grupo===g)&&palabras.every(p=>normalizar(t).includes(p));
+  const extras=pendientes.filter(x=>coincide(x.grupo,x.nombre+' '+x.titulo));
+  const resumen=$('.ce-resumen');
+  if(modo==='clase'){
+   total(clases.filter(x=>x.sabe).length,clases.length,'nombres de cursada');
+   const lista=clases.filter(x=>coincide(x.grupo,[x.nombre,x.detalle,x.grupo,...x.formas.map(f=>f.busqueda)].join(' '))&&
+    (!estado.value||x.sabe===(estado.value==='completo')));
+   if(extras.length&&estado.value!=='completo'){
+    resumen.innerHTML=`<section class="ce-extras">
+     <div class="ce-cabecera"><h3>${icon('flag')}${extras.length} ${extras.length===1?'extra pendiente':'extras pendientes'}</h3>
+      <button data-ver="extra">Ver consignas ${icon('pages')}</button></div>
+     <div>${extras.map(x=>`<button data-ver="${x.consigna}" title="Ver ${x.titulo}">${x.nombre}</button>`).join('')}</div>
+    </section>`;
+   }
+   if(lista.length)resumen.innerHTML+=`<p class="ce-ayuda">GP Cursada · 2.º parcial. Tocá el dibujo para abrir la ficha o marcá «Lo sé» si recordás el nombre.</p>`;
+   grid.innerHTML=lista.map(tarjeta).join('');
+  }else{
+   const activas=consignas.filter(p=>p.activa);
+   total(activas.filter(p=>p.completa).length,activas.length,'consignas resueltas');
+   const lista=consignas.filter(p=>{
+    if(!p.opciones.some(x=>coincide(x.grupo,[x.nombre,p.cantidad,p.titulo,p.nota,x.grupo].join(' '))))return false;
+    switch(estado.value){
+     case 'pendiente':return p.activa&&!p.completa;
+     case 'extra':return extras.some(x=>x.consigna===p.id);
+     case 'completo':return p.activa&&p.completa;
+     case 'inactiva':return !p.activa;
+     default:return true;
+    }
+   });
+   resumen.innerHTML='<p class="ce-ayuda">Marcá cada nombre que recordás. Las opciones en ámbar completan lo que falta fuera de la cursada.</p>';
+   grid.innerHTML=lista.map(consigna).join('');
+  }
+ }
+ function dibujar(conservar=false){
+  if(!dialog.open)return;
+  const scroll=conservar?scroller.scrollTop:0;
+  const actual=dialog.querySelector(':focus');
+  const selector=actual?.dataset.marca?`[data-marca="${actual.dataset.marca}"]`:actual?.dataset.ficha?`[data-ficha="${actual.dataset.ficha}"]`:null;
+  const pregunta=actual?.closest('.ce-pregunta')?.id;
+  const anterior=conservar&&selector?actual.getBoundingClientRect().top:null;
+  for(const g of grupos)g.btn.setAttribute('aria-pressed',String(grupo===g.nombre));
+  $('.ce-resumen').innerHTML='';
+  grid.classList.toggle('ce-parciales',modo==='parcial');
+  if(modo==='todos')atlas();else foco();
+  $('.ce-vacio').hidden=!!(grid.childElementCount||$('.ce-extras'));
   scroller.scrollTop=scroll;
+  if(anterior!==null){
+   const siguiente=$(pregunta?'#'+pregunta+' '+selector:selector);
+   if(siguiente){
+    siguiente.focus({preventScroll:true});
+    scroller.scrollTop+=siguiente.getBoundingClientRect().top-anterior;
+   }else estado.focus({preventScroll:true});
+  }
  }
  $('.ce-cerrar').onclick=()=>dialog.close();
  $('.ce-vacio button').onclick=()=>{grupo=input.value=estado.value='';dibujar()};
  input.oninput=estado.onchange=()=>dibujar();
- grid.onclick=e=>{
-  const btn=e.target.closest('[data-ficha]');if(!btn)return;
-  pos=scroller.scrollTop;dialog.close();elegir(btn.dataset.ficha);
+ $('.ce-modos').onclick=e=>{
+  const btn=e.target.closest('[data-modo]');if(btn)cambiar(btn.dataset.modo);
  };
- dialog.addEventListener('cancel',()=>pos=scroller.scrollTop);
+ scroller.onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  const {marca,ver,ficha}=btn.dataset;
+  if(marca){
+   registrar(marca,btn.getAttribute('aria-pressed')!=='true');
+   dibujar(true);
+  }else if(ver){
+   cambiar('parcial');
+   if(ver==='extra'){estado.value='extra';dibujar();estado.focus({preventScroll:true})}
+   else{
+    const bloque=$('#ce-'+ver);
+    scroller.scrollTop+=bloque.getBoundingClientRect().top-scroller.getBoundingClientRect().top-10;
+    bloque.querySelector('[data-marca]')?.focus({preventScroll:true});
+   }
+  }else if(ficha){
+   dialog.close();elegir(ficha);
+  }
+ };
+ dialog.addEventListener('close',()=>pos=scroller.scrollTop);
  dialog.addEventListener('click',e=>{
   if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
  });
