@@ -1,8 +1,8 @@
 import {painelComputador} from './mapa-vivo.js';
-import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js?v=vivo-1';
+import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js?v=revisao-1';
 import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js';
 import {consultarMapa} from './mapa-chat-consulta.js';
-import {estadoIA,responderIA} from './mapa-chat-ia.js';
+import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
 
 // O mapa completo permanece no navegador. Só o contexto escolhido entra na pergunta.
 const home = 'https://chatgpt.com/';

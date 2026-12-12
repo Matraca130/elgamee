@@ -2,6 +2,8 @@
 
 Revisado em 11 de dezembro de 2026.
 
+- **[Revisar sessão](../../dist/mapa-mental.html).** O botão revisa o conteúdo alterado na aba e destaca as propostas em vermelho. Cada correção requer **OK**. Os iniciadores do Mac e do Windows preparam o Node.js no primeiro uso. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
+
 - **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. Use **Sincronizar com o site** para vincular os mapas à sua conta e acompanhar as edições nos dois sentidos. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).
 
 - **[Agrupar ramos](../../dist/mapa-mental.html).** Selecione o tópico de origem e use **Agrupar** ou **G**. Marque os ramos, escolha o destino ou crie um nível intermediário. Para mover um ramo direto no mapa, segure **Shift** ao arrastar. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).

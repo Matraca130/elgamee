@@ -1,3 +1,5 @@
+import {abrirRevisao} from './mapa-revisar-painel.js';
+import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js';
 import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
 import {elegirSalida} from './mapa-auto-salida.js';
@@ -31,9 +33,9 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=vivo-1';
-import {conPlan,abrirCopia} from './mapa-plan.js?v=vivo-1';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=flechas-1';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=revisao-1';
+import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=revisao-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=flechas-1';
@@ -93,7 +95,9 @@ try{
  if(conPlan&&!originals)originals=await abrirCopia();
  book=originals?readBook(JSON.parse(originals)):initial();
 }catch{book=initial();loadError=true}
+const sessaoRevisao=criarSessao(book);
 function persist(){
+ sessaoRevisao.registrar(book);
  const status=$('#saved');
  try{
   if(loadError)throw Error();
@@ -123,8 +127,8 @@ if(conPlan)try{
 const initialBook=JSON.stringify(book);
 const timer=tempoDeEstudo({page,book:()=>book,save:persist,notify});
 persist();
-function remember(before){
- historyStack.push(before);
+function remember(before,correcao){
+ historyStack.push(correcao?{before,correcao}:before);
  if(historyStack.length>60)historyStack.shift();
  future.length=0;
 }
@@ -137,11 +141,11 @@ function flushTitle(){if(pendingTitle)render(autoFit,pendingAnchor)}
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
  if(pendingTitle)requestAnimationFrame(flushTitle);
 });
-function commit(change,fit=true,defer=false,anchorId){
+function commit(change,fit=true,defer=false,anchorId,correcao){
  const before=JSON.stringify(book),oldPage=page();
  change();
  if(oldPage!==page())suspendStudy(oldPage);
- if(before!==JSON.stringify(book)){remember(before);persist()}
+ if(before!==JSON.stringify(book)){remember(before,correcao);persist()}
  if(defer){pendingTitle=true;pendingAnchor=anchorId}else render(fit,anchorId);
 }
 function rewind(back){
@@ -149,12 +153,17 @@ function rewind(back){
  if(!from.length)return;
  memory.stop();
  const previous=book.current,answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
- const next=JSON.parse(from.pop());
+ const registro=from.pop(),next=JSON.parse(registro.before??registro);
+ const alvo=registro.correcao;
+ const reverter=alvo&&answers.get(alvo.id)===alvo.esperado;
+ const proximoTexto=reverter?next.pages.find(p=>p.id===alvo.id)?.explanation:undefined;
  restoreStudyAfterUndo(book,next);
  if(book.repaso)next.repaso=book.repaso;
- to.push(JSON.stringify(book));book=next;chosen=null;
+ const anterior=JSON.stringify(book);
+ to.push(reverter?{before:anterior,correcao:{id:alvo.id,esperado:proximoTexto}}:anterior);
+ book=next;chosen=null;
  // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
- for(const p of book.pages)if(answers.has(p.id))p.explanation=answers.get(p.id);
+ for(const p of book.pages)if(answers.has(p.id)&&!(reverter&&p.id===alvo.id))p.explanation=answers.get(p.id);
  setTool('select');persist();render(autoFit||previous!==book.current);
 }
 function openPage(id){
@@ -179,7 +188,7 @@ const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
  if(existente){openPage(existente.id);celebrarFicha(aprendido);return}
  const p=fichaNueva(id);
  if(book.pages.some(q=>q.id===p.id))p.id=uid();
- commit(()=>{book.pages.push(p);book.current=p.id});
+ commit(()=>{book.pages.push(p);book.current=p.id;sessaoRevisao.receber(book)});
  if(aprendido)celebrarFicha(true);
  notify('Agregá tus palabras con + y marcá cada tema al terminar.');
 }});
@@ -456,7 +465,7 @@ function drawEdges(){
  }
 }
 function frame(){
- const panel=$('dialog.map-chat[open]');
+ const panel=$('dialog.map-chat[open],dialog.rs-painel[open]');
  const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
  const bottom=h<=460&&!$('#recall').hidden?8:compact?123:innerHeight<530?63:93;
  return {w,h,top,bottom,cx:w/2,cy:(top+h-bottom)/2};
@@ -873,11 +882,30 @@ function chat(request){
   },{once:true});
  }
 }
+function revisarSessao(){
+ titles.finish(true);flushTitle();memory.stop();memory.lists.cancel();setTool('select');
+ const anterior={...view},ajustar=autoFit;
+ const painel=abrirRevisao({
+  sessao:sessaoRevisao,livro:()=>book,pagina:page,backup:()=>studyBackup(book),
+  configurar:()=>requestAnimationFrame(()=>chat({setup:true})),
+  alterar:(item,novo)=>{
+   const explicacao=item.campo==='explicacao';
+   commit(()=>aplicarSugestao(book,item,novo),autoFit,false,undefined,
+    explicacao?{id:item.pagina,esperado:novo}:undefined);
+  }
+ });
+ if(innerWidth>920)fitAll();
+ painel.addEventListener('close',()=>{
+  if(ajustar)fitAll();else{view=anterior;autoFit=false;transform()}
+ },{once:true});
+}
 function help(){
+
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
   <p>Clique na linha e em <b>Borrar flecha</b> ou pressione <kbd>Delete</kbd> uma vez. As palavras e notas ficam no lugar. Em um ramo, a linha fica oculta. Para mostrá-la outra vez, use <b>Conectar</b> nos mesmos tópicos. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> desfaz a alteração.</p>
   <p>Para apagar várias palavras de uma vez, escolha <b>Várias</b> ou use <kbd>Shift</kbd> + clique. Clique nas palavras para marcar ou desmarcar, ou arraste um retângulo em volta delas. Confira a quantidade e toque duas vezes em <b>Apagar</b>. O tema central fica protegido.</p>
   <p>Para apagar uma palavra ou um ramo, pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes ou toque duas vezes na lixeira. O primeiro toque mostra os subtópicos afetados. Confirme em até três segundos ou use <kbd>Esc</kbd> para cancelar. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> restaura o ramo.</p>
+  <p><b>Revisar sessão</b> verifica os textos adicionados ou alterados nesta aba, inclusive em outras fichas. Para alterar o mapa, confirme cada sugestão vermelha com OK. Nova sessão limpa apenas a lista da revisão.</p>
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
@@ -958,6 +986,7 @@ function act(key,anchor){
   case 'rename':editNode(root());break;
   case 'deletepage':erasePage();break;
   case 'chat':chat();break;
+  case 'revisar-sessao':revisarSessao();break;
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;
   case 'add':quick(anchor?.closest('.tools')?rapido.obter(page()):selected()||root());break;
@@ -1498,7 +1527,7 @@ function refreshBook(next){
   draft=null;titles.finish(false);
   notify('A página ou o ramo mudou em outro dispositivo. A edição foi encerrada.');
  }
- book=next;historyStack.length=future.length=0;
+ book=next;sessaoRevisao.receber(book);historyStack.length=future.length=0;
  ciclos.actualizar();
  render(!samePage||autoFit,draft?.parentId||chosen);
  keepDraftVisible();
@@ -1541,7 +1570,7 @@ if(conPlan&&resultado){
 const abrirPlan=consultaInicial.get('plan');
 if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  if(conPlan)window.history.replaceState(null,'',location.pathname);
- chat({setup:true});
+ if(abrirPlan!=='abrir'||await precisaConectar())chat({setup:true});
  if(!conPlan)document.querySelector('dialog.map-chat')?.addEventListener('close',()=>{
   window.history.replaceState(null,'',location.pathname);
  },{once:true});

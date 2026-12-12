@@ -6,9 +6,11 @@ const archivos=['atlas.mjs','sesion.mjs','vinculo.mjs','respuestas.mjs','Abrir-A
 const recurso=/^\/(?:mapa-(?!vincular\.)[a-z0-9-]+\.(?:css|js)|personajes-estudio\.js|personajes-estudio\/[a-z0-9_-]+\.webp|(?:elenco-sprites|estudos-toxo-auli|influenza-broto-b)\.webp)$/i;
 
 export async function paquetePlan(assets){
- const directos=await Promise.all(archivos.map(async name=>[
-  'Atlas-Plan/'+name,await readFile(new URL('../local/atlas-plan/'+name,import.meta.url))
- ]));
+ const directos=await Promise.all(archivos.map(async name=>{
+  let bytes=await readFile(new URL('../local/atlas-plan/'+name,import.meta.url));
+  if(name.endsWith('.cmd'))bytes=Buffer.from(bytes.toString('utf8').replace(/\r?\n/g,'\r\n'));
+  return ['Atlas-Plan/'+name,bytes];
+ }));
  const html=Buffer.from(assets['/mapa-mental.html'].base64,'base64').toString('utf8')
   .replace('</head>','<meta name="atlas-progresso-local"><meta name="atlas-plan-local"></head>')
   .replace('class="brand" href="./"','class="brand" href="https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/"');
