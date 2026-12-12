@@ -7,6 +7,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {once} from 'node:events';
+import {crearVinculo} from './vinculo.mjs';
 import {crearSesion} from './sesion.mjs';
 import {modelos,responder} from './respuestas.mjs';
 
@@ -25,11 +26,11 @@ function mensaje(e){
  if(e?.name==='AbortError'||e?.name==='TimeoutError')return 'La consulta se interrumpió. Intentá de nuevo.';
  return seguras.has(e?.constructor?.name)?e.message:'No se pudo completar la operación. Volvé a abrir Atlas.';
 }
-async function body(req){
+async function body(req,limit=512000){
  let size=0,parts=[];
  for await(const chunk of req){
   size+=chunk.length;
-  if(size>512000)throw Error();
+  if(size>limit)throw RangeError();
   parts.push(chunk);
  }
  return Buffer.concat(parts).toString('utf8');
@@ -46,8 +47,8 @@ async function archivo(path,dir,res){
  res.end(bytes);
 }
 
-export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,verModelos=modelos,consulta=responder}={}){
- let auth,origin,flash='',entry='/inicio/'+random();
+export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder}={}){
+ let auth,enlace,origin,flash='',entry='/inicio/'+random();
  const session='atlas_local='+random();
  let streaming=null;
  const server=createServer((req,res)=>handle(req,res).catch(e=>{
@@ -57,7 +58,10 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
  server.listen(port,'127.0.0.1');
  await once(server,'listening');
  origin='http://127.0.0.1:'+server.address().port;
- try{auth=await sesiones({dir:carpeta,redirectUri:origin+'/auth/callback'})}
+ try{
+  auth=await sesiones({dir:carpeta,redirectUri:origin+'/auth/callback'});
+  enlace=await vinculos({dir:carpeta});
+ }
  catch(e){server.close();throw e}
  async function handle(req,res){
   res.setHeader('Cache-Control','private, no-store');
@@ -80,10 +84,45 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
    catch(e){flash=mensaje(e)}
    return redirect(res,'/mapa-mental.html?plan=cuenta');
   }
+  if(path==='/sincronizar/volver'&&req.method==='GET'){
+   if(url.searchParams.get('cancelar')==='1'){
+    await enlace.cancelar();
+    return redirect(res,'/mapa-mental.html?sincronizar=cancelado');
+   }
+   try{
+    await enlace.terminar(url.searchParams);
+    return redirect(res,'/mapa-mental.html?sincronizar=conectado');
+   }catch{return redirect(res,'/mapa-mental.html?sincronizar=error')}
+  }
+  // El proceso local guarda el permiso para mapas. Las credenciales de la IA
+  // y las cookies del navegador no forman parte de las solicitudes al sitio.
+  if(path==='/api/mapas'&&['GET','PUT'].includes(req.method)){
+   if(req.headers['x-atlas']!=='mapa'||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return deny();
+   if(req.headers.origin&&req.headers.origin!==origin)return deny();
+   let datos;
+   if(req.method==='PUT'){
+    if(req.headers.origin!==origin||req.headers['content-type']?.split(';')[0]!=='application/json')return deny();
+    try{datos=await body(req,1500000)}catch{return json(res,{error:'too_large'},413)}
+   }
+   const cancel=new AbortController();
+   res.on('close',()=>cancel.abort());
+   try{
+    const remote=await enlace.mapas({method:req.method,revision:url.searchParams.get('revision')??undefined,body:datos,signal:cancel.signal});
+    const content=await remote.json();
+    return json(res,content,remote.status);
+   }catch{return json(res,{error:'offline'},503)}
+  }
   if(req.method==='GET')return archivo(path,dir,res);
   if(req.method!=='POST'||req.headers.origin!==origin||
    (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return deny();
   const type=req.headers['content-type']?.split(';')[0];
+  if(path==='/sincronizar/iniciar'&&type==='application/x-www-form-urlencoded'){
+   try{
+    const destino=new URL(await enlace.iniciar());
+    if(destino.origin!=='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site'||destino.pathname!=='/mapa-vincular.html')return deny();
+    return redirect(res,destino.href);
+   }catch{return redirect(res,'/mapa-mental.html?sincronizar=error')}
+  }
   if(path==='/plan/iniciar'&&type==='application/x-www-form-urlencoded'){
    try{
     const id=new URLSearchParams(await body(req)).get('cuenta')||'';
@@ -96,6 +135,8 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
   if(type!=='application/json'||req.headers['x-atlas']!=='mapa')return deny();
   const data=JSON.parse(await body(req));
   if(!data||typeof data!=='object'||Array.isArray(data))return deny();
+  if(path==='/sincronizar/estado')return json(res,await enlace.estado());
+  if(path==='/sincronizar/desconectar')return json(res,await enlace.salir());
   const state=await auth.estado();
   if(path==='/plan/estado'){
    const aviso=flash;flash='';

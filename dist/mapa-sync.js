@@ -289,37 +289,86 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
  return {book:{v:1,pages,current:pages.some(p=>p.id===local.current)?local.current:pages[0].id,...(repaso?{repaso}:{})},conflicts};
 }
 
-export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida,movendo}){
- let meta=null,started=false,running=false,dirty=false,timer=null,mode='connecting',blocked=false;
- try{meta=JSON.parse(localStorage.getItem(META)||'null')}catch{}
- const show=(state,message)=>{mode=state;status(state,message)};
- const schedule=(delay=800)=>{if(blocked)return;clearTimeout(timer);timer=setTimeout(sync,delay)};
+export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida,movendo,
+ fetchImpl=fetch,paused=()=>false,editando=()=>false,localKey=META}){
+ const poll=2000,doc=globalThis.document,win=globalThis.window;
+ let meta=null,started=false,running=false,blocked=false,stopped=false,timer,mode='connecting';
+ let full=true,dirtySince=null,editAt=0,retryAt=0,failures=0,again=false;
+ try{meta=JSON.parse(localStorage.getItem(localKey)||'null')}catch{}
+ const show=(state,message)=>{if(mode!==state){mode=state;status(state,message)}};
+ const saving=()=>show('saving','Sincronizando…');
+ const done=()=>{dirtySince=null;show('account','Sincronizado')};
  const writeMeta=(userId,revision,sent)=>{
   meta={userId,revision,...sent};
-  try{localStorage.setItem(META,JSON.stringify(meta))}catch{notice('Não foi possível guardar o estado da sincronização neste navegador.')}
+  try{localStorage.setItem(localKey,JSON.stringify(meta))}catch{notice('Não foi possível guardar o estado da sincronização neste navegador.')}
  };
- async function sync(){
-  if(running||blocked){dirty=true;return}
+ function differentAccount(){
+  blocked=true;show('conflict','Conta diferente · Ver opções');
+  notice('Este navegador tem mapas de outra conta. Exporte-os antes de trocar de conta.');
+ }
+ // Um único relógio. Uma consulta de rotina não pode adiar o envio de uma edição.
+ function schedule(delay){
+  clearTimeout(timer);
+  if(stopped||blocked||running)return;
+  if(delay===undefined){
+   if(retryAt)delay=retryAt-Date.now();
+   else if(dirtySince!==null)delay=editAt-Date.now();
+   else if(started&&doc?.visibilityState!=='hidden')delay=poll;
+   else return;
+  }
+  timer=setTimeout(()=>sync(false),Math.max(0,delay));
+  timer.unref?.();
+ }
+ function changed(){
+  if(blocked||stopped)return;
+  hadLocal=true;
+  const now=Date.now();
+  dirtySince??=now;
+  editAt=Math.min(now+400,dirtySince+1600);
+  if(mode==='account'||mode==='large')saving();
+  schedule();
+ }
+ function wake(){
+  if(doc?.visibilityState==='hidden')return;
+  retryAt=failures=0;
+  if(running)again=true;
+  else schedule(0);
+ }
+ async function sync(explicit=true){
+  if(stopped||blocked)return;
+  if(running){again=true;return}
+  clearTimeout(timer);
+  if(paused()){if(started&&doc?.visibilityState!=='hidden')schedule(poll);return}
   if(movendo?.()){schedule(250);return}
-  running=true;dirty=false;
+  if(!explicit&&dirtySince===null&&doc?.visibilityState==='hidden')return;
+  running=true;retryAt=0;
   try{
-   show('saving','Sincronizando…');
-   const res=await fetch('/api/mapas',{credentials:'same-origin',cache:'no-store'});
-   if(res.status===401){show('signin','Entre para salvar na conta');return}
+   // A primeira leitura inclui o livro, mesmo com metadados persistidos.
+   // Só depois de comparar a cópia local podemos aceitar a resposta abreviada.
+   const revision=full?null:meta?.revision;
+   const path=revision==null?'/api/mapas':'/api/mapas?revision='+revision;
+   const res=await fetchImpl(path,{credentials:'same-origin',cache:'no-store'});
+   if(res.status===401){show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
    if(!res.ok)throw Error('network');
    const data=await res.json();
-   // Um gesto pode ter começado durante o GET. Não substitua o objeto
-   // que o ponteiro está movendo nem envie uma posição intermediária.
-   if(movendo?.()){schedule(250);return}
-   if(meta?.userId&&meta.userId!==data.userId){
-    blocked=true;show('conflict','Conta diferente · Ver opções');
-    notice('Este navegador tem mapas de outra conta. Exporte-os antes de trocar de conta.');return;
-   }
-   // A criação dos campos e a leitura de versões antigas podem ter ordens e padrões diferentes.
+   if(stopped||paused())return;
+   if(!data.userId||!Number.isSafeInteger(data.revision)||data.revision<0)throw Error('invalid revision');
+   if(meta?.userId&&meta.userId!==data.userId){differentAccount();return}
+   // O gesto pode ter começado durante o GET. Não recriar nem enviar o mapa até soltá-lo.
+   if(movendo?.()){retryAt=Date.now()+250;return}
+   if(data.unchanged){
+    if(revision!==data.revision)throw Error('invalid revision');
+    if(!explicit&&dirtySince===null){failures=0;done();return}
+   }else if(!Object.hasOwn(data,'book'))throw Error('invalid book');
    const raw=getBook(),local=readBook(raw),remote=data.book&&readBook(data.book);
    let merged=local;
    if(remote){
-    if(!hadLocal&&!meta&&JSON.stringify(raw)===initialBook)merged=remote;
+    // A edição de um título não impede enviar os ramos já confirmados.
+    // Para aplicar outra versão, aguarde apenas o fim da edição em curso.
+    if(editando()&&meta?.revision!==data.revision){
+     saving();retryAt=Date.now()+poll;return;
+    }
+    if(!hadLocal&&JSON.stringify(raw)===initialBook)merged=remote;
     else {
      // Na mesma revisão, o servidor ainda tem a base exata, mesmo com assinaturas antigas.
      const prior=meta?.revision===data.revision?{base:fingerprints(remote)}:meta;
@@ -330,30 +379,60 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     if(JSON.stringify(merged)!==JSON.stringify(local))setBook(merged);
    }
    hadLocal=true;
-   // Calcule as assinaturas antes do PUT. O usuário pode continuar escrevendo durante o envio.
    const sent=snapshot(merged);
-   // Trocar de aba em um dispositivo não deve gerar revisões sucessivas no outro.
-   if(remote&&JSON.stringify(merged.pages)===JSON.stringify(remote.pages)&&
-      JSON.stringify(merged.repaso)===JSON.stringify(remote.repaso)){
-    writeMeta(data.userId,data.revision,sent);show('account','Salvo na conta');return;
+   // A aba selecionada é de cada dispositivo. Não criar revisões só por navegar.
+   const same=data.unchanged?JSON.stringify(sent.base)===JSON.stringify(meta.base):
+    remote&&JSON.stringify(merged.pages)===JSON.stringify(remote.pages)&&JSON.stringify(merged.repaso)===JSON.stringify(remote.repaso);
+   if(same){
+    if(!data.unchanged)writeMeta(data.userId,data.revision,sent);
+    full=false;failures=0;done();return;
    }
-   // Se o envio perder uma corrida, a próxima tentativa deve comparar com a
-   // revisão que já incorporamos, sem recriar o mesmo conflito.
-   if(remote&&meta?.revision!==data.revision)writeMeta(data.userId,data.revision,snapshot(remote));
+   // Até receber a confirmação do PUT, a base comum continua sendo o livro
+   // recebido, nunca o resultado já mesclado com nossas mudanças.
+   if(!data.unchanged)writeMeta(data.userId,data.revision,remote?snapshot(remote):{base:{},parts:{}});
    const beforeSend=JSON.stringify(getBook());
-   const response=await fetch('/api/mapas',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:data.revision,book:merged})});
-   if(response.status===409){dirty=true;return}
+   dirtySince=null;saving();
+   const response=await fetchImpl('/api/mapas',{method:'PUT',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:data.userId,revision:data.revision,book:merged})});
+   if(stopped)return;
+   if(response.status===409){full=true;retryAt=Date.now()+150;return}
+   if(response.status===401){full=true;show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
+   if(response.status===403){differentAccount();return}
    if(response.status===413){show('large','Mapa grande demais · Exportar');notice('A cópia na conta excede o limite. Exporte seus mapas para preservá-los.');return}
    if(!response.ok)throw Error('network');
-   const saved=await response.json();writeMeta(data.userId,saved.revision,sent);
-   if(JSON.stringify(getBook())!==beforeSend)dirty=true;
-   show(dirty?'saving':'account',dirty?'Sincronizando…':'Salvo na conta');
-  }catch{show('offline','Salvo neste navegador · Sem conexão')}
-  finally{running=false;if(dirty&&!blocked)schedule(100)}
+   const saved=await response.json();
+   if(saved.userId&&saved.userId!==data.userId){differentAccount();return}
+   if(!Number.isSafeInteger(saved.revision)||saved.revision<=data.revision)throw Error('invalid revision');
+   writeMeta(data.userId,saved.revision,sent);
+   full=false;failures=0;
+   if(JSON.stringify(getBook())!==beforeSend){
+    if(dirtySince===null)changed();
+   }else done();
+  }catch{
+   full=true;
+   retryAt=Date.now()+Math.min(30000,1000*2**failures++);
+   show('offline','Salvo neste navegador · Sem conexão');
+  }finally{
+   running=false;
+   if(paused()){if(started&&doc?.visibilityState!=='hidden')schedule(poll)}
+   else if(again)schedule(0);
+   else if(mode!=='large'||dirtySince!==null)schedule();
+   again=false;
+  }
  }
- return {
-  start(){if(started)return;started=true;schedule(0);window.addEventListener('online',()=>schedule(0));window.addEventListener('focus',()=>schedule(0));setInterval(()=>{if(document.visibilityState==='visible')schedule(0)},30000)},
-  changed(){hadLocal=true;if(mode==='account')show('saving','Sincronizando…');schedule()},
-  status:()=>mode, syncNow:sync
- };
+ function start(){
+  if(started)return;
+  started=true;stopped=false;full=true;
+  win?.addEventListener('online',wake);
+  win?.addEventListener('focus',wake);
+  doc?.addEventListener('visibilitychange',wake);
+  schedule(0);
+ }
+ function stop(){
+  stopped=true;started=false;clearTimeout(timer);
+  win?.removeEventListener('online',wake);
+  win?.removeEventListener('focus',wake);
+  doc?.removeEventListener('visibilitychange',wake);
+ }
+ return {start,stop,changed,status:()=>mode,syncNow:()=>sync()};
 }

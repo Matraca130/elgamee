@@ -2,7 +2,7 @@
 
 Revisado em 11 de dezembro de 2026.
 
-- **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. A cópia fica separada do mapa online. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).
+- **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. Use **Sincronizar com o site** para vincular os mapas à sua conta e acompanhar as edições nos dois sentidos. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).
 
 - **[Agrupar ramos](../../dist/mapa-mental.html).** Selecione o tópico de origem e use **Agrupar** ou **G**. Marque os ramos, escolha o destino ou crie um nível intermediário. Para mover um ramo direto no mapa, segure **Shift** ao arrastar. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
 

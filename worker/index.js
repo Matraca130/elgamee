@@ -55,8 +55,7 @@ async function readMapThread(db,userId){
 }
 
 // O limite cobre até as sequências de escape Unicode no corpo JSON.
-async function mapRequestBody(request){
- const limit=160000;
+async function mapRequestBody(request,limit=160000){
  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')??''))return {status:415};
  if(Number(request.headers.get('Content-Length'))>limit)return {status:413};
  if(!request.body)return {status:400};
@@ -101,14 +100,105 @@ async function handleMapChat(request,env){
  }catch{return progressResponse({error:'unavailable'},503);}
 }
 
+// O vínculo permite somente a sincronização do livro. O dispositivo local
+// recebe um segredo próprio e o banco guarda apenas os resumos SHA-256.
+const deviceHeader='X-Atlas-Vinculo';
+const validHex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/i.test(value);
+const hexBytes=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+const randomDeviceSecret=()=>hexBytes(crypto.getRandomValues(new Uint8Array(32)));
+const deviceDigest=async value=>hexBytes(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
+const invalidDevice=()=>progressResponse({error:'invalid_link'},401);
+const invalidDeviceRequest=()=>progressResponse({error:'invalid_request'},400);
+
+async function handleMapDevice(request,env,action){
+ const url=new URL(request.url);
+ const nativeId=request.headers.get('oai-authenticated-user-id');
+ const native=['estado','autorizar','revocar'].includes(action);
+ if(!native&&action!=='canjear'&&action!=='desconectar')return progressResponse({error:'not_found'},404);
+ if(url.search)return invalidDeviceRequest();
+ if(request.method!==(action==='estado'?'GET':'POST'))return progressResponse({error:'method_not_allowed'},405);
+ if(native&&!nativeId)return progressResponse({error:'sign_in_required'},401);
+ if(action!=='desconectar'&&request.headers.has(deviceHeader))return invalidDevice();
+ const origin=request.headers.get('Origin');
+ if(request.method==='POST'&&(native||origin!==null)&&origin!==url.origin)
+  return progressResponse({error:'invalid_origin'},403);
+ const db=env.DB;
+ if(!db)return progressResponse({error:'unavailable'},503);
+ try{
+  const email=request.headers.get('oai-authenticated-user-email')||'';
+  if(action==='estado'){
+   const {results}=await db.prepare(
+    'SELECT id,created_at AS creado,expires_at AS expira FROM map_devices '+
+    'WHERE user_id=? AND token_hash IS NOT NULL AND expires_at>? ORDER BY created_at DESC,id'
+   ).bind(nativeId,Date.now()).all();
+   return progressResponse({email,dispositivos:results});
+  }
+  const {data,status}=await mapRequestBody(request,1024);
+  if(status)return progressResponse({error:status===413?'too_large':'invalid_json'},status);
+  if(!isRecord(data))return invalidDeviceRequest();
+  const fields=Object.keys(data).length;
+  if(action==='autorizar'){
+   if(fields!==1||!validHex(data.validacion))return invalidDeviceRequest();
+   const codigo=randomDeviceSecret(),digest=await deviceDigest(codigo),now=Date.now();
+   await db.prepare('DELETE FROM map_devices WHERE expires_at<=?').bind(now).run();
+   await db.prepare(
+    'INSERT INTO map_devices (id,user_id,email,created_at,expires_at,code_hash,verifier_hash) VALUES (?,?,?,?,?,?,?)'
+   ).bind(crypto.randomUUID(),nativeId,email,now,now+120000,digest,data.validacion.toLowerCase()).run();
+   return progressResponse({codigo});
+  }
+  if(action==='canjear'){
+   if(fields!==2||!validHex(data.codigo)||!validHex(data.verificador))return invalidDeviceRequest();
+   const token=randomDeviceSecret();
+   const [digest,code,proof]=await Promise.all([token,data.codigo,data.verificador].map(deviceDigest));
+   const now=Date.now(),expira=now+90*86400000;
+   // A primeira troca válida consome o código e a prova na mesma operação.
+   // Mesmo com duas requisições simultâneas, só uma pode ativar o aparelho.
+   const result=await db.prepare(
+    'UPDATE map_devices SET token_hash=?,code_hash=NULL,verifier_hash=NULL,created_at=?,expires_at=? '+
+    'WHERE code_hash=? AND verifier_hash=? AND expires_at>? AND (? IS NULL OR user_id=?)'
+   ).bind(digest,now,expira,code,proof,now,nativeId,nativeId).run();
+   if(!result.meta.changes)return invalidDevice();
+   const row=await db.prepare('SELECT email FROM map_devices WHERE token_hash=?').bind(digest).first();
+   return row?progressResponse({token,email:row.email,expira}):invalidDevice();
+  }
+  if(action==='revocar'){
+   if(fields!==1||!validMapId(data.id))return invalidDeviceRequest();
+   const result=await db.prepare('DELETE FROM map_devices WHERE id=? AND user_id=? AND token_hash IS NOT NULL')
+    .bind(data.id,nativeId).run();
+   return result.meta.changes?progressResponse({ok:true}):progressResponse({error:'not_found'},404);
+  }
+  if(fields)return invalidDeviceRequest();
+  const token=request.headers.get(deviceHeader);
+  if(!validHex(token))return invalidDevice();
+  const result=await db.prepare(
+   'DELETE FROM map_devices WHERE token_hash=? AND expires_at>? AND (? IS NULL OR user_id=?)'
+  ).bind(await deviceDigest(token),Date.now(),nativeId,nativeId).run();
+  return result.meta.changes?progressResponse({ok:true}):invalidDevice();
+ }catch{return progressResponse({error:'unavailable'},503)}
+}
+
 // Cada livro pertence à identidade do Site. Revisões impedem sobrescritas silenciosas.
 async function handleMapBook(request,env){
- const userId=request.headers.get('oai-authenticated-user-id');
- if(!userId)return progressResponse({error:'sign_in_required'},401);
+ let userId=request.headers.get('oai-authenticated-user-id');
+ const token=request.headers.get(deviceHeader);
+ if(token===null&&!userId)return progressResponse({error:'sign_in_required'},401);
+ if(token!==null&&!validHex(token))return invalidDevice();
  if(!['GET','PUT'].includes(request.method))return progressResponse({error:'method_not_allowed'},405);
  if(!env.DB)return progressResponse({error:'unavailable'},503);
  try{
+  if(token!==null){
+   const device=await env.DB.prepare('SELECT user_id FROM map_devices WHERE token_hash=? AND expires_at>?')
+    .bind(await deviceDigest(token),Date.now()).first();
+   if(!device||(userId&&userId!==device.user_id))return invalidDevice();
+   userId=device.user_id;
+  }
   if(request.method==='GET'){
+   const previous=new URL(request.url).searchParams.get('revision');
+   if(previous!==null&&/^\d+$/.test(previous)&&Number.isSafeInteger(Number(previous))){
+    const current=await env.DB.prepare('SELECT revision FROM map_books WHERE user_id=?').bind(userId).first();
+    if((current?.revision??0)===Number(previous))
+     return progressResponse({userId,revision:Number(previous),unchanged:true});
+   }
    const row=await env.DB.prepare('SELECT book,revision FROM map_books WHERE user_id = ?').bind(userId).first();
    return progressResponse({userId,revision:row?.revision??0,book:row?JSON.parse(row.book):null});
   }
@@ -119,6 +209,7 @@ async function handleMapBook(request,env){
   const reader=request.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let size=0,text='';
   while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();return progressResponse({error:'too_large'},413)}text+=decoder.decode(value,{stream:true})}
   let data;try{data=JSON.parse(text+decoder.decode())}catch{return progressResponse({error:'invalid_json'},400)}
+  if(isRecord(data)&&Object.hasOwn(data,'userId')&&data.userId!==userId)return progressResponse({error:'conflict'},409);
   if(!isRecord(data)||!Number.isSafeInteger(data.revision)||data.revision<0||!isRecord(data.book)||data.book.v!==1||!Array.isArray(data.book.pages)||!data.book.pages.length)return progressResponse({error:'invalid_book'},400);
   const book=JSON.stringify(data.book);
   const result=data.revision===0?
@@ -201,6 +292,7 @@ export default {
   if(path==='/api/progresso')return handleProgress(request,env);
   if(path==='/api/mapa-chat')return handleMapChat(request,env);
   if(path==='/api/mapas')return handleMapBook(request,env);
+  if(path.startsWith('/api/mapas/vinculo/'))return handleMapDevice(request,env,path.slice('/api/mapas/vinculo/'.length));
   if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
   if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
@@ -208,6 +300,12 @@ export default {
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});
   const {type,base64}=SITE_ASSETS[key];
   const body=request.method==='HEAD'?null:Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
-  return new Response(body,{headers:{'Content-Type':type,'Cache-Control':'private, max-age=0, must-revalidate'}});
+  const headers={'Content-Type':type,'Cache-Control':'private, max-age=0, must-revalidate'};
+  if(key==='/mapa-vincular.html'){
+   headers['X-Frame-Options']='DENY';
+   headers['Content-Security-Policy']="frame-ancestors 'none'; base-uri 'none'; object-src 'none'";
+   headers['Referrer-Policy']='same-origin';
+  }
+  return new Response(body,{headers});
  }
 };

@@ -1,4 +1,5 @@
-import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js';
+import {painelComputador} from './mapa-vivo.js';
+import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js?v=vivo-1';
 import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js';
 import {consultarMapa} from './mapa-chat-consulta.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js';
@@ -63,6 +64,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   </div>
   <div class="mc-body">
    <section class="ap-box" data-mc="subscription"></section>
+   <section class="mv-conta" data-mc="vinculo" hidden></section>
    <p class="mc-review" data-mc="intro" hidden></p>
    <div class="mc-select" ${reviewing?'hidden':''}>
     <select data-mc="scope" aria-label="Apuntes para la consulta"></select>${icon('down')}
@@ -555,6 +557,8 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   // En la edición personal las consultas van solo a la cuenta autorizada.
   options.before(el('preview'));
   options.hidden=true;
+  el('vinculo').hidden=false;
+  void painelComputador(el('vinculo'),{compacto:true});
   consultarPlan=panelPlan(el('subscription'),{reset:()=>{reset();last=null},signal,setup});
  }else{
   ofrecerPlan(el('subscription'),{local,backup,setup,detener:()=>mic.cancelar()});
