@@ -42,6 +42,17 @@ Selecione o tópico e pressione **Delete** duas vezes ou clique duas vezes na me
 
 O atalho também funciona com o título inteiro selecionado pelo primeiro clique. Depois de posicionar o cursor ou começar a editar, a tecla apaga texto. O tema central, os rascunhos, as páginas e as propostas do assistente têm controles separados.
 
+## Ações junto da palavra
+
+Ao manter o ponteiro sobre uma palavra por cerca de um quarto de segundo, aparecem os atalhos do mapa. Também é possível focar a palavra e usar **Shift + F10**. O menu procura espaço ao redor do texto e mantém o tamanho quando o mapa muda de escala. Passar o mouse não altera a seleção, a etapa de inserção ou o histórico.
+
+- Em uma palavra, use **Seleccionar** para marcar várias, **Secuencia** para começar por ela ou **Agrupar** para organizar os ramos. Em uma etapa numerada, **Ciclo** abre o percurso que contém a etapa e **Subciclo** cria ou abre o percurso interno. **+ Etapa** insere a próxima no mesmo nível.
+- Pare sobre uma palavra marcada para trabalhar com a seleção. O contador acompanha as marcas. **Conectar** só aparece para um par sem ligação. As etapas numeradas continuam fora de **Agrupar**. No agrupamento, escolha **Nuevo grupo**, **Usar existente** ou **Intervalo**.
+- Em uma sequência, pare sobre um passo confirmado para escrever outro, retirar o último ou terminar com **Listo**. **En columna** permite organizar dois ou mais passos do mesmo nível como ciclo.
+- Dentro do editor de ciclos e subciclos, pare em uma etapa para adicionar outra, criar ou abrir um subciclo, iniciar um ramo ou ligar etapas. A prévia da plantilla, o repasso e a escolha do destino de uma ligação preservam seus controles próprios.
+
+Confira com `node --test tests/mapa-atajos.test.mjs tests/mapa-ciclo-borrador.test.mjs`.
+
 ## Bolinha de atalhos
 
 A bolinha fica sobre o mapa em todos os perfis, inclusive no modo foco. Arraste-a ou, com a bolinha selecionada, use **Alt + setas**. Em **Personalizar tela**, marque ou desmarque **Bolinha de atalhos** para exibi-la ou ocultá-la. **Repor posição** volta a mostrá-la no lugar inicial. Cada navegador guarda a posição e a visibilidade.

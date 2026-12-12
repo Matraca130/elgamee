@@ -1,9 +1,23 @@
 #atajos-nodo{
- position:absolute;z-index:2;display:flex;align-items:center;gap:2px;touch-action:none;
+ position:absolute;z-index:2;display:flex;flex-direction:column;width:max-content;gap:3px;touch-action:none;cursor:default;
  padding:3px;border:1px solid #54617d;border-radius:14px;background:#171e30;
  box-shadow:0 4px 14px #02061080
 }
-#atajos-nodo.antes{flex-direction:row-reverse}
+#atajos-nodo :is(.atajos-base,.atajos-opciones){
+ display:flex;flex-wrap:wrap;align-items:center;gap:3px;justify-content:space-between
+}
+#atajos-nodo.antes .atajos-base{flex-direction:row-reverse}
+#atajos-nodo .atajos-base [data-atajo=varias]{color:#aeefe6;padding-inline:6px}
+#atajos-nodo .atajos-opciones button{padding-inline:6px;flex:auto;background:#28334b;color:#e2e9ff}
+#atajos-nodo .atajos-opciones [data-atajo=subciclo]{background:#493770;color:#efdeff}
+#atajos-nodo .atajos-opciones :is([data-atajo=ciclo],[data-atajo=listo],[data-atajo=nuevo]){background:#204944;color:#a5f8e2}
+#atajos-nodo .atajos-opciones [data-atajo=destacar]{color:#ffe181}
+#atajos-nodo .atajos-opciones [data-atajo=salir]{background:none}
+#atajos-nodo .atajos-opciones svg,#atajos-nodo [data-atajo=varias] svg{width:16px;height:16px}
+#atajos-nodo .atajos-total{font-size:.875rem;color:#a7efdf;padding-inline:6px;font-variant-numeric:tabular-nums}
+#atajos-nodo:not([data-modo=select]) .atajos-opciones{max-width:17rem}
+#atajos-nodo :is(.atajos-base,.atajos-opciones) button:is(:hover,:focus-visible){color:#101a2c;background:#f3f7ff}
+@media(pointer:coarse){#atajos-nodo :is(.atajos-base,.atajos-opciones) button{min-height:42px;min-width:42px}}
 #atajos-nodo button{
  height:32px;min-width:32px;min-height:32px;padding:0;gap:4px;white-space:nowrap;
  border-radius:10px;line-height:1;font-size:.875rem;font-weight:700
@@ -12,9 +26,6 @@
 #selection:not(.se-lateral) [data-do=add]{background:#b9aaff;color:#15142d}
 #atajos-nodo [data-atajo=etapa],#selection .otra-etapa{background:#89efd6;color:#0d2e33;padding-inline:7px}
 #atajos-nodo.grupo{border-color:var(--gv-saida)}
-#atajos-nodo.grupo.columna{flex-direction:column;padding:2px;border-radius:12px;gap:1px}
-#atajos-nodo.grupo.columna button{min-width:28px;min-height:28px;height:28px;border-radius:9px}
-#atajos-nodo.grupo.columna [data-atajo=mover]{min-height:21px;height:21px}
 #atajos-nodo.grupo [data-atajo=palabra]{order:-1;background:var(--gv-saida);color:#091729}
 #atajos-nodo.grupo [data-atajo=palabra]:is(:hover,:focus-visible){background:#fff}
 #atajos-nodo.grupo [data-atajo=palabra] svg{width:22px;height:22px;stroke-width:2.8}

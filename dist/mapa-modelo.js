@@ -229,6 +229,19 @@ export function connect(p,a,b){
  if(find(p,a).parent===b||find(p,b).parent===a)return false;
  p.links.push({a,b});return 'created';
 }
+const mismoPar=(a,b,x,y)=>a===x&&b===y||a===y&&b===x;
+export function impedimentoFlecha(p,a,b){
+ if(a===b||!Array.isArray(p?.nodes)||!Array.isArray(p.links))return 'invalid';
+ const origen=find(p,a),destino=find(p,b);
+ if(!origen||!destino)return 'invalid';
+ if(p.links.some(l=>mismoPar(a,b,l.a,l.b)))return 'existing';
+ if(p.secuencias?.some(({ids})=>ids.some((id,i)=>i>0&&mismoPar(a,b,ids[i-1],id))))return 'sequence';
+ if(origen.ciclo?.etapas.some(e=>e.id===b)||destino.ciclo?.etapas.some(e=>e.id===a))return 'sequence';
+ if(origen.parent===destino.parent){
+  const ciclo=find(p,origen.parent)?.ciclo;
+  if(ciclo?.enlaces.some(e=>mismoPar(a,b,e.de,e.a)))return 'sequence';
+ }
+}
 export function outline(p,id){
  const tree=descendants(p,id),rows=[],byId=new Map(p.nodes.map(n=>[n.id,n]));
  const etapas=new Map(),flechas=[];

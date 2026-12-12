@@ -25,7 +25,7 @@ function entorno(t){
  function abrir(n,pagina=p,opciones={}){
   p=pagina;
   const eventos={};
-  let campo,aviso,mapa,dibujos=0;
+  let campo,aviso,mapa,dibujos=0,menu;
   const salidas=[];
   dialogo={setAttribute(){},addEventListener:(k,fn)=>eventos[k]=fn,
    showModal(){this.open=true},replaceChildren(){},close(){this.open=false;eventos.close()},
@@ -44,7 +44,26 @@ function entorno(t){
   const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>{anteriores.push(structuredClone(p));fn()},
    deshacer:()=>Object.assign(p,anteriores.pop()),alSalir:(...args)=>salidas.push(args),escribir:assert.fail,explorar:opciones.explorar});
   editor.abrir(n,opciones.clave,opciones.origen);
+  function apuntar(id,tipo='mouse'){
+   const tarjeta={
+    dataset:{etapa:id},isConnected:true,closest:()=>tarjeta,contains:el=>el===tarjeta,matches:()=>true,
+    getBoundingClientRect:()=>({left:10,right:280,top:20,bottom:124}),
+    parentElement:{parentElement:mapa,getBoundingClientRect:()=>({top:0}),querySelectorAll:()=>[]},
+    insertAdjacentHTML(_,html){
+     menu=this.nextElementSibling={html,contains:el=>el===menu,remove(){menu=null},style:{},
+      classList:{toggle(){}},getBoundingClientRect:()=>({width:320,height:40})};
+    }
+   };
+   mapa.getBoundingClientRect=()=>({left:0,top:0,bottom:mapa.clientHeight});
+   if(tipo==='teclado')eventos.focusin({target:tarjeta});
+   else eventos.pointerover({target:tarjeta,pointerType:tipo});
+   return {
+    salir(){eventos.pointerout({target:tarjeta})},
+    alMenu(){eventos.pointerout({target:tarjeta});t.mock.timers.tick(100);eventos.pointerover({target:menu})}
+   };
+  }
   return {
+   apuntar,get menu(){return menu?.html},
    get valor(){return campo.value},get aviso(){return aviso.textContent},get html(){return dialogo.html},
    salidas,get dibujos(){return dibujos},get plano(){return mapa.plano},
    ajustar(w,h){mapa.clientWidth=w;mapa.clientHeight=h;redimensionar()},
@@ -57,6 +76,53 @@ function entorno(t){
  }
  return {p,otro:paginas[1],abrir,guardado};
 }
+
+test('el menú espera el puntero y conserva selección y borrador hasta que se elige una acción',t=>{
+ const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');
+ const [inicio,fin]=agregarEtapas(p,a,[{titulo:'<origen>'},{titulo:'Fin'}]);
+ const form=abrir(a),antes=structuredClone(p);
+ form.escribir('Pendiente');
+ form.apuntar(inicio,'touch');t.mock.timers.tick(300);assert.equal(form.menu,undefined);
+ form.apuntar(inicio).salir();t.mock.timers.tick(300);assert.equal(form.menu,undefined);
+ const puntero=form.apuntar(inicio);
+ t.mock.timers.tick(269);assert.equal(form.menu,undefined);
+ t.mock.timers.tick(1);puntero.alMenu();t.mock.timers.tick(300);
+ assert.match(form.menu,/Crear subciclo · &lt;origen&gt;/);
+ assert.match(form.menu,/data-bc="conectar"/);
+ assert.match(form.html,/Después de 2 · Fin/);
+ assert.equal(form.valor,'Pendiente');
+ assert.deepEqual(p,antes);
+ form.clic({bc:'subciclo',paso:inicio});
+ assert.match(form.html,/Subciclo de «&lt;origen&gt;»/);
+ form.escribir('Interna');form.enviar();form.clic({bc:'subir'});
+ assert.equal(form.valor,'Pendiente');assert.match(form.html,/Después de 2 · Fin/);
+ form.apuntar(inicio,'teclado');t.mock.timers.tick(270);
+ assert.match(form.menu,/Abrir subciclo/);
+ form.clic({bc:'siguiente',paso:inicio});form.enviar();
+ assert.deepEqual(a.ciclo.etapas.map(e=>e.id),[inicio,p.nodes.at(-1).id,fin]);
+ assert.equal(p.nodes.at(-1).title,'Pendiente');
+});
+
+test('los atajos usan la etapa indicada y se ocultan en conexión, repaso y plantillas',t=>{
+ const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');
+ const [inicio]=agregarEtapas(p,a,[{titulo:'A'}]);
+ const form=abrir(a);
+ form.apuntar(inicio);t.mock.timers.tick(270);
+ assert.doesNotMatch(form.menu,/data-bc="conectar"/);
+ form.escribir('B');form.enviar();
+ const fin=p.nodes.at(-1).id;
+ form.clic({bc:'rama',paso:inicio});form.escribir('C');form.enviar();
+ const rama=p.nodes.at(-1).id;
+ assert.deepEqual(a.ciclo.enlaces.map(e=>[e.de,e.a]),[[inicio,fin],[inicio,rama]]);
+ form.clic({bc:'conectar',paso:fin});
+ form.apuntar(rama);t.mock.timers.tick(300);assert.equal(form.menu,undefined);
+ form.clic({etapa:rama});
+ assert.deepEqual(a.ciclo.enlaces.at(-1),{de:fin,a:rama,texto:''});
+ form.clic({bc:'repaso'});
+ form.apuntar(inicio);t.mock.timers.tick(300);assert.equal(form.menu,undefined);
+ form.clic({bc:'repaso'});form.plantilla('chagas');
+ form.apuntar(inicio);t.mock.timers.tick(300);assert.equal(form.menu,undefined);
+});
 
 test('8 pasos, un subciclo en el 7 y retorno al mismo punto, incluso desde el mapa',t=>{
  const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');

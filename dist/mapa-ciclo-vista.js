@@ -4,6 +4,69 @@ import {personajes} from './mapa-estudio.js';
 export const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const px=n=>Math.round(n)+'px';
 const centro=({x,y})=>'left:'+px(x)+';top:'+px(y);
+
+// El menú comparte el plano de la tarjeta, fuera del botón y de su texto.
+// El desplazamiento del mapa conserva la distancia entre ambos.
+function situar(menu,tarjeta){
+ const plano=tarjeta.parentElement,mapa=plano.parentElement;
+ const r=tarjeta.getBoundingClientRect(),area=mapa.getBoundingClientRect();
+ const {width:w,height:h}=menu.getBoundingClientRect();
+ const left=Math.max(3,Math.min((r.left+r.right-w)/2-area.left,mapa.clientWidth-w-3));
+ const eventos=Array.from(plano.querySelectorAll('.bc-evento'),b=>b.getBoundingClientRect());
+ const opciones=[r.bottom+4,r.top-h-4];
+ const costo=y=>Math.max(0,area.top+2-y,y+h+2-area.bottom)*100+
+  eventos.filter(b=>b.left<area.left+left+w&&b.right>area.left+left&&b.top<y+h&&b.bottom>y).length;
+ const top=costo(opciones[0])<=costo(opciones[1])?opciones[0]:opciones[1];
+ menu.style.left=px(left);
+ menu.style.top=px(top-plano.getBoundingClientRect().top);
+ menu.classList.toggle('bc-arriba',top<r.top);
+}
+
+export function atajosEtapa(dlg,opciones){
+ let tarjeta,menu,espera;
+ function ocultar(){
+  clearTimeout(espera);
+  menu?.remove();
+  tarjeta=menu=null;
+ }
+ function dentro(el){return !!el&&(tarjeta?.contains(el)||menu?.contains(el))}
+ function solicitar(e){
+  if(e.pointerType==='touch'||e.buttons)return;
+  if(dentro(e.target)){
+   if(menu)clearTimeout(espera);
+   return;
+  }
+  const origen=e.target.closest('.bc-etapa');
+  if(!origen||menu?.contains(document.activeElement))return;
+  ocultar();
+  tarjeta=origen;
+  espera=setTimeout(()=>{
+   if(!origen.isConnected||!dlg.open)return;
+   const html=opciones(origen.dataset.etapa);
+   if(!html)return;
+   origen.insertAdjacentHTML('afterend',html);
+   menu=origen.nextElementSibling;
+   situar(menu,origen);
+  },270);
+ }
+ function salir(e){
+  if(!dentro(e.target)||dentro(e.relatedTarget))return;
+  if(e.type==='pointerout'&&menu?.contains(document.activeElement))return;
+  if(!menu){ocultar();return}
+  clearTimeout(espera);
+  espera=setTimeout(ocultar,210);
+ }
+ dlg.addEventListener('pointerover',solicitar);
+ dlg.addEventListener('pointerout',salir);
+ dlg.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))solicitar(e)});
+ dlg.addEventListener('focusout',salir);
+ return {ocultar,cerrar(){
+  if(!menu)return false;
+  if(menu.contains(document.activeElement))tarjeta.focus({preventScroll:true});
+  ocultar();return true;
+ }};
+}
+
 export function ubicaciones(total,width,height){
  // Dos columnas, bajando por la izquierda y volviendo por la derecha.
  const lista=width<545||total===1;
