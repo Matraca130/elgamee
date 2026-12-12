@@ -11,7 +11,7 @@ function medidas(p,graph,compact){
   const q=graph.map.get(n.id),hasKids=parents.has(n.id);
   const textWidth=(n.title?.length||1)*(compact?10:9);
   const folded=hasKids&&n.parent&&n.parent!==root.id;
-  const w=folded&&!q?.kids?.length&&!n.note&&!n.image
+  const w=folded&&!q?.kids?.length&&!n.note&&!n.image&&!n.errorInicial
    ?Math.min(width,Math.max(18,textWidth)):q?.w||width;
   const h=q?.h||Math.max(compact?42:50,Math.ceil(textWidth/width)*23+6);
   return [n.id,{w,h}];
