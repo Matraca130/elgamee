@@ -1,4 +1,4 @@
-import {cruza,ruta,trazo} from './mapa-recorrido.js?v=cruces-1';
+import {cruza,ruta,trazo} from './mapa-recorrido.js?v=pasillos-1';
 
 // Aproximar únicamente los comandos que emite el mapa. Así se pueden
 // reservar también las curvas y las flechas sin medir el SVG en cada arrastre.
@@ -43,9 +43,23 @@ function conflicto(p,q,a,b){
  return u*v<=0&&lado(a,b,p)*lado(a,b,q)<=0;
 }
 
+// Punto para localizar el conflicto en el plano, también si dos líneas
+// coinciden en un tramo en lugar de cortarse en un solo punto.
+function interseccion(a,b,c,d){
+ const vx=b.x-a.x,vy=b.y-a.y,wx=d.x-c.x,wy=d.y-c.y;
+ const det=vx*wy-vy*wx;
+ if(det){
+  const k=((c.x-a.x)*wy-(c.y-a.y)*wx)/det;
+  return {x:a.x+k*vx,y:a.y+k*vy};
+ }
+ const medio=e=>(Math.max(Math.min(a[e],b[e]),Math.min(c[e],d[e]))+
+  Math.min(Math.max(a[e],b[e]),Math.max(c[e],d[e])))/2;
+ return {x:medio('x'),y:medio('y')};
+}
+
 // Una bifurcación es válida hasta que las ramas se separan. A partir de
 // entonces sí se cuentan los cruces, aun cuando ambas salgan del mismo tema.
-function interfiere(p,q,origen){
+function interfiere(p,q,origen,localizar=false){
  let i=0,j=0;
  if(origen&&igual(p[0],q[0])){
   while(i+1<p.length&&j+1<q.length&&igual(p[i+1],q[j+1])){i++;j++}
@@ -62,7 +76,7 @@ function interfiere(p,q,origen){
    const extremo=(x,k,f)=>k===1&&igual(x,f[0])||k===f.length-1&&igual(x,f.at(-1));
    if([a,b].some(x=>extremo(x,m,p)&&extremo(x,n,q))&&(lado(a,b,c)||lado(a,b,d)))continue;
   }
-  return true;
+  return localizar?interseccion(a,b,c,d):true;
  }
  return false;
 }
@@ -74,9 +88,10 @@ export function planDeRutas(cajas){
   linea.limites=limites(puntos);
   return linea;
  }
- function fija(d,a){
-  const linea=guardar({d,a},muestrear(d));
+ function fija(d,a,b,punta){
+  const linea=guardar({d,a,b},muestrear(d));
   trazos.push(linea);
+  if(punta)trazos.push(guardar({d:punta,a,b,flecha:linea},muestrear(punta)));
   return linea;
  }
  // La curva original conserva sus anclajes si ya está despejada.
@@ -101,9 +116,9 @@ export function planDeRutas(cajas){
   }
   return total;
  }
- function tapa({a,b,puntos,limites:z}){
-  return cajas.some(c=>c!==a&&c!==b&&z.l<c.r+2&&z.r>c.l-2&&z.t<c.b+2&&z.b>c.t-2&&
-   puntos.some((p,k)=>k&&cruza(puntos[k-1],p,c,2)));
+ function obstaculo({a,b,puntos,limites:z},margen){
+  return cajas.find(c=>c!==a&&c!==b&&z.l<c.r+margen&&z.r>c.l-margen&&z.t<c.b+margen&&z.b>c.t-margen&&
+   puntos.some((p,k)=>k&&cruza(puntos[k-1],p,c,margen)));
  }
  function calcular({a,b},contar){
   // ruta normaliza los extremos de izquierda a derecha.
@@ -115,7 +130,7 @@ export function planDeRutas(cajas){
   // de qué palabra se haya creado antes.
   for(const linea of libres){
    linea.choques=cruces(linea,linea.puntos);
-   linea.tapa=!linea.camino&&tapa(linea);
+   linea.tapa=!!obstaculo(linea,2);
   }
   libres.sort((p,q)=>Number(q.tapa)-Number(p.tapa)||q.choques-p.choques||
    Math.abs(q.b.y-q.a.y)-Math.abs(p.b.y-p.a.y)||p.b.x-q.b.x||p.b.y-q.b.y||p.a.x-q.a.x||p.a.y-q.a.y);
@@ -131,8 +146,34 @@ export function planDeRutas(cajas){
  }
  function enlace(a,b,reservar=false){
   const linea={a,b},puntos=calcular(linea,(p,c)=>cruces(linea,p,c));
-  if(reservar)trazos.push(guardar(linea,puntos));
-  return {d:trazo(puntos),fin:puntos.at(-1)};
+  const d=trazo(puntos);
+  if(reservar)trazos.push(guardar({a,b,d,camino:puntos},puntos));
+  return {d,fin:puntos.at(-1)};
  }
- return {fija,rama,resolver,enlace};
+ // Se comprueba el dibujo final, no el número de choques previo al
+ // desvío. La punta pertenece a su flecha y los troncos comunes son válidos.
+ function aviso(){
+  const finales=trazos.map(l=>l.camino?.length>2?guardar({...l},muestrear(l.d)):l);
+  for(const [i,linea] of finales.entries()){
+   const caja=obstaculo(linea,0);
+   if(caja)return {x:caja.x,y:caja.y,tipo:'texto'};
+   const {l,r,t,b}=linea.limites;
+   for(let j=0;j<i;j++){
+    const otra=finales[j],z=otra.limites;
+    if(r<z.l||l>z.r||t>z.b||b<z.t||linea.flecha===otra)continue;
+    const punto=interfiere(linea.puntos,otra.puntos,!!linea.a&&linea.a===otra.a,true);
+    if(punto)return {...punto,tipo:'cruce'};
+   }
+  }
+ }
+ // Incluir los desvíos en el encuadre y la miniatura, aunque pasen
+ // por fuera de la última palabra.
+ function incluirTrazos(b){
+  for(const {limites:z} of trazos){
+   b.left=Math.min(b.left,z.l);b.right=Math.max(b.right,z.r);
+   b.top=Math.min(b.top,z.t);b.bottom=Math.max(b.bottom,z.b);
+  }
+  b.w=b.right-b.left;b.h=b.bottom-b.top;
+ }
+ return {fija,rama,resolver,enlace,aviso,incluirTrazos};
 }
