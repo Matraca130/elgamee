@@ -46,11 +46,19 @@ O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e 0,84 s no ca
 
 ## ChatGPT
 
-O usuário escolhe incluir o ramo, a página ou somente a pergunta. O fluxo de cópia abre o ChatGPT, com opção de salvar o endereço da conversa localmente. Nos clientes que expõem o envio à conversa, aparece uma ação direta. O ditado usa reconhecimento de voz do navegador quando disponível. O microfone só inicia por ação do usuário.
+**Hablar con IA** abre a consulta sobre o ramo selecionado ou a página. O botão também fica nas ações do tópico. Se houver reconhecimento de voz e o campo estiver vazio, o toque inicia o microfone em espanhol ou português. Apenas a transcrição final é enviada. O usuário também pode escrever e pressionar Enter. Shift+Enter insere uma quebra de linha. O painel identifica a origem da resposta.
 
-O Site oferece outra via, com login. Quando o usuário compartilha a pergunta pelo painel, o Worker grava apenas o envio escolhido em D1 por identificador da conta. O plugin do jogo permite ao ChatGPT ler a pergunta e devolver a resposta ao mesmo identificador de envio. A troca seguinte substitui a anterior e o usuário pode apagá-la. O mapa só recebe o texto após confirmação no editor. GitHub Pages oferece apenas os recursos locais e a opção de cópia. Não há chave de API no cliente.
+O navegador pode oferecer um modelo local em espanhol. Se for preciso baixar o modelo, o usuário escolhe iniciar a transferência. Onde não estiver disponível, o mapa pode recuperar texto e listar tópicos dos apontamentos selecionados. A busca local não gera conteúdo. Em clientes com envio à conversa e conta conectada, o complemento pode devolver a resposta do ChatGPT ao painel. O menu **ChatGPT y contexto** conserva a prévia, o link de conversa, a cópia manual, a resposta externa e a revisão de trechos dos PDFs. Não há chave de API no cliente.
 
-Os testes em tests/mapas.test.mjs e tests/mapa-chat.test.mjs cobrem cópias, organização, ligações, importação e acesso por conta. Rode npm test e npm run build antes de publicar.
+O Worker guarda em D1 apenas a última pergunta compartilhada e sua resposta por conta autenticada. A consulta seguinte pelo complemento substitui a anterior e o usuário pode apagá-la. O painel só associa a resposta ao pedido correspondente. A prévia do GitHub Pages usa os recursos locais e a cópia para o ChatGPT.
+
+### Autorização das mudanças
+
+Para criar e apagar ramos, o mapa interpreta o pedido localmente em espanhol ou português. Por exemplo, selecione Fértil e diga “Creá las ramas Corticado y Descorticado”. O texto da IA nunca é executado. O usuário pode pedir para converter uma lista de títulos em ramos ou salvar uma resposta como nota.
+
+Antes de alterar o mapa, o painel exibe o destino, a lista de mudanças e os efeitos sobre descendentes e vínculos. Nomes ambíguos e a exclusão da raiz são bloqueados. Somente o botão de autorização aplica a proposta revisada, uma única vez. Cancelar, editar o pedido ou fechar a conversa a invalida. Uma alteração concorrente do mapa exige nova revisão. O histórico registra a operação inteira em uma etapa, com o mesmo salvamento e sincronização das edições manuais.
+
+Os testes em `tests/mapa-chat*.test.mjs` cobrem as propostas, o ditado simulado, a consulta local, o modelo simulado e o isolamento por conta.
 
 ## Memória e revisão por página
 
