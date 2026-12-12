@@ -43,3 +43,25 @@ test('o cursor fica no novo ramo e só se desloca o necessário para liberar a b
  assert.equal(edge.right+next.x-view.x,area.right);
  assert.equal(next.y,view.y);
 });
+
+test('huevo mantém espaço entre o botão da bifurcação e os pontos de corticado e descorticado',()=>{
+ for(const compact of [false,true])for(const side of [-1,1]){
+  const p=page('Ascaris');
+  const topic=makeNode(p,rootOf(p),'Morfología','',{side});
+  const egg=makeNode(p,topic,'huevo');
+  const kids=['corticado','descorticado'].map(title=>makeNode(p,egg,title));
+  const sizes=new Map(p.nodes.map(n=>[n.id,{w:n===egg?50:180,h:48}]));
+  const g=layout(p,sizes,compact),q=g.map.get(egg.id);
+  const fork=q.x+side*(q.w/2+29);
+  const [a,b]=kids.map(n=>g.map.get(n.id));
+  assert.ok(a.y<q.y&&b.y>q.y);
+  for(const child of [a,b]){
+   const dot=child.x-side*(child.w/2+(compact?10:12));
+   assert.ok((dot-fork)*side>=28);
+  }
+  egg.collapsed=true;
+  const folded=layout(p,sizes,compact);
+  assert.equal(folded.map.get(egg.id).x,q.x);
+  assert.equal(folded.visible.length,3);
+ }
+});

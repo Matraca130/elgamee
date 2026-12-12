@@ -152,7 +152,7 @@ export function layout(p,sizes,compact=false){
   visible.push(q);
   let top=q.y-sum(q.kids,gap)/2;
   for(const c of q.kids){
-   place(c,q.x+q.n.side*(q.w/2+c.w/2+(compact?32:63)),top+c.block/2);
+   place(c,q.x+q.n.side*(q.w/2+c.w/2+(q.n.parent===root.n.id?63:compact?67:78)),top+c.block/2);
    top+=c.block+gap;
   }
  }
@@ -171,7 +171,9 @@ export function layout(p,sizes,compact=false){
     visible.push(branch);
     let start=branch.y+branch.h/2+12;
     for(const child of branch.kids){
-     place(child,branch.x,start+child.block/2);
+     // Keep the incoming point aligned when a parent contracts to its text width.
+     const offset=child.kids.length||child.n.collapsed?child.n.side*(child.w/2-78):0;
+     place(child,branch.x+offset,start+child.block/2);
      start+=child.block+gap;
     }
     bottom=Math.max(bottom,start);
