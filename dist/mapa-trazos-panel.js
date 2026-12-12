@@ -1,5 +1,5 @@
 import {routePath,vertical,axes} from './mapa-trazos.js';
-import {readRoute} from './mapa-modelo.js';
+import {readRoute} from './mapa-modelo.js?v=flechas-1';
 
 const exits=[['auto','Auto','M3 12h18M12 3v18M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3M12 3 9 6m3-3 3 3M12 21l-3-3m3 3 3-3'],
  ['top','Arriba','M12 21V3M5 10l7-7 7 7'],['bottom','Abajo','M12 3v18M5 14l7 7 7-7'],
@@ -35,7 +35,8 @@ export function openRoutes({p,node,link,modal,box,save}){
    <fieldset><legend>Forma de la línea</legend><div>${choices('style',styles)}</div></fieldset>
    <div class="route-bottom"><button type="button" id="route-reset">Restablecer</button><span id="route-hint" aria-live="polite"></span></div>
   </div>`,()=>{
-   save(items.map(item=>[item,readRoute({exit:exit??item.route?.exit,style:style??item.route?.style})]));
+   save(items.map(item=>[item,readRoute({exit:exit??item.route?.exit,style:style??item.route?.style,
+    hidden:items.length>1&&item.route?.hidden})]));
   },'Aplicar');
  const panel=box.querySelector('.route-panel'),scope=panel.querySelector('select');
  box.querySelector('.actions [data-close]').textContent='Cancelar';
@@ -55,7 +56,8 @@ export function openRoutes({p,node,link,modal,box,save}){
   const ajustable=exit==='auto'&&style==='auto';
   const directo=ajustable&&items.every(item=>!item.parent||item.dx||item.dy);
   panel.querySelector('.route-preview').innerHTML=ends.map(pt=>`<path d="${routePath(origin,pt,side,directo?'straight':style)}"/>${point(pt,5)}`).join('')+point(origin,8);
-  panel.querySelector('#route-hint').textContent=exit===null||style===null?'Varias opciones en uso':
+  panel.querySelector('#route-hint').textContent=items.length===1&&items[0].route?.hidden?'Línea oculta. Aplicar vuelve a mostrarla.':
+   exit===null||style===null?'Varias opciones en uso':
    ajustable?'Al mover los temas, la línea busca un camino corto y libre.':
    exit==='auto'?'Salida automática':items[0].parent?'La rama se acomoda al lado elegido.':'Los temas conservan su posición.';
  }

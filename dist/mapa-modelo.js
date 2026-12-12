@@ -1,4 +1,4 @@
-import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=secuencia-1';
+import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
@@ -116,6 +116,7 @@ export function readRoute(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
  const exit=['top','bottom','left','right'].includes(raw.exit)?raw.exit:'auto';
  const style=['straight','z','curve'].includes(raw.style)?raw.style:'auto';
+ if(raw.hidden===true)return {exit,style,hidden:true};
  if(exit!=='auto'||style!=='auto')return {exit,style};
 }
 function routeFields(raw){
