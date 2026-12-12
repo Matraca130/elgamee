@@ -6,7 +6,19 @@ const rampa=(t,desde,hasta)=>{
  return f*f*(3-2*f);
 };
 export function chagas(c,i,t,images){
- const w=t*tau;
+ // La animación es función de t, incluso cuando se recorre hacia atrás.
+ // Las señales avanzan una sola vez y se asientan antes del cuadro final.
+ const paso=(desde,hasta)=>rampa(t,desde,hasta);
+ function intensidad(a,fn){
+  if(a<=0)return;
+  c.save();c.globalAlpha*=a;fn();c.restore();
+ }
+ function camino(d,longitud,f,color){
+  c.save();
+  c.setLineDash([longitud,longitud]);c.lineDashOffset=longitud*(1-f);
+  if(f>0){forma(d,null,tinta,8);forma(d,null,color,3)}
+  c.restore();
+ }
  function trazo(p,f,s=tinta,a=4){
   if(f){c.fillStyle=f;c.fill(p)}
   if(s){c.strokeStyle=s;c.lineWidth=a;c.stroke(p)}
@@ -37,15 +49,17 @@ export function chagas(c,i,t,images){
   c.save();c.clip(p);fn();c.restore();
   const luz=new Path2D();luz.arc(x,y,r-9,3.55,4.73);trazo(luz,null,'#ffffff5a',5);
  }
- function tripomastigota(x,y,s,a,fase){
+ function tripomastigota(x,y,s,a,u){
   objeto(x,y,s,a,()=>{
-   const f=w*3+fase,aleta=8*Math.sin(f),cola=15*Math.cos(f-1);
+   const alza=rampa(u,0,.5), cola=12-15*rampa(u,.24,.95);
+   const aleta=11*(alza-rampa(u,.52,1));
    // El filamento nace del extremo anterior. La onda viaja hasta la punta.
    const hilo=new Path2D();hilo.moveTo(54,-14);
    for(let k=1;k<=48;k++){
     const p=k/48;
-    hilo.lineTo(54+61*Math.sin(p*3.1)+5*p*Math.sin(f-4*p),
-      -14+75*p-40*Math.sin(p*4.1)+p*20*Math.sin(f-7*p));
+    const empuje=rampa(u,.38*p,.52+.47*p);
+    hilo.lineTo(54+61*Math.sin(p*3.1)-p*p*(58-28*empuje),
+      -14+62*p-34*Math.sin(p*4.1)+p*24*(1-empuje));
    }
    trazo(hilo,null,tinta,7);trazo(hilo,null,'#c6ef6e',3);
    forma(`M-100 ${48+cola} Q-114 ${13+cola} -83 ${-15+aleta} Q-78 -33 -60 -25 Q-33 ${-61+aleta} -7 -41 Q8 -49 31 ${-24+aleta} Q45 -10 62 -19 Q47 15 5 11 Q-63 -3 -84 ${47+cola} Q-92 ${62+cola} -100 ${48+cola}Z`,
@@ -66,17 +80,17 @@ export function chagas(c,i,t,images){
    oval(-20,-17,9,3,'#ffd6b5',null,0,-.42);
   });
  }
- function sangre(x,y,r,muchos){
+ function sangre(x,y,r,contenido){
   lente(x,y,r,grad(y-r,2*r,'#7e2c50','#351b3d','#611f46'),'#ff948b',()=>{
-   for(let k=0;k<12;k++){
-    const dx=((k*141+260*t)%(2*r+90))-r-45,dy=(k*99)%(2*r)-r;
-    globulo(x+dx,y+dy+10*Math.cos(w+k),.55+k%3*.12,k*.7+t);
+   // Centros fijos en el campo final. El flujo afecta también a su ángulo.
+   const posiciones=[[-105,-7],[-78,-84],[18,-109],[96,-54],[105,45],
+    [55,94],[-48,98],[-80,48],[24,11],[-20,-45]];
+   for(const [k,[dx,dy]] of posiciones.entries()){
+    const avance=paso(0,.67+.022*k);
+    const desfase=(1-avance)*(131-65*Math.abs(dy)/r);
+    globulo(x+dx-desfase,y+dy+desfase*(k%2?.13:-.08),.56+k%3*.09,k*.7+.66*avance);
    }
-   if(muchos){
-    tripomastigota(x-28+52*t,y+10*Math.sin(w),.78,.24*Math.cos(w),1);
-    tripomastigota(x+40-93*t,y-76+12*Math.sin(w),.44,2.94,0);
-    tripomastigota(x+42-74*t,y+69+9*Math.cos(w),.47,3.3,2);
-   }
+   contenido?.();
   });
  }
  function anticuerpo(x,y,a,s=1){
@@ -87,66 +101,100 @@ export function chagas(c,i,t,images){
   });
  }
  if(i===0){
-  // La gota queda detrás de la vinchuca. La lupa identifica la forma infectante.
-  forma('M-5 237Q94 222 237 245T815 222V400H-5Z',grad(226,170,'#ffbd85','#c4566c','#54325a'));
+  // Una lente señala el intestino del vector y la otra amplía la deposición.
+  // Ningún cambio de rótulo borra la comparación de las formas.
+  forma('M-5 234Q90 224 230 244T815 229V400H-5Z',grad(226,170,'#ffbd85','#c4566c','#54325a'));
   for(let fila=0;fila<3;fila++)for(let k=0;k<12;k++){
-   const x=k*77+fila%2*39;
-   oval(x,273+fila*43+13*Math.sin(x/95-1.6),36,20,'#fc969153','#6929434d',3);
-   oval(x-8,274+fila*43+13*Math.sin(x/95-1.6),10,6,'#74294a55');
+   const x=k*77+fila%2*39,y=274+fila*43+13*Math.sin(x/95-1.6);
+   oval(x,y,36,20,'#fc969153','#6929434d',3);
+   oval(x-8,y+1,10,6,'#74294a55');
   }
-  const avance=rampa(t,.12,.56);
-  retrato('triatoma-infestans',202+120*avance,148+4*Math.sin(w*6),290,.025*Math.sin(w*6));
-  const gota=rampa(t,.08,.29);
-  oval(108,174+52*gota,10+15*gota,12+6*gota,'#985141',tinta,3);
-  oval(102,167+52*gota,7,4,'#ffc383');
-  c.save();c.setLineDash([6,10]);
-  if(t>=.32)forma('M143 245Q297 338 499 253',null,'#ffe0ad',4);c.restore();
-  rotulo('Vinchuca',208,42,oro);rotulo('Heces',103,285,oro);
-  lente(616,157,132,grad(25,270,'#224e57','#111e36'),agua,()=>{
-   if(t<.32)retrato('trypanosoma-cruzi-epimastigota',616,150+13*Math.cos(w*3),242,.11*Math.sin(w*3));
-   else tripomastigota(610+11*Math.sin(w),145+13*Math.cos(w),.94,.15*Math.sin(w),0);
+  const foco=paso(.04,.32),descarga=paso(.29,.47),apoyo=paso(.46,.56);
+  const acercar=paso(.6,.87);
+  retrato('triatoma-infestans',146,147+3*descarga,258);
+  rotulo('Vinchuca',140,40,oro);
+  camino('M112 133Q197 67 324 112',255,paso(0,.2),oro);
+  oval(112,133,7,7,oro,tinta);
+  lente(396,139,101,grad(38,201,'#644b36','#242131'),oro,()=>{
+   retrato('trypanosoma-cruzi-epimastigota',373+23*foco,143-8*foco,132+69*foco,-.24*(1-foco));
   });
-  rotulo(t<.32?'Epimastigota':'Tripomastigota',615,314,agua);
-  rotulo(t<.32?'en el intestino':'metacíclico',615,346,agua);
-  if(t<.32){c.setLineDash([6,10]);forma('M257 135L477 128',null,oro,4);c.setLineDash([])}
+  rotulo('Epimastigota',390,274,oro,24);rotulo('en el intestino',390,309,blanco,24);
+  intensidad(paso(.26,.32),()=>{
+   const y=165+55*descarga*descarga;
+   oval(42,y,10+10*apoyo,12+5*descarga-4*apoyo,'#985141',tinta,3);
+   oval(38,y-5,4+3*apoyo,3,'#ffc383');
+  });
+  rotulo('Heces',75,277,oro,26);
+  camino('M21 229C-7 338 53 351 286 351S501 329 522 263Q534 218 575 204',765,paso(.47,.75),agua);
+  lente(655,139,110,grad(29,220,'#224e57','#111e36'),agua,()=>{
+   intensidad(.2+.8*acercar,()=>{
+    tripomastigota(632+22*acercar,142-11*acercar,.43+.38*acercar,-.37*(1-acercar),paso(.62,.95));
+   });
+  });
+  rotulo('Tripomastigota',655,274,agua,25);rotulo('metacíclico',655,309,blanco,25);
  }else if(i===1){
   const a='trypanosoma-cruzi-amastigota';
+  const uno=paso(.02,.22),dos=paso(.23,.46);
+  const salida=paso(.49,.64),viaje=paso(.57,.9);
   lente(194,177,127,grad(49,260,'#6b5f9c','#433969'), '#c4aeff',()=>{
    oval(122,154,47,62,grad(88,129,'#c793e4','#603991'),'#392450',4,.3);
    oval(111,137,19,21,'#734196');
    for(let k=0;k<13;k++)oval(188+105*Math.cos(k*2.7),180+94*Math.sin(k*2.7),7,5,'#dbc0ff59');
-   const uno=rampa(t,.05,.31),dos=rampa(t,.33,.55);
-   for(let j=0;j<(uno?2:1);j++)for(let k=0;k<(dos?2:1);k++){
-    const dx=(2*k-1)*dos*27,dy=(2*j-1)*uno*32;
-    retrato(a,222+dx+4*Math.sin(w+j),168+dy+5*Math.cos(w+k),107-uno*12-dos*6,.18*Math.sin(w+j+k));
+   // Cada hija comienza en el punto de división. La última se diferencia
+   // dentro de la célula antes de cruzar la membrana.
+   for(let j=0;j<2;j++)for(let k=0;k<2;k++){
+    const x=222+(2*k-1)*dos*28,y=167+(2*j-1)*uno*33;
+    const hija=(j?rampa(uno,.05,.85):1)*(k?rampa(dos,.05,.85):1);
+    const factor=j&&k?1-salida:1;
+    intensidad(hija*factor,()=>retrato(a,x,y,(118-uno*12-dos*10)*(.82+.18*factor),.14*((2*j-1)*uno+(2*k-1)*dos)));
    }
   });
-  sangre(608,177,127,false);
-  const viaje=rampa(t,.48,.84);
-  if(t>.46)tripomastigota(264+viaje*343,186+Math.sin(viaje*Math.PI)*24+7*Math.sin(w*2),(.51+.27*viaje)*rampa(t,.46,.57),.28*Math.cos(w),2);
+  sangre(608,177,127);
+  const curva='M250 200 C350 276 473 132 608 177';
+  intensidad(.56,()=>camino(curva,425,viaje,agua));
+  const v=1-viaje;
+  const x=250*v**3+3*350*v*v*viaje+3*473*v*viaje**2+608*viaje**3;
+  const y=200*v**3+3*276*v*v*viaje+3*132*v*viaje**2+177*viaje**3;
+  const giro=Math.atan2(76*v*v-288*v*viaje+45*viaje**2,100*v*v+246*v*viaje+135*viaje**2);
+  if(salida>0)tripomastigota(x,y,(.45+.36*viaje)*salida,giro*(1-paso(.79,.93)),paso(.52,.94));
   rotulo('Dentro de la célula',194,25);rotulo('En sangre',608,25);
   rotulo('Amastigota',194,338,oro,30);rotulo('Tripomastigota',608,338,agua,30);
  }else if(i===2){
-  sangre(200,175,119,true);sangre(600,175,119,false);
-  for(let k=0;k<5;k++){
-   const a=w*.12+k*tau/5;
-   anticuerpo(600+68*Math.cos(a),174+66*Math.sin(a),a+Math.sin(w*2+k)*.3,1.15);
-  }
+  const directo=paso(.06,.41);
+  sangre(200,175,119,()=>{
+   tripomastigota(127+71*directo,182-7*directo,.73,-.36*(1-directo),paso(.07,.5));
+   tripomastigota(234-48*directo,114-7*directo,.4,2.91+.21*directo,paso(.09,.54));
+   tripomastigota(265-49*directo,250-4*directo,.41,3.3-.32*directo,paso(.04,.49));
+   // Las esquinas encuadran al parásito con una única toma de foco.
+   intensidad(paso(.21,.42),()=>objeto(200,182,1+.4*(1-directo),0,()=>{
+    forma('M-87 -24V-51H-60 M60 -51H87V-24 M87 28V55H60 M-60 55H-87V28',null,agua,4);
+   }));
+  });
+  sangre(600,175,119,()=>{
+   for(let k=0;k<5;k++){
+    const f=paso(.35+.063*k,.66+.063*k),a=k*tau/5-.46;
+    const r=91-30*f;
+    intensidad(.16+.84*f,()=>anticuerpo(600+r*Math.cos(a),174+r*Math.sin(a),a+.35*(1-f),.72+.46*f));
+   }
+  });
   rotulo('Aguda',200,26,agua,30);rotulo('Crónica',600,26,oro,30);
   rotulo('Métodos directos',200,331);rotulo('Dos serologías',600,331);
  }else{
-  const salto=rampa(t,.26,.65);
-  forma('M229 192H565',null,'#7792b4',5);
-  forma('M229 192H'+(230+335*salto),null,agua,6);
-  oval(230+335*salto,192,10,10,agua,'#14443a');
+  const avance=paso(.24,.81),muestra=paso(.01,.27);
+  forma('M211 192H552',null,'#7792b4',5);
+  forma('M211 192H'+(217+297*avance),null,agua,6);
+  oval(217+297*avance,192,9,9,agua,'#14443a');
+  // La IgG materna decrece sin volver a aparecer. El trazo alcanza el
+  // calendario sólo después del resultado inicial negativo.
   for(let k=0;k<3;k++){
-   const f=(t*1.3+k/3)%1;
-   if(f<.86)anticuerpo(288+233*f,123+19*Math.sin(w+k),Math.cos(w+k)*.5,1-f*.72);
+   const f=paso(.21+.13*k,.59+.13*k);
+   intensidad(1-.68*f,()=>anticuerpo(288+80*k+30*f,117+17*f,.34*k-.3,1.1-.69*f));
   }
   rotulo('IgG materna',391,61,oro,25);
-  objeto(155,175,1,.12*Math.sin(w),()=>{
+  objeto(155,175,1,0,()=>{
    forma('M-46 -69H46V74A46 46 0 0 1 -46 74Z',grad(-80,210,'#cdefff','#5b83b0'),tinta,6);
-   forma('M-36 -9Q-13 -21 10 -13T36 -13V74A36 36 0 0 1 -36 74Z',grad(-20,126,'#fa6c76','#971f44'),tinta,3);
+   const nivel=70-80*muestra;
+   forma(`M-36 ${nivel}q18 -5 36 -1t36 0V74A36 36 0 0 1 -36 74Z`,grad(-20,126,'#fa6c76','#971f44'),tinta,3);
    forma('M-52 -100H52V-59H-52Z',grad(-100,43,'#ac92fd','#6e4cbe'),tinta,6);
    for(let k=-4;k<5;k++)forma('M'+(k*11)+' -90v20',null,'#543989',4);
    forma('M-26 -40V54',null,'#ffffffa0',7);
@@ -155,11 +203,14 @@ export function chagas(c,i,t,images){
    const p=new Path2D();p.roundRect(-107,-97,214,193,23);trazo(p,'#e1f0ff',tinta,6);
    forma('M-104 -40V-73Q-104 -94 -84 -94H84Q104 -94 104 -73V-40Z','#50ddbc',tinta,5);
    for(const x of [-60,60])forma('M'+x+' -112v37',null,'#42536a',13);
-   c.fillStyle='#1b2852';c.font='bold 76px "DejaVu Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';
-   c.fillText('10',0,8);c.font='bold 26px "DejaVu Sans",sans-serif';c.fillText('meses',0,61);
+   const fecha=paso(.67,.89);
+   intensidad(.25+.75*fecha,()=>{
+    c.fillStyle='#1b2852';c.font='bold 76px "DejaVu Sans",sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.fillText('10',0,8);c.font='bold 26px "DejaVu Sans",sans-serif';c.fillText('meses',0,61);
+   });
   });
   rotulo('Al nacer',155,31,agua,28);rotulo('Desde los',635,31,agua,28);
   rotulo('PCR o micrométodo',160,335);rotulo('Dos serologías',636,335);
-  rotulo('Si da negativo',383,232,oro,25);
+  intensidad(.3+.7*paso(.15,.37),()=>rotulo('Si da negativo',383,232,oro,25));
  }
 }

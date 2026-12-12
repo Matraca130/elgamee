@@ -162,11 +162,14 @@
  clip-path:polygon(0 0,21% 0,21% 50%,79% 50%,79% 0,100% 0,100% 100%,0 100%)
 }
 .pulse-star svg{position:relative;width:13px;height:13px;fill:currentColor;stroke-width:1.2}
-.fx-active.fx-orbit:not(.fx-dense) .pulse-orbit:after,
-.fx-active.fx-orbit.fx-dense .node:is(.selected,:hover,:focus-within) .pulse-orbit:after{
- animation:map-satellite 12s linear infinite
+.fx-active.fx-orbit .node.arco-activo .pulse-orbit:after{
+ animation:map-satellite 1.28s cubic-bezier(.23,.64,.32,1) both
 }
-@keyframes map-satellite{to{offset-distance:185%}}
+@keyframes map-satellite{
+ from{offset-distance:5%;opacity:.1}
+ 26%{opacity:1;box-shadow:0 0 8px var(--star)}
+ to{offset-distance:85%;opacity:1;box-shadow:0 0 4px var(--sky)}
+}
 /* O centro já possui uma órbita própria. */
 .center .pulse-orbit{display:none}
 @media(hover:hover) and (pointer:fine){
@@ -187,8 +190,7 @@
  18%{opacity:1;transform:rotate(var(--angle)) translateX(19px) scale(1)}
  100%{transform:rotate(var(--angle)) translateX(var(--alcance)) scale(.2);opacity:0}
 }
-#board.fx-active #nodes .halo,#board.fx-active #nodes .halo:before,#board.fx-active #nodes .halo:after,
-#board.fx-active #nodes .pulse-orbit:after{animation-delay:var(--map-phase,0ms)}
+#board.fx-active #nodes .halo,#board.fx-active #nodes .halo:before,#board.fx-active #nodes .halo:after{animation-delay:var(--map-phase,0ms)}
 /* O gesto acompanha o ponteiro. Só a decoração de fundo faz uma pausa. */
 #board:is(.fx-hidden,.dragging,.fx-interacting) :is(#stars i,#lights i),
 #board:is(.fx-hidden,.dragging,.fx-interacting) .pulse-orbit:after,

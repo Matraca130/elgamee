@@ -1,3 +1,4 @@
+import {crearSimulador} from './mapa-simular.js?v=sistema-1';
 import {icon} from './mapa-icones.js';
 import {personajes} from './mapa-estudio.js';
 import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js';
@@ -5,8 +6,8 @@ import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js';
 export function botonRepaso(p){
  const tema=temaDeFicha(p);
  if(!tema)return '';
- const titulo='Repaso animado de '+repasos[tema].titulo;
- return `<button type="button" class="ra-abrir" lang="es" data-repaso="${tema}" title="${titulo}" aria-label="${titulo}">${icon('play')}<span>Repaso animado</span></button>`;
+ const titulo='Simular y repasar '+repasos[tema].titulo;
+ return `<button type="button" class="ra-abrir" lang="es" data-repaso="${tema}" title="${titulo}" aria-label="${titulo}">${icon('play')}<span>Simular</span></button>`;
 }
 export function accesosParciales(texto,grupo){
  const normalizar=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -18,7 +19,7 @@ export function accesosParciales(texto,grupo){
  });
  if(!temas.length)return '';
  return `<section class="ra-accesos" aria-label="Repasos animados">
-  ${temas.map(([k,d])=>`<button type="button" data-repaso="${k}"><img alt="" width="62" height="62" src="./${personajes.get(d.portada).imagen}"><span><strong>${d.titulo}</strong>Repaso animado</span>${icon('play')}</button>`).join('')}
+  ${temas.map(([k,d])=>`<button type="button" data-repaso="${k}"><img alt="" width="62" height="62" src="./${personajes.get(d.portada).imagen}"><span><strong>${d.titulo}</strong>Simular</span>${icon('play')}</button>`).join('')}
  </section>`;
 }
 
@@ -50,7 +51,8 @@ export function abrirRepaso(tema){
   <img width="70" height="70" src="./${personajes.get(d.portada).imagen}" alt="">
   <div><h2 id="ra-titulo">${d.titulo}</h2><i>${d.especie}</i></div>
   <div class="ra-modo" role="group" aria-label="Modo de repaso">
-   <button data-ra="ver" aria-pressed="true">${icon('play')}Animación</button>
+   <button data-ra="simular" aria-pressed="true">${icon('flow')}Simular</button>
+   <button data-ra="ver" aria-pressed="false">${icon('play')}Animación</button>
    <button data-ra="practicar" aria-pressed="false">${icon('book')}Preguntame</button>
   </div>
   <button data-ra="cerrar" aria-label="Cerrar repaso">${icon('close')}</button>
@@ -83,10 +85,13 @@ export function abrirRepaso(tema){
  const canvas=$('canvas'),c=canvas.getContext('2d'),barra=$('input');
  const pasos=[...dialog.querySelectorAll('[data-paso]')];
  const reducido=matchMedia('(prefers-reduced-motion: reduce)');
- let tiempo=reducido.matches?duracion*.78:0,corriendo=!reducido.matches;
+ const animar=()=>!reducido.matches&&document.getElementById('board')?.classList.contains('fx-active')!==false;
+ let tiempo=0,corriendo=false,simulando=true,escena=0,cine=false,clave='';
+ const limite=()=>simulando?(escena+1)*duracion:fin;
+ const relativo=()=>simulando?tiempo-escena*duracion:tiempo;
  let practica=false,revelado=false,actual=-1,dibujar,imagenes,frame,anterior;
  function controles(){
-  const estado=corriendo?'Pausar':tiempo===fin?'Volver a reproducir':'Reproducir';
+  const estado=corriendo?'Pausar':tiempo>=limite()?'Volver a reproducir':'Reproducir';
   const b=boton('reproducir');
   b.innerHTML=icon(corriendo?'pause':'play');b.title=estado;b.setAttribute('aria-label',estado);
  }
@@ -106,67 +111,80 @@ export function abrirRepaso(tema){
    b.textContent=practica?'Pregunta '+(i+1):d.escenas[i].nombre;
    b.setAttribute('aria-pressed',i===actual);
   });
-  boton('ver').setAttribute('aria-pressed',!practica);
+  boton('simular').setAttribute('aria-pressed',simulando);
+  boton('ver').setAttribute('aria-pressed',!practica&&!simulando);
   boton('practicar').setAttribute('aria-pressed',practica);
  }
  function pintar(){
-  const {indice,t}=posicion(tiempo,pasos.length);
-  if(actual!==indice){actual=indice;mostrar()}
-  if(Math.abs(barra.valueAsNumber-tiempo)>.05)barra.value=tiempo;
-  const dur=reloj(tiempo)+' / '+reloj(fin);
+  const {indice,t}=simulando?{indice:escena,t:relativo()/duracion}:posicion(tiempo,pasos.length);
+  if(actual!==indice){
+   actual=indice;mostrar();
+   if(animar()&&corriendo&&!simulando)canvas.animate?.([{opacity:.4},{opacity:1}],{duration:230,easing:'ease-out'});
+  }
+  if(simulando&&!cine)return;
+  if(Math.abs(barra.valueAsNumber-relativo())>.05)barra.value=relativo();
+  const dur=reloj(relativo())+' / '+reloj(simulando?duracion:fin);
   if($('output').textContent!==dur){$('output').textContent=dur;barra.setAttribute('aria-valuetext',dur)}
   if(!dibujar||!c||practica&&!revelado)return;
   const escala=Math.min(3,Math.max(1,(canvas.clientWidth/800)*Math.max(1.5,devicePixelRatio||1)));
   const ancho=Math.round(800*escala);
   if(canvas.width!==ancho){canvas.width=ancho;canvas.height=Math.round(380*escala)}
   c.setTransform(canvas.width/800,0,0,canvas.height/380,0,0);
-  dibujar(c,tema,indice,t,imagenes);
+  dibujar(c,tema,indice,t,imagenes,simulando?clave:'');
  }
  function tick(ahora){
   if(!dialog.open||!corriendo)return;
-  tiempo=Math.min(fin,tiempo+Math.min(100,ahora-anterior)/1000);
+  tiempo=Math.min(limite(),tiempo+Math.max(0,Math.min(100,ahora-anterior))/1000);
   anterior=ahora;pintar();
-  if(tiempo>=fin){correr(false);return}
+  if(tiempo>=limite()){correr(false);return}
   frame=requestAnimationFrame(tick);
  }
  function correr(si){
-  cancelAnimationFrame(frame);corriendo=si&&!practica;
+  cancelAnimationFrame(frame);corriendo=si&&!practica&&(!simulando||cine);
   controles();anterior=performance.now();
   if(corriendo&&dibujar)frame=requestAnimationFrame(tick);
  }
  function ir(i,iniciar=false){
-  const estatico=practica||(reducido.matches&&!iniciar);
-  tiempo=duracion*(i+(estatico ? .78 : 0));
+  const estatico=practica||(!animar()&&!iniciar);
+  tiempo=duracion*(i+(estatico ? .97 : 0));
   revelado=false;actual=-1;pintar();correr(iniciar);
  }
- function modo(juego){
-  if(juego===practica)return;
-  practica=juego;ir(juego?0:actual,!juego&&!reducido.matches);
+ const activar=crearSimulador({dialog,tema,animar,alCambiar:(i,visible,entrada)=>{
+  clave=entrada;
+  escena=i;cine=visible;ir(i,visible&&animar());
+  if(visible&&animar())canvas.animate?.([{opacity:.48},{opacity:1}],{duration:250,easing:'ease-out'});
+ },verEscena:i=>modo('ver',i)});
+ function modo(nombre,desde){
+  const juego=nombre==='practicar',sim=nombre==='simular';
+  if(desde===undefined&&sim===simulando&&juego===practica)return;
+  correr(false);practica=juego;simulando=sim;
+  barra.max=sim?duracion:fin;
+  activar(sim);
+  if(!sim)ir(juego?0:(desde??actual),!juego&&animar());
  }
  boton('cerrar').onclick=()=>dialog.close();
- boton('ver').onclick=()=>modo(false);
- boton('practicar').onclick=()=>modo(true);
+ for(const id of ['simular','ver','practicar'])boton(id).onclick=()=>modo(id);
  boton('accion').onclick=()=>{
   if(!revelado){revelado=true;mostrar();pintar()}
   else ir((actual+1)%pasos.length);
  };
- pasos.forEach((b,i)=>b.onclick=()=>ir(i,!practica&&!reducido.matches));
+ pasos.forEach((b,i)=>b.onclick=()=>ir(i,!practica&&animar()));
  boton('repetir').onclick=()=>ir(actual,true);
  boton('reproducir').onclick=()=>{
-  if(tiempo===fin){tiempo=0;pintar()}
+  if(tiempo>=limite()){tiempo=simulando?escena*duracion:0;pintar()}
   correr(!corriendo);
  };
- barra.oninput=()=>{correr(false);tiempo=barra.valueAsNumber;pintar()};
+ barra.oninput=()=>{correr(false);tiempo=barra.valueAsNumber+(simulando?escena*duracion:0);pintar()};
  const pausar=()=>{if(document.hidden||reducido.matches)correr(false)};
  const tamano=new ResizeObserver(()=>{if(dialog.open&&!corriendo)pintar()});
  dialog.addEventListener('close',()=>{
   cancelAnimationFrame(frame);tamano.disconnect();document.removeEventListener('visibilitychange',pausar);
   reducido.removeEventListener('change',pausar);dialog.remove();
  },{once:true});
- dialog.showModal();pintar();controles();tamano.observe(canvas);
+ barra.max=duracion;activar(true);dialog.showModal();tamano.observe(canvas);
  document.addEventListener('visibilitychange',pausar);
  reducido.addEventListener('change',pausar);
- Promise.all([import('./mapa-repaso-arte.js'),Promise.all(d.imagenes.map(cargar))])
+ Promise.all([import('./mapa-repaso-arte.js?v=sistema-1'),Promise.all(d.imagenes.map(cargar))])
   .then(([arte,pares])=>{
    if(!dialog.open)return;
    if(!c)throw Error('Canvas');

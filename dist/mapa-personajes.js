@@ -1,4 +1,4 @@
-import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js';
+import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=sistema-1';
 import {indiceDeMapas,gruposDelIndice,formaSolicitada,palabrasDeBusqueda} from './mapa-seletor.js?v=parasitos-1';
 import {portadaMapas} from './mapa-seletor-vista.js?v=parasitos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';
