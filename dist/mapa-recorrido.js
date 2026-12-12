@@ -75,6 +75,20 @@ export function ruta(a,b,cajas=[]){
   probar([j,punto(j.x,y),punto(k.x,y),k]);
  }
  if(coste<1000000)return mejor;
+ // En diagonal puede quedar un pasillo entre dos ramas. Entrar por
+ // un costado y salir por arriba o abajo evita rodear la fila completa.
+ const sentido=Math.sign(b.y-a.y);
+ if(v.x-u.x>32||(k.y-j.y)*sentido>32){
+  if(k.x-u.x>20&&(k.y-u.y)*sentido>20){
+   const x=u.x+16,y=k.y-sentido*16;
+   probar([u,punto(x,u.y),punto(x,y),punto(k.x,y),k]);
+  }
+  if(v.x-j.x>20&&(v.y-j.y)*sentido>20){
+   const x=v.x-16,y=j.y+sentido*16;
+   probar([j,punto(j.x,y),punto(x,y),punto(x,v.y),v]);
+  }
+ }
+ if(coste<1000000)return mejor;
  // Primero se prueba el desvío corto. Si hay otra fila en el camino,
  // se amplía sólo hasta el siguiente borde, con un límite por fotograma.
  for(let intento=0;intento<3;intento++){
