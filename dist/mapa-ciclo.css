@@ -67,15 +67,17 @@
 .bc-modelos strong{font-size:1rem;font-weight:670;color:#f1efff}
 .bc-modelos em{font-style:normal;font-size:.88rem;color:var(--turquesa);margin-top:7px}
 .bc-modelos img{flex:none;width:26%;max-width:82px;object-fit:contain;filter:drop-shadow(0 3px 7px #01061380)}
-.bc-cuerpo{flex:1;display:grid;min-height:0;grid-template-columns:minmax(0,1fr) clamp(310px,28%,354px)}
-.bc-trabajo{display:flex;flex-direction:column;min-height:0}
+.bc-cuerpo{flex:1;display:grid;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(310px,28%,354px)}
+.bc-trabajo{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
 .bc-sub{flex:none;justify-content:space-between;border-bottom:1px solid #283048;padding:5px 20px;min-height:47px;background:#111829;color:#bac6dd;font-size:.9rem}
 #bio-ciclo .bc-sub button{color:var(--turquesa);background:#1a393c;min-height:35px;flex:none}
 .bc-mapa,.bc-lateral{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#475272 transparent;scrollbar-width:thin}
-.bc-mapa{flex:1;position:relative}
-.bc-plano{position:relative;isolation:isolate}
+.bc-mapa{flex:1;position:relative;min-height:180px;overflow-x:hidden;overscroll-behavior-y:auto}
+/* Solo la altura real del recorrido genera desplazamiento. Las cajas antes
+   de centrar las tarjetas y el SVG no deben ensanchar el panel. */
+.bc-plano{position:relative;isolation:isolate;overflow:clip}
 .bc-orbita,.bc-etapa,.bc-trazos,.bc-evento{position:absolute;transform:translate(-50%,-50%)}
-.bc-trazos{inset:0;pointer-events:none;transform:none}
+.bc-trazos{inset:0;pointer-events:none;transform:none;width:100%;height:100%}
 .bc-orbita{width:120px;height:120px;border:1px dashed #90a9dd5e;box-shadow:0 0 0 9px #8298ff08,inset 0 0 30px #735df62b;display:grid;place-items:center;border-radius:50%;background:radial-gradient(#47397888,#20274566);color:#a5a5f5}
 .bc-orbita img,.bc-orbita svg{width:92px;filter:drop-shadow(0 5px 9px #04081f7a)}
 .bc-orbita svg{width:58px}
@@ -125,7 +127,7 @@
  .bc-cab{padding:10px 12px;gap:6px}
  .bc-cuerpo{display:flex;flex-direction:column;overflow:auto}
  .bc-trabajo{height:max(530px,72dvh);flex:none}
- .bc-lateral{overflow:visible;border-left:0;border-top:1px solid var(--borde);padding:14px 18px 34px}
+ .bc-lateral{flex:none;overflow:visible;border-left:0;border-top:1px solid var(--borde);padding:14px 18px 34px}
  .bc-mapa{overscroll-behavior:auto}
  .bc-estado{display:none}
  .bc-sub{padding-inline:12px;font-size:.865rem}

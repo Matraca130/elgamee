@@ -27,7 +27,7 @@ import {grupoNoMapa} from './mapa-reagrupar.js?v=agrupar-3';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
-import {editorCiclo} from './mapa-ciclo.js?v=continuidad-1';
+import {editorCiclo} from './mapa-ciclo.js?v=escala-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
@@ -41,7 +41,7 @@ import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=ficha-1';
-import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
+import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
 import {memoria} from './mapa-memoria.js?v=niveis-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
@@ -210,7 +210,7 @@ function flushTitle(){if(pendingTitle)render(autoFit,pendingAnchor)}
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
  if(pendingTitle)requestAnimationFrame(flushTitle);
 });
-function commit(change,fit=true,defer=false,anchorId,correcao){
+function registrarCambio(change,correcao){
  const before=JSON.stringify(book),oldPage=page(),oldChosen=chosen;
  change();
  limpiarPares(page());
@@ -219,9 +219,12 @@ function commit(change,fit=true,defer=false,anchorId,correcao){
   suspendStudy(oldPage);
  }
  if(before!==JSON.stringify(book)){remember(before,correcao);persist()}
+}
+function commit(change,fit=true,defer=false,anchorId,correcao){
+ registrarCambio(change,correcao);
  if(defer){pendingTitle=true;pendingAnchor=anchorId}else render(fit,anchorId);
 }
-function rewind(back){
+function rewind(back,dibujar=true){
  const [from,to]=back?[historyStack,future]:[future,historyStack];
  if(!from.length)return;
  memory.stop();
@@ -237,7 +240,8 @@ function rewind(back){
  book=next;chosen=null;
  // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
  for(const p of libroCompleto(book).pages)if(answers.has(p.id)&&!(reverter&&p.id===alvo.id))p.explanation=answers.get(p.id);
- setTool('select');persist();render(autoFit||previous!==book.current);
+ setTool('select');persist();
+ if(dibujar||previous!==book.current)render(autoFit||previous!==book.current);
 }
 function openPage(id,origen,retorno){
  titles.finish(true);memory.stop();
@@ -1313,7 +1317,7 @@ function guardarGrupo(p,ids,opciones){
  for(const item of [destino,...g.ramos])graph.map.get(item.id)?.el?.classList.add('g-recebido');
  if(!$('#saved').dataset.falhaLocal)notify(resumoGrupo(g));
 }
-function secuencia(n,marcadas){
+function secuencia(n,marcadas,desdeCiclo=false){
  if(!n||draft)return;
  titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
  const p=page();
@@ -1328,7 +1332,8 @@ function secuencia(n,marcadas){
    box.addEventListener('close',()=>{if(p===page())quick(ancla,null,'')},{once:true});
    return;
   }
-  commit(()=>{ordenarSecuencia(p,ancla,ids,cerrar);chosen=null});
+  if(desdeCiclo)autoFit=false;
+  commit(()=>{ordenarSecuencia(p,ancla,ids,cerrar);chosen=null},!desdeCiclo,false,ancla.id);
   confirmado=true;
   if(!$('#saved').dataset.falhaLocal)notify(ids.length===1?'Primera etapa lista. Tocá + Etapa para seguir.':ids.length+' etapas conectadas en orden.');
  }});
@@ -2040,7 +2045,10 @@ new ResizeObserver(()=>{
 }).observe(board);
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,keepDraftVisible);
 const ciclos=editorCiclo({
- ordenar:secuencia,page,paginas:()=>book.pages,commit,deshacer:()=>rewind(true),
+ // Guardar y mantener Deshacer en cada operación. El mapa de fondo se
+ // distribuye una sola vez al cerrar el editor, sin encoger la vista.
+ ordenar:n=>secuencia(n,null,true),page,paginas:()=>book.pages,
+ commit:registrarCambio,deshacer:()=>rewind(true,false),
  escribir:(editar,inicio)=>{
   if(inicio)remember(JSON.stringify(book));
   editar();persist();
@@ -2053,12 +2061,19 @@ const ciclos=editorCiclo({
   memory.stop();chosen=null;setTool('select');
   commit(()=>{book.pages.push(p);book.current=p.id});
  },
- alSalir:id=>{
+ alSalir:(id,anclaId,editado)=>{
   const n=find(page(),id);
-  if(n){
-   for(let a=find(page(),n.parent);a;a=find(page(),a.parent))a.collapsed=false;
-   rapido.escolher(page(),n);chosen=id;persist();render(true);followWord(id);
-  }else render(autoFit);
+  if(editado||n)autoFit=false;
+  if(!n){render(autoFit,chosen||anclaId);return}
+  let expandido=false;
+  for(let a=find(page(),n.parent);a;a=find(page(),a.parent)){
+   if(a.collapsed){a.collapsed=false;expandido=true}
+  }
+  rapido.escolher(page(),n);chosen=id;
+  if(expandido)persist();
+  render(false);
+  const etapa=graph.map.get(id);
+  if(etapa?.el){view=centrarEtapa(view,etapa,frame());transform()}
  }
 });
 function refreshBook(next,antes=book.current){

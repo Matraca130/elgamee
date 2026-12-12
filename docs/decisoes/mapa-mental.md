@@ -228,6 +228,8 @@ Num ramo novo chamado *Ciclo* ou *Ciclo biológico*, digitar subtópicos já cri
 
 ### Editor e modelos
 
+O editor mantém os cartões em tamanho de leitura e permite rolar na vertical quando há mais etapas do que espaço. Ao editar, o Atlas salva cada mudança e adia a reorganização do mapa de fundo até a saída. Fechar o ciclo pelo X preserva o zoom. **Ver en mapa** centraliza a etapa escolhida e amplia a vista se ela estava muito reduzida.
+
 Abra **Ciclo** na barra do mapa ou use o ícone circular no ramo **Ciclo biológico**. A ferramenta funciona em qualquer página. Se não existir um ramo de ciclo, a primeira etapa cria o ramo. Abrir ou examinar uma prévia não altera o livro. As etapas usam os subtópicos da própria página. O modo não cria outra sessão, não conclui um tema e não altera o cronômetro.
 
 - Escreva uma etapa e confirme com Enter, cole uma lista com uma etapa por linha ou separe os nomes com →. Para incluir os detalhes na mesma operação, use `Etapa | Lugar | Hospedador`. Também é possível incluir um subtópico existente.

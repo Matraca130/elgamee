@@ -5,7 +5,23 @@ import {fichaNueva,progreso} from '../dist/mapa-estudio.js';
 import {agregarEtapas,cicloCerrado} from '../dist/mapa-ciclo-modelo.js';
 import {plantillas,ejemplo,plantillaDe,ramaCiclo,leerSecuencia} from '../dist/mapa-ciclo-plantillas.js';
 import {ubicaciones,dibujar} from '../dist/mapa-ciclo-vista.js';
+import {centrarEtapa} from '../dist/mapa-vista.js';
 import {prepararRevisao} from '../dist/mapa-revisao.js';
+
+test('Ver en mapa centra una etapa sin reducir todo el ciclo a una miniatura',()=>{
+ for(const [w,h] of [[390,720],[960,420],[1440,900]]){
+  const frame={w,h,top:60,bottom:90,cx:w/2,cy:(h-30)/2};
+  for(const y of [-3000,0,3000]){
+   const etapa={x:450,y,w:250,h:104};
+   for(const z of [.26,1,1.22]){
+    const v=centrarEtapa({x:0,y:0,z},etapa,frame);
+    assert.equal(v.z,Math.max(1,z));
+    assert.ok(Math.abs(v.x+etapa.x*v.z-frame.cx)<.01);
+    assert.ok(Math.abs(v.y+etapa.y*v.z-frame.cy)<.01);
+   }
+  }
+ }
+});
 
 test('El ingreso rápido acepta saltos, flechas y datos opcionales, sin cortar nombres largos',()=>{
  const filas=leerSecuencia('  A | Agua | Ambiente → B | Tejidos\n C -> D\r\n');
