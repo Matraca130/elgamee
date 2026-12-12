@@ -32,7 +32,7 @@ import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=grupos-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=memoria-direta-1';
-import {memoria} from './mapa-memoria.js?v=seleccion-1';
+import {memoria} from './mapa-memoria.js?v=estrela-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
@@ -264,6 +264,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  nodes.innerHTML=visible.map(n=>{
   const count=counts.get(n.id),isBase=n.id===base.id,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
   const label=escape(n.title);
+  const destaque=n.pulse?(n.forgot?' · Com estrela e na Memória':' · Com estrela'):'';
   const texto=hojasError(n,'title',escape)||'<strong><span class="title-text">'+label+'</span></strong>';
   const {titulo:title,aria}=sinalGrupo(grupos,n.id,texto,escape);
   const desc=hojasError(n,'note',escape)||(n.note?`<span class="desc">${escape(n.note)}</span>`:'');
@@ -279,7 +280,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const flag=n===draft?.node?'':botaoMemoria(n);
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
  }).join('');
  syncPhase(nodes);
  sizes.clear();
@@ -978,7 +979,7 @@ function help(){
   <p><b>Revisar sessão</b> verifica os textos adicionados ou alterados nesta aba, inclusive em outras fichas. Para alterar o mapa, confirme cada sugestão vermelha com OK. Nova sessão limpa apenas a lista da revisão.</p>
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
-  <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
+  <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
   <p>Na barra inferior, clique em <b>Secuencia</b> e marque os dois extremos. Passe o mouse sobre a segunda palavra para conferir os passos numerados. O clique liga o trecho inteiro na ordem salva. Para escolher cada etapa, toque em <b>Editar lista</b> após marcar uma palavra. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
   <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
