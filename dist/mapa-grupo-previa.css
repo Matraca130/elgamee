@@ -2,8 +2,9 @@
 #multi-bar #g-previa .gp-arvore{display:grid;grid-template-columns:43% 57%;align-items:center;padding:8px 10px;background:#0f1524;border-radius:10px;border:1px solid #303b51}
 #multi-bar #g-previa .gp-origem{position:relative;padding-right:14px}
 #multi-bar #g-previa .gp-caminho{color:#a9b9d2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.78rem;padding:0 4px 3px}
-#multi-bar #g-previa input{font-size:1rem;width:100%;min-width:0;background:#17393c;border:1px solid #4a978b;border-radius:8px;padding:6px 8px;color:#b2ffeb;font-weight:650}
-#multi-bar #g-previa input::placeholder{color:#90c5bd}
+#multi-bar #g-previa input{font-size:1.09rem;width:100%;min-width:0;background:#91efda;border:1px solid #91efda;border-radius:8px;padding:6px 8px;color:#091729;font-weight:800}
+#multi-bar #g-previa input::placeholder{color:#305460}
+#multi-bar #g-previa input::selection{color:#fff;background:#235769}
 #multi-bar #g-previa ul{min-width:0;list-style:none;padding:0;margin:0;overflow:auto;max-height:min(104px,18dvh);scrollbar-width:thin;scrollbar-color:#556684 transparent}
 #multi-bar #g-previa li{font-size:.88rem;line-height:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;padding-left:25px;color:#ecf0ff}
 #multi-bar #g-previa .gp-origem::after,#multi-bar #g-previa li::before,#multi-bar #g-previa li::after{content:"";position:absolute;border:solid #679d9d;border-width:0 0 1.5px;top:50%;right:0;width:14px}

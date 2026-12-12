@@ -1,20 +1,52 @@
 /* As etiquetas participam da medição do mapa. Não ocupam o espaço dos
    controles de memória, de recolher, nem da edição direta do título. */
 .gv-titulo,.gv-linha,.gv-pasta,.gv-marca{display:flex;align-items:center;min-width:0;max-width:100%}
-.gv-titulo{flex-direction:column;gap:5px}
+/* A faixa superior usa a cor do próprio grupo. Em um grupo aninhado,
+   a pequena marca continua indicando o grupo externo. */
+.gv-titulo{flex-direction:column}
 .gv-linha{justify-content:center;gap:7px}
 .gv-linha:has(>.gv-marca){
  padding:5px 9px 5px 5px;border-radius:12px;
- background:color-mix(in srgb,var(--gv) 12%,#0d1229);
- box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gv) 72%,transparent)
+ background:color-mix(in srgb,var(--gv) 9%,#0d1229);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gv) 50%,transparent)
 }
 .gv-marca,.gv-pasta{
- flex:none;line-height:1.3;white-space:nowrap;color:#0b1a2a;background:var(--gv);
- font-weight:780;font-size:.89rem;border-radius:8px;letter-spacing:0;padding:3px 6px
+ line-height:1.3;white-space:nowrap;font-weight:750;letter-spacing:0;
+ font-size:.83rem;border-radius:7px
 }
-.gv-pasta{gap:5px;padding:3px 9px;border-radius:8px}
-.gv-pasta>span{font-weight:600;padding-left:6px;border-left:1px solid #0b1a2a55}
-#board .node .gv-pasta svg{width:17px;height:17px;color:inherit;filter:none;stroke-width:2.3}
+.gv-marca{
+ flex:none;color:var(--gv);background:color-mix(in srgb,var(--gv) 15%,#10162b);
+ padding:3px 6px
+}
+#board .node.gv-destino .gv-titulo{
+ flex-direction:column-reverse;align-items:stretch;text-align:center;
+ background:#11192c;border-radius:11px;
+ box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gv-saida) 76%,transparent)
+}
+#board .node.gv-destino .gv-linha{
+ border-radius:11px 11px 0 0;padding:6px 10px;gap:6px;
+ background:var(--gv-saida);box-shadow:none
+}
+#board .node.gv-destino .gv-linha>strong{
+ font-size:1.22rem;font-weight:800;line-height:1.2;letter-spacing:-.018em;text-wrap:balance
+}
+#board .node.center.gv-destino .gv-linha>strong{font-size:1.42rem}
+#board .node.gv-destino .gv-marca{background:#10182b;color:var(--gv-entrada)}
+/* A edição em linha lê a cor do texto oculto para usar no campo escuro. */
+#board .node.gv-destino:not(.pulse,.forgot,.memory-key,.rs-aviso) .gv-linha>strong>.title-text:not(.editing-name){
+ color:#091729;text-shadow:none
+}
+#board .node.gv-destino:is(.pulse,.forgot,.memory-key,.rs-aviso) .gv-linha,
+#board .node.gv-destino .gv-linha:has(.error-hojas){
+ background:color-mix(in srgb,var(--gv-saida) 12%,#0b1121);
+ box-shadow:inset 0 3px var(--gv-saida)
+}
+#board .node .gv-pasta{
+ justify-content:center;flex-wrap:wrap;gap:1px 5px;padding:4px 9px;
+ color:var(--gv-saida);border-radius:0 0 11px 11px;line-height:1.2
+}
+.gv-pasta>span{font-weight:550;color:#d1dbeb;padding-left:6px;border-left:1px solid #a6b9cc66}
+#board .node .gv-pasta svg{width:15px;height:15px;color:inherit;filter:none;stroke-width:2.3}
 #board .node .gv-linha>strong{padding:0}
 .leaf .gv-titulo{align-self:flex-start}
 .leaf.left .gv-titulo{align-self:flex-end}
@@ -22,10 +54,10 @@
 .compact .center>.gv-titulo{grid-column:2}
 #board .leaf.gv-membro:before{background:var(--gv-entrada);box-shadow:0 0 0 3px color-mix(in srgb,var(--gv-entrada) 28%,transparent)}
 #board .node.gv-destino .fold{border-color:var(--gv-saida);color:var(--gv-saida);background:#161b2a}
-#board:not(.multi,.linking,.dragging) .node.gv-foco .gv-linha:has(>.gv-marca){
+#board:not(.multi,.linking,.dragging) .node.gv-foco:not(.gv-destino) .gv-linha:has(>.gv-marca){
  background:color-mix(in srgb,var(--gv) 24%,#0d1229);box-shadow:inset 0 0 0 2px var(--gv),0 0 14px color-mix(in srgb,var(--gv) 30%,transparent)
 }
-#board:not(.multi,.linking,.dragging) .node.gv-foco .gv-pasta{box-shadow:0 0 14px color-mix(in srgb,var(--gv) 55%,transparent)}
+#board:not(.multi,.linking,.dragging) .node.gv-destino.gv-foco .gv-titulo{box-shadow:inset 0 0 0 1.5px var(--gv-saida),0 0 14px color-mix(in srgb,var(--gv-saida) 38%,transparent)}
 #board:not(.multi,.linking,.dragging) .node.gv-foco:not(.gv-destino,.gv-membro,.selected,.borrar-pendiente){
  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)
 }
@@ -43,6 +75,7 @@
 #board.compact .leaf.left:not(.nested,:has(.fold)) .gv-linha:has(>.gv-marca){flex-direction:row;padding-inline:5px 9px}
 #board.compact .node .gv-pasta{font-size:.82rem;padding-inline:6px;gap:4px}
 #board.compact .node .gv-pasta svg{width:15px;height:15px}
-#board.compact .gv-pasta:has(b){max-width:none}
+#board.compact .node.gv-destino .gv-linha{padding:6px 7px}
+#board.compact .node.gv-destino .gv-linha:has(>.gv-marca){flex-wrap:wrap}
 #gv-resumo,#notice{overflow-wrap:anywhere}
 @media(max-height:510px){#gv-resumo{max-height:4.2em;overflow:hidden;bottom:70px}}
