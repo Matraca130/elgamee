@@ -1,6 +1,6 @@
 import {barraMapa} from './mapa-barra.js?v=canto-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=lateral-1';
-import {explorarPalabra} from './mapa-explorar.js?v=sistema-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=aulas-1';
+import {explorarPalabra} from './mapa-explorar.js?v=aulas-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
@@ -229,7 +229,7 @@ function remember(before,correcao){
  future.length=0;
 }
 const termos=animacoesTermos({
- board,livro:()=>book,no:id=>graph?.map.get(id)?.n,modal,escape,
+ board,livro:()=>book,no:id=>graph?.map.get(id)?.n,modal,escape,repaso:abrirRepaso,
  vista:()=>({graph,view,area:frame()}),
  podeEspiar:()=>tool==='select'&&!gesture&&!pinch&&!draft&&campoDirecto.hidden&&
   !memory.lists.isPicking()&&!document.querySelector('dialog[open]')
@@ -1617,7 +1617,7 @@ function ajustarTexto(accion,directo){
 }
 function explorarEn(pagina,id,arte=termos.ilustrar){
  const tema=temaDeFicha(pagina);
- explorarPalabra({pagina,id,animar:board.classList.contains('fx-active')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,arte,
+ explorarPalabra({pagina,id,estudar:termos.estudar,animar:board.classList.contains('fx-active')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,arte,
   repaso:tema?()=>abrirRepaso(tema):null});
 }
 function act(key,anchor){
@@ -2566,7 +2566,12 @@ if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
 }
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
 const repasoInicial=consultaInicial.get('repaso');
-if(esRepaso(repasoInicial)){
+if(consultaInicial.has('aula')&&!loadError&&!draft&&!box.open){
+ termos.expandir(consultaInicial.get('aula'))?.addEventListener('close',()=>{
+  consultaInicial.delete('aula');
+  window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
+ },{once:true});
+}else if(esRepaso(repasoInicial)){
  abrirRepaso(repasoInicial)?.addEventListener('close',()=>{
   consultaInicial.delete('repaso');
   window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
