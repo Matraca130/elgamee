@@ -5,6 +5,10 @@ Para começar
 2. No Mac, abra Abrir-Atlas.command com dois cliques. No Windows, abra Abrir-Atlas.cmd. Se necessário, o Atlas baixa o Node.js oficial e verifica o arquivo antes de abrir o navegador. Deixe a janela do iniciador aberta enquanto estuda. Não precisa de VS Code.
 3. Escolha Continuar com ChatGPT e autorize o uso do seu plano, se a conta permitir. Para ver os mesmos mapas nos dois lugares, escolha Sincronizar com o site e confirme a conta. São permissões independentes.
 
+Atualizações automáticas
+Ao abrir, ao recuperar a conexão com o mapa aberto e a cada dez minutos, o Atlas consulta a versão publicada no site oficial. As mudanças do mapa entram em uso na próxima abertura pelo iniciador, sem interromper seus estudos. Se estiver sem internet ou se o download falhar, a última versão disponível continua funcionando.
+Em Salvamento e cópias, veja a versão em uso ou clique em Verificar agora. Se for necessário atualizar o próprio iniciador, use o link do painel, feche o anterior com Ctrl+C e abra a pasta nova. Mantenha o mesmo perfil de navegador.
+
 Usar o mapa
 • Em Hablar con IA, fale ou escreva uma pergunta. O ditado depende do navegador e do acesso ao microfone.
 • Revisar sessão examina textos e conexões alterados nesta aba, inclusive em outras fichas. A edição de computador envia os itens e seus caminhos ao ChatGPT. Os PDFs não são enviados automaticamente. Revisar ficha inteira examina o conteúdo da ficha atual. A IA pode errar. Confira as explicações e aprove apenas as alterações que quiser.

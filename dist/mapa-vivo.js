@@ -5,6 +5,9 @@ const api='/api/mapas/vinculo/';
 const data=ms=>new Date(ms).toLocaleDateString('pt-BR');
 const post=(url,body={})=>fetch(url,{method:'POST',cache:'no-store',credentials:'same-origin',redirect:'error',
  headers:{'Content-Type':'application/json','X-Atlas':'mapa'},body:JSON.stringify(body)});
+if(globalThis.document?.querySelector?.('meta[name="atlas-plan-local"]')){
+ globalThis.addEventListener?.('online',()=>post('/atualizacao/verificar').catch(()=>{}));
+}
 async function local(path){
  const res=await post('/sincronizar/'+path);
  if(!res.ok)throw Error();
@@ -37,6 +40,49 @@ function vincular(){
  document.body.append(form);
  form.submit();
  form.remove();
+}
+
+async function painelAtualizacao(box){
+ const secao=document.createElement('section');
+ secao.innerHTML=`<div class="mv-aparelho">
+   <span><strong>Atualização automática</strong><br><small></small></span>
+   <button type="button">Verificar agora</button>
+  </div>
+  <p role="status"></p>
+  <a hidden href="${oficial}?plan=descargar" target="_blank" rel="noopener noreferrer">Baixar novo iniciador do Atlas</a>`;
+ box.append(secao);
+ const versao=secao.querySelector('small'),botao=secao.querySelector('button');
+ const aviso=secao.querySelector('p'),link=secao.querySelector('a'),dialogo=secao.closest('dialog');
+ const mensagens={
+  atual:'O Atlas está atualizado.',
+  verificando:'Verificando atualizações…',
+  pronta:'Atualização pronta. Ela entra em uso na próxima vez que você abrir o Atlas pelo iniciador.',
+  offline:'Sem conexão. A última versão continua disponível.',
+  erro:'Não foi possível verificar a atualização. Tente de novo.',
+  incompativel:'A nova versão do mapa precisa de um iniciador mais recente.'
+ };
+ async function verificar(manual=false){
+  botao.disabled=true;
+  aviso.textContent=mensagens.verificando;
+  try{
+   const res=await post(manual?'/atualizacao/verificar':'/atualizacao/estado');
+   if(!res.ok)throw Error();
+   const {estado,atual,novoCliente}=await res.json();
+   if(!Object.hasOwn(mensagens,estado))throw Error();
+   if(Number.isFinite(atual)&&atual>0){
+    versao.textContent='Em uso · '+new Date(atual).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+   }
+   aviso.textContent=mensagens[estado];
+   link.hidden=!(novoCliente||estado==='incompativel');
+   if(estado==='verificando'){
+    setTimeout(()=>{if(secao.isConnected&&(!dialogo||dialogo.open))void verificar()},2000);
+    return;
+   }
+  }catch{aviso.textContent=mensagens.erro}
+  botao.disabled=false;
+ }
+ botao.onclick=()=>verificar(true);
+ await verificar();
 }
 
 export async function painelComputador(box,{compacto=false,parar}={}){
@@ -76,6 +122,7 @@ export async function painelComputador(box,{compacto=false,parar}={}){
   }
   box.append(botao);
  }catch{mensagem.textContent='Abra o Atlas no computador para verificar a sincronização.'}
+ if(!compacto&&box.isConnected)await painelAtualizacao(box);
 }
 
 export async function painelSite(box,estatico){
