@@ -13,6 +13,11 @@
 #board.dragging .gc-grupo,#board.dragging .node :is(.gv-pasta,.gv-marca){cursor:grabbing}
 #board:is(.multi,.tr-activo,.linking) .gc-grupo{opacity:.48}
 
+#board .gc-grupo.grupo-elegido .gc-fundo{stroke-opacity:1;stroke-width:3;fill-opacity:.14}
+#board .gv-pasta.grupo-elegido{outline:2px solid currentColor;outline-offset:2px}
+#board .gc-grupo.grupo-elegido.borrar-pendiente .gc-fundo{stroke:#ff8b9f;fill:#ff8b9f;fill-opacity:.16}
+#board .gv-pasta.grupo-elegido.borrar-pendiente{outline-color:#ff8b9f;background:#542636;color:#fff4f6}
+
 /* Durante o arraste, só o destino sob o cursor acende. */
 #board .gc-grupo.gc-receber .gc-fundo{
  stroke-opacity:1;stroke-width:3;fill-opacity:.2

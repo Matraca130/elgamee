@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="./mapa-revisar.css?v=gpt-1">
 <link rel="stylesheet" href="./mapa-errores.css?v=corregir-1">
 <link rel="stylesheet" href="./mapa-grupo-visual.css?v=nome-1">
-<link rel="stylesheet" href="./mapa-contorno.css?v=entrar-1">
+<link rel="stylesheet" href="./mapa-contorno.css?v=borrar-grupo-1">
 <link rel="stylesheet" href="./mapa-tamano.css?v=orbita-1">
 <link rel="stylesheet" href="./mapa-atajos.css?v=entrar-1">
 <link rel="stylesheet" href="./mapa-barra.css?v=grupos-1">
@@ -37,7 +37,8 @@
 <link rel="stylesheet" href="./mapa-simular.css?v=cursada-1">
 <link rel="stylesheet" href="./mapa-explorar.css?v=sistema-1">
 <link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
-<script type="module" src="./mapa-mental.js?v=cursada-1"></script>
+<link rel="stylesheet" href="./mapa-puntos-libres.css">
+<script type="module" src="./mapa-mental.js?v=puntos-1"></script>
 </head>
 <body>
 <header>
@@ -127,6 +128,9 @@
    <button type="button" data-atajo="mover"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M5 3h2v2H5zM11 3h2v2h-2zM5 8h2v2H5zM11 8h2v2h-2zM5 13h2v2H5zM11 13h2v2h-2z"/></svg></button>
   </div>
   <div id="multi-marco" aria-hidden="true" hidden></div>
+ </div>
+ <div id="puntos-libres" role="group" aria-label="Puntos libres" lang="es">
+  <button id="pl-nuevo" type="button" aria-haspopup="dialog" aria-controls="pl-editor"><i data-i="plus"></i><span>Punto libre</span><b>0/5</b></button>
  </div>
  <div id="pages">
   <button type="button" data-do="volver" lang="es" aria-label="Volver" title="Volver a la ficha o galería anterior"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg><span>Volver</span></button>
@@ -384,6 +388,20 @@
   </div>
  </div>
 </div>
+<div id="pl-detalle" role="tooltip" lang="es" hidden><strong></strong><span></span></div>
+<dialog id="pl-editor" lang="es" aria-labelledby="pl-titulo">
+ <form>
+  <div><h2 id="pl-titulo">Nuevo punto libre</h2><button type="button" id="pl-cerrar" aria-label="Cancelar" data-i="close"></button></div>
+  <label>Palabra<input type="text" id="pl-palabra" autocomplete="off" placeholder="Dejala en blanco para ver solo el punto" autofocus></label>
+  <label>Significado<textarea id="pl-significado" rows="3" placeholder="¿Qué querés recordar?"></textarea></label>
+  <p>Arrastrá el punto para moverlo. Pasá el mouse por encima para leerlo.</p>
+  <div>
+   <button id="pl-eliminar" type="button" hidden>Eliminar</button>
+   <button id="pl-volver" type="button" hidden>Volver a la derecha</button>
+   <button id="pl-guardar" class="primary" type="submit">Guardar</button>
+  </div>
+ </form>
+</dialog>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ative o JavaScript para editar seu mapa.</noscript>
 </body>

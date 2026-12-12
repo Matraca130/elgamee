@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {borradoDoble,teclaBorrar} from '../dist/mapa-borrar.js';
+import {borradoDoble,teclaBorrar,raicesParaBorrar} from '../dist/mapa-borrar.js';
+import {gruposVisuais} from '../dist/mapa-grupo-visual.js';
+import {orientedPage} from '../dist/mapa-trazos.js';
 import {page,rootOf,makeNode,removeBranch} from '../dist/mapa-modelo.js';
 
 function mapa(t){
@@ -22,6 +24,48 @@ function mapa(t){
  });
  return {p,raiz,rama,huevo,hoja,otra,avisos,borrados,limpiar,...acciones};
 }
+
+test('Dos Delete sobre la carpeta plegada borran el grupo real aunque el trazado invierta su lado',t=>{
+ const {p,raiz,rama,huevo,otra,avisos,borrados,pulsar}=mapa(t);
+ huevo.agrupado=true;
+ rama.route={exit:'right'};
+ const indice=gruposVisuais(orientedPage(p).nodes),g=indice.destinos.get(rama.id);
+ assert.notEqual(g.pai,rama);
+ const antes=structuredClone(p);
+ const tecla=()=>pulsar(p,raicesParaBorrar(p,indice,g),'Delete');
+ tecla();
+ assert.deepEqual(p,antes);
+ assert.deepEqual(avisos,[[[rama],2,'Delete']]);
+ tecla();
+ assert.deepEqual(borrados,[[p,[rama]]]);
+ assert.deepEqual(p.nodes,[raiz,otra]);
+ assert.deepEqual(p.links,[]);
+});
+
+test('Cambiar de grupo reinicia el aviso y conserva el padre compartido y sus otras palabras',t=>{
+ const {p,raiz,rama,huevo,otra,pulsar,borrados}=mapa(t);
+ huevo.agrupado=true;
+ const otro=makeNode(p,rama,'Otro');
+ makeNode(p,rama,'Larva','',{agrupado:true});
+ const humano=makeNode(p,otra,'Humano','',{agrupado:true});
+ const indice=gruposVisuais(p.nodes);
+ const tecla=n=>pulsar(p,raicesParaBorrar(p,indice,indice.destinos.get(n.id)),'Delete');
+ tecla(otra);
+ tecla(rama);
+ assert.equal(borrados.length,0);
+ tecla(rama);
+ assert.equal(borrados.length,1);
+ assert.deepEqual(p.nodes,[raiz,rama,otra,otro,humano]);
+});
+
+test('El grupo del centro se borra con dos pulsaciones de ⌫ y deja la raíz intacta',t=>{
+ const {p,raiz,rama,otra,pulsar,borrados}=mapa(t);
+ rama.agrupado=otra.agrupado=true;
+ const indice=gruposVisuais(p.nodes),g=indice.destinos.get(raiz.id);
+ for(let i=0;i<2;i++)pulsar(p,raicesParaBorrar(p,indice,g),'Backspace');
+ assert.deepEqual(borrados,[[p,[rama,otra]]]);
+ assert.deepEqual(p.nodes,[raiz]);
+});
 
 test('Delete avisa cuántos descendientes tiene la rama plegada y la segunda pulsación la elimina',t=>{
  const {p,raiz,rama,otra,avisos,borrados,pulsar}=mapa(t);

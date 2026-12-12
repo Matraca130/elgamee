@@ -10,6 +10,8 @@ Ao abrir **Secuencia**, o mapa marca a página como em uso para que a primeira s
 
 O livro e o histórico registram cada alteração desde o primeiro ponto. **Enter** confirma o texto e abre o próximo campo. **Enter** no campo vazio encerra sem criar uma palavra. **Listo** confirma o texto pendente e fecha a barra. **Esc** descarta apenas o texto em edição e sai. Para continuar, use o seletor da página ou clique em uma seta e escolha **Editar secuencia**. A aba usa `sessionStorage` para lembrar qual percurso e modo reabrir depois de uma recarga.
 
+O primeiro passo mantém a entrada do ramo. Nos passos seguintes, a seta visível da sequência substitui a linha do ramo. Ao subir de um filho para o pai, a seta substitui a linha entre os dois. Ao retirar a seta ou recolher o passo anterior, a linha volta se estava visível antes. A mudança vale durante a edição e depois de **Listo**.
+
 Retirar uma palavra da sequência preserva o tópico e seus vínculos. O mapa mantém os ramos, os ciclos e as posições das palavras. **Todo el grupo** reúne os membros do grupo. **En columna** abre a conversão em ciclo quando todos os passos têm o mesmo pai. Veja o [guia dos gestos](mapa-mental.md#sequência-no-mapa).
 
 O campo opcional `secuencias` de cada página guarda uma lista de percursos. Cada percurso tem um `id` próprio e uma lista ordenada `ids` de tópicos distintos da página. Um ponto já basta para salvar. A cópia da página remapeia os identificadores. A cópia de um ramo leva apenas os trechos consecutivos internos. Ao excluir um ramo, o mapa retira os pontos excluídos e descarta os percursos vazios.

@@ -1,3 +1,14 @@
+import {raizesDoGrupo} from './mapa-contorno.js?v=entrar-1';
+
+// El contorno puede contener copias orientadas para la pantalla. La
+// confirmación compara los objetos originales y protege la raíz del mapa.
+export function raicesParaBorrar(p,indice,g){
+ if(!g||indice.destinos.get(g.pai.id)!==g)return [];
+ const ids=new Set(raizesDoGrupo(indice,g).map(n=>n.id));
+ const ramas=p.nodes.filter(n=>n.parent&&ids.has(n.id));
+ return ramas.length===ids.size?ramas:[];
+}
+
 export function teclaBorrar(e){
  return (e.key==='Delete'||e.key==='Backspace')&&!e.repeat&&!e.isComposing&&
   !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey;
