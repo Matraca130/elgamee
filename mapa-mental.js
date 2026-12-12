@@ -198,6 +198,8 @@ function reflow(fit,anchorId){
  }
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const {n,el,x,y} of graph.visible){
+  const parent=graph.map.get(n.parent);
+  el.classList.toggle('nested',!!parent?.n.parent&&parent.n.parent!==root().id);
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
  }
  drawEdges();
@@ -212,6 +214,7 @@ function drawEdges(){
  const visible=new Set(graph.visible);
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
+  const nested=!top&&pr.n.parent!==root().id;
   let d;
   if(compact&&top){
    const a=pr.y+pr.h/2,b=y-q.h/2,off=x>pr.x?65:x===pr.x?0:-65;
@@ -220,18 +223,23 @@ function drawEdges(){
    d=y<pr.y+pr.h/2+100?`M${px} ${a} C${px} ${py+8} ${x} ${b-14} ${x} ${b}`:
     `M${px} ${a} Q${px} ${py} ${px+off/2} ${py} H${edge} V${y} H${x}`;
   }else if(compact&&pr.n.parent===root().id){
-   const a=pr.x-pr.w/2+6,b=x-w/2-10;
-   d=`M${a} ${pr.y} C${a-20} ${pr.y} ${b-8} ${y} ${b} ${y}`;
+   const dir=q.kids.length||n.collapsed?s:1;
+   const a=pr.x-dir*(pr.w/2-6),b=x-dir*(w/2+10);
+   d=`M${a} ${pr.y} C${a-dir*20} ${pr.y} ${b-dir*8} ${y} ${b} ${y}`;
   }else if(top){
    const a=pr.x+s*57,b=pr.y-pr.h/2+85;
    const end=x-s*w/2;
    d=`M${a} ${b} C${a+s*86} ${b} ${end-s*62} ${y} ${end} ${y}`;
   }else{
-   d=curve(pr.x+s*pr.w/2,pr.y,x-s*(w/2+12),y);
+   // O centro do botão de recolher fica 29 px além do texto. Um único
+   // traço liga a palavra a esse ponto, de onde partem todas as curvas.
+   const rim=pr.x+s*pr.w/2,joint=nested?rim+s*29:rim;
+   if(nested&&pr.kids[0]===q)edges.push(stroke(`M${rim+s*2} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96));
+   d=curve(joint,pr.y,x-s*(w/2+(compact?10:12)),y);
   }
   if(redrawLights)lights.push(branchLight(d,col,top?primary++:secondary++,top));
   if(top)edges.push(stroke(d,col,11,.11,'class="branch-glow"'));
-  edges.push(stroke(d,col,top?3.1:1.8,top?.92:.68));
+  edges.push(stroke(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68));
  }
  for(const {a,b} of page().links){
   const m=graph.map.get(a),n=graph.map.get(b);
