@@ -1,3 +1,4 @@
+import {alertasTempo,vigiarTempo} from './mapa-tempo-alertas.js';
 import {icon} from './mapa-icones.js';
 import {freshStudy,viewStudy,startStudy,actStudy,tickStudy,displayTimes} from './mapa-tempo-modelo.js';
 import {suspendStudy} from './mapa-tempo-paginas.js';
@@ -42,10 +43,12 @@ function duration(title){
  };
 }
 
-export function tempoDeEstudo({page,book,save,notify}){
+export function tempoDeEstudo({page,book,save}){
  const $=id=>document.getElementById('time-'+id);
  const panel=$('panel'),open=$('open'),fast=$('fast'),primary=$('primary'),task=$('task');
  const status=$('status'),digits=$('digits'),live=$('live'),log=$('log'),message=$('message');
+ const mini=$('mini'),tools=$('tools'),progress=$('progress'),arc=$('arc'),previews=$('previews');
+ const avisos=alertasTempo(),vigiar=vigiarTempo();
  const modesList=[...$('modes').children];
  const focus=duration('Foco'),rest=duration('Descanso');
  for(const [caption,entry] of [['Foco',focus],['Descanso',rest]]){
@@ -96,26 +99,31 @@ export function tempoDeEstudo({page,book,save,notify}){
   steps.forEach(({limit},i)=>limit.set(study.config.limits[i]));
   task.value=study.session?.label||'';lastHistory='';historySize=10;
  }
+ function ancora(){return mini.getClientRects().length?mini:open}
  function position(){
   if(panel.hidden)return;
-  const rect=open.getBoundingClientRect(),top=Math.max(7,rect.bottom+10);
-  panel.style.top=top+'px';
-  panel.style.maxHeight='calc(100dvh - '+(top+10)+'px)';
+  const rect=ancora().getBoundingClientRect();
+  const abaixo=innerHeight-rect.bottom,acima=rect.top;
+  const subir=abaixo<Math.min(510,panel.scrollHeight+20)&&acima>abaixo;
+  panel.style.maxHeight=Math.max(120,(subir?acima:abaixo)-18)+'px';
+  const top=subir?rect.top-panel.offsetHeight-10:rect.bottom+10;
+  panel.style.top=Math.max(7,Math.min(top,innerHeight-panel.offsetHeight-8))+'px';
   panel.style.left=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,rect.right-panel.offsetWidth*.73))+'px';
  }
  function toggle(on){
-  panel.hidden=!on;open.setAttribute('aria-expanded',String(on));
+  panel.hidden=!on;
+  for(const b of [open,mini])b.setAttribute('aria-expanded',String(on));
   if(on){showLog=false;refresh();position();panel.scrollTop=0}
  }
- open.onclick=()=>toggle(panel.hidden);
- $('close').onclick=()=>{toggle(false);open.focus({preventScroll:true})};
+ open.onclick=mini.onclick=()=>toggle(panel.hidden);
+ $('close').onclick=()=>{toggle(false);ancora().focus({preventScroll:true})};
  window.addEventListener('resize',position);
  document.addEventListener('pointerdown',e=>{
-  if(!panel.hidden&&!e.target.closest('#time-panel,#time-tools'))toggle(false);
+  if(!panel.hidden&&!e.target.closest('#time-panel,#time-tools,#time-mini'))toggle(false);
  },true);
  document.addEventListener('keydown',e=>{
   if(!panel.hidden&&e.key==='Escape'&&!e.isComposing){
-   e.preventDefault();e.stopPropagation();toggle(false);open.focus({preventScroll:true});
+   e.preventDefault();e.stopPropagation();toggle(false);ancora().focus({preventScroll:true});
   }
  },true);
  for(const b of modesList)b.onclick=()=>{mode=b.dataset.clockMode;render()};
@@ -152,16 +160,30 @@ export function tempoDeEstudo({page,book,save,notify}){
   if(['start','resume','phase','skip'].includes(event))unlockSound();
   transition(event,action!=='finish');
  }
+ function rotulo(resting=false){
+  return resting?'Descanso':mode==='pomo'?'Foco · '+short[phase]:short[phase];
+ }
+ function fimFoco(tempo){
+  avisos.concluir('Foco concluído','Descanso · '+format(tempo,true));
+ }
+ previews.onclick=e=>{
+  const alvo=e.target.closest('[data-min]');
+  if(!alvo)return;
+  const min=Number(alvo.dataset.min);
+  if(min)avisos.aviso(min,format(min*60000),rotulo());
+  else if(mode==='pomo')fimFoco((rest.get()??0)*1000);
+  else avisos.concluir(short[phase]+' concluída','Escolha a próxima etapa');
+ };
  function transition(event,automatic){
   const s=page().study;
   if(automatic&&['limit','rest','ready','finish'].includes(event))signal();
   if(event==='finish'){
    resetForm();showLog=true;
-   notify('Sessão registrada · '+format(sum(s.history[0].times))+' de estudo.');
-  }
-  if(event==='rest')notify('Foco concluído. Hora do descanso.');
-  if(event==='ready')notify('Descanso concluído. Inicie o próximo foco quando quiser.');
-  if(event==='limit')notify(short[s.session.phase]+' concluída. Selecione a próxima etapa.');
+   avisos.concluir('Sessão concluída',format(sum(s.history[0].times))+' de estudo');
+  }else if(event==='rest')fimFoco(s.session.left);
+  else if(event==='ready')avisos.concluir('Fim do descanso','Inicie o próximo foco');
+  else if(event==='limit')avisos.concluir(short[s.session.phase]+' concluída','Escolha a próxima etapa');
+  else avisos.fechar();
   save();render();schedule();
  }
  function control(){
@@ -227,7 +249,13 @@ export function tempoDeEstudo({page,book,save,notify}){
   const kind=view?.kind;
   const paused=active&&!view.running&&kind!=='limit'&&kind!=='ready';
   const name=kind==='rest'?'Descanso':kind==='ready'?'Pronto':kind==='limit'?'Tempo esgotado':short[phase];
-  text(live,value);
+  text(live,value);text(mini.firstElementChild,value);
+  const marco=active&&left>0&&kind!=='ready'?(left<=60000?'1':left<=180000?'3':'8'):'8';
+  for(const box of [tools,mini,panel])if(box.dataset.marco!==marco)box.dataset.marco=marco;
+  if(!document.hidden){
+   const aviso=vigiar(page().study?.session,view);
+   if(aviso)avisos.aviso(aviso,value,rotulo(kind==='rest'));
+  }
   text($('name'),active?name:'Cronômetro');
   text(digits,value);
   text(status,active?(paused?'Pausado · ':mode==='pomo'&&kind==='work'?'Foco '+(view.cycles+1)+' · ':'')+name:
@@ -238,7 +266,9 @@ export function tempoDeEstudo({page,book,save,notify}){
   dial.hidden=!(active&&mode!=='free');
   if(!dial.hidden){
    const max=1000*(mode==='pomo'?(kind==='rest'?config.rest:config.focus):config.limits[phase]);
-   dial.firstElementChild.style.width=Math.min(100,Math.max(0,100-100*left/max))+'%';
+   const usado=Math.min(100,Math.max(0,100-100*left/max));
+   dial.firstElementChild.style.width=usado+'%';
+   arc.style.strokeDashoffset=String(usado);
   }
   if(view){const values=displayTimes(view.times);steps.forEach((step,i)=>text(step.count,format(values[i])))}
  }
@@ -250,7 +280,12 @@ export function tempoDeEstudo({page,book,save,notify}){
   for(const box of [panel,$('tools')])box.style.setProperty('--time-tone',tone);
   $('tools').classList.toggle('timing',active);
   $('tools').classList.toggle('on-hold',active&&!view.running);
-  live.hidden=fast.hidden=!active;
+  live.hidden=fast.hidden=mini.hidden=!active;
+  mini.classList.toggle('on-hold',active&&!view.running);
+  mini.title=active?(view.running?'Cronômetro':'Cronômetro em pausa'):'Cronômetro';
+  progress.toggleAttribute('hidden',!active||mode==='free');
+  open.firstElementChild.toggleAttribute('hidden',active&&mode!=='free');
+  previews.hidden=active||mode==='free';
   $('modes').hidden=task.hidden=active;
   $('pomodoro').hidden=active||mode!=='pomo';
   for(const b of modesList)b.setAttribute('aria-pressed',String(b.dataset.clockMode===mode));
@@ -299,13 +334,16 @@ export function tempoDeEstudo({page,book,save,notify}){
  function refresh(){
   const p=page();
   if(currentId!==p.id||lastStudy!==p.study){
+   if(currentId!==p.id)avisos.fechar();
    showLog=false;resetForm();
   }
   const event=p.study?.session&&tickStudy(p.study);
   if(event){transition(event,true);return}
   render();schedule();
  }
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){avisos.retomar();tick()}
+ });
  window.addEventListener('pageshow',tick);
  return {refresh};
 }
