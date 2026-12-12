@@ -36,15 +36,15 @@ export function cruza(a,b,c,margen=6){
 function puertos(a){
  return {l:punto(a.l,a.y),r:punto(a.r,a.y),t:punto(a.x,a.t),b:punto(a.x,a.b)};
 }
-export function ruta(a,b,cajas=[]){
+export function ruta(a,b,cajas=[],interferencias){
  // Un mismo enlace se ve igual desde cualquiera de sus dos extremos.
- if(a.x>b.x||a.x===b.x&&a.y>b.y)return ruta(b,a,cajas).reverse();
+ if(a.x>b.x||a.x===b.x&&a.y>b.y)return ruta(b,a,cajas,interferencias).reverse();
  const p=puertos(a),q=puertos(b);
  const [u,v]=a.x<=b.x?[p.r,q.l]:[p.l,q.r];
  const [j,k]=a.y<=b.y?[p.b,q.t]:[p.t,q.b];
  const horizontal=Math.max(b.l-a.r,a.l-b.r)>5;
  const vertical=Math.max(b.t-a.b,a.t-b.b)>5;
- let mejor,coste=Infinity;
+ let mejor,coste=Infinity,libre=false;
  const bloqueos=new Set();
  function probar(puntos){
   let precio=(puntos.length-2)*10;
@@ -59,16 +59,23 @@ export function ruta(a,b,cajas=[]){
    }
   }
   precio+=cruces*1000000;
-  if(precio<coste){coste=precio;mejor=puntos}
+  if(precio>=coste)return;
+  // Se prefiere un codo a un cruce. Nunca sacrificar la lectura del texto
+  // ni recorrer el mapa entero para esquivar una sola conexión.
+  const roces=interferencias?.(puntos,bloqueos)||0;
+  precio+=roces*320;
+  if(precio<coste){coste=precio;mejor=puntos;libre=!cruces&&!roces}
  }
  // La recta visible entre los bordes más cercanos tiene prioridad.
  if(horizontal)probar([u,v]);
  if(vertical)probar([j,k]);
- if(mejor&&!bloqueos.size)return mejor;
- if(horizontal&&vertical){
+ if(libre&&!bloqueos.size)return mejor;
+ // Una rama casi alineada con el borde del padre puede compartir su
+ // tronco y girar al final aunque no quepa una recta entre los dos lados.
+ if(horizontal&&vertical||interferencias&&k.x-u.x>12&&(k.y-u.y)*Math.sign(b.y-a.y)>12)
   probar([u,punto(k.x,u.y),k]);
+ if(horizontal&&vertical||interferencias&&v.x-j.x>12&&(v.y-j.y)*Math.sign(b.y-a.y)>12)
   probar([j,punto(j.x,v.y),v]);
- }
  // Dos codos permiten pasar entre palabras en vez de cortar sus títulos.
  if(horizontal){
   const x=(u.x+v.x)/2;
@@ -78,7 +85,7 @@ export function ruta(a,b,cajas=[]){
   const y=(j.y+k.y)/2;
   probar([j,punto(j.x,y),punto(k.x,y),k]);
  }
- if(coste<1000000)return mejor;
+ if(libre)return mejor;
  // En diagonal puede quedar un pasillo entre dos ramas. Entrar por
  // un costado y salir por arriba o abajo evita rodear la fila completa.
  const sentido=Math.sign(b.y-a.y);
@@ -92,7 +99,7 @@ export function ruta(a,b,cajas=[]){
    probar([j,punto(j.x,y),punto(x,y),punto(x,v.y),v]);
   }
  }
- if(coste<1000000)return mejor;
+ if(libre)return mejor;
  // Primero se prueba el desvío corto. Si hay otra fila en el camino,
  // se amplía sólo hasta el siguiente borde, con un límite por fotograma.
  for(let intento=0;intento<3;intento++){
@@ -117,7 +124,7 @@ export function ruta(a,b,cajas=[]){
     }
    }
   }
-  if(coste<1000000||prev===bloqueos.size)break;
+  if(libre||prev===bloqueos.size)break;
  }
  // Superposición total de los dos tópicos. Dejar una vuelta visible.
  return mejor||[p.t,punto(a.x,a.t-17),punto(b.r+17,a.t-17),punto(b.r+17,b.y),q.r];
