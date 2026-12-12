@@ -1,4 +1,4 @@
-import {alertasTempo,vigiarTempo,preferenciasTempo} from './mapa-tempo-alertas.js?v=margens-2';
+import {alertasTempo,vigiarTempo,preferenciasTempo} from './mapa-tempo-alertas.js?v=tempo-final-3';
 import {icon} from './mapa-icones.js';
 import {freshStudy,viewStudy,startStudy,actStudy,tickStudy,displayTimes} from './mapa-tempo-modelo.js';
 import {suspendStudy} from './mapa-tempo-paginas.js';
@@ -192,7 +192,8 @@ export function tempoDeEstudo({page,book,save}){
   if(automatic&&['limit','rest','ready','finish'].includes(event))signal();
   if(event==='finish'){
    resetForm();showLog=true;
-   avisos.concluir('Sessão concluída',format(sum(s.history[0].times))+' de estudo');
+   if(mode==='free')avisos.fechar();
+   else avisos.concluir('Sessão concluída',format(sum(s.history[0].times))+' de estudo');
   }else if(event==='rest')fimFoco(s.session.left);
   else if(event==='ready')avisos.concluir('Fim do descanso','Inicie o próximo foco');
   else if(event==='limit')avisos.concluir(short[s.session.phase]+' concluída','Escolha a próxima etapa');
