@@ -86,13 +86,18 @@ Os exemplos de Chagas, toxoplasmose e influenza usam a [guia de Chagas](../../di
 
 ## Cores, formas e animações
 
-Em **Efeitos → Cores do mapa**, escolha como as palavras recebem cor.
+Abra os três pontos ao lado do nome do mapa e escolha [Efeitos](../../dist/mapa-mental.html?efeitos=1). As miniaturas mostram dois ramos com três níveis. A cor e o tamanho podem ser combinados livremente.
 
 - **Por ramo** mantém as cores escolhidas com o lápis. Cada palavra nova herda a cor do ramo.
-- **Após o tema** preserva as cores de Morfologia, Patogenia e dos demais temas. A primeira palavra abaixo de cada tema é o nível 1. Todas as palavras desse nível têm a mesma cor.
-- **Por nível** usa a mesma cor para todos os temas que saem do centro. Os filhos deles recebem a segunda cor, os netos recebem a terceira e assim por diante.
+- **Tons do ramo** usa a cor de cada tema ligado ao centro. Escolha outra cor com o lápis do tema e os descendentes passam a usar os tons dessa cor.
+- **Por nível** começa com todos os temas da mesma cor e avança na paleta a cada nível.
+- **Cor única** usa a cor selecionada em todos os ramos.
+- **Tom por nível** começa com todos os temas da mesma cor e clareia o tom a cada nível.
+- **Após o tema** mantém a cor de cada tema e aplica uma cor comum a todas as palavras do mesmo nível abaixo dele.
 
-Nos dois modos automáticos, mover uma palavra para outro nível atualiza a cor dela e dos seus descendentes. A paleta se repete depois de oito cores. O modo vale para todos os mapas neste navegador. Voltar a **Por ramo** recupera as cores manuais. Os contornos de grupo e os destaques de estrela e memória continuam visíveis.
+O seletor de cor inicial vale para **Por nível**, **Cor única** e **Tom por nível**. A escala de tons se repete a cada quatro níveis e a paleta a cada oito. A distância é contada pelas ligações da árvore. Ao mudar uma palavra de ramo, os estilos automáticos acompanham o novo caminho. Setas adicionais e sequências livres não mudam o nível.
+
+Em **Tamanho dos títulos**, escolha **Uniforme** para usar uma base comum ou **Por nível** para ajustar temas, palavras e detalhes de 14 a 32 px. Os temas saem do centro, as palavras saem dos temas e os detalhes incluem os níveis seguintes. O mapa mede os novos títulos antes de ajustar as linhas. O centro mantém seu tamanho. Os ajustes individuais de A−, A+ e Essencial continuam proporcionais à base. As opções **Padrão** e **Por ramo** restauram a apresentação original sem alterar os dados das fichas.
 
 Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula ou Cartão. O painel permite combinar a órbita central, as luzes nos ramos e as estrelas de fundo. A pausa mantém a combinação escolhida. As preferências visuais ficam neste navegador em `atlas-mapa-efeitos-v1`. A opção de movimento reduzido do dispositivo suspende as animações decorativas.
 
