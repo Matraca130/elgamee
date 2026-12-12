@@ -1,3 +1,4 @@
+import {copiarSessao,receberSessao} from './mapa-revisao-sessao.js';
 import {comBase,baseInicial} from './mapa-vivo.js';
 // La autorización del plan solo está disponible en la aplicación local.
 export const conPlan=Boolean(globalThis.document?.querySelector('meta[name="atlas-plan-local"]'));
@@ -16,9 +17,15 @@ async function post(path,datos={},signal){
  return response;
 }
 const pedir=async(...args)=>(await post(...args)).json();
+export async function precisaConectar(){
+ try{
+  const estado=await pedir('estado');
+  return !estado.enabled||estado.welcome;
+ }catch{return true}
+}
 export async function abrirCopia(){
  const {book}=await pedir('copia');
- return book?JSON.stringify(baseInicial(book)):null;
+ return book?JSON.stringify(receberSessao(baseInicial(book))):null;
 }
 export async function leerRespuesta(stream,parcial){
  const reader=stream.pipeThrough(new TextDecoderStream()).getReader();
@@ -42,6 +49,24 @@ export async function leerRespuesta(stream,parcial){
  }finally{reader.releaseLock()}
 }
 
+// Reutiliza a conta e o modelo escolhidos pelo usuário no painel de conversa.
+export async function prepararRevisaoPlano(signal){
+ const state=await pedir('estado',{},signal);
+ if(!state.enabled||state.welcome||!state.active){
+  throw Object.assign(Error('Conecte o seu plano e confirme o aviso de uso para revisar seus mapas.'),{conectar:true});
+ }
+ const conta=state.active;
+ const {models}=await pedir('modelos',{cuenta:conta},signal);
+ if(!models?.length)throw Object.assign(Error('Sua conta não ofereceu um modelo compatível.'),{conectar:true});
+ let preferido;
+ try{preferido=localStorage.getItem('atlas-modelo-'+conta)}catch{}
+ const modelo=models.find(m=>m.slug===preferido)||models[0];
+ return async({pergunta,contexto,signal})=>{
+  const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,anterior:'',revisao:true},signal);
+  return leerRespuesta(res.body,()=>{});
+ };
+}
+
 export function panelPlan(box,{reset,signal,setup}){
  box.innerHTML=`<div class="ap-line">
    <button type="button" data-ap="open" aria-expanded="false">Mi plan de ChatGPT</button>
@@ -52,7 +77,7 @@ export function panelPlan(box,{reset,signal,setup}){
    <p data-ap="message" role="status"></p>
    <form method="post" action="/plan/iniciar">
     <select data-ap="accounts" aria-label="Cuenta de ChatGPT" name="cuenta"></select>
-    <button data-ap="login" class="mc-border" type="submit">Continuar con ChatGPT</button>
+    <button data-ap="login" class="mc-border" type="submit">Continuar com ChatGPT</button>
    </form>
    <label data-ap="models" hidden>Modelo<select aria-label="Modelo de ChatGPT" data-ap="model"></select></label>
    <button data-ap="retry" class="mc-border" hidden>Actualizar modelos</button>
@@ -75,7 +100,7 @@ export function panelPlan(box,{reset,signal,setup}){
   aviso.className='ap-welcome';
   aviso.setAttribute('aria-label','Usás tu plan de ChatGPT');
   aviso.innerHTML=`<h2>Usás tu plan de ChatGPT</h2>
-   <p>Cuando preguntes, Atlas enviará a OpenAI el texto, los apuntes elegidos y el último intercambio de este panel. Se aplican los límites y ajustes de créditos de tu cuenta.</p>
+   <p>Al preguntar, Atlas enviará a OpenAI el texto, los apuntes elegidos y el último intercambio. Al pulsar Revisar sessão, enviará los textos editados en esta pestaña con sus temas. Se aplican los límites y ajustes de créditos de tu cuenta.</p>
    <p>Los cambios en las ramas siempre requieren tu autorización.</p>
    <a href="${uso}" target="_blank" rel="noopener noreferrer">Gestionar uso</a>
    <button class="primary">Entendido</button>`;
@@ -148,7 +173,7 @@ export function panelPlan(box,{reset,signal,setup}){
   signal.throwIfAborted();
   if(!state?.enabled||state.welcome||!picker.value){
    abrir(true);
-   throw Error(state?.enabled?'Revisá tu cuenta y el modelo disponible.':'Tocá «Continuar con ChatGPT» para autorizar tu plan.');
+   throw Error(state?.enabled?'Revisá tu cuenta y el modelo disponible.':'Tocá «Continuar com ChatGPT» para autorizar tu plan.');
   }
   try{
    const res=await post('responder',{cuenta:state.active,model:picker.value,pregunta,contexto,anterior},signal);
@@ -167,30 +192,29 @@ export function ofrecerPlan(box,{local,backup,setup,detener}){
  const url=local?'https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site'+descarga:descarga;
  box.innerHTML=`<details ${setup?'open':''}>
   <summary>Usar mi suscripción de ChatGPT</summary>
-  <p>Descargá la edición para computadora. Al abrirla, autorizá tu plan en ChatGPT. Las respuestas aparecen en el mapa y consumen el uso de tu plan.</p>
-  <p>Necesitás <a href="https://nodejs.org/es/download" target="_blank" rel="noreferrer">Node.js 22 o posterior</a>. Descomprimí el ZIP y abrí <strong>Abrir-Atlas.command</strong> en Mac o <strong>Abrir-Atlas.cmd</strong> en Windows.</p>
-  <p>Para mantener el mapa al día en ambos lugares, abrí la nueva versión en tu computadora y elegí <strong>Sincronizar com o site</strong>. Autorizá la cuenta que usás en el sitio.</p>
-  <button data-ap="download" class="mc-primary" ${local?'hidden':''}>Descargar con mis mapas</button>
-  <p data-ap="info" role="status" ${local?'hidden':''}>El archivo contendrá tus apuntes de este navegador. Guardalo en privado. Los PDF quedan aparte.</p>
-  <a class="mc-border" href="${url}" download>Descargar sin apuntes</a>
+  <p lang="pt-BR">Baixe e descompacte o Atlas. No Mac, abra <strong>Abrir-Atlas.command</strong>. No Windows, abra <strong>Abrir-Atlas.cmd</strong>.</p>
+  <p lang="pt-BR">O Atlas prepara o Node.js automaticamente na primeira abertura, se necessário. Depois, autorize sua conta e escolha <strong>Sincronizar com o site</strong>.</p>
+  <button data-ap="download" class="mc-primary" ${local?'hidden':''}>Baixar com meus mapas</button>
+  <p data-ap="info" role="status" ${local?'hidden':''}>A cópia inclui as anotações deste navegador. Guarde o ZIP em privado. Os PDFs ficam à parte.</p>
+  <a class="mc-border" href="${url}" download>Baixar sem anotações</a>
  </details>`;
  const info=box.querySelector('[data-ap=info]'),btn=box.querySelector('button');
  box.querySelector('details').ontoggle=e=>{if(e.target.open)detener()};
  btn.onclick=async()=>{
   btn.disabled=true;
-  info.textContent='Preparando el archivo en tu navegador…';
+  info.textContent='Preparando o arquivo…';
   try{
    const {zipPlan}=await import('./mapa-plan-zip.js');
    const res=await fetch(descarga,{cache:'no-store',credentials:'omit'});
    if(!res.ok)throw Error();
-   const bytes=new TextEncoder().encode(JSON.stringify(comBase(backup())));
+   const bytes=new TextEncoder().encode(JSON.stringify(copiarSessao(comBase(backup()))));
    const pack=zipPlan([['Atlas-Plan/mis-mapas.json',bytes]],new Uint8Array(await res.arrayBuffer()));
    const a=document.createElement('a');
    a.href=URL.createObjectURL(new Blob([pack],{type:'application/zip'}));
    a.download='Atlas-Plan-personal.zip';a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-   info.textContent='Archivo preparado con tus mapas. Guardalo en privado.';
-  }catch{info.textContent='No pude preparar el ZIP. Descargá la edición sin apuntes y usá Exportar e Importar.'}
+   info.textContent='Tudo pronto. Descompacte o ZIP para abrir o Atlas.';
+  }catch{info.textContent='Não foi possível preparar a cópia. Baixe sem anotações e use a sincronização.'}
   finally{btn.disabled=false}
  };
 }
