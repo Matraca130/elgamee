@@ -18,7 +18,7 @@ Revisado em 12 de dezembro de 2026.
 
 - **[Agrupar ramos](../../dist/mapa-mental.html).** **Agrupar** ou **G** permite marcar palavras direto no mapa, arrastar um retângulo ou aproveitar a seleção de **Várias**. Use **Daqui em diante** para as próximas palavras do ramo ou **Intervalo** para indicar os extremos com o mouse. **Novo grupo** mostra uma miniatura com nome automático. **Usar existente** permite clicar no destino. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
 
-- **[Sequência no mapa](../../dist/mapa-mental.html).** Em **Secuencia** ou com **S**, use **Una a una**, **Arrastrar** ou **Intervalo** para ligar palavras dentro e fora dos grupos. O mapa salva cada alteração desde o primeiro clique. **Listo** fecha a barra. Retome pelo seletor ou clique numa seta e escolha **Editar secuencia**. [Guia da sequência](../decisoes/mapa-mental.md#sequência-no-mapa).
+- **[Sequência no mapa](../../dist/mapa-mental.html).** Abra **Secuencia** ou pressione **S**. Combine cliques, arraste, intervalos e escrita entre grupos. Digite ou use **+ Paso** e pressione **Enter** para salvar e continuar. Clique de novo na palavra ou no **×** da barra para retirá-la da sequência. Retome pelo seletor ou por **Editar secuencia** na seta. [Guia da sequência](../decisoes/mapa-mental.md#sequência-no-mapa).
 
 - **[Ciclo biológico](../../dist/mapa-mental.html?ciclo=1).** As etapas do ciclo são subtópicos do mapa. É possível colar sequências, criar bifurcações e praticar com os nomes ocultos. As prévias de Ascaris e Trichuris são opcionais. [Uso e armazenamento](../decisoes/mapa-mental.md#ciclo-biológico).
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {page,rootOf,makeNode,find,removeBranch} from '../dist/mapa-modelo.js';
-import {iniciarRascunho,projetarRascunho,confirmarRascunho} from '../dist/mapa-rascunho.js';
+import {iniciarRascunho,iniciarPasoLibre,respaldoEtapa,projetarRascunho,confirmarRascunho} from '../dist/mapa-rascunho.js';
 
 function exemplo(){
  const p=page('Tema');
@@ -112,4 +112,51 @@ test('retirar a marca de Memória antes de finalizar mantém o sinal de Olvidos'
  const filho=confirmarRascunho(p,draft,'Ramo');
  assert.ok(!filho.forgot);
  assert.deepEqual(p.olvidos,[{topic:filho.id,text:''}]);
+});
+
+test('a sequência livre cria irmãos no mesmo lado sem gravar o próximo campo vazio',()=>{
+ const p=page('Tema'),inicio=iniciarPasoLibre(p,undefined,null);
+ const primeiro=confirmarRascunho(p,inicio,'Entrada');
+ const segundo=iniciarPasoLibre(p,primeiro.id,'rota');
+ assert.equal(segundo.parentId,primeiro.parent);
+ assert.equal(segundo.node.side,primeiro.side);
+ assert.equal(confirmarRascunho(p,segundo,'  '),null);
+ assert.equal(p.nodes.length,2);
+ const filho=confirmarRascunho(p,segundo,'Saída');
+ assert.equal(filho.parent,primeiro.parent);
+ assert.equal(filho.side,primeiro.side);
+});
+
+test('digitar depois de uma etapa preserva o ciclo e a participação no grupo',()=>{
+ const p=page('Tema'),pai=makeNode(p,rootOf(p),'Ciclo biológico');
+ const a=confirmarRascunho(p,iniciarRascunho(p,pai,null,''),'A');
+ const antes=structuredClone(pai.ciclo);
+ const livre=iniciarPasoLibre(p,a.id,'rota');
+ assert.equal(livre.desde,undefined);
+ assert.deepEqual(find(projetarRascunho(p,livre),pai.id).ciclo,antes);
+ const b=confirmarRascunho(p,livre,'B');
+ assert.equal(b.parent,pai.id);
+ assert.deepEqual(pai.ciclo,antes);
+ const grupo=makeNode(p,rootOf(p),'Grupo 2');
+ const x=makeNode(p,grupo,'X','',{agrupado:true});
+ const y=confirmarRascunho(p,iniciarPasoLibre(p,x.id,'rota'),'Y');
+ assert.equal(y.parent,grupo.id);
+ assert.ok(y.agrupado);
+ assert.deepEqual(pai.ciclo,antes);
+});
+
+test('a aba recupera o texto de uma sequência livre sem duplicar a palavra nem aplicar em outra rota',()=>{
+ const p=page('Tema'),origem=makeNode(p,rootOf(p),'Um'),at={x:121,y:99};
+ p.secuencias=[{id:'rota',ids:[origem.id]}];
+ const dados=new Map(),storage={setItem:(k,v)=>dados.set(k,v),getItem:k=>dados.get(k),removeItem:k=>dados.delete(k)};
+ const draft=iniciarPasoLibre(p,origem.id,'rota',at);
+ const {guardar,recuperar}=respaldoEtapa(storage);
+ guardar(draft,'Próxi');guardar(draft,'Próximo');
+ assert.deepEqual(recuperar(p),{padre:rootOf(p),texto:'Próximo',at,ruta:'rota',libre:true});
+ assert.equal(recuperar({...p,secuencias:[]}),undefined);
+ assert.equal(recuperar(page('Outra ficha')),undefined);
+ confirmarRascunho(p,draft,'Próximo');
+ assert.equal(recuperar(p),undefined);
+ guardar(draft,'');
+ assert.equal(dados.size,0);
 });

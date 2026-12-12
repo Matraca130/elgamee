@@ -115,8 +115,11 @@ test('Los clics numeran y guardan cada paso, Todo el grupo amplía la misma ruta
   return elementos.get(k);
  };
  Object.assign(el('.tr-rutas'),{selectedOptions:[],replaceChildren(...opciones){this.opciones=opciones}});
+ Object.assign(el('.tr-pasos'),{childElementCount:0,replaceChildren(...botones){
+  this.children=botones;this.childElementCount=botones.length;
+ }});
  for(const [k,value] of Object.entries({
-  document:{getElementById:el},Option:class{constructor(text,value){this.text=text;this.value=value}}
+  document:{getElementById:el,createElement:()=>({setAttribute(){}})},Option:class{constructor(text,value){this.text=text;this.value=value}}
  })){
   const anterior=Object.getOwnPropertyDescriptor(globalThis,k);
   t.after(()=>anterior?Object.defineProperty(globalThis,k,anterior):delete globalThis[k]);
@@ -142,6 +145,7 @@ test('Los clics numeran y guardan cada paso, Todo el grupo amplía la misma ruta
  assert.equal(el('.tr-grupo').hidden,false);
  el('.tr-grupo').onclick();
  assert.deepEqual(numeros(),[1,2,3,4,5,6]);
+ assert.deepEqual(el('.tr-pasos').children.map(b=>b.textContent),seis.map((n,i)=>(i+1)+'. '+n.title));
  assert.deepEqual(guardados[7].secuencias,[{id,ids:seis.map(n=>n.id)}]);
  assert.equal(el('.tr-grupo').hidden,true);
  el('.tr-conectar').onclick();
