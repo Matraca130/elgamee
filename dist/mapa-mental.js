@@ -1,5 +1,5 @@
-import {cieloDelMapa} from './mapa-galaxia.js?v=espacio-1';
-import {universoMapa} from './mapa-horizonte.js?v=fluidez-2';
+import {cieloDelMapa} from './mapa-galaxia.js?v=profundidad-1';
+import {universoMapa} from './mapa-horizonte.js?v=profundidad-1';
 import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
@@ -121,7 +121,7 @@ const efeitos=installEffects(board,(medir,colorir)=>{
  if(!graph)return;
  if(luzMudou)titles.place();
  if(cenarioMudou){
-  horizonte.atualizar(graph.visible[0],compact,efeitos.universo);
+  horizonte.atualizar(graph.visible[0],efeitos.universo);
   if(efeitos.universo&&!universo){
    universo=cieloDelMapa(board);
    universo.zoom(view.z);
@@ -596,7 +596,7 @@ function reflow(fit,anchorId){
   }
  }
  separarMapa(graph,compact,frame());
- horizonte.atualizar(graph.visible[0],compact,efeitos.universo);
+ horizonte.atualizar(graph.visible[0],efeitos.universo);
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const q of graph.visible){
   const {n,el,x,y}=q,parent=graph.map.get(n.parent);
@@ -676,7 +676,6 @@ function editRoute(node,link){
  }});
 }
 function drawEdges(){
- horizonte.acompanhar(graph.visible[0]);
  clearEdge();
  const lights=[];trazos.inicio();
  edgeList=[];

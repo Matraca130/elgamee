@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {centroDoHalo,horizonteMapa,universoMapa} from '../dist/mapa-horizonte.js';
+import {horizonteMapa,universoMapa} from '../dist/mapa-horizonte.js';
 import {desenharHorizonte} from '../dist/mapa-disco.js';
 
-test('a posição acompanha o halo em mapas comuns e no cartão horizontal',()=>{
- const q={x:500,y:135,w:242,h:228};
- const halo={offsetLeft:40,offsetTop:4,offsetWidth:162,offsetHeight:162};
- assert.deepEqual(centroDoHalo(q,halo),{x:500,y:106});
- const pequeno={offsetLeft:17,offsetTop:8,offsetWidth:63,offsetHeight:63};
- assert.deepEqual(centroDoHalo({...q,w:350,h:80},pequeno),{x:373.5,y:134.5});
+test('a imagem e o horizonte compartilham o centro, inclusive no modo compacto',()=>{
+ const css=readFileSync(new URL('../dist/mapa-horizonte.css',import.meta.url),'utf8');
+ assert.match(css,/\.halo>\:is\(\.thumb,\.custom\)\{[^}]*left:50%;top:50%;transform:translate\(-50%,-50%\)/);
+ assert.match(css,/\.horizonte\{display:none;position:absolute;inset:0;pointer-events:none/);
+ assert.match(css,/\.compact \.center \.halo:has\([^}]*--disco:/);
+ assert.match(css,/\.thumb\.livre\{display:none/);
 });
 
 test('o disco tem sombra opaca, arco iluminado, duas temperaturas de luz e borda transparente',()=>{
@@ -58,12 +58,16 @@ test('uma única textura sobrevive às edições e chega no halo atual',t=>{
 
 test('as galáxias vêm atrás das linhas e a luz precede o seletor de cores',()=>{
  const pagina=readFileSync(new URL('../dist/mapa-mental.html',import.meta.url),'utf8');
- assert.match(pagina,/id="plane"><div id="galaxias" aria-hidden="true"><\/div><svg id="paths"/);
+ assert.match(pagina,/id="stars"[^>]*><\/div>\s*<div id="galaxias" aria-hidden="true"><\/div>\s*<div id="time-alert"/);
+ assert.match(pagina,/id="plane"><svg id="paths"/);
+ const codigo=readFileSync(new URL('../dist/mapa-mental.js',import.meta.url),'utf8');
+ assert.doesNotMatch(codigo,/centroDoHalo|situarGalaxias/);
+ assert.doesNotMatch(codigo,/horizonte\.acompanhar/);
  assert.match(pagina,/id="fx-luz"[\s\S]*data-luz="escuro"[\s\S]*data-luz="medio"[\s\S]*data-luz="claro"[\s\S]*id="fx-modes"/);
  for(const nome of ['galaxias','horizonte','luminosidade'])assert.ok(pagina.includes('mapa-'+nome+'.css'));
 });
 
-test('o céu só nasce quando solicitado, usa o último centro e acompanha o arraste sem medir de novo',t=>{
+test('o céu só nasce quando solicitado, fica fixo durante o arraste e não recria as galáxias',t=>{
  const fila=[],criados=[];
  const doc={createElement(tag){
   criados.push(tag);
@@ -75,35 +79,27 @@ test('o céu só nasce quando solicitado, usa o último centro e acompanha o arr
   Object.defineProperty(globalThis,k,{configurable:true,value:v});
   t.after(()=>old?Object.defineProperty(globalThis,k,old):delete globalThis[k]);
  }
- let medidas=0,montagens=0;
+ let montagens=0;
  const halo={offsetLeft:40,offsetTop:4,offsetWidth:162,offsetHeight:162,
   prepend(el){montagens++;el.parentElement=this}};
- const centro={x:500,y:135,w:242,h:228,el:{style:{translate:''},querySelector(){medidas++;return halo}}};
+ const centro={x:500,y:135,w:242,h:228,el:{style:{translate:''},querySelector(){return halo}}};
  const capa={ownerDocument:doc,setAttribute(){},style:{translate:''},classList:{toggle(){}}};
  const u=universoMapa(capa);
- u.atualizar(centro,false,false);
+ u.atualizar(centro,false);
  assert.deepEqual(criados,[]);assert.equal(fila.length,0);
- u.atualizar(centro,false,true);
- u.atualizar(centro,false,false);
+ u.atualizar(centro,true);
+ u.atualizar(centro,false);
  fila.shift()();
  assert.equal(criados.filter(tag=>tag==='canvas').length,1);
- u.atualizar(centro,false,true);
- centro.x+=17;u.atualizar(centro,false,true);
+ u.atualizar(centro,true);
+ centro.x+=17;u.atualizar(centro,true);
  assert.equal(fila.length,1);
  fila.shift()();
- assert.equal(capa.style.transform,'translate(517px,106px)');
- const antes=medidas;
  for(let i=1;i<=100;i++){
-  centro.el.style.translate=i+'px -8px';
-  u.acompanhar(centro);
-  assert.equal(capa.style.translate,centro.el.style.translate);
+  centro.x+=i;centro.y-=8;centro.el.style.translate=i+'px -8px';
+  u.atualizar(centro,true);
  }
- assert.equal(medidas,antes);
- centro.el.style.translate='';centro.x+=100;centro.y-=8;
- u.atualizar(centro,false,true);
- u.acompanhar(centro);
- assert.equal(capa.style.translate,'');
- assert.equal(capa.style.transform,'translate(617px,98px)');
+ assert.deepEqual(capa.style,{translate:''});
  assert.equal(montagens,1);
  assert.equal(fila.length,0);
  assert.equal(criados.filter(tag=>tag==='canvas').length,3);

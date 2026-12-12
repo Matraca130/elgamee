@@ -15,16 +15,21 @@ test('La nebulosa deja libre el centro y la densidad del cielo tiene un máximo'
   for(const p of estrellas(w,h))assert.ok(p.x>=0&&p.x<w&&p.y>=0&&p.y<h&&p.brillo<.76);
  }
 });
-test('Alejar reduce el sistema solar y revela galaxias sin saltos al superar los extremos',()=>{
+test('El zoom sólo cambia la luz del cielo y conserva la profundidad entre las cuatro galaxias',()=>{
  assert.deepEqual(perspectiva(.008),perspectiva(.41));
  assert.deepEqual(perspectiva(3),perspectiva(1.45));
  let ultima=perspectiva(3);
  for(let i=300;i>0;i--){
   const p=perspectiva(i/100);
-  assert.ok(p.solar<=ultima.solar&&p.galaxia>=ultima.galaxia&&p.lejos>=ultima.lejos);
-  assert.ok(p.lejos-ultima.lejos<.016);
+  assert.ok(p.solar<=ultima.solar&&p.planeta<=ultima.planeta);
+  assert.ok(p.cercana>=ultima.cercana&&p.media>=ultima.media&&p.lejana>=ultima.lejana);
+  assert.ok(p.cercana>p.media&&p.cercana-ultima.cercana<.005);
+  assert.ok(Object.values(p).every(v=>v>0&&v<=1));
   ultima=p;
  }
+ const codigo=readFileSync(new URL('../dist/mapa-galaxia.js',import.meta.url),'utf8');
+ const zoom=codigo.split('function zoom(z){')[1].split('function pintar(encender)')[0];
+ assert.doesNotMatch(zoom,/transform|scale|translate|width|height|left|top/);
 });
 test('Cada alta confirmada crea una estrella estable, sin copiar títulos ni notas, incluso al plegar',()=>{
  const libro=page('Raíz'),tema=makeNode(libro,rootOf(libro),'Tema privado');
