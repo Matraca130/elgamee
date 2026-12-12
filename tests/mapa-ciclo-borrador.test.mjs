@@ -7,7 +7,7 @@ import {agregarEtapas,quitarEtapa} from '../dist/mapa-ciclo-modelo.js';
 // Simular solo el formulario y los controles. El ciclo y el libro son reales.
 function entorno(t){
  const guardado=new Map(),paginas=[page('Mapa'),page('Otro')];
- let p=paginas[0],dialogo;
+ let p=paginas[0],dialogo,redimensionar;
  function instalar(k,value){
   const previo=Object.getOwnPropertyDescriptor(globalThis,k);
   t.after(()=>previo?Object.defineProperty(globalThis,k,previo):delete globalThis[k]);
@@ -15,7 +15,7 @@ function entorno(t){
  }
  class Observer{observe(){}disconnect(){}}
  instalar('MutationObserver',Observer);
- instalar('ResizeObserver',Observer);
+ instalar('ResizeObserver',class extends Observer{constructor(fn){super();redimensionar=fn}});
  instalar('innerWidth',1000);
  instalar('sessionStorage',{
   getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v),removeItem:k=>guardado.delete(k)
@@ -25,20 +25,27 @@ function entorno(t){
  function abrir(n,pagina=p){
   p=pagina;
   const eventos={};
-  let campo,aviso;
+  let campo,aviso,mapa,dibujos=0;
+  const salidas=[];
   dialogo={setAttribute(){},addEventListener:(k,fn)=>eventos[k]=fn,
    showModal(){this.open=true},replaceChildren(){},close(){this.open=false;eventos.close()},
    set innerHTML(html){
     this.html=html;
+    mapa=html.includes('class="bc-mapa"')?{
+     clientWidth:924,clientHeight:526,set innerHTML(value){this.plano=value;dibujos++}
+    }:null;
     campo=html.includes('id="bc-nueva"')?{id:'bc-nueva',dataset:{},value:'',focus(){}}:null;
     aviso={hidden:true};
    },
-   querySelector:s=>s==='#bc-nueva'?campo:s==='.bc-aviso'?aviso:null
+   querySelector:s=>s==='#bc-nueva'?campo:s==='.bc-aviso'?aviso:s==='.bc-mapa'?mapa:
+    ['.bc-cuerpo','.bc-lateral'].includes(s)?{scrollTop:0}:null
   };
-  const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>fn(),alSalir(){},escribir:assert.fail});
+  const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>fn(),alSalir:(...args)=>salidas.push(args),escribir:assert.fail});
   editor.abrir(n);
   return {
    get valor(){return campo.value},get aviso(){return aviso.textContent},get html(){return dialogo.html},
+   salidas,get dibujos(){return dibujos},get plano(){return mapa.plano},
+   ajustar(w,h){mapa.clientWidth=w;mapa.clientHeight=h;redimensionar()},
    escribir(valor){campo.value=valor;eventos.input({target:campo})},
    clic(dataset){eventos.click({target:{closest:()=>({dataset})}})},
    enviar(){eventos.submit({preventDefault(){}})},cerrar(){dialogo.close()}
@@ -46,6 +53,24 @@ function entorno(t){
  }
  return {p,otro:paginas[1],abrir,guardado};
 }
+
+test('seis etapas conservan sus botones en notificaciones repetidas y Ver en mapa sale una sola vez',t=>{
+ const {p,abrir}=entorno(t),form=abrir();
+ form.escribir('A → B → C → D → E → F');form.enviar();
+ const ancla=p.nodes[1],id=ancla.ciclo.etapas[5].id;
+ assert.equal(form.dibujos,1);
+ assert.equal((form.plano.match(/data-etapa=/g)||[]).length,6);
+ for(let i=0;i<30;i++)form.ajustar(924,526);
+ assert.equal(form.dibujos,1);
+ assert.match(form.plano,/height:526px/);
+ form.ajustar(390,218);form.ajustar(390,218);
+ assert.equal(form.dibujos,2);
+ assert.equal((form.plano.match(/height:104px/g)||[]).length,6);
+ form.clic({bc:'localizar'});
+ assert.deepEqual(form.salidas,[[id,ancla.id,true]]);
+ const vuelta=abrir(ancla);vuelta.cerrar();
+ assert.deepEqual(vuelta.salidas,[[undefined,ancla.id,false]]);
+});
 
 test('el primer borrador sobrevive a la reapertura sin crear ramas y se borra al crear el ciclo',t=>{
  const {p,abrir,guardado}=entorno(t);
