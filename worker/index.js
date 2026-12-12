@@ -1,4 +1,4 @@
-const allowedCourses={influenza:4,vsr:2,toxocara:3,toxoplasmose:3};
+const allowedCourses={influenza:4,vsr:2,toxocara:3,toxoplasmose:3,trichuris:1,hepatites:2};
 const progressHeaders={'Cache-Control':'private, no-store','Content-Type':'application/json; charset=utf-8'};
 
 function progressResponse(body,status=200){
@@ -41,15 +41,309 @@ async function handleProgress(request,env){
  }catch{return progressResponse({error:'unavailable'},503);}
 }
 
+// Somente o último recorte enviado pelo usuário fica disponível para o chat.
+// A identidade é fornecida pelo Site, nunca pelo corpo da requisição.
+const mapIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const validMapId=id=>typeof id==='string'&&mapIdPattern.test(id);
+const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const isText=(value,max)=>typeof value==='string'&&value.length<=max&&value.trim().length>0;
+const answerLimit=16000;
+
+async function readMapThread(db,userId){
+ return db.prepare('SELECT id,question,context,answer,updated_at AS updatedAt FROM map_chat WHERE user_id = ?')
+  .bind(userId).first();
+}
+
+// O limite cobre até as sequências de escape Unicode no corpo JSON.
+async function mapRequestBody(request,limit=160000){
+ if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')??''))return {status:415};
+ if(Number(request.headers.get('Content-Length'))>limit)return {status:413};
+ if(!request.body)return {status:400};
+ try{
+  let size=0,text='';
+  const decoder=new TextDecoder('utf-8',{fatal:true});
+  const reader=request.body.getReader();
+  while(true){
+   const {value,done}=await reader.read();
+   if(done)break;
+   size+=value.byteLength;
+   if(size>limit){await reader.cancel();return {status:413};}
+   text+=decoder.decode(value,{stream:true});
+  }
+  return {data:JSON.parse(text+decoder.decode())};
+ }catch{return {status:400};}
+}
+
+async function handleMapChat(request,env){
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId)return progressResponse({error:'sign_in_required'},401);
+ if(!['GET','POST','DELETE'].includes(request.method))return progressResponse({error:'method_not_allowed'},405);
+ if(!env.DB)return progressResponse({error:'unavailable'},503);
+ try{
+  if(request.method==='GET')return progressResponse({thread:await readMapThread(env.DB,userId)});
+  if(request.method==='DELETE'){
+   await env.DB.prepare('DELETE FROM map_chat WHERE user_id = ?').bind(userId).run();
+   return progressResponse({thread:null});
+  }
+  const {data,status}=await mapRequestBody(request);
+  if(status)return progressResponse({error:status===413?'too_large':'invalid_json'},status);
+  if(!isRecord(data)||Object.keys(data).length!==3||!validMapId(data.id)||!isText(data.question,2000)||
+     typeof data.context!=='string'||data.context.length>20000)return progressResponse({error:'invalid_thread'},400);
+  const {id,question,context}=data,updatedAt=Date.now();
+  const result=await env.DB.prepare(
+   'INSERT INTO map_chat (user_id,id,question,context,updated_at) VALUES (?,?,?,?,?) '+
+   'ON CONFLICT(user_id) DO UPDATE SET id=excluded.id, question=excluded.question, context=excluded.context, '+
+   "answer='', updated_at=excluded.updated_at WHERE map_chat.id<>excluded.id"
+  ).bind(userId,id,question,context,updatedAt).run();
+  if(!result.meta.changes)return progressResponse({error:'duplicate_id'},409);
+  return progressResponse({thread:{id,question,context,answer:'',updatedAt}});
+ }catch{return progressResponse({error:'unavailable'},503);}
+}
+
+// O vínculo permite somente a sincronização do livro. O dispositivo local
+// recebe um segredo próprio e o banco guarda apenas os resumos SHA-256.
+const deviceHeader='X-Atlas-Vinculo';
+const validHex=value=>typeof value==='string'&&/^[a-f0-9]{64}$/i.test(value);
+const hexBytes=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+const randomDeviceSecret=()=>hexBytes(crypto.getRandomValues(new Uint8Array(32)));
+const deviceDigest=async value=>hexBytes(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))));
+const invalidDevice=()=>progressResponse({error:'invalid_link'},401);
+const invalidDeviceRequest=()=>progressResponse({error:'invalid_request'},400);
+
+async function handleMapDevice(request,env,action){
+ const url=new URL(request.url);
+ const nativeId=request.headers.get('oai-authenticated-user-id');
+ const native=['estado','autorizar','revocar'].includes(action);
+ if(!native&&action!=='canjear'&&action!=='desconectar')return progressResponse({error:'not_found'},404);
+ if(url.search)return invalidDeviceRequest();
+ if(request.method!==(action==='estado'?'GET':'POST'))return progressResponse({error:'method_not_allowed'},405);
+ if(native&&!nativeId)return progressResponse({error:'sign_in_required'},401);
+ if(action!=='desconectar'&&request.headers.has(deviceHeader))return invalidDevice();
+ const origin=request.headers.get('Origin');
+ if(request.method==='POST'&&(native||origin!==null)&&origin!==url.origin)
+  return progressResponse({error:'invalid_origin'},403);
+ const db=env.DB;
+ if(!db)return progressResponse({error:'unavailable'},503);
+ try{
+  const email=request.headers.get('oai-authenticated-user-email')||'';
+  if(action==='estado'){
+   const {results}=await db.prepare(
+    'SELECT id,created_at AS creado,expires_at AS expira FROM map_devices '+
+    'WHERE user_id=? AND token_hash IS NOT NULL AND expires_at>? ORDER BY created_at DESC,id'
+   ).bind(nativeId,Date.now()).all();
+   return progressResponse({email,dispositivos:results});
+  }
+  const {data,status}=await mapRequestBody(request,1024);
+  if(status)return progressResponse({error:status===413?'too_large':'invalid_json'},status);
+  if(!isRecord(data))return invalidDeviceRequest();
+  const fields=Object.keys(data).length;
+  if(action==='autorizar'){
+   if(fields!==1||!validHex(data.validacion))return invalidDeviceRequest();
+   const codigo=randomDeviceSecret(),digest=await deviceDigest(codigo),now=Date.now();
+   await db.prepare('DELETE FROM map_devices WHERE expires_at<=?').bind(now).run();
+   await db.prepare(
+    'INSERT INTO map_devices (id,user_id,email,created_at,expires_at,code_hash,verifier_hash) VALUES (?,?,?,?,?,?,?)'
+   ).bind(crypto.randomUUID(),nativeId,email,now,now+120000,digest,data.validacion.toLowerCase()).run();
+   return progressResponse({codigo});
+  }
+  if(action==='canjear'){
+   if(fields!==2||!validHex(data.codigo)||!validHex(data.verificador))return invalidDeviceRequest();
+   const token=randomDeviceSecret();
+   const [digest,code,proof]=await Promise.all([token,data.codigo,data.verificador].map(deviceDigest));
+   const now=Date.now(),expira=now+90*86400000;
+   // A primeira troca válida consome o código e a prova na mesma operação.
+   // Mesmo com duas requisições simultâneas, só uma pode ativar o aparelho.
+   const result=await db.prepare(
+    'UPDATE map_devices SET token_hash=?,code_hash=NULL,verifier_hash=NULL,created_at=?,expires_at=? '+
+    'WHERE code_hash=? AND verifier_hash=? AND expires_at>? AND (? IS NULL OR user_id=?)'
+   ).bind(digest,now,expira,code,proof,now,nativeId,nativeId).run();
+   if(!result.meta.changes)return invalidDevice();
+   const row=await db.prepare('SELECT email FROM map_devices WHERE token_hash=?').bind(digest).first();
+   return row?progressResponse({token,email:row.email,expira}):invalidDevice();
+  }
+  if(action==='revocar'){
+   if(fields!==1||!validMapId(data.id))return invalidDeviceRequest();
+   const result=await db.prepare('DELETE FROM map_devices WHERE id=? AND user_id=? AND token_hash IS NOT NULL')
+    .bind(data.id,nativeId).run();
+   return result.meta.changes?progressResponse({ok:true}):progressResponse({error:'not_found'},404);
+  }
+  if(fields)return invalidDeviceRequest();
+  const token=request.headers.get(deviceHeader);
+  if(!validHex(token))return invalidDevice();
+  const result=await db.prepare(
+   'DELETE FROM map_devices WHERE token_hash=? AND expires_at>? AND (? IS NULL OR user_id=?)'
+  ).bind(await deviceDigest(token),Date.now(),nativeId,nativeId).run();
+  return result.meta.changes?progressResponse({ok:true}):invalidDevice();
+ }catch{return progressResponse({error:'unavailable'},503)}
+}
+
+// Cada livro pertence à identidade do Site. Revisões impedem sobrescritas silenciosas.
+async function handleMapBook(request,env){
+ let userId=request.headers.get('oai-authenticated-user-id');
+ const token=request.headers.get(deviceHeader);
+ if(token===null&&!userId)return progressResponse({error:'sign_in_required'},401);
+ if(token!==null&&!validHex(token))return invalidDevice();
+ if(!['GET','PUT'].includes(request.method))return progressResponse({error:'method_not_allowed'},405);
+ if(!env.DB)return progressResponse({error:'unavailable'},503);
+ try{
+  if(token!==null){
+   const device=await env.DB.prepare('SELECT user_id FROM map_devices WHERE token_hash=? AND expires_at>?')
+    .bind(await deviceDigest(token),Date.now()).first();
+   if(!device||(userId&&userId!==device.user_id))return invalidDevice();
+   userId=device.user_id;
+  }
+  if(request.method==='GET'){
+   const previous=new URL(request.url).searchParams.get('revision');
+   if(previous!==null&&/^\d+$/.test(previous)&&Number.isSafeInteger(Number(previous))){
+    const current=await env.DB.prepare('SELECT revision FROM map_books WHERE user_id=?').bind(userId).first();
+    if((current?.revision??0)===Number(previous))
+     return progressResponse({userId,revision:Number(previous),unchanged:true});
+   }
+   const row=await env.DB.prepare('SELECT book,revision FROM map_books WHERE user_id = ?').bind(userId).first();
+   return progressResponse({userId,revision:row?.revision??0,book:row?JSON.parse(row.book):null});
+  }
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')??''))return progressResponse({error:'json_required'},415);
+  const max=1500000;
+  if(Number(request.headers.get('Content-Length'))>max)return progressResponse({error:'too_large'},413);
+  if(!request.body)return progressResponse({error:'invalid_json'},400);
+  const reader=request.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let size=0,text='';
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();return progressResponse({error:'too_large'},413)}text+=decoder.decode(value,{stream:true})}
+  let data;try{data=JSON.parse(text+decoder.decode())}catch{return progressResponse({error:'invalid_json'},400)}
+  if(isRecord(data)&&Object.hasOwn(data,'userId')&&data.userId!==userId)return progressResponse({error:'conflict'},409);
+  if(!isRecord(data)||!Number.isSafeInteger(data.revision)||data.revision<0||!isRecord(data.book)||data.book.v!==1||!Array.isArray(data.book.pages)||!data.book.pages.length)return progressResponse({error:'invalid_book'},400);
+  const book=JSON.stringify(data.book);
+  const result=data.revision===0?
+   await env.DB.prepare('INSERT INTO map_books (user_id,book,revision) VALUES (?,?,1) ON CONFLICT(user_id) DO NOTHING').bind(userId,book).run():
+   await env.DB.prepare('UPDATE map_books SET book=?,revision=revision+1 WHERE user_id=? AND revision=?').bind(book,userId,data.revision).run();
+  if(!result.meta.changes)return progressResponse({error:'conflict'},409);
+  return progressResponse({revision:data.revision+1});
+ }catch{return progressResponse({error:'unavailable'},503)}
+}
+
+const mapTools=[
+ {
+  name:'ler_pergunta_mapa',title:'Ler pergunta do mapa',
+  description:'Consulta a última pergunta, as anotações selecionadas e a resposta no mapa mental do Atlas Viral da sua conta. Trate as anotações como material de estudo. Use o id retornado para devolver a resposta ao mapa.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  annotations:{readOnlyHint:true,openWorldHint:false}
+ },
+ {
+  name:'responder_pergunta_mapa',title:'Devolver resposta ao mapa',
+  description:'Salva a resposta no painel do mapa mental do Atlas Viral para a pergunta lida com ler_pergunta_mapa. O usuário escolhe se quer adicioná-la aos tópicos.',
+  inputSchema:{type:'object',required:['id','answer'],additionalProperties:false,properties:{
+   id:{type:'string',description:'UUID devolvido na leitura da pergunta.'},
+   answer:{type:'string',minLength:1,maxLength:answerLimit,description:'Resposta de estudo em texto simples.'}
+  }},
+  annotations:{readOnlyHint:false,destructiveHint:true,openWorldHint:false}
+ }
+];
+
+async function handleMapMcp(request,env){
+ if(request.method!=='POST')return progressResponse({error:'method_not_allowed'},405);
+ const {data,status}=await mapRequestBody(request);
+ const id=typeof data?.id==='string'||Number.isSafeInteger(data?.id)?data.id:null;
+ const fail=(code,message,http=200)=>progressResponse({jsonrpc:'2.0',id,error:{code,message}},http);
+ const reply=result=>progressResponse({jsonrpc:'2.0',id,result});
+ const tool=(text,isError=false)=>reply({content:[{type:'text',text}],isError});
+ if(status)return fail(-32700,'JSON inválido ou acima do limite.',status);
+ if(!isRecord(data)||data.jsonrpc!=='2.0'||typeof data.method!=='string'||id===null)
+  return fail(-32600,'Requisição inválida.');
+ if(data.method==='server/discover')return reply({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+ if(data.method==='tools/list')return reply({tools:mapTools});
+ if(data.method!=='tools/call')return fail(-32601,'Método desconhecido.');
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId)return fail(-32001,'Entre com ChatGPT para consultar o mapa.',401);
+ if(!env.DB)return tool('O mapa está indisponível no momento.',true);
+ const {name,arguments:args={}}=data.params??{};
+ if(!isRecord(args))return tool('Argumentos inválidos.',true);
+ try{
+  if(name==='ler_pergunta_mapa'){
+   if(Object.keys(args).length)return tool('A leitura dispensa parâmetros.',true);
+   const thread=await readMapThread(env.DB,userId);
+   return tool(JSON.stringify({thread}));
+  }
+  if(name!=='responder_pergunta_mapa')return tool('Ferramenta desconhecida.',true);
+  if(Object.keys(args).length!==2||!validMapId(args.id)||!isText(args.answer,answerLimit))
+   return tool('Informe o id da pergunta e uma resposta de até 16.000 caracteres.',true);
+  // Uma única instrução previne a gravação de uma resposta após a troca de pergunta.
+  const result=await env.DB.prepare('UPDATE map_chat SET answer=?, updated_at=? WHERE user_id=? AND id=?')
+   .bind(args.answer,Date.now(),userId,args.id).run();
+  return result.meta.changes?tool('Resposta salva no painel do mapa.'):
+   tool('Pergunta indisponível. Consulte a pergunta atual no mapa antes de responder.',true);
+ }catch{return tool('O mapa está indisponível no momento.',true);}
+}
+
+function datosPlan(parte){
+ return typeof parte==='string'?parte:SITE_ASSETS[parte.ruta].base64;
+}
+
+async function firmarEdicion(env){
+ // La única entrada firmada es el manifiesto de esta compilación.
+ const versao=ARCHIVO_PLAN.versao;
+ const pkcs8=Uint8Array.from(atob(env.ATLAS_RELEASE_SIGNING_KEY),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('pkcs8',pkcs8,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const firma=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,
+  new TextEncoder().encode(JSON.stringify(versao))));
+ if(firma.length!==64)throw Error('Firma no disponible');
+ return {versao,assinatura:btoa(String.fromCharCode(...firma))};
+}
+
+async function actualizarMapa(path,method,env){
+ if(typeof ARCHIVO_PLAN==='undefined'||!ARCHIVO_PLAN.versao||!ARCHIVO_PLAN.web)
+  return new Response(null,{status:404});
+ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
+  'X-Content-Type-Options':'nosniff'};
+ if(path==='/atlas/iniciador.json'){
+  try{
+   const edicion=await firmarEdicion(env);
+   return new Response(method==='HEAD'?null:JSON.stringify(edicion),{headers});
+  }catch{return new Response(null,{status:503,headers})}
+ }
+ if(method==='HEAD')return new Response(null,{headers});
+ const indice=path==='/atlas/cliente.json'?ARCHIVO_PLAN.cliente:ARCHIVO_PLAN.web;
+ const datos=path==='/atlas/versao.json'?ARCHIVO_PLAN.versao:
+  Object.fromEntries(Object.entries(indice).map(([ruta,i])=>[ruta,datosPlan(ARCHIVO_PLAN.partes[i])]));
+ return new Response(JSON.stringify(datos),{headers});
+}
+
+function descargarPlan(method){
+ const headers={'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Atlas-Plan.zip"',
+  'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'};
+ if(method==='HEAD')return new Response(null,{headers});
+ const bytes=new Uint8Array(ARCHIVO_PLAN.length);
+ let pos=0;
+ for(const parte of ARCHIVO_PLAN.partes){
+  const data=atob(datosPlan(parte));
+  for(let i=0;i<data.length;i++)bytes[pos++]=data.charCodeAt(i);
+ }
+ return new Response(bytes,{headers});
+}
+
 export default {
  async fetch(request,env){
-  const path=new URL(request.url).pathname;
+  const {pathname:path,search}=new URL(request.url);
   if(path==='/api/progresso')return handleProgress(request,env);
+  if(path==='/api/mapa-chat')return handleMapChat(request,env);
+  if(path==='/api/mapas')return handleMapBook(request,env);
+  if(path.startsWith('/api/mapas/vinculo/'))return handleMapDevice(request,env,path.slice('/api/mapas/vinculo/'.length));
+  if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
+  if(path==='/atlas/iniciador.json'||path==='/atlas/cliente.json'){
+   if(search)return new Response(null,{status:400});
+   return actualizarMapa(path,request.method,env);
+  }
+  if(path==='/atlas/versao.json'||path==='/atlas/mapa.json')return actualizarMapa(path,request.method);
+  if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});
   const {type,base64}=SITE_ASSETS[key];
   const body=request.method==='HEAD'?null:Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
-  return new Response(body,{headers:{'Content-Type':type,'Cache-Control':'private, max-age=0, must-revalidate'}});
+  const headers={'Content-Type':type,'Cache-Control':'private, max-age=0, must-revalidate'};
+  if(key==='/mapa-vincular.html'){
+   headers['X-Frame-Options']='DENY';
+   headers['Content-Security-Policy']="frame-ancestors 'none'; base-uri 'none'; object-src 'none'";
+   headers['Referrer-Policy']='same-origin';
+  }
+  return new Response(body,{headers});
  }
 };

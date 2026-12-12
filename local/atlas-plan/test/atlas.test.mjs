@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {abrirAtlas} from '../atlas.mjs';
+
+const secreto='solo-en-el-proceso-de-prueba';
+const catalogo=[{slug:'modelo', label:'Modelo de prueba'}];
+const pedido={cuenta:'A', model:'modelo', pregunta:'¿Qué anoté?', contexto:'Rama elegida', anterior:''};
+const textos=res=>res.text().then(body=>body.trim().split('\n').map(line=>JSON.parse(line)));
+
+async function preparar(t, opciones={}){
+  const dir=await mkdtemp(join(tmpdir(),'atlas-loopback-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const carpeta=join(dir,'privado');
+  await mkdir(carpeta);
+  await mkdir(join(dir,'web','personajes-estudio'),{recursive:true});
+  for(const [path,contenido] of Object.entries({
+    'web/mapa-mental.html':'Mi mapa','web/mapa-chat.js':'// Módulo del mapa',
+    'web/mapa-chat.css':'body{}','web/personajes-estudio/prueba.webp':'arte',
+    'web/otro.js':secreto,'privado/sesion.json':secreto,'web/sesion.json':secreto,
+    'mis-mapas.json':'{"v":1,"pages":[]}'
+  }))await writeFile(join(dir,path),contenido);
+
+  const estado={accounts:[{id:'A',label:'Primera'},{id:'B',label:'Segunda'}],
+    active:'A',enabled:true,welcome:false,...opciones.estado};
+  const llamadas={tokens:[],modelos:[],preguntas:[],inicio:[]};
+  let cuenta;
+  const sesiones=async params=>{
+    llamadas.params=params;
+    return {
+      estado:()=>structuredClone(estado),
+      iniciar:id=>{
+        llamadas.inicio.push(id);
+        cuenta=id;
+        return 'https://auth.openai.com/api/accounts/authorize?state=demo';
+      },
+      terminar:params=>{
+        if(params.get('code')!=='ejemplo')throw Error(secreto);
+        Object.assign(estado,{active:cuenta,enabled:true,welcome:true});
+      },
+      aceptar:()=>{estado.welcome=false;return estado},
+      salir:()=>{estado.active=null;estado.enabled=false;return {revoked:true}},
+      acceso:()=>{
+        llamadas.tokens.push(estado.active);
+        return secreto+'-'+estado.active;
+      }
+    };
+  };
+  const verModelos=async ({token})=>{llamadas.modelos.push(token);return catalogo};
+  const consulta=async args=>{
+    llamadas.preguntas.push(args);
+    if(opciones.consulta)return opciones.consulta(args);
+    args.parcial('Tu ');
+    args.parcial('respuesta 🌱');
+    return 'Tu respuesta 🌱';
+  };
+  const {server,origin,entrada}=await abrirAtlas({dir,carpeta,port:0,sesiones,verModelos,consulta});
+  t.after(async()=>{
+    const cerrado=once(server,'close');
+    server.close();
+    server.closeAllConnections();
+    await cerrado;
+  });
+  assert.equal(server.address().address,'127.0.0.1');
+  assert.equal(origin,'http://127.0.0.1:'+server.address().port);
+  assert.deepEqual(llamadas.params,{dir:carpeta,redirectUri:origin+'/auth/callback'});
+  const abrir=()=>fetch(entrada,{redirect:'manual'});
+  const entradaRes=await abrir();
+  assert.equal(entradaRes.status,303);
+  assert.match(entradaRes.headers.get('location'),/^\/mapa-mental\.html\?plan=abrir$/);
+  const setCookie=entradaRes.headers.get('set-cookie');
+  assert.match(setCookie,/HttpOnly/i);
+  assert.match(setCookie,/SameSite=Lax/i);
+  const cookie=setCookie.split(';')[0];
+  const get=(path,headers={})=>fetch(origin+path,{headers:{cookie,...headers},redirect:'manual'});
+  const post=(ruta,data={},headers={})=>fetch(origin+'/plan/'+ruta,{
+    method:'POST',redirect:'manual',headers:{cookie,origin,'Content-Type':'application/json','X-Atlas':'mapa',...headers},
+    body:typeof data==='string'?data:JSON.stringify(data)
+  });
+  return {origin,get,post,abrir,llamadas,estado};
+}
+
+test('el enlace inicial sirve una vez y la sesión local solo publica recursos del mapa',async t=>{
+  const {origin,abrir,get,post}=await preparar(t);
+  assert.equal((await abrir()).status,403);
+  assert.equal((await fetch(origin+'/mapa-mental.html')).status,403);
+  for(const [path,expected] of [['/','Mi mapa'],['/mapa-chat.js?v=1','// Módulo del mapa'],
+    ['/mapa-chat.css','body{}'],['/personajes-estudio/prueba.webp','arte']]){
+    const res=await get(path);
+    assert.equal(res.status,200);
+    assert.match(res.headers.get('cache-control'),/no-store/);
+    assert.equal(res.headers.get('referrer-policy'),path==='/'?'same-origin':'no-referrer');
+    assert.equal(res.headers.get('cross-origin-resource-policy'),'same-origin');
+    assert.match(res.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+    assert.equal(await res.text(),expected);
+  }
+  for(const path of ['/otro.js','/privado/sesion.json','/sesion.json','/mis-mapas.json','/atlas.mjs','/plan/estado']){
+    const res=await get(path);
+    assert.equal(res.status,404);
+    assert.ok(!(await res.text()).includes(secreto));
+  }
+  assert.deepEqual(await (await post('copia')).json(),{book:{v:1,pages:[]}});
+});
+
+test('el mapa rechaza otros orígenes, solicitudes sin autorización y formatos imprevistos',async t=>{
+  const {origin,post,llamadas}=await preparar(t);
+  for(const headers of [{origin:'https://example.org'},{origin:''},{'Sec-Fetch-Site':'cross-site'},
+    {cookie:''},{'X-Atlas':''},{'Content-Type':'text/plain'}]){
+    const res=await post('responder',pedido,headers);
+    assert.equal(res.status,403);
+    assert.ok(!res.headers.has('access-control-allow-origin'));
+  }
+  const preflight=await fetch(origin+'/plan/responder',{method:'OPTIONS',headers:{Origin:'https://example.org'}});
+  assert.equal(preflight.status,403);
+  assert.ok(!preflight.headers.has('access-control-allow-origin'));
+  assert.equal((await post('responder','{')).status,400);
+  assert.equal((await post('responder',[])).status,403);
+  assert.equal((await post('responder',{...pedido,pregunta:' '})).status,400);
+  assert.equal((await post('responder',{...pedido,contexto:'x'.repeat(64001)})).status,400);
+  assert.equal(llamadas.tokens.length,0);
+});
+
+test('el plan exige una cuenta autorizada, un aviso aceptado y el mismo perfil en cada consulta',async t=>{
+  const {estado,get,post,llamadas}=await preparar(t,{estado:{enabled:false}});
+  for(const ruta of ['modelos','responder'])assert.equal((await post(ruta,pedido)).status,403);
+  const inicio=await post('iniciar','cuenta=B',{'Content-Type':'application/x-www-form-urlencoded'});
+  assert.equal(inicio.status,303);
+  assert.equal(new URL(inicio.headers.get('location')).origin,'https://auth.openai.com');
+  assert.deepEqual(llamadas.inicio,['B']);
+  assert.equal(estado.active,'A');
+  const vuelta=await get('/auth/callback?code=ejemplo&state=demo');
+  assert.equal(vuelta.status,303);
+  assert.equal(vuelta.headers.get('referrer-policy'),'no-referrer');
+  assert.equal(vuelta.headers.get('location'),'/mapa-mental.html?plan=cuenta');
+  assert.equal(estado.active,'B');
+  assert.equal((await post('aceptar',{cuenta:'A'})).status,409);
+  const nuevo={...pedido,cuenta:'B'};
+  assert.equal((await post('responder',nuevo)).status,403);
+  assert.equal((await post('modelos',nuevo)).status,403);
+  assert.equal((await post('aceptar',nuevo)).status,200);
+  assert.equal((await post('responder',pedido)).status,409);
+  assert.equal(llamadas.tokens.length,0);
+  assert.deepEqual(await (await post('modelos',nuevo)).json(),{models:catalogo});
+  assert.deepEqual(llamadas.modelos,[secreto+'-B']);
+  const res=await post('responder',nuevo);
+  assert.match(res.headers.get('content-type'),/application\/x-ndjson/);
+  assert.deepEqual(await textos(res),[{delta:'Tu '},{delta:'respuesta 🌱'},{texto:'Tu respuesta 🌱'}]);
+  const [entrada]=llamadas.preguntas;
+  assert.equal(entrada.token,secreto+'-B');
+  for(const key of ['pregunta','model','anterior','contexto'])assert.equal(entrada[key],pedido[key]);
+  assert.ok(!(await (await post('estado')).text()).includes(secreto));
+  assert.deepEqual(await (await post('salir',nuevo)).json(),{revoked:true});
+  assert.equal((await post('responder',nuevo)).status,409);
+  assert.equal(llamadas.preguntas.length,1);
+});
+
+test('una denegación o un fallo de transmisión no exponen datos privados ni confirman resultados parciales',async t=>{
+  const {post,get}=await preparar(t,{consulta:({parcial,token})=>{
+    parcial('borrador');
+    throw Object.assign(Error(token),{status:429});
+  }});
+  const redirect=await get('/auth/callback?error=access_denied&state=demo');
+  assert.equal(redirect.status,303);
+  const estado=await (await post('estado')).json();
+  assert.ok(estado.aviso&&!estado.aviso.includes(secreto));
+  assert.equal((await (await post('estado')).json()).aviso,'');
+  const eventos=await textos(await post('responder',pedido));
+  assert.deepEqual(eventos[0],{delta:'borrador'});
+  assert.equal(eventos.length,2);
+  assert.equal(eventos[1].limit,true);
+  assert.ok(eventos[1].error&&!eventos[1].error.includes(secreto));
+  assert.ok(!Object.hasOwn(eventos[1],'texto'));
+});
+
+test('limita a una consulta simultánea y desconectar el perfil detiene la respuesta',async t=>{
+  const {post,llamadas}=await preparar(t,{consulta:async ({signal,parcial})=>{
+    parcial('inicio');
+    await once(signal,'abort');
+    signal.throwIfAborted();
+  }});
+  const res=await post('responder',pedido);
+  assert.equal((await post('responder',pedido)).status,409);
+  assert.equal((await post('salir',pedido)).status,200);
+  const eventos=await textos(res);
+  assert.equal(llamadas.preguntas.length,1);
+  assert.equal(eventos[0].delta,'inicio');
+  assert.ok(eventos[1].error);
+  assert.ok(!Object.hasOwn(eventos[1],'texto'));
+});

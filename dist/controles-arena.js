@@ -9,7 +9,7 @@ globalThis.atlasControls = (() => {
   }
 
   function create(canvas, {
-    isActive, controlMode, screenPosition, onDash, onPause, onAimTap, onClear, keyboard = window
+    isActive, controlMode, screenPosition, onDash, onPause, onAimTap, onAimStart, onAimEnd, onClear, keyboard = window
   }) {
     const keys = new Set();
     const move = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
@@ -69,6 +69,7 @@ globalThis.atlasControls = (() => {
       const stick = aiming ? sight : move;
       if (stick.id !== null) return;
       Object.assign(stick, { id: event.pointerId, ox: x, oy: y, x, y, mouse });
+      if (aiming) onAimStart?.(aim());
       try { canvas.setPointerCapture(event.pointerId); } catch {}
       canvas.focus({ preventScroll: true });
       event.preventDefault();
@@ -85,8 +86,10 @@ globalThis.atlasControls = (() => {
         if (event.pointerId === move.id) release(move);
         if (event.pointerId !== sight.id) return;
         const tapped = type === 'pointerup' && !sight.mouse && isActive() && !aim();
+        const lastAim = aim();
         release(sight);
         sight.mouse = false;
+        onAimEnd?.(type === 'pointerup', lastAim);
         if (tapped) onAimTap?.();
       });
     }
@@ -152,16 +155,141 @@ globalThis.atlasControls = (() => {
     ctx.restore();
   }
 
-  function drawAim(ctx, origin, aim, offset = 24) {
-    if (!aim) return;
-    ctx.save();
+  function aimStyle(value) {
+    return value === 'faixa' || value === 'atual' ? value : 'alvo';
+  }
+
+  function drawGuide(ctx, style, offset, reach) {
+    const start = Math.max(0, offset), length = reach - start;
+    if (style === 'faixa') {
+      const w = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(start, -w);
+      ctx.lineTo(reach, -w);
+      ctx.lineTo(reach, w);
+      ctx.lineTo(start, w);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(204,250,244,.18)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30,48,55,.85)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(212,255,247,.9)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      return;
+    }
+
+    // Pequeno rumo junto à origem; o círculo é só o limite, não uma trava em inimigos.
+    if (length >= 40) {
+      ctx.beginPath();
+      ctx.moveTo(start, 0);
+      ctx.lineTo(start + 22, 0);
+      ctx.strokeStyle = '#302437';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe39f';
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+    }
+    ctx.translate(reach, 0);
     ctx.beginPath();
-    ctx.moveTo(origin.x + aim.x * offset, origin.y + aim.y * offset);
-    ctx.lineTo(origin.x + aim.x * (offset + 130), origin.y + aim.y * (offset + 130));
-    ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = 'rgba(255,249,215,.79)';
-    ctx.lineWidth = 2.1;
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.strokeStyle = '#302437';
+    ctx.lineWidth = 4;
     ctx.stroke();
+    ctx.strokeStyle = '#ffe39f';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+
+  function drawAttackMark(ctx, origin, aim, elapsed, rawStyle, reduced = false) {
+    const style = aimStyle(rawStyle);
+    if (style === 'atual' || !aim || !origin || elapsed < 0 || elapsed >= .2) return;
+    const life = 1 - elapsed/.2;
+    ctx.save();
+    ctx.translate(origin.x, origin.y);
+    ctx.rotate(Math.atan2(aim.y, aim.x));
+    ctx.globalAlpha *= reduced ? 1 : life;
+    ctx.strokeStyle = style === 'faixa' ? '#dcfff5' : '#ffe6a6';
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const move = reduced ? 0 : 4*(1-life);
+    for (const side of [-1, 1]) {
+      ctx.moveTo(4 + move, 2 * side);
+      ctx.lineTo(10 + move, 5 * side);
+    }
+    if (style === 'alvo') {
+      ctx.moveTo(6 + move, 0);
+      ctx.lineTo(15 + move, 0);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAim(ctx, origin, aim, { offset = 24, reach = 154, radius = 0, style: option } = {}) {
+    if (!aim || (!radius && reach <= offset)) return;
+    ctx.save();
+    ctx.translate(origin.x, origin.y);
+    ctx.lineCap = 'round';
+    const style = aimStyle(option);
+    if (radius > 0) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(28,23,38,.58)';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.strokeStyle = style === 'faixa' ? 'rgba(212,255,247,.9)' : 'rgba(255,237,190,.75)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    ctx.rotate(Math.atan2(aim.y, aim.x));
+    if (style !== 'atual') {
+      drawGuide(ctx, style, offset, reach);
+      ctx.restore();
+      return;
+    }
+    const start = Math.max(offset, reach - 55);
+    if (start < reach - 13) {
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(start, side * 5);
+        ctx.lineTo(reach - 12, side * 2.6);
+      }
+      ctx.strokeStyle = 'rgba(25,19,33,.73)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,237,190,.68)';
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+
+    ctx.translate(reach, 0);
+    ctx.beginPath();
+    for (const side of [-1,1]) {
+      ctx.moveTo(side * 9, 0);
+      ctx.lineTo(side * 4, 0);
+      ctx.moveTo(0, side * 9);
+      ctx.lineTo(0, side * 4);
+    }
+    ctx.strokeStyle = '#271d31';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff1c9';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#271d31';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, 1.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff1c9';
+    ctx.fill();
     ctx.restore();
   }
 
@@ -172,7 +300,7 @@ globalThis.atlasControls = (() => {
   }
 
   return {
-    create, drawAim, instructions, MORPH_SAVE, TAP_SECONDS,
+    create, drawAim, aimStyle, drawAttackMark, instructions, MORPH_SAVE, TAP_SECONDS,
     drawSticks: (ctx, controls, width, height) => controls.drawSticks(ctx, width, height)
   };
 })();

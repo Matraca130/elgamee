@@ -1,13 +1,19 @@
 # Atlas Viral
 
+Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O criador autorizou de forma contínua a integração no GitHub do Atlas Viral e a publicação das entregas jogáveis no Site oficial. Entregue as animações e suas prévias em alta resolução e confira a nitidez pelo endereço que o jogador usa.
+
 - O jogador escolhe uma rota de vírus ou parasito. Os vírus atravessam arenas do corpo e evoluem a partir das características de cada capítulo. O linfócito é uma defesa do hospedeiro. No rancho de Chagasico, o personagem é inspirado no parasito Trypanosoma cruzi.
 - Mantenha os cursos na mesma página e no mesmo motor de arena. Reaproveite interface, controles, câmera, combate, escolhas e animações. Dê a cada rota o terreno, a aparência e as evoluções que fazem parte do seu ciclo.
 - Nas rotas de parasitos, mostre cada forma e o hospedeiro de acordo com o ciclo da espécie. Na rota de Toxocara canis, use duas arenas ambientais com o ovo, depois uma arena com a larva no humano acidental. O cão definitivo tem um bônus fixo de jogo. Equipe um companheiro de batalha por vez e apresente vetores apenas nos ciclos em que eles participam.
+- Na frente de parasitos intestinais, use a [guia Study.Orimed de 2025](docs/decisoes/rotas-de-parasitos.md#guia-do-elenco-intestinal) como fonte do elenco, dos sistemas inspirados na biologia e de todo o conteúdo das perguntas. Registre a página de apoio de cada pergunta e de cada adaptação biológica.
+- No [tutorial intestinal](docs/decisoes/rotas-de-parasitos.md#entrada-do-trichuris-no-tutorial), um acerto inicial libera o ovo embrionado de Trichuris. Conserve os dois tampões polares durante a passagem pela boca. A eclosão pertence ao intestino delgado e Alinhavar deriva da fixação no ceco.
 - Amplie o banco de parasitos conforme o usuário confirmar as espécies. A toxoplasmose é a primeira a receber o sorteio ponderado de cinco desenvolvimentos e um banco próprio. Faça a próxima casca aparecer com maior frequência no modo normal e deixe as cartas lendárias mais raras.
 - Use a fluidez de Vampire Survivors como referência de jogabilidade: movimento direto com teclado ou toque, ataques em tempo real e um dash. Use Kingdom Rush como referência visual para arte cartunesca original, silhuetas legíveis, contorno forte, cenário ilustrado e golpes com antecipação e impacto. Use Hades como referência para escolhas e sinergias. Crie personagens, mapas, animações e efeitos próprios.
+- Aplique os [princípios de combate e direção visual](docs/decisoes/combate-e-direcao-visual.md) ao elenco. Use The Binding of Isaac como referência para melhorias que mudam e combinam o comportamento do ataque. Use Hollow Knight como referência para controle preciso, antecipação e leitura do impacto. Mostre a base, uma evolução e uma combinação na prévia.
 - Use Comum, Super-rara, Épica, Lendária e Especial. A raridade das habilidades regulares acompanha o nível. Reserve roxo para Especial, incluindo fusões e poderes desbloqueados por desafios. Na fase da influenza, garanta hemaglutinina e neuraminidase durante a progressão, com melhorias nas ofertas seguintes.
 - O envoltório tem até quatro espaços funcionais: ataque, pulso, defesa e apoio. Nucleocapsídeo, movimento e status têm um espaço cada. Cada espaço aceita uma habilidade por partida, com melhorias de nível. Uma fusão pode acrescentar um terceiro poder sem ocupar o espaço de suas duas habilidades de origem. Mostre as escolhas no visual do vírus.
 - A fase respiratória tem quatro arenas separadas: orofaringe, traqueia, brônquios e pulmões. As evoluções são oferecidas após vencer cada arena. As correntes de ar levam de uma sala para outra. Renderize só a arena ativa.
+- Use o *Inferno*, de Dante Alighieri, como referência ambiental para os órgãos da campanha. No [capítulo hepático do Estige](docs/decisoes/arena-hepatica-estige.md), revele o aliado pela interpretação dos marcadores de hepatite B e mantenha o desafio de imunidade por vacinação no posto de profilaxia após a revelação.
 - Use a mucosa como defesa que atrasa o jogador e abre uma pergunta. A resposta correta preserva a integridade. Na última arena, o macrófago alveolar é o chefe e os anticorpos são uma defesa adaptativa distinta. O bônus jogável de fim de fase ainda está em discussão.
 - A morfologia tem corpo, face, núcleo visível e envoltório. A influenza flutua com membrana turquesa, sombras azul-petróleo, aletas angulosas e poucas hastes largas. Fibras curtas ou longas são detalhes de superfície inspirados em estruturas de adesão. Use pinos dourados para HA, ramos para NA e violeta para a fusão. Dê uma forma visual própria às habilidades especiais equipadas.
 - Anime a influenza com peças articuladas e poses legíveis na escala da arena. Sincronize o disparo com a soltura da animação. Use o estúdio para revisar a preparação, o recuo e a reação ao dano.
@@ -21,10 +27,12 @@
 - Dê às defesas padrões visíveis e efeitos de combate distintos, como um pulso que causa dano e um campo que retarda o deslocamento. Use o posto de profilaxia para perguntas sobre vacinas com recompensa de estudo. Quando incluir calendários concretos, associe cada recomendação a país, público, ano e fonte oficial. Registre as funções de HA e NA nas fichas de biologia.
 - Articule as peças 2D no Blender para animar repouso, deslocamento, esquiva, ataque e reação ao dano. Exporte os quadros com fundo transparente. Use a marca de soltura da animação do ataque para acionar o projétil no jogo. O rancho tem um [rig de referência](art/rancho/rancho-animacoes.blend).
 - O curso de VSR passa por vias superiores e bronquíolos. A ficha apresenta RNA de fita simples negativa não segmentado, família Pneumoviridae, gênero Orthopneumovirus, F na fusão e G na ligação. Estude lactentes e equipe de saúde em casos opcionais. O desafio do sincício libera Confluência, um pulso de jogo ligado aos ecos.
+- Sincronize os mapas mentais pela conta autenticada, preserve os dados locais e não sobrescreva silenciosamente versões concorrentes. Informe quando a sincronização não estiver confirmada. Os PDFs conectados continuam separados em cada dispositivo.
 - Em Meus cursos, registre a melhor quantidade de arenas superadas e de acertos por capítulo. Vincule os registros da conta à identidade autenticada pelo site. Mostre quando o progresso está salvo apenas neste navegador.
 - Diferencie as fichas de biologia das metáforas do combate. Revise a parte científica em fontes confiáveis. Dê às perguntas um tema e uma dificuldade. Relacione as revisões de cada recompensa à característica recebida e inclua epidemiologia no banco de perguntas. Use o Taller 14 do Tutor de Integração como matriz do conteúdo respiratório. Na traqueia, varie tema e dificuldade. Mantenha os 43 enunciados nesse caderno e acrescente desafios jogáveis conforme cada vírus ganha sua fase. As fusões, os atributos e os efeitos dos golpes pertencem à ficção; mantenha a mecânica abstrata e preserve os conceitos científicos nas fichas.
 - Mantenha o jogo acessível no celular e com teclado. Preserve a base dos auxiliares e seus dados salvos. Audite controles, objetivos e progressão ao mexer na arena.
 - Disponibilize mudanças de cenário, combate e animação em uma versão jogável do Atlas para avaliação. Confira a entrada pelo menu e envie o link direto da arena para o usuário experimentar.
+- Sincronize a revisão jogável com o repositório `Matraca130/elgamee` em cada entrega. Registre o código e a arte no pull request da frente e use a mesma árvore de jogo para atualizar o Site e o GitHub Pages.
 - Quando o criador firmar uma nova regra permanente de jogabilidade, arte ou conteúdo, atualize este arquivo junto com a mudança.
 
 - Nos capítulos jogáveis, priorize casos que peçam interpretação e recordação. Para respostas curtas, defina os campos, os termos aceitos ou a porcentagem e a explicação. Faça a correção no navegador por regras locais. Use alternativas plausíveis quando a resposta exige julgar uma explicação inteira.
@@ -32,18 +40,37 @@
 
 ## Criação de personagens
 
+- Os três tisulares têm animações produzidas a partir das pranchas aprovadas. Use a [arena jogável](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/tisulares.html) para comparar os golpes básicos, os traços isolados e as combinações. A fita de proglotes pertence à tênia adulta intestinal. As fichas identificam as formas e os pontos de emissão.
+
+- Abra o [acervo visual por personagem](art/elenco/personagens/README.md) antes de criar poses ou revisar uma forma. Para cada personagem novo, guarde na ficha a base escolhida, as ações por estágio com prévia visual e os arquivos 3D existentes. Em revisões, compare a proposta com a arte em uso e registre a opção testada e aprovada.
+
 - Para animar uma arte escolhida pelo criador, siga [o guia de produção e animação do elenco](docs/decisoes/produzir-animacoes-do-elenco.md). Preserve a identidade dos estágios anteriores. O perfil mais baixo e os tufos pontiagudos pertencem à última evolução do Gato. Consulte as poses e o comportamento no estúdio e dentro da campanha antes de alterar duração, encaixe ou ponto de soltura.
 
 - Construa cada personagem a partir de uma forma ativa, do estágio dessa forma e dos traços equipados. No mesmo estágio, duas partidas podem produzir silhuetas, movimentos e ataques diferentes. Identifique a vaga de cada efeito e o ponto de encaixe de cada peça. Ao avançar de estágio, conserve os traços compatíveis. Mostre a transformação especial em Gato como fantasia jogável.
 - Antes de alterar o elenco da campanha, consulte a [decisão de morfologia combinável](docs/decisoes/morfologia-combinavel-e-elenco.md) e apresente a [prancha da família](docs/arte/elenco/index.html) junto à aparência atual, ampliadas e na escala da arena. Registre quais opções o criador escolheu e ligue a arte aprovada à carta, ao retrato e ao personagem em jogo.
+- Antes de produzir arte definitiva, mostre ao criador a [prévia da direção visual e da jogabilidade](docs/decisoes/criacao-de-personagens.md#mostrar-a-prévia-para-aprovação). Inclua personagens, formas, cenários, fundos, capas e animações quando fizerem parte da proposta. Diga se a forma é jogável, se fornece um traço morfológico, uma habilidade ou um status, e como isso afeta a partida. Aguarde a aprovação da proposta.
 
 - Para criar ou revisar um personagem jogável, siga o [padrão de criação de personagens](docs/decisoes/criacao-de-personagens.md). Organize as características em uma ficha, reutilize `Personagem2D` e valide as formas e os movimentos na arena.
 - Entregue cada caminho como uma partida completa. Implemente repouso, movimento, esquiva, ataques, reação ao impacto e transições em todas as formas previstas. Jogue da entrada do curso à tela de conclusão com as habilidades equipadas e registre quais controles foram testados.
 
+## Mapa mental
+
+Na [revisão da sessão](docs/decisoes/mapa-mental.md#revisar-sessão), mantenha a proposta em vermelho fora dos dados sincronizados até o aluno tocar em OK. Revalide cada campo antes de alterar o mapa.
+
+A [edição local com o plano do ChatGPT](docs/decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt) usa a autorização do computador do estudante. Preserve o isolamento das credenciais e dos mapas no pacote público.
+
+Antes de criar ou apagar ramos pelo assistente, mostre uma lista simples do que vai mudar e peça autorização explícita. Uma resposta recebida ou ditada não autoriza alterações. Mantenha [a confirmação e o desfazer](docs/decisoes/mapa-mental.md#autorização-das-mudanças) ao evoluir a conversa.
+
+Mantenha **Memória** e **Olvidos** independentes. A bandeira dourada e a tecla M guardam pontos de estudo. O sinal de interrogação coral marca uma dificuldade de recordação. Uma ação jamais altera a outra lista ou o progresso da ficha. Preserve a distinção nas revisões, cópias de segurança e sincronização. Consulte [Memória e Olvidos](docs/decisoes/mapa-mental.md#olvidos).
+
 ## Continuidade do projeto
 
 - Use o [README](README.md) para retomar o projeto e consulte o [registro de decisões](docs/decisoes/README.md) antes de mudar uma área já documentada.
+- Todo personagem novo do Atlas Viral segue o [Método de Auli, fórmula 2D aprovada no Gato final](docs/decisoes/sprites-2d-do-elenco.md#fórmula-aprovada-no-gato-final-29-de-novembro-de-2026): uma pose coerente por quadro, sem sobrepor rostos; cor dos traços consistente em toda vista; aprovação visual no tamanho da arena em tela pequena antes de publicar. Registre evidências que o próximo agente possa repetir.
+- Ao criar ou revisar uma animação no Método de Auli, guarde um [replay de referência executável no motor do treino](docs/decisoes/sprites-2d-do-elenco.md#replay-da-arena). Compare o movimento e o resultado do golpe sob os mesmos comandos e vincule o roteiro e o teste à ficha.
+- Ao revisar uma virada ou um ataque em movimento, use os [critérios de comparação do Oocisto](docs/decisoes/sprites-2d-do-elenco.md#referência-do-oocisto-para-virada-e-ataque-em-movimento). Anote o apoio da forma, o evento de soltura ou contato e o que foi verificado na arena.
 - Em uma nova sessão, use `npm run contexto` para ler o estado atual. Quando já souber o assunto, use `npm run contexto -- retomar "tema"` para recuperar as decisões, os arquivos e os commits recentes. Se estiver procurando pelo sentido da pergunta, use `npm run contexto -- semantica "pergunta"` e confira a decisão original.
+- Ao entregar uma evolução, forma ou habilidade nova, inclua entrada própria no treino, estúdio ou bancada para conferir o visual e o efeito em isolamento. Sempre que possível, dê à opção um link direto usando o motor da campanha, sem registrar progresso de curso.
 - Antes de desenvolver uma arena ou um protótipo, consulte as decisões no MemPalace e confira a versão jogável e o código da revisão correspondente no GitHub. Veja quais módulos, artes e regras atendem à mudança e indique onde cada adaptação entra.
 - Identifique a versão jogável como protótipo enquanto estiver em avaliação. No registro versionado, mostre como o jogo funciona hoje, aponte os arquivos que serão reutilizados e diga onde adaptar a arena. Identifique cada imagem pelo nome exato ou link do original e pelo caminho da arte carregada pelo jogo. Use o [rancho de Chagasico](docs/decisoes/arena-rancho-chagasico.md) como referência.
 - Se houver divergência importante entre a proposta, uma regra vigente e a versão jogável, mostre ao criador o conflito, as fontes e os efeitos das opções. Confirme a escolha com ele antes de aplicar a mudança em conflito.
@@ -52,11 +79,16 @@
 - Atualize o [estado do projeto](docs/contexto/estado.md) quando a entrega ou a pendência principal mudar.
 - A prévia jogável usa a branch `gh-pages`. Atualize-a com uma revisão escolhida do código e registre o commit de origem conforme a [decisão de publicação](docs/decisoes/previa-github-pages.md).
 
+## Animação em outro chat ou conta
+
+Use a habilidade [Animar o elenco do Atlas Viral](.agents/skills/animar-elenco-atlas/SKILL.md) para criar um personagem ou alterar movimento, ataques ou peças de uma forma existente. A [fila de revisão](docs/contexto/revisao-da-animacao.md) contém o recorte da frente de personagens antigos. Para criar em paralelo, abra uma branch própria a partir da versão integrada mais recente, consulte as decisões da família e registre o novo ID na sua própria alteração. Os perfis de [animação](.codex/agents/animador-elenco.toml) e [revisão](.codex/agents/revisor-movimento.toml) podem ser acionados no Codex. Em outros clientes, use diretamente as instruções da habilidade.
+
 ## Onde acrescentar conteúdo
 
 - Para animar uma nova forma, defina o apoio ou o modo de flutuação e teste como ela parte, vira, recua mirando e para no limite da arena. Preserve o apoio durante a virada. Na montagem de uma habilidade, confira o ponto no corpo que produz o efeito durante a marcha, a virada e o disparo. Compare cada peça com o conjunto no [Gato final equipado](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/testar-personagem.html?arma=laser&asas=1&manto=1#gato). Consulte o [procedimento de locomoção](docs/decisoes/produzir-animacoes-do-elenco.md#como-fazer-o-personagem-andar) e o [controlador em uso](dist/locomocao.js).
 
 - Ao incluir uma forma ou habilidade, acrescente-a ao [teste de personagens](dist/testar-personagem.html). O criador deve conseguir escolhê-la e controlar movimento, mira, ataque e esquiva sem desbloqueá-la na campanha. Reutilize o controlador e a marca de impacto do jogo. Identifique ações experimentais de figuras que só atuam como NPCs. A [decisão de treino livre](docs/decisoes/teste-livre-de-personagens.md) registra como conferir essa entrada.
+- Quando um traço mudar um olho, faça a troca dentro da área pintada da íris na pose ativa. Use a mesma vista e o mesmo ponto de soltura durante a marcha, a virada e a metamorfose. Respeite a oclusão dos olhos nas vistas de costas.
 
 - Defina as arenas, os pontos de saída, os chefes e as perguntas em `dist/fase-influenza.js`.
 - Ajuste o rancho de Chagasico em `dist/rancho-modelo.js` e `dist/rancho-chagasico.js`. As poses vêm de `art/rancho/montar-rig.py`.

@@ -1,0 +1,295 @@
+# Mapa mental do Atlas Viral
+
+**Implementado em 11 de dezembro de 2026**
+
+O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
+
+## Tamanho do título
+
+Clique em um tema ou palavra e use **A−** ou **A+**. Cada clique muda o tamanho em 10 pontos percentuais, de 70% a 200%. A porcentagem entre os botões restaura 100%. O ajuste vale só para o título selecionado. O zoom do mapa, os ícones, as notas e os demais títulos mantêm o próprio tamanho.
+
+Para ajustar vários títulos, use **Várias** ou **Shift + clique**. Se os tamanhos forem diferentes, a barra mostra **Mixto**. Cada título cresce ou diminui a partir do próprio tamanho. Clique em **Mixto** para restaurar todos os selecionados. Um único **Desfazer** reverte o último ajuste da seleção inteira.
+
+O mapa mede os títulos antes de organizar os ramos. O campo opcional `textSize` pertence ao nó e só é gravado quando difere de 100%. A sincronização trata o tamanho como escolha visual independente de alterações de texto e posição.
+
+## Apagar um ramo ou uma palavra-chave
+
+Para apagar várias palavras, clique em **Várias** ou use **Shift + clique**. Clique em cada palavra, clique novamente para desmarcar ou arraste um retângulo sobre um grupo de títulos. A barra mostra a quantidade selecionada. Toque duas vezes em **Apagar** ou **Delete** para excluir o conjunto. Subtópicos que também estejam selecionados contam uma vez. Os tópicos ligados apenas por linhas pontilhadas são preservados. **Esc** sai da seleção e **Desfazer** restaura o conjunto em um passo. Arrastar com **Shift** no modo normal continua movendo uma única rama para outro tema.
+
+Selecione o tópico e pressione **Delete** duas vezes ou clique duas vezes na mesma lixeira. No Mac, também funciona com **⌫**. O primeiro toque mostra o nome e a quantidade de subtópicos, incluindo os recolhidos. O segundo confirma em até três segundos. **Esc**, mudar a seleção ou sair da janela cancela. Manter a tecla pressionada não confirma. Use **Ctrl+Z** ou **⌘Z** para restaurar o ramo em uma ação.
+
+O atalho também funciona com o título inteiro selecionado pelo primeiro clique. Depois de posicionar o cursor ou começar a editar, a tecla apaga texto. O tema central, os rascunhos, as páginas e as propostas do assistente têm controles separados.
+
+## Agrupar ramos
+
+Clique em **Agrupar** na barra inferior ou junto à palavra selecionada. O atalho **G** também funciona. Clique nas palavras do mapa para marcar ou desmarcar. Arraste um retângulo para selecionar várias. Se já usou **Várias**, toque em **Agrupar** para manter a seleção. Ao começar por uma folha, ela já vem marcada. Num tema com filhos, **Todos do ramo** marca os filhos visíveis.
+
+**Daqui em diante** mostra quantas palavras vai acrescentar depois da última marcada. Ao passar o mouse, confira o destaque tracejado. O intervalo segue a ordem visível entre palavras do mesmo pai, no mesmo lado do mapa. Para parar antes do fim, clique em **Intervalo** e marque a primeira e a última palavra. Se já marcou a primeira, basta clicar em **Intervalo** e depois na última. Também dá para segurar **Shift** ao clicar na última palavra.
+
+Para mover *Corticado* e *Descorticado*, marque as duas, clique em **Usar existente**, em *Fértil* e em **Agrupar aqui**. Em **Novo grupo**, confira a miniatura na barra e clique em **Criar grupo**. O mapa sugere um nome livre como *Grupo 1*. Você pode mudar esse nome antes de confirmar ou depois, na própria palavra. Ao combinar ramos de pais diferentes, o novo grupo fica no ancestral comum mais próximo. Se marcar pai e filho, o filho continua com o pai. **Voltar** preserva as marcas. Fora da seleção múltipla, **Shift** ao arrastar ainda move um ramo para outro pai.
+
+Depois de agrupar, uma pasta mostra o código e o total de ramos agrupados, inclusive quando está fechada. O mesmo código e a mesma cor aparecem nas palavras movidas e a linha acompanha a cor. Cada ramo conta uma vez, mesmo quando contém detalhes. Ao usar um tema existente, os outros filhos dele mantêm a apresentação anterior. Passe o mouse sobre a pasta ou sobre uma palavra marcada para realçar o conjunto e ver o resumo com os nomes. Em grupos aninhados, passe o mouse sobre o código da palavra para realçar o grupo externo.
+
+O contorno colorido acompanha as palavras do grupo e seus detalhes. Para mover o conjunto, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. Quando a pasta reúne só esse grupo, o título acompanha o movimento. Se o tema recebe também outras palavras, ele e os outros ramos ficam no lugar. Soltar sobre outra palavra ajusta o conjunto ao espaço livre mais próximo. **Esc** cancela o arraste e **Desfazer** reverte o movimento inteiro. O texto continua disponível para edição direta.
+
+A marca é salva junto com a palavra agrupada. Os mapas antigos guardavam apenas a árvore. Grupos com o nome automático, como *Grupo 1*, usam essa estrutura para mostrar seus integrantes. Se o nome antigo for personalizado, passe o mouse sobre o título para ver os filhos diretos.
+
+O mapa mantém identificadores, descendentes, anotações, imagens, bandeiras, esquecimentos e conexões independentes. Recalcula a entrada dos ramos transferidos e abre o caminho do destino. Um único **Desfazer** restaura a estrutura anterior. O total da ficha acompanha o número de ramos principais. As etapas numeradas são ordenadas no editor **Ciclo**. Em caso de destinos incompatíveis em dois aparelhos, a sincronização preserva as duas versões.
+
+## Páginas e anotações
+
+O arquivo `dist/mapa-mental.html` abre uma página por vez. Cada página é uma árvore de tópicos com ligações adicionais, cores, posições e ramos recolhidos. A página nova começa em branco por padrão. Também é possível copiar uma estrutura, uma página ou um ramo. A cópia usa novos identificadores e preserva a origem. O botão de enquadrar ou a tecla F expande e centraliza a página. O botão de organizar também remove os deslocamentos manuais. Clique no texto de um tópico ou no nome da aba ativa para editar o título no próprio lugar. A tecla F2 edita o tópico selecionado ou o tema central. Enter ou um clique fora salva. Esc ou um campo vazio preserva o nome anterior. Para abrir a anotação completa, use o lápis ou dê dois cliques na área ao redor do nome. Dê dois cliques no fundo para criar uma palavra ligada ao último tópico escolhido.
+
+Os mapas têm uma cópia local em `atlas-viral-mapas-1`. No Site oficial, a conta autenticada do ChatGPT permite recuperar o livro em outros dispositivos. O indicador informa se a conta confirmou o salvamento, se falta login ou se a sincronização falhou. O limite por livro na conta é de 1.500.000 bytes. Ao excedê-lo, a interface pede exportação. A prévia no GitHub Pages mantém uma cópia local, transferível por arquivo.
+
+### Retomar a última ficha
+
+A última ficha escolhida ou editada fica em `atlas-viral-mapa-ultima-ficha-v1`, separada do livro. O marcador contém apenas os identificadores da página e, quando disponível, do personagem. O mapa abre a versão exata. Se o ID mudou, só usa o personagem se houver uma única ficha correspondente. Um link que indica uma página tem prioridade. Na volta pelo histórico, o mapa lê o livro salvo antes de exibir a última ficha.
+
+Ao abrir o mapa, uma revisão mais nova da conta pode indicar a última ficha editada em outro aparelho se não houver mudanças locais pendentes, conflito nem nova escolha durante o carregamento. Depois da abertura, receber uma atualização mantém a ficha em uso. Quando um conflito cria uma cópia da edição local, a seleção acompanha essa cópia. Abrir uma ficha sem alterar o conteúdo não cria uma revisão na conta.
+
+### Unificar atualizações e cópias
+
+A sincronização usa a última revisão comum. Compara assinaturas do mapa, dos tópicos, das marcas de conclusão, da Memória, da explicação e do cronômetro. Alterações independentes podem entrar na mesma página. Acréscimos simultâneos no fim da árvore conservam ramos diferentes e reconhecem palavras idênticas no mesmo pai quando os vínculos permitem. Edições incompatíveis ou sem base suficiente ficam separadas. Páginas livres com nomes repetidos continuam independentes. Uma ficha do catálogo ocupa só uma aba por forma. Adulto e Huevo ficam em abas diferentes.
+
+Se a conexão cair após gravar, o cliente guarda uma assinatura do envio pendente. Ao receber a mesma revisão de conteúdo em uma leitura posterior da mesma conta, ele reconhece a gravação e envia as mudanças seguintes. Uma ficha original ainda vazia aberta durante o carregamento cede lugar à preenchida da mesma forma e com o mesmo ID. Em conflitos de conteúdo, a sincronização procura uma versão idêntica ainda desconhecida pelo navegador antes de criar outra.
+
+Desde 12 de dezembro de 2026 cada forma do catálogo tem uma ficha de trabalho. A aba, a busca, o catálogo, o ciclo e a cópia de ramos usam essa mesma ficha. O menu de versões saiu das abas. A ficha em uso tem prioridade, seguida da escolha guardada no navegador. Na falta das duas, vale o progresso e, em caso de empate, a quantidade de apontamentos. Os demais registros ficam disponíveis em **Salvamento e cópias** em **Recuperar apuntes**. É possível ler os textos antes de confirmar **Usar esta ficha**. A ficha anterior continua disponível e a troca permite desfazer. A exportação e a conta conservam todos os registros no formato v1, na ordem de origem. O campo local `fichasActivas` contém só os identificadores das escolhas quando há cópias.
+
+Ao receber edições seguidas de outra aba, o navegador compara as assinaturas das mudanças que de fato recebeu. A aba que edita envia primeiro. A outra pode concluir o envio se a primeira fechar. Uma resposta atrasada não deve rebaixar a revisão conhecida. Se houver textos incompatíveis, os dois ficam guardados. Os testes em `tests/mapa-sync-abas.test.mjs` e `tests/mapa-ficha-unica.test.mjs` simulam esses casos com Trichuris e Ascaris.
+
+**Volver** usa um histórico independente de **Desfazer** e conserva até 60 visitas por aba. Volta ao catálogo, à busca com o filtro anterior ou à ficha com o tópico escolhido e o enquadramento anterior, quando o tamanho disponível continua igual. Sem visita anterior, abre a galeria **Mis mapas**. O histórico contém apenas referências e dados da vista.
+
+A posição de cada tópico é um par de coordenadas independente do texto e da conclusão. Ao arrastar, a sincronização aguarda a soltura do ramo. Se dois aparelhos moverem o mesmo tópico, prevalece o par do último envio aceito. A ficha, a sessão e as anotações continuam juntas. Mesmo sem uma revisão comum, duas versões da mesma página que diferem apenas nas coordenadas ficam em uma só aba. Notas incompatíveis continuam protegidas em versões separadas.
+
+Para revisar duplicações antigas, abra a ficha na disposição desejada. Em **Salvamento e cópias**, **Revisar outras posições desta ficha** aparece se houver cópias da mesma forma que só diferem nas posições. Confira e escolha **Manter esta disposição**. A ação conserva a ficha aberta, aceita Desfazer e protege sessões em andamento e cópias com conversa local. Não há remoção automática.
+
+A importação de JSON ignora páginas que já existem, inclusive cópias que receberam outro ID de página. Só os três exemplos intactos podem coincidir mesmo com IDs internos diferentes. Compare a página completa, incluindo desenhos, notas e tempos. Em **Salvamento e cópias**, **Revisar cópias idênticas** aparece quando há cópias antigas elegíveis. A confirmação conserva uma página de cada grupo, prioriza a aba ativa e aceita Desfazer. A limpeza deixa de fora sessões em andamento e páginas com rascunho ou último envio de conversa neste navegador.
+
+Os exemplos de Chagas, toxoplasmose e influenza usam a [guia de Chagas](../../dist/guia.html), as perguntas de [toxoplasmose](../../dist/toxoplasmose.js) e a [fase de influenza](../../dist/fase-influenza.js). As referências externas e os dados editáveis estão em [mapa-exemplos.js](../../dist/mapa-exemplos.js). O Chagasico vem da célula 05-1 de elenco-sprites.webp, o taquizoíto da segunda linha de estudos-toxo-auli.webp e a influenza da segunda célula de influenza-broto-b.webp.
+
+## Cores, formas e animações
+
+Em **Efeitos → Cores do mapa**, escolha como as palavras recebem cor.
+
+- **Por ramo** mantém as cores escolhidas com o lápis. Cada palavra nova herda a cor do ramo.
+- **Após o tema** preserva as cores de Morfologia, Patogenia e dos demais temas. A primeira palavra abaixo de cada tema é o nível 1. Todas as palavras desse nível têm a mesma cor.
+- **Por nível** usa a mesma cor para todos os temas que saem do centro. Os filhos deles recebem a segunda cor, os netos recebem a terceira e assim por diante.
+
+Nos dois modos automáticos, mover uma palavra para outro nível atualiza a cor dela e dos seus descendentes. A paleta se repete depois de oito cores. O modo vale para todos os mapas neste navegador. Voltar a **Por ramo** recupera as cores manuais. Os contornos de grupo e os destaques de estrela e memória continuam visíveis.
+
+Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula ou Cartão. O painel permite combinar a órbita central, as luzes nos ramos e as estrelas de fundo. A pausa mantém a combinação escolhida. As preferências visuais ficam neste navegador em `atlas-mapa-efeitos-v1`. A opção de movimento reduzido do dispositivo suspende as animações decorativas.
+
+Selecione um tópico e toque na estrela **Brilho contínuo** para destacar a palavra em amarelo. Se a palavra também estiver em **Memória**, o texto, o contorno, a estrela e o marcador ficam turquesa. A lista de Memória mostra uma estrela turquesa ao lado da palavra. As marcas funcionam em qualquer ordem e continuam distintas com as animações pausadas. Toque novamente na estrela para remover apenas o destaque. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
+
+As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita e os destaques usam o relógio da página para manter a continuidade durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
+
+### Onda de conclusão
+
+Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda. Em **Cursada**, **Lo sé** acende uma onda menor sobre o retrato visível e mantém a marca de nome independente da conclusão dos temas.
+
+O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e 0,84 s no catálogo. O desenho acompanha o centro do retrato, fica atrás dos tópicos e usa uma só camada temporária. Pausar as animações ou usar movimento reduzido impede o efeito. A repetição não altera o histórico nem as marcações. O teste de ciclo de vida fica em `tests/mapa-plasma.test.mjs`.
+
+## ChatGPT
+
+**Hablar con IA** abre a consulta sobre o ramo selecionado ou a página. O botão também fica nas ações do tópico. Se houver reconhecimento de voz e o campo estiver vazio, o toque inicia o microfone em espanhol ou português. Apenas a transcrição final é enviada. O usuário também pode escrever e pressionar Enter. Shift+Enter insere uma quebra de linha. O painel identifica a origem da resposta.
+
+O navegador pode oferecer um modelo local em espanhol. Se for preciso baixar o modelo, o usuário escolhe iniciar a transferência. Onde não estiver disponível, o mapa pode recuperar texto e listar tópicos dos apontamentos selecionados. A busca local não gera conteúdo. Em clientes com envio à conversa e conta conectada, o complemento pode devolver a resposta do ChatGPT ao painel. O menu **ChatGPT y contexto** conserva a prévia, o link de conversa, a cópia manual, a resposta externa e a revisão de trechos dos PDFs. Não há chave de API no cliente.
+
+O Worker guarda em D1 apenas a última pergunta compartilhada e sua resposta por conta autenticada. A consulta seguinte pelo complemento substitui a anterior e o usuário pode apagá-la. O painel só associa a resposta ao pedido correspondente. A prévia do GitHub Pages usa os recursos locais e a cópia para o ChatGPT.
+
+### Autorização das mudanças
+
+Para criar e apagar ramos, o mapa interpreta o pedido localmente em espanhol ou português. Por exemplo, selecione Fértil e diga “Creá las ramas Corticado y Descorticado”. O texto da IA nunca é executado. O usuário pode pedir para converter uma lista de títulos em ramos ou salvar uma resposta como nota.
+
+Antes de alterar o mapa, o painel exibe o destino, a lista de mudanças e os efeitos sobre descendentes e vínculos. Nomes ambíguos e a exclusão da raiz são bloqueados. Somente o botão de autorização aplica a proposta revisada, uma única vez. Cancelar, editar o pedido ou fechar a conversa a invalida. Uma alteração concorrente do mapa exige nova revisão. O histórico registra a operação inteira em uma etapa, com o mesmo salvamento e sincronização das edições manuais.
+
+Os testes em `tests/mapa-chat*.test.mjs` cobrem as propostas, o ditado simulado, a consulta local, o modelo simulado e o isolamento por conta.
+
+## Memória e revisão por página
+
+O botão **+** cria um ramo provisório com o cursor no próprio título. Com um tópico selecionado, use **Tab** para criar um subtópico. Dois cliques no fundo, com o botão esquerdo ou direito, criam uma palavra na posição escolhida, ligada ao último tópico selecionado na página. Se o destino é um ciclo, a nova etapa respeita a coluna da sequência. A barra inferior mostra o destino no botão **+**. Escrever a nova palavra não muda o destino. Clique em outro tópico para trocá-lo ou no centro para voltar à raiz. Dois cliques direitos no próprio tópico abrem diretamente o campo para criar um filho. Um só clique direito abre as sugestões. A escala permanece igual. O editor ancora o tópico de origem e desloca o mapa apenas o necessário para exibir o campo, inclusive com o teclado virtual aberto.
+
+Clique fora para confirmar. **Enter** confirma e abre outro no mesmo nível. **Tab** confirma e abre um subtópico. **Shift + Tab** volta um nível. **Esc** descarta a palavra em edição. Um rascunho vazio não entra no histórico, na memória ou na sincronização. A tecla **F** continua disponível fora do campo para ver o mapa inteiro.
+
+O modo inicial mostra palavras-chave. Clique no marcador com **+** ao lado da palavra para guardá-la em **Memória** sem abrir o painel. O marcador dourado com visto indica que ela está na lista. Outro clique retira a marca. A barra da palavra também oferece **Memória**, inclusive durante a digitação. Ao cancelar o rascunho, a marca é descartada com ele. O atalho **M** continua disponível para a palavra selecionada. Em Memória, a lista prioriza o ramo atual. Selecione uma expressão na anotação ou em um trecho de PDF e use **Guardar seleção na Memória** para sinalizar uma palavra. O ícone de imagem permite desenhar, colar, carregar, editar ou remover a figura do tópico. Desenhos e explicações entram na cópia dos mapas. Ao duplicar para estudar de novo, as marcas e a explicação começam vazias.
+
+Em **Explicación rápida** e na aba **Explicar**, selecionar uma palavra ou frase exibe **Agregar al mapa** junto ao texto. Um clique posiciona o trecho automaticamente. Para indicar o destino de uma inclusão, clique no tópico com o trecho selecionado ou arraste a seleção até ele. Para adicionar várias palavras no mesmo lugar, clique com o botão direito em **Morfología** ou em qualquer outro tópico, ou use **Palabras** nas ações do tópico. As sugestões, a seleção e os lotes passam a usar esse destino e evitam repetições dentro dele. **Automático** libera o destino. Fechar o painel ou trocar de página também encerra essa escolha.
+
+Na barra inferior, **Palabras** abre a entrada rápida com um clique. Clique em uma sugestão ou em **Agregar todas** para incluir o conjunto visível. A lista prioriza a explicação e as notas desta página e omite os títulos já presentes. No exemplo de Ascaris, as opções de **huevo** ficam disponíveis mesmo sem texto. **Usar selección** insere o trecho destacado com o mouse. **Teclado** permite escrever, corrigir e confirmar pelo painel. O teclado também está disponível ao lado do idioma da explicação. **Deshacer** reverte a última inclusão em lote e preserva o texto.
+
+O atalho **E** abre Explicación rápida com o texto da página. **Al mapa** ou Ctrl/⌘ + Enter usa o trecho selecionado ou reconhece termos do vocabulário local em toda a explicação. **K** abre o campo Palabras clave. Enter inclui o lote e mantém o foco para continuar. O campo aceita vírgulas, ponto e vírgula ou uma palavra por linha. O mapa escolhe o destino com base nos nomes, nas notas, no contexto e nos temas da ficha. Sem relação conhecida, usa o centro. O lote inteiro pode ser desfeito sem apagar a explicação. A entrada rápida preserva as marcas de Memória e Olvidos e evita repetir títulos na página. A criação manual continua disponível para repetir um título em outro ramo.
+
+Ao inserir uma palavra, o mapa avalia as saídas livres da linha. Preserva a bifurcação natural quando ela está livre, respeita os deslocamentos manuais e compara as quatro direções quando há obstáculos. Em **huevo**, as palavras **corticado** e **descorticado** ficam no mesmo nível mesmo quando a palavra pai vem por último no lote.
+
+A explicação escrita ou ditada em português ou espanhol acompanha o mapa na sincronização por conta. O ditado depende do serviço de voz do navegador. **Revisar tudo** identifica termos que não reconheceu na tentativa sem atribuir nota. A preparação da mensagem reúne tópicos, notas, conexões, marcações, explicação e até doze trechos relacionados com o nome do PDF e a página física. A pesquisa aceita sinônimos em português e espanhol. O pedido exige que a IA sinalize quando não houver evidência. Em mensagens extensas, o painel indica se houve corte e aguarda envio manual.
+
+### Olvidos
+
+O estudante distingue os pontos que quer memorizar das dificuldades que percebe ao explicar. Uma palavra pode estar nas duas listas, em uma só ou em nenhuma. A bandeira dourada guarda um ponto de estudo em **Memória**. A interrogação coral marca um esquecimento em **Olvidos**. Marcar ou resolver um esquecimento preserva a bandeira, as notas, o ditado e o avanço dos temas. Limpar a lista de Memória preserva os esquecimentos.
+
+No mapa, toque na interrogação ao lado da palavra ou selecione o tópico e use **No me acuerdo**. Ao digitar um novo ramo, a marca só é salva quando a palavra é confirmada. No editor de notas, marque o tópico ou os pontos relacionados e use **Salvar**. Em **Explicar**, os pontos relacionados incluem os filhos imediatos e as conexões manuais. Marque um deles enquanto escreve ou dita, selecione um trecho da explicação ou digite um detalhe de até 120 caracteres. Uma expressão em Olvidos fica ligada ao tópico sem criar um ramo.
+
+Abra **Olvidos** para consultar as pendências da página. Toque no texto para localizar o tópico, inclusive em um ramo recolhido. **Ya lo recuerdo** ou o ✓ da lista resolve só aquela pendência. Uma revisão com PDFs separa os esquecimentos declarados dos lembretes e das palavras que não foram detectadas na tentativa.
+
+As bandeiras antigas continuam na Memória, com o campo original `forgot`. A lista opcional `olvidos` guarda o identificador do tópico e o texto de cada detalhe. Texto vazio significa o tópico inteiro. A cópia de segurança mantém as duas listas, e uma nova tentativa começa sem marcas. A sincronização compara cada esquecimento em separado e preserva versões incompatíveis. Os testes estão em `tests/mapa-pendencias.test.mjs` e `tests/mapa-sync-olvidos.test.mjs`.
+
+### Lista e escrita na Memória
+
+As bandeiras continuam em cada tópico. Toque no nome de uma marca para localizar o tópico e no sinal de menos para retirar a bandeira. Em uma linha livre, escreva com o teclado ou use a caneta. Enter abre outra linha e Shift + Enter faz uma quebra na mesma anotação. O canto inferior direito ajusta largura e altura. No menu do item é possível restaurar o tamanho, mover, ocultar ou apagar. A aba Explicar mantém o ditado e a revisão com PDFs. A revisão inclui o texto das listas com a referência numérica do tópico. Os manuscritos ficam fora do texto enviado.
+
+Arraste o elo até o tópico ou toque no elo e depois no destino. A seta só acompanha o gesto. Um toque no elo ligado alterna o brilho do tópico. A ligação usa o identificador do tópico e permanece ao renomear. Excluir um ramo desliga suas notas livres e preserva o texto e o manuscrito.
+
+**Dividir** mostra **Explicación** à esquerda e **Punto clave** à direita. Escrever na célula vazia da mesma linha forma o par. Tab leva da explicação ao ponto. Para ligar duas notas existentes, arraste o elo ou clique no elo e na linha da outra coluna. A altura e a rolagem das duas colunas acompanham os pares. **Separar el par** conserva os dois textos. **Juntar** mantém os vínculos e os lados originais.
+
+O ponto aparece em turquesa no tema da explicação, no tema do ponto se só ele estiver ligado, ou no centro da página se o par estiver solto. Um clique no ponto abre a Memória e destaca o par. O olho da direita esconde os pontos também no mapa. A lista mantém o texto integral e o mapa mostra até três linhas por ponto. **Ver … más** expande os pontos adicionais. O tamanho da etiqueta entra no cálculo das posições e das linhas. Os pontos nunca viram ramos adicionais ou marcas de Olvidos.
+
+O campo opcional `pair` referencia pelo ID a outra metade na mesma página. Fica na nota direita, ou na esquerda se a direita for uma bandeira. As notas antigas que compartilham um tópico já aparecem no mapa e só formam par automático se houver uma única candidata livre de cada lado. A barra central ajusta a largura de cada coluna. A lixeira pede confirmação e aceita Desfazer. Em telas estreitas o painel fica abaixo do mapa.
+
+A página guarda as notas em `memory`, a divisão em `memoryDual` e `memorySplit`, e o lado das marcas em `memorySide`. As páginas antigas começam com as marcas na primeira lista. A cópia de segurança e a sincronização incluem as duas listas. Uma página duplicada começa uma nova tentativa vazia. O tamanho externo do painel fica por navegador. Ocultar itens é temporário.
+
+### Acesso às fontes
+
+Em Memória, **Conectar PDFs** abre o acervo privado. O titular escolhe **Usar no mapa mental** para transmitir o índice de texto ao endereço oficial. As duas páginas conferem a origem e a janela. Também é possível baixar um índice e importá-lo manualmente. Somente o texto enviado com a pergunta segue para revisão. A busca usa o índice local em IndexedDB. Em dispositivos de uso compartilhado, desconecte os textos ao terminar. O botão Desconectar não altera os originais. Não inclua PDFs, índices reais ou arquivos pessoais no pacote público, nos testes ou no GitHub.
+
+Os testes de memória e revisão cobrem importação de mapas anteriores, cópias, validação das imagens, links do acervo, referências, correspondência entre os idiomas e limites da mensagem.
+
+### Tempo de estudo por página
+
+Abra **Cronômetro** na barra superior, escolha o modo e a etapa inicial e toque em **Iniciar**. O nome da tarefa é opcional. Durante a sessão, toque na etapa para separar o tempo de criação dos tópicos e subtópicos, escrita do essencial e revisão. Feche o painel para trabalhar com o tempo visível no topo. Use **Salvar e encerrar** para consultar os tempos no **Histórico** da página.
+
+- **Livre** mede o tempo até a pausa ou o encerramento. O relógio continua ao trocar de aba ou fechar o navegador. Pause antes de sair para interromper a contagem.
+- **Pomodoro** começa com 25 minutos de foco e 5 de descanso. Ambos são ajustáveis. O descanso começa automaticamente e o próximo foco aguarda o estudante. Pausas e descansos ficam fora dos tempos de estudo.
+- **Por etapa** permite três limites, inicialmente 10, 15 e 10 minutos. Ao atingir um limite o relógio aguarda a escolha da próxima etapa. Quando as três terminam, a sessão é registrada automaticamente.
+
+Cada página guarda a configuração, a sessão em andamento e o histórico em `study`. O mapa salva as transições e calcula o intervalo decorrido pelo relógio do dispositivo. A troca de página pausa a sessão. Desfazer uma edição preserva o histórico. Duplicar uma página inicia um histórico vazio. A cópia de segurança inclui os registros e pausa a sessão na cópia. Os mesmos dados acompanham a sincronização dos mapas quando o estudante entra na conta.
+
+## Personajes e progresso por tema
+
+Em Meus cursos e na barra de páginas do mapa, **Personajes** abre o catálogo dos 128 desenhos 2D do Atlas. A entrada direta é [Personajes](../../dist/mapa-mental.html?personajes=1). [O catálogo](../../dist/personajes-estudio.js) registra o identificador estável, o nome e a forma em espanhol, os termos de busca em espanhol e português e a imagem pública em dist/personajes-estudio/. Os retratos são versões WebP transparentes de 264 px das ilustrações de Atlas-Viral-2D.zip, usadas no mapa a 132 px ou menos. As cores e expressões são artísticas. A coleção de estudo não altera os personagens controláveis, o combate ou as recompensas dos cursos.
+
+A busca não grava fichas vazias no livro. Ao escolher um personagem pela primeira vez, o editor abre uma página independente com oito títulos em espanhol e deixa os textos em branco. As formas diferentes da mesma espécie têm identificadores independentes. Um clique marca cada ramo principal como estudado. **Completar todo** marca os ramos de uma vez. A última marca completa a página e desmarcar um ramo ou adicionar outro reabre a ficha. Uma anotação, por si só, não encerra um tema. A bandeira de memória continua independente.
+
+O campo opcional personaje da página identifica o retrato no catálogo e completo em cada ramo guarda a marca. O livro permanece na versão 1, com a mesma sincronização por conta, cópia local e exportação, sem embutir as imagens na conta. As cópias para revisão começam sem vínculo com o catálogo e sem marcas. O catálogo abre a ficha de trabalho e calcula o avanço apenas nela. Cada forma tem sua própria ficha. O teste tests/mapa-estudio.test.mjs confere os arquivos públicos, a busca, as formas, a edição, o tamanho e o avanço das fichas.
+
+### Nomes da cursada e dos parciais
+
+A entrada **Personajes** abre **Cursada** como galeria. A primeira tela reúne Intestinales, Tisulares, Zoonóticos e Ectoparásitos em Parasitología. Virología tem Respiratorios, Hepatitis, VIH, Herpesvirus e Arbovirus y hantavirus. Cada grupo mostra retratos e a quantidade de nomes aprendidos. **Volver** ou Esc retorna ao ponto da galeria em que o aluno estava. A busca também encontra o nome diretamente, sem exigir a escolha de uma unidade. **Ver todas las fichas** abre os retratos da cursada juntos.
+
+**Mis mapas** abre as páginas salvas em cartões, inclusive páginas livres e títulos personalizados. **Lista** é uma opção temporária. Ao reabrir o seletor, a galeria volta a ser a vista inicial. O seletor usa as mesmas páginas, formas e marcas de progresso. Abrir a galeria ou mudar a vista não cria fichas.
+
+A seleção de 46 nomes segue as videoaulas do segundo parcial de GP Cursada Microbiología, pp. 125–299. É um recorte de estudo. As famílias de carrapatos ficam identificadas e não contam como espécies. O botão **Todos** mantém os 128 desenhos e as fichas anteriores. A mesma espécie em dois estágios vale uma vez em Cursada.
+
+Em **Parciales**, cada pergunta indica a fonte. O critério é o que a questão pede, por exemplo, quatro gêneros ou quatro pares de gênero e espécie. As 14 consignas ativas vêm de Parciales, pp. 1–2, e 2.º Parcial Micro 2025, pp. 1–11. A versão de quatro geohelmintos inclui a de três de Testimonios, pp. 2 e 6. As sugestões de nomes para completar as listas seguem o Banco de preguntas, pp. 6, 13, 14 e 20. A pergunta de três gêneros de triatomíneos é um exercício opcional, fora da contagem inicial. A seção 2.2 do manual da OPAS está ligada à questão.
+
+O módulo mapa-cursada.js desconta primeiro os nomes conhecidos e os que ainda serão estudados na cursada. Apenas o que falta para a quantidade pedida entra nos extras. Um nome alternativo já aprendido pode substituir uma sugestão. Uma espécie aprendida ajuda com o gênero. Marcar somente o gênero não completa a espécie. Cada marca manual tem prioridade sobre o avanço calculado pelas fichas.
+
+A opção **Lo sé** não cria uma página nem completa seus oito temas. As marcas e as escolhas de perguntas ficam no campo opcional repaso do livro. A sincronização combina cada chave em separado, incluindo valores falsos explícitos. O histórico de edição do mapa preserva as escolhas. Ao importar uma cópia entram apenas marcas ausentes, inclusive se todas as páginas já existirem. Ver tests/mapa-cursada.test.mjs e tests/mapa-repaso-sync.test.mjs.
+
+### Agrupaciones
+
+[Praticar agrupamentos](../../dist/mapa-mental.html?personajes=agrupaciones) abre **Personajes → Agrupaciones**. O atalho **Practicar agrupaciones** nos extras também inicia a série **Con extras**. Na configuração inicial há quatro perguntas em duas rodadas. O aluno reúne quatro gêneros de cestódeos e dois de trematódeos em uma rodada, quatro apicomplexos e duas amebas de vida livre na outra. A ordem muda a cada sessão. **Parásitos**, **Virus** e **Todas** oferecem as outras combinações de perguntas ativas de **Parciales**. O exercício opcional de triatomíneos só aparece quando incluído na revisão.
+
+Arraste a ficha para o grupo ou selecione um grupo e clique nos nomes. Outra seleção da ficha a devolve ao banco. **Corregir** compara as respostas com os exemplos completos de cada pergunta em mapa-cursada.js, inclusive as alternativas que já saíram dos extras pendentes. **Ver solución** revela as opções e registra os grupos incompletos para a revisão. A tela final permite repetir apenas as perguntas com erro. Cada série conserva a rodada até a página ser recarregada ou a lista de perguntas ativas mudar. O treino não marca **Lo sé**, não altera os tópicos do mapa e não grava respostas na conta.
+
+As fontes das perguntas e das alternativas são as de **Parciales**, exibidas depois da resposta. Os cartões de outras categorias vêm do catálogo. Os contrastes foram conferidos com [CDC DPDx, amebas de vida livre](https://www.cdc.gov/dpdx/freeLivingAmebic/) e [CDC Yellow Book, tabela 10.6.8](https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-parasitic-disease.html). As listas do banco são exemplos. Perguntas que aceitam os mesmos nomes em categorias diferentes ficam em rodadas separadas. A verificação em tests/mapa-agrupaciones.test.mjs cobre as alternativas, a movimentação de cartões, as séries e a nova tentativa.
+
+### Saída e forma das linhas
+
+Ao criar um grupo ou uma palavra, o mapa procura espaço livre para fora, tomando o personagem como centro mesmo depois de um arraste. Os membros do grupo acompanham a direção do ramo. Quando o caminho está ocupado, o mapa compara as saídas laterais e procura uma posição próxima sem cobrir outra palavra.
+
+Depois de medir os textos, as notas, as folhas de correção e as marcas de grupo, o mapa separa os elementos visíveis. Os lugares escolhidos à mão têm prioridade quando estão livres. Ao soltar uma palavra em cima de outra, o ajuste visual preserva o conteúdo e os vínculos. Arrastar de novo parte da posição que está na tela. As etapas numeradas conservam a ordem da sequência.
+
+Com **Conectar** ou **L**, toque nos dois tópicos ou arraste do primeiro ao segundo. A guia verde mostra o percurso antes de soltar. Repetir o primeiro toque conserva a origem. Ao apontar para uma ligação direta da árvore, o ramo é realçado e a ferramenta espera outro destino. Repetir o par de uma ligação pontilhada a remove. **Esc** cancela a escolha.
+
+Com as duas opções em **Auto**, a ligação pontilhada e os ramos reposicionados procuram uma reta entre as bordas próximas. Se uma palavra ficar no caminho, a linha tenta contorná-la com cantos arredondados. O arraste atualiza a posição do ramo e as linhas no quadro de animação. A posição final é gravada em uma única ação de desfazer. A distribuição de saídas explícitas é calculada antes de aplicar os deslocamentos manuais para evitar que o pai salte quando se solta o filho.
+
+Um toque na linha ou na ponta da seta destaca a ligação e mostra as duas palavras. **Borrar flecha**, Delete ou ⌫ remove só a ligação escolhida. A seta de volta e as demais etapas de uma sequência continuam intactas. Nos ramos e na entrada da primeira etapa, o mapa oculta a linha com `route.hidden` para manter a hierarquia e as posições. **Conectar** nos mesmos dois tópicos restaura a linha. Esc cancela a seleção e Ctrl+Z ou ⌘Z desfaz a remoção.
+
+O mapa reserva a faixa entre etapas consecutivas conectadas e mantém os detalhes juntos quando precisa deslocar um ramo que invade essa faixa. O cálculo considera a área disponível entre as barras e só altera a apresentação. Ao recolher a sequência ou apagar a seta, o espaço volta a ficar disponível. Na tela estreita, o título do ciclo fica fora da passagem entre os dois primeiros passos.
+
+As linhas automáticas priorizam a leitura das palavras e, entre opções que preservam a leitura, o menor número de cruzamentos. O enquadramento e a miniatura incluem os desvios. Vários ramos podem compartilhar o início de uma linha. Toque depois da bifurcação para selecionar uma ligação.
+
+O mapa preserva os traçados escolhidos à mão e as setas do ciclo. Se ainda houver uma interseção ou uma linha sobre uma palavra, aparece um aviso junto ao zoom. **Ver** centraliza e destaca o primeiro ponto encontrado. Arraste um ramo ou ajuste a linha para liberar a passagem. O aviso desaparece quando o mapa fica livre. Os testes em `tests/mapa-cruces.test.mjs` cobrem as duas orientações, a tela estreita, as setas apagadas, o desvio longo e o aviso.
+
+Com a linha selecionada, **Trazado** abre **Trazado de ramas** e **Editar ciclo** abre o editor da sequência. Ao selecionar o tópico, **Ramas** permite escolher uma ligação ou todas as saídas diretas. A direção explícita posiciona a subárvore acima, abaixo, à esquerda ou à direita. Os deslocamentos manuais continuam relativos. Ligações entre tópicos preservam as posições. O botão **Restablecer** seguido de **Aplicar** recupera o traçado automático. As opções de saída e estilo ficam no campo opcional `route` do filho ou da ligação. O livro e os identificadores continuam os mesmos.
+
+## Ciclo biológico
+
+### Sequência no mapa
+
+O mapa mostra uma linha do tema até a primeira etapa e setas entre as etapas, na mesma ordem e com os mesmos desvios do editor. Os passos formam uma coluna numerada. A volta à primeira etapa só aparece se houver uma seta de retorno. Ao tocar na seta, o editor abre o passo de origem. As anotações e as subramificações continuam ligadas ao passo que as contém.
+
+Em **Secuencia**, marque as palavras na ordem desejada. Cada clique acrescenta uma etapa. Clicar de novo retira a palavra e renumera as demais. É possível escolher palavras não consecutivas do mesmo tema ou uma cadeia de passos aninhados. Clique em **Conectar** para salvar o conjunto. **Desfazer** reverte a operação inteira. **Várias** também leva a seleção para **Secuencia**, com dois ou mais itens, inclusive por retângulo.
+
+**Todo el grupo** seleciona os membros do contorno em ordem salva, sem incluir o título ou os detalhes de cada palavra. Também funciona clicando diretamente na etiqueta da pasta. Em um ramo sem contorno, o botão seleciona os subtópicos do título ou as palavras do mesmo nível. Para mudar a ordem, use **Editar lista**. A lista recebe os passos marcados na ordem dos cliques e mantém as etapas preexistentes do ciclo.
+
+Para ligar os extremos, use **Intervalo**. Passe o mouse sobre a segunda palavra para conferir o trecho e clique para conectar. O intervalo segue a ordem salva das palavras ou das etapas do ciclo. Entre um antepassado e um descendente, somente as palavras no caminho viram etapas do mesmo tema. Detalhes laterais continuam ligados às respectivas palavras.
+
+Para editar uma lista manualmente, clique em **Editar lista** depois de marcar a primeira palavra, ou use **Secuencia** nas ações do título do ciclo. Desmarque o que ficar fora da sequência e use as setas para subir ou descer os itens. **Conectar en orden** cria as ligações usando os próprios tópicos e alinha os passos. É possível desfazer a operação de uma vez. **Ordenar** no editor abre a mesma lista.
+
+Num ramo novo chamado *Ciclo* ou *Ciclo biológico*, digitar subtópicos já cria uma sequência. Dentro de uma etapa, **+ Etapa** intercala o próximo passo sem quebrar o caminho existente. **Enter** continua a sequência, **Tab** cria um detalhe e **Esc** descarta a palavra em edição. Ao digitar, só a prévia recebe a nova seta até a palavra ser confirmada. As listas antigas não são convertidas sem confirmação.
+
+### Editor e modelos
+
+O editor mantém os cartões em tamanho de leitura e permite rolar na vertical quando há mais etapas do que espaço. Ao editar, o Atlas salva cada mudança e adia a reorganização do mapa de fundo até a saída. Fechar o ciclo pelo X preserva o zoom. **Ver en mapa** centraliza a etapa escolhida e amplia a vista se ela estava muito reduzida.
+
+Abra **Ciclo** na barra do mapa ou use o ícone circular no ramo **Ciclo biológico**. A ferramenta funciona em qualquer página. Se não existir um ramo de ciclo, a primeira etapa cria o ramo. Abrir ou examinar uma prévia não altera o livro. As etapas usam os subtópicos da própria página. O modo não cria outra sessão, não conclui um tema e não altera o cronômetro.
+
+- Escreva uma etapa e confirme com Enter, cole uma lista com uma etapa por linha ou separe os nomes com →. Para incluir os detalhes na mesma operação, use `Etapa | Lugar | Hospedador`. Também é possível incluir um subtópico existente.
+- Selecione uma etapa para inserir a próxima, preencher a forma, o lugar, o hospedeiro e a anotação ou marcar as formas infectante e diagnóstica. Digite a transição em **Flechas de salida**. **Cerrar ciclo** liga a última etapa à primeira. Em uma volta simples, **Empezar el ciclo aquí** muda o início mantendo os vínculos.
+- **Nueva rama** acrescenta uma via alternativa sem interromper o caminho anterior. **Conectar** liga a etapa selecionada a outra tocada no mapa. **Quitar del ciclo** preserva o subtópico e suas notas. Desfazer restaura os dados do ciclo. **Ver en mapa** localiza a etapa no mapa geral.
+- **Repasar** oculta as respostas até **Revelar etapa**. As marcas de Memória e Olvidos permanecem independentes. O texto de revisão inclui os lugares e as transições dirigidas.
+- As prévias de [Ascaris](../../dist/mapa-mental.html?ciclo=ascaris) e [Trichuris](../../dist/mapa-mental.html?ciclo=trichuris) resumem os ciclos humanos descritos em [CDC DPDx · Ascariasis](https://www.cdc.gov/dpdx/ascariasis/index.html) e [CDC DPDx · Trichuriasis](https://www.cdc.gov/dpdx/trichuriasis/index.html). A ação de usar abre a ficha correspondente ou oferece criá-la se ainda não existir. Um ciclo já montado fica preservado.
+
+O campo opcional `ciclo` guarda a sequência de IDs dos filhos com os detalhes em `etapas` e as setas dirigidas em `enlaces`. As ligações livres e o traçado do mapa geral seguem separados. Uma cópia completa remapeia os IDs das etapas e setas. A sincronização mantém as assinaturas de etapas e setas separadas da posição, do traçado e do texto do ramo. Os testes estão em `tests/mapa-ciclo-*.test.mjs`.
+
+## Edição local com plano do ChatGPT
+
+Em **Hablar con IA**, a opção **Usar mi suscripción de ChatGPT** oferece o mapa para computador. O [atalho de download](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?plan=descargar) abre essa opção sem ligar o microfone. O pacote público traz o aplicativo e os recursos visuais do mapa. Só o navegador do estudante adiciona a cópia opcional dos mapas ao ZIP. Guarde essa cópia em local privado. Os PDFs são reconectados à parte.
+
+Descompacte o arquivo e abra Abrir-Atlas.command no Mac ou Abrir-Atlas.cmd no Windows. O iniciador prepara o Node.js automaticamente quando necessário. Em qualquer plataforma, também é possível executar `node atlas.mjs` na pasta descompactada. Ao iniciar, o aplicativo abre o navegador padrão. O servidor ouve apenas em 127.0.0.1. O arquivo mis-mapas.json inicializa um perfil vazio. O perfil que já contém mapas mantém as alterações. Para manter o trabalho atualizado nos dois lugares, escolha **Sincronizar com o site**. A exportação manual continua disponível.
+
+A edição local segue o [fluxo de autorização do ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source). O usuário confirma o acesso na mesma aba e vê o aviso de uso antes de consultar o modelo. O plano, os limites e a disponibilidade dos modelos dependem da conta. A autorização fica na pasta privada do usuário, fora do pacote e do navegador. O Site publicado e o GitHub Pages não recebem as credenciais. O aplicativo envia à OpenAI a pergunta, o contexto escolhido e, se houver, a troca anterior naquele contexto. O ditado depende do serviço de voz do navegador. A edição local não usa a chave de API nem lê o histórico de outras conversas.
+
+A resposta aparece aos poucos no painel. Propostas de ramos exigem confirmação no mapa. Ao cancelar ou interromper uma consulta, o trecho incompleto não gera ações. Os testes automatizados usam sessões e respostas simuladas. O teste com uma conta real exige consentimento local do titular.
+
+## Atualizações automáticas do mapa e do iniciador
+
+Cada compilação do Site oficial distribui o mesmo código integrado no GitHub e os recursos incluídos no ZIP. A edição de computador consulta a publicação na abertura, a cada dez minutos com o servidor ativo e quando o navegador recupera a conexão. Em **Salvamento e cópias**, o estudante pode ver o estado do iniciador e do mapa e escolher **Verificar agora**. A migração de uma edição anterior ao iniciador atualizável exige baixar uma vez o novo ZIP. Abra sempre o mesmo atalho depois disso.
+
+O Worker assina o manifesto fixo desta compilação em **/atlas/iniciador.json** com a chave ECDSA P-256 mantida em segredo no Site. O verificador local usa a chave pública fixada em `chave.mjs`. Preserve essa identidade nas publicações posteriores. O servidor recusa a assinatura quando a chave está indisponível. Nunca assine parâmetros fornecidos pelo visitante. O manifesto liga o instante de publicação aos resumos SHA-256 independentes dos módulos e dos recursos do navegador.
+
+O atalho, o verificador e a chave pública da instalação são fixos. A lógica do iniciador, do servidor, das respostas, da autorização e da sincronização fica nos cinco módulos permitidos em **/atlas/cliente.json**. Uma nova edição entra numa pasta privada separada, com conferência da assinatura e do conteúdo a cada abertura. Se o servidor atualizado falhar ao iniciar, o atalho tenta a versão anterior e preserva a cópia original do ZIP. O navegador mantém a edição ativa durante o estudo. O mapa e os módulos baixados em segundo plano ficam para a próxima inicialização. Não altere a pasta original, os mapas, os PDFs ou os arquivos das contas durante a atualização.
+
+Uma alteração incompatível na base de confiança exige uma nova instalação. Antes de publicar, teste a assinatura, o conteúdo do ZIP, a troca de versão, a recuperação após falha e a abertura sem internet. Mantenha as rotas da edição anterior para computadores em transição.
+
+## Sincronização com o computador
+
+Na edição baixada, **Sincronizar com o site** abre a confirmação na mesma aba. O estudante confere a conta do Site e autoriza leitura e edição dos mapas por 90 dias. A conexão usa um código de uso único válido por dois minutos, vinculado a uma prova gerada no computador. O Site armazena o resumo criptográfico da credencial. O computador guarda o acesso fora do ZIP e do navegador, separado da autorização do plano de ChatGPT. Desconecte o computador em **Salvamento e cópias** ou revogue seu acesso no Site em **Computadores vinculados**.
+
+Com o mapa visível, cada cliente pergunta pela revisão do livro a cada dois segundos. Se nada mudou, o servidor responde apenas com a identidade da conta e a revisão. Uma edição confirmada inicia o envio depois de 400 ms de pausa, com espera máxima de 1,6 s durante edições consecutivas. Ao soltar um ramo ou terminar uma edição protegida, o cliente pode aplicar as mudanças recebidas. A ficha em exibição, o zoom e o foco permanecem independentes em cada aparelho.
+
+O navegador guarda as alterações enquanto está sem conexão e tenta reenviar ao voltar à rede. Em uma disputa de gravação, o cliente busca a versão atual e reconcilia as mudanças antes de tentar novamente. Para as fichas do catálogo, alterações incompatíveis de conteúdo ficam disponíveis em **Recuperar apuntes**. O cliente bloqueia o envio se a identidade do Site for diferente da registrada no navegador. O GitHub Pages mantém o armazenamento local. PDFs vinculados, autorização da IA e instalação de versões do aplicativo ficam fora da sincronização.
+
+## Erro e correção no mapa
+
+Selecione uma palavra e clique em **Me equivoqué**. Digite a resposta sobre a primeira tentativa e confirme com ✓ ou Enter. **Después** permite deixar o erro pendente. Clique em **Por corregir** ou na folha de cima para corrigir de novo. **Nota** abre a comparação do texto completo da anotação. A folha vermelha de baixo mostra a primeira tentativa e abre a comparação. **Quitar marca** conserva a resposta atual. Desfazer e refazer incluem a marca e a correção na mesma operação.
+
+Para aproveitar uma resposta já escrita, use **Elegir del mapa** e clique na palavra correta da mesma página. Uma linha verde pontilhada liga as duas palavras. O ícone de corrente localiza a referência mesmo em um ramo recolhido. O estudante pode voltar ao rascunho com **Volver** ou cancelar sem salvar com Esc. A referência fica separada das setas, dos grupos e dos ciclos.
+
+O campo opcional `correccionId` guarda o destino e o título recebe uma cópia da resposta escolhida. Renomear o destino mantém a resposta que o aluno registrou. Apagar o destino ou usar **Desvincular palabra** mantém as duas folhas. Uma nova correção manual do título substitui o vínculo. Ao copiar, o vínculo acompanha a cópia quando os dois extremos estão presentes. A sincronização conserva versões separadas em caso de ambiguidade.
+
+O campo opcional `errorInicial` do nó guarda somente a primeira versão de `title` ou `note` para cada marca. A resposta vigente continua no título ou na nota que o restante do mapa usa. Corrigir outra vez mantém a primeira tentativa. A aprovação de uma sugestão de título ou nota na revisão de sessão segue a mesma regra. Apenas abrir a revisão ou dispensar uma sugestão mantém o mapa intacto. A marca é independente da bandeira de Memória e de Olvidos.
+
+## Revisar sessão
+
+O botão **Revisar sessão** envia para avaliação as alterações textuais desta aba desde a abertura ou desde **Nova sessão**. O registro atravessa recargas na aba e a primeira abertura da cópia pessoal em um navegador vazio. Ele guarda assinaturas dos valores e ignora movimentos, rascunhos vazios, reversões e textos que chegaram apenas pela sincronização. **Revisar ficha inteira** inclui o conteúdo já existente da ficha atual.
+
+A edição de computador usa o plano de ChatGPT autorizado. O site oferece a IA do navegador quando disponível e informa como abrir a edição para computador. A consulta contém os textos e o caminho dos tópicos, sem anexar imagens ou PDFs. Os lotes são avaliados por identificadores temporários. Erros, acertos, dúvidas e itens sem avaliação são separados. As propostas são temporárias e aparecem em vermelho. A revisão científica pode errar e não substitui a consulta às fontes da disciplina.
+
+Só **OK** modifica o campo proposto e aciona a sincronização normal. Confira o valor, o caminho de identificadores e o tamanho na hora de aplicar. Uma alteração concorrente invalida a proposta se o conteúdo ou a posição na hierarquia mudar. Relações estruturais recebem explicação sem alteração automática. **Manter original** e fechar preservam os itens pendentes. **Desfazer** também restaura a explicação quando o estudante ainda não a editou de novo.
+
+### Abrir no computador
+
+Depois de extrair o ZIP, o estudante abre **Abrir-Atlas.command** no Mac ou **Abrir-Atlas.cmd** no Windows. O iniciador reutiliza uma instalação compatível ou obtém o [Node.js 24.24.0 LTS](https://nodejs.org/en/blog/release/v24.24.0) de nodejs.org para a pasta do usuário. Confere os valores SHA-256 oficiais antes do primeiro uso e verifica o cache nos usos seguintes. Ao trocar a versão, atualize os hashes das arquiteturas Intel e ARM64 e os testes de ambos os iniciadores. A autorização do plano e o vínculo dos mapas continuam a cargo do titular.

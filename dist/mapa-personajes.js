@@ -1,0 +1,292 @@
+import {bloquesDeCursada} from './mapa-bloques.js';
+import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js';
+import {agrupaciones} from './mapa-agrupaciones-panel.js';
+import {planDeEstudio} from './mapa-cursada.js';
+import {icon} from './mapa-icones.js';
+import {personajes,listar,progreso} from './mapa-estudio.js';
+
+export function avanceCentral(p){
+ const {hechos,total,estado}=progreso(p);
+ const completo=estado==='completo';
+ if(completo)return '<div class="avance-ficha lista" lang="es"><button type="button" class="repetir-onda" title="Repetir onda de plasma"><span aria-live="polite">'+icon('check')+'Completado</span></button></div>';
+ const texto=hechos+' de '+total+' temas';
+ return '<div class="avance-ficha" lang="es"><span aria-live="polite">'+texto+'</span>'+
+  (total?'<button class="marcar-ficha" type="button" title="Marcar todos los temas como completados">Completar todo</button>':'')+'</div>';
+}
+export function botonTema(n,titulo){
+ const accion=(n.completo?'Reabrir ':'Completar ')+titulo;
+ return '<button type="button" class="marcar-tema" lang="es" title="'+accion+'" aria-label="'+accion+'" aria-pressed="'+!!n.completo+'">'+icon('check')+'</button>';
+}
+export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:actualId,retrato,abrirMapa}){
+ const dialog=document.createElement('dialog');
+ dialog.id='catalogo-estudio';dialog.lang='es';dialog.setAttribute('aria-labelledby','ce-titulo');
+ dialog.innerHTML=`
+  <div class="ce-top">
+   <div class="ce-head">
+    <h2 id="ce-titulo">Personajes</h2>
+    <div class="ce-total"><span aria-live="polite"></span><progress></progress></div>
+    <button class="ce-vista" type="button"></button>
+    <button class="ce-cerrar" aria-label="Cerrar" type="button">${icon('close')}</button>
+   </div>
+   <div class="ce-modos" role="group" aria-label="Qué estudiar">
+    <button data-modo="clase">Cursada</button>
+    <button data-modo="mapas">Mis mapas</button>
+    <button data-modo="parcial">Parciales</button>
+    <button data-modo="agrupar">Agrupaciones</button>
+    <button data-modo="todos">Todos · ${personajes.size}</button>
+   </div>
+   <div class="ag-filtros" role="group" aria-label="Serie de agrupaciones" hidden></div>
+   <div class="ce-controles">
+    <label>${icon('search')}<input type="search" aria-label="Buscar nombre o consigna" placeholder="Buscar nombre o consigna" autocomplete="off"></label>
+    <select aria-label="Progreso" class="ce-estado"></select>
+   </div>
+   <div class="ce-ruta" hidden><button type="button">${icon('undo')}Volver</button><strong></strong></div>
+   <div class="ce-grupos" role="group" aria-label="Grupos"></div>
+  </div>
+  <section class="ag-practica" aria-label="Practicar agrupaciones" hidden></section>
+  <div class="ce-scroll">
+   <div class="ce-resumen"></div>
+   <div class="ce-grid"></div>
+   <div class="ce-pendientes"></div>
+   <div class="ce-vacio" hidden><p>No hay resultados con esos filtros.</p><button>Limpiar filtros</button></div>
+  </div>`;
+ document.body.append(dialog);
+ const $=q=>dialog.querySelector(q),grid=$('.ce-grid'),scroller=$('.ce-scroll'),input=$('input'),estado=$('select');
+ const vista=$('.ce-vista'),ruta=$('.ce-ruta');
+ let modo='clase',grupo='',bloque='',lista=false,origen=0;
+ const grupos=['',...new Set([...personajes.values()].map(f=>f.grupo))].map(nombre=>{
+  const btn=document.createElement('button');btn.textContent=nombre||'Todos';
+  btn.onclick=()=>{grupo=nombre;dibujar()};
+  $('.ce-grupos').append(btn);return {btn,nombre};
+ });
+ const filtros={
+  todos:[['','Todo el progreso'],['pendiente','Sin empezar'],['curso','En curso'],['completo','Completados']],
+  clase:[['','Todos los nombres'],['pendiente','Pendientes'],['completo','Aprendidos']],
+  parcial:[['','Todas las consignas'],['pendiente','Pendientes'],['extra','Faltan extras'],['completo','Resueltas'],['inactiva','Desactivadas']]
+ };
+ const panel=$('.ag-practica'),barra=$('.ag-filtros');
+ const practica=agrupaciones({panel,barra,plan:()=>planDeEstudio(paginas(),repaso()),total,parciales:()=>cambiar('parcial')});
+ function cambiar(vista,serie){
+  modo=vista;input.value=grupo=bloque='';lista=false;
+  const juego=modo==='agrupar';
+  panel.hidden=barra.hidden=!juego;
+  $('.ce-controles').hidden=scroller.hidden=juego;
+  $('.ce-grupos').hidden=ruta.hidden=true;
+  $('.ce-vista').hidden=juego||modo==='parcial';
+  estado.hidden=modo==='mapas';
+  $('.ce-total').hidden=modo==='mapas';
+  $('#ce-titulo').textContent=modo==='mapas'?'Mis mapas':'Personajes';
+  for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
+  if(juego){practica.abrir(serie);return}
+  estado.innerHTML=(filtros[modo]||[]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  input.placeholder={clase:'Buscar nombre, tema o sigla',mapas:'Buscar en mis mapas',todos:'Buscar personaje o forma',parcial:'Buscar nombre o consigna'}[modo];
+  input.setAttribute('aria-label',input.placeholder);
+  dibujar();
+ }
+ cambiar(modo);
+ function total(listos,cantidad,titulo){
+  const texto=`${listos} de ${cantidad} ${titulo}`;
+  $('.ce-total span').textContent=texto;
+  $('progress').setAttribute('aria-label',texto);
+  $('progress').max=cantidad||1;$('progress').value=listos;
+ }
+ function atlas(){
+  const {resultados,completos,total:cantidad}=listar(paginas(),grupo,estado.value,input.value);
+  total(completos,cantidad,'fichas completas');
+  grid.innerHTML=resultados.map(({f,estado,hechos,total})=>{
+   const status=estado==='completo'?icon('check')+'Completado':estado==='curso'?'En curso · '+hechos+'/'+total:'Sin empezar';
+   return `<button class="ce-ficha ${estado}" type="button" data-ficha="${f.id}">
+     <img alt="" loading="lazy" width="108" height="108" src="./${f.imagen}">
+     <strong>${f.nombre}</strong><span>${f.forma}</span>
+     <small>${status}</small>
+    </button>`;
+  }).join('');
+ }
+ function tarjeta(x){
+  const f=personajes.get(x.ficha);
+  return `<article class="ce-nombre${x.sabe?' sabido':''}">
+   <button class="ce-ficha" data-ficha="${x.ficha}" title="Abrir ficha de ${f.nombre} · ${f.forma} · GP Cursada, pp. ${x.paginas}">
+    <img alt="" loading="lazy" width="98" height="98" src="./${f.imagen}">
+    <strong>${x.nombre}</strong><span>${x.detalle}</span>
+   </button>
+   <button data-marca="${x.id}" aria-pressed="${x.sabe}" aria-label="Lo sé, ${x.nombre}">${icon('check')}Lo sé</button>
+  </article>`;
+ }
+ function consigna(p){
+  const toggle=`<button class="ce-incluir" data-marca="incluir-${p.id}" aria-pressed="${p.activa}" aria-label="Incluir ${p.titulo} en el repaso">${p.activa?'Quitar del repaso':'Incluir en el repaso'}</button>`;
+  const fuente=p.opcional?`<a target="_blank" rel="noreferrer" href="https://www.paho.org/sites/default/files/2025-07/2011-cde-hsd-manual-capacitacao-malaria-chagas-laboratoristas-final-low.pdf#page=182">${p.fuente}</a>`:p.fuente;
+  const extra=p.opciones.filter(x=>!x.enClase&&!x.sabe).length;
+  const cubre=p.opciones.some(x=>!x.enClase&&x.sabe)?'Ya tenés los extras necesarios':'Alcanza con la cursada';
+  const otras=p.alternativas.length?`<details class="ce-otras">
+   <summary>Ya sé otro nombre</summary>
+   <div class="ce-opciones">${p.alternativas.map(x=>`<button data-marca="${x.id}" aria-pressed="false" aria-label="Lo sé, ${x.nombre}">${icon('check')}${x.nombre}</button>`).join('')}</div>
+  </details>`:'';
+  return `<article class="ce-pregunta${p.completa?' resuelta':''}${p.activa?'':' inactiva'}" id="ce-${p.id}">
+    <div class="ce-cabecera">
+     <h3>${p.cantidad} ${p.titulo}</h3>
+     ${p.activa?`<span class="ce-cuenta">${p.completa?icon('check'):''}${p.hechos}/${p.cantidad}</span>`:toggle}
+    </div>
+    ${p.activa?`<p class="ce-falta">${p.completa?'Consigna cubierta':extra?`Falta${extra>1?'n':''} ${extra} ${extra===1?'nombre extra':'nombres extra'}`:cubre}</p>
+    <div class="ce-opciones">${p.opciones.map(x=>`
+     <button data-marca="${x.id}" aria-pressed="${x.sabe}" aria-label="Lo sé, ${x.nombre}" class="${x.enClase?'':'adicional'}">
+      ${icon('check')}${x.nombre}${!x.enClase&&!x.sabe?'<small>Extra</small>':''}
+     </button>`).join('')}</div>${otras}`:''}
+    ${p.nota&&(p.activa||p.opcional)?`<p class="ce-nota">${p.nota}</p>`:''}
+    <footer><span>${fuente}</span>${p.activa?toggle:''}</footer>
+   </article>`;
+ }
+ function foco(){
+  const {clases,consignas,pendientes}=planDeEstudio(paginas(),repaso());
+  const palabras=normalizar(input.value).trim().split(/\s+/);
+  const coincide=(g,t)=>(!grupo||grupo===g)&&palabras.every(p=>normalizar(t).includes(p));
+  const extras=pendientes.filter(x=>coincide(x.grupo,x.nombre+' '+x.titulo));
+  const resumen=$('.ce-resumen');
+  if(modo==='clase'){
+   const bloques=bloquesDeCursada(clases),unidad=bloques.find(b=>b.id===bloque);
+   const opciones=unidad?.clases||clases;
+   total(opciones.filter(x=>x.sabe).length,opciones.length,unidad?'aprendidos':'nombres de cursada');
+   const portada=!bloque&&!lista&&!grupo&&!estado.value&&!input.value.trim();
+   ruta.hidden=!bloque;
+   if(bloque)ruta.querySelector('strong').textContent=unidad?.titulo||'Toda la cursada';
+   $('.ce-grupos').hidden=portada||!!unidad;
+   grid.classList.toggle('ce-portada',portada);
+   if(portada)grid.innerHTML=galeriaTemas(bloques);
+   else{
+    const temas=new Map(bloques.flatMap(b=>b.clases.map(c=>[c.id,b.area+' '+b.titulo])));
+    const visibles=opciones.filter(x=>coincide(x.grupo,[x.nombre,x.detalle,x.grupo,temas.get(x.id),...x.formas.map(f=>f.busqueda)].join(' '))&&
+     (!estado.value||x.sabe===(estado.value==='completo')));
+    grid.innerHTML=visibles.map(tarjeta).join('');
+   }
+   if(!unidad&&extras.length&&estado.value!=='completo'){
+    $('.ce-pendientes').innerHTML=`<section class="ce-extras">
+     <div class="ce-cabecera"><h3>${icon('flag')}${extras.length} ${extras.length===1?'extra pendiente':'extras pendientes'}</h3>
+      <div class="ce-accesos"><button data-ver="extra">Ver consignas ${icon('pages')}</button>
+       <button data-practicar="extras">${icon('play')}Practicar agrupaciones</button></div></div>
+     <div>${extras.map(x=>`<button data-ver="${x.consigna}" title="Ver ${x.titulo}">${x.nombre}</button>`).join('')}</div>
+    </section>`;
+   }
+  }else{
+   const activas=consignas.filter(p=>p.activa);
+   total(activas.filter(p=>p.completa).length,activas.length,'consignas resueltas');
+   const lista=consignas.filter(p=>{
+    if(!p.opciones.some(x=>coincide(x.grupo,[x.nombre,p.cantidad,p.titulo,p.nota,x.grupo].join(' '))))return false;
+    switch(estado.value){
+     case 'pendiente':return p.activa&&!p.completa;
+     case 'extra':return extras.some(x=>x.consigna===p.id);
+     case 'completo':return p.activa&&p.completa;
+     case 'inactiva':return !p.activa;
+     default:return true;
+    }
+   });
+   resumen.innerHTML='<p class="ce-ayuda">Marcá cada nombre que recordás. Las opciones en ámbar completan lo que falta fuera de la cursada.</p>';
+   grid.innerHTML=lista.map(consigna).join('');
+  }
+ }
+ function dibujar(conservar=false){
+  if(!dialog.open)return;
+  if(modo==='agrupar'){practica.abrir();return}
+  const scroll=conservar?scroller.scrollTop:0;
+  const actual=dialog.querySelector(':focus');
+  const selector=actual?.dataset.bloque?`[data-bloque="${actual.dataset.bloque}"]`:
+   actual?.dataset.mapa?`[data-mapa="${CSS.escape(actual.dataset.mapa)}"]`:
+   actual?.dataset.marca?`[data-marca="${actual.dataset.marca}"]`:actual?.dataset.ficha?`[data-ficha="${actual.dataset.ficha}"]`:null;
+  const pregunta=actual?.closest('.ce-pregunta')?.id;
+  const anterior=conservar&&selector?actual.getBoundingClientRect().top:null;
+  for(const g of grupos)g.btn.setAttribute('aria-pressed',String(grupo===g.nombre));
+  $('.ce-resumen').innerHTML=$('.ce-pendientes').innerHTML='';
+  grid.classList.remove('ce-portada');
+  grid.classList.toggle('ce-parciales',modo==='parcial');
+  grid.classList.toggle('ce-lista',lista);
+  vista.innerHTML=lista?icon('layout')+'Galería':icon('pages')+'Lista';
+  $('.ce-grupos').hidden=modo==='mapas';
+  if(modo==='todos')atlas();
+  else if(modo==='mapas'){
+   grid.innerHTML=buscarMapas(mapas(),input.value).map(x=>tarjetaMapa(x,actualId(),retrato)).join('');
+  }else foco();
+  $('.ce-vacio').hidden=!!(grid.childElementCount||$('.ce-extras'));
+  scroller.scrollTop=scroll;
+  if(anterior!==null){
+   const siguiente=$(pregunta?'#'+pregunta+' '+selector:selector);
+   if(siguiente){
+    siguiente.focus({preventScroll:true});
+    scroller.scrollTop+=siguiente.getBoundingClientRect().top-anterior;
+   }else (estado.hidden?input:estado).focus({preventScroll:true});
+  }
+ }
+ function volver(){
+  const id=bloque;
+  bloque=grupo=input.value=estado.value='';lista=false;dibujar();
+  scroller.scrollTop=origen;
+  grid.querySelector('[data-bloque="'+id+'"]')?.focus({preventScroll:true});
+ }
+ ruta.querySelector('button').onclick=volver;
+ dialog.addEventListener('cancel',e=>{
+  if(bloque){e.preventDefault();volver()}
+ });
+ vista.onclick=()=>{lista=!lista;dibujar()};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing){
+   const unica=grid.querySelectorAll('.ce-ficha');
+   if(unica.length===1){e.preventDefault();unica[0].click()}
+  }
+ };
+ $('.ce-cerrar').onclick=()=>dialog.close();
+ $('.ce-vacio button').onclick=()=>{grupo=input.value=estado.value='';dibujar()};
+ input.oninput=estado.onchange=()=>dibujar();
+ $('.ce-modos').onclick=e=>{
+  const btn=e.target.closest('[data-modo]');if(btn)cambiar(btn.dataset.modo);
+ };
+ scroller.onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  const {marca,ver,ficha,practicar,mapa}=btn.dataset;
+  const regreso=()=>({tipo:modo==='mapas'?'lista':'personajes',modo,bloque,grupo,
+   texto:input.value,estado:estado.value,scroll:scroller.scrollTop,origen});
+  if(mapa){const desde=regreso();dialog.close();abrirMapa(mapa,desde);return}
+  if(btn.dataset.bloque){
+   origen=scroller.scrollTop;bloque=btn.dataset.bloque;
+   dibujar();grid.querySelector('.ce-ficha')?.focus({preventScroll:true});return;
+  }
+  if(practicar){cambiar('agrupar',practicar);panel.querySelector('h3').focus({preventScroll:true});return}
+  if(marca){
+   const aprendido=btn.getAttribute('aria-pressed')!=='true';
+   const retrato=aprendido&&btn.closest('.ce-nombre');
+   registrar(marca,aprendido);
+   dibujar(true);
+   // El filtro de pendientes puede haber retirado esta tarjeta.
+   if(retrato)celebrar?.(grid.querySelector('[data-marca="'+marca+'"]')?.closest('.ce-nombre')?.querySelector('img'),dialog);
+  }else if(ver){
+   cambiar('parcial');
+   if(ver==='extra'){estado.value='extra';dibujar();estado.focus({preventScroll:true})}
+   else{
+    const bloque=$('#ce-'+ver);
+    scroller.scrollTop+=bloque.getBoundingClientRect().top-scroller.getBoundingClientRect().top-10;
+    bloque.querySelector('[data-marca]')?.focus({preventScroll:true});
+   }
+  }else if(ficha){
+   const aprendido=!!btn.closest('.ce-nombre.sabido');
+   const desde=regreso();dialog.close();elegir(ficha,aprendido,desde);
+  }
+ };
+ dialog.addEventListener('click',e=>{
+  if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
+ });
+ return {
+  abrir(vista,anterior){
+   dialog.showModal();
+   if(vista==='agrupaciones')cambiar('agrupar','extras');
+   else{
+    cambiar(vista==='mapas'?'mapas':anterior?.modo==='todos'?'todos':'clase');
+    if(anterior){
+     bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
+     input.value=anterior.texto||'';estado.value=anterior.estado||'';dibujar();
+    }
+   }
+   if(modo==='agrupar')$('.ce-modos [data-modo=agrupar]').focus({preventScroll:true});
+   else{
+    scroller.scrollTop=anterior?.scroll||0;
+    if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
+   }
+  },
+  actualizar(){dibujar(true)}
+ };
+}

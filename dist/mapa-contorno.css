@@ -1,0 +1,14 @@
+/* A moldura fica atrás das palavras, das setas e de seus alvos de clique. */
+#gc-camada{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.gc-grupo{cursor:grab;touch-action:none}
+.gc-fundo{fill:currentColor;fill-opacity:.055;fill-rule:evenodd;stroke:currentColor;stroke-opacity:.82;stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.gc-borda{fill:none;stroke:transparent;stroke-width:16;vector-effect:non-scaling-stroke}
+.gc-alca rect{fill:#141b31;stroke:currentColor;stroke-width:1.6}
+.gc-alca path{fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:3.2}
+#board:not(.hand,.linking,.multi,.tr-activo,.memo-picking,.dragging) .gc-grupo :is(.gc-borda,.gc-fundo,.gc-alca rect,.gc-alca path){pointer-events:visiblePainted}
+#board:not(.hand,.linking,.multi,.tr-activo,.memo-picking) .node :is(.gv-pasta,.gv-marca){cursor:grab}
+.gc-grupo:is(:hover,.gc-movendo) .gc-fundo{stroke-opacity:1;stroke-width:2.5;fill-opacity:.10}
+.gc-grupo:is(:hover,.gc-movendo) .gc-alca rect{fill:currentColor}
+.gc-grupo:is(:hover,.gc-movendo) .gc-alca path{stroke:#13172b}
+#board.dragging .gc-grupo,#board.dragging .node :is(.gv-pasta,.gv-marca){cursor:grabbing}
+#board:is(.multi,.tr-activo,.linking) .gc-grupo{opacity:.48}

@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {tituloDireto} from '../dist/mapa-titulo.js';
+import {page,makeNode,rootOf} from '../dist/mapa-modelo.js';
+
+// Campo nativo mínimo para testar o ciclo da edição sem depender de um navegador.
+function setup(t){
+ const p=page('Tema'),node=makeNode(p,rootOf(p),'Ramo','Nota preservada',{forgot:true});
+ let current=p;
+ const saves=[],events={},warnings=[];
+ const input={style:{setProperty(){}},setAttribute(k,v){this[k]=v},select(){this.selected=true},focus(){}};
+ const box={getBoundingClientRect:()=>({left:8,right:600,top:8,width:102,height:24}),classList:{add(){},remove(){}},
+  focus(){},addEventListener(){},querySelector(){return box}};
+ const env={document:{body:{append(){}},createElement:()=>input,getElementById:()=>box,
+   addEventListener:(k,callback)=>events[k]=callback},
+   innerHeight:640,window:{addEventListener:(k,callback)=>events[k]=callback},
+   getComputedStyle:()=>({fontSize:'17px',getPropertyValue:()=>''})};
+ for(const [key,value] of Object.entries(env)){
+  const before=Object.getOwnPropertyDescriptor(globalThis,key);
+  Object.defineProperty(globalThis,key,{value,configurable:true});
+  t.after(()=>before?Object.defineProperty(globalThis,key,before):delete globalThis[key]);
+ }
+ const edit=tituloDireto({page:()=>current,board:box,tabs:box,scale:()=>.4,notify:m=>warnings.push(m),
+  save:(n,value,defer)=>{n.title=value;saves.push({value,defer})}});
+ const press=(key,isComposing=false)=>input.onkeydown({key,isComposing,preventDefault(){},stopPropagation(){}});
+ return {p,node,input,events,edit,press,saves,warnings,switchPage:()=>current=page('Outra página')};
+}
+
+test('el borrado doble solo se ofrece en la selección inicial del título guardado',t=>{
+ const {edit,node,input,p}=setup(t);
+ edit.start(node);
+ input.selectionStart=0;input.selectionEnd=input.value.length;
+ assert.equal(edit.seleccionInicial(input,node.id),true);
+ assert.equal(edit.seleccionInicial(input,rootOf(p).id),false);
+ input.selectionStart=1;
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+ input.selectionStart=0;input.onpointerdown();
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+ edit.start(node);input.oninput();
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+ edit.start(node,false,()=>{});
+ input.selectionStart=input.selectionEnd=0;
+ assert.equal(edit.seleccionInicial(input,node.id),false);
+});
+
+test('editar o texto já selecionado confirma uma vez e preserva a anotação e a marca',t=>{
+ const {node,input,edit,press,saves}=setup(t);
+ edit.start(node);
+ assert.equal(input.value,'Ramo');assert.ok(input.selected);
+ input.value='  Ciclo  ';press('Enter',true);assert.equal(saves.length,0);
+ press('Enter');input.onblur();
+ assert.deepEqual(saves,[{value:'Ciclo',defer:false}]);
+ assert.equal(node.title,'Ciclo');assert.equal(node.note,'Nota preservada');assert.equal(node.forgot,true);
+});
+test('um clique dentro mantém o cursor, um clique fora da aba salva sem trocar o alvo do clique',t=>{
+ const {p,input,edit,events,saves}=setup(t);
+ edit.start(rootOf(p),true);input.value='Palavras';
+ events.pointerdown({target:input});assert.equal(saves.length,0);
+ events.pointerdown({target:{}});input.onblur();
+ assert.equal(rootOf(p).title,'Palavras');assert.deepEqual(saves,[{value:'Palavras',defer:true}]);
+});
+test('Esc, título vazio e outra página preservam o original',t=>{
+ const {node,input,edit,press,saves,switchPage}=setup(t);
+ edit.start(node);input.value='Não salvar';press('Escape');
+ edit.start(node);input.value='    ';input.onblur();
+ edit.start(node);input.value='Rascunho';switchPage();edit.place();input.onblur();
+ assert.equal(node.title,'Ramo');assert.equal(saves.length,0);
+});
+test('um título atualizado em outra aba não é sobrescrito por um rascunho anterior',t=>{
+ const {node,input,edit,press,saves,warnings}=setup(t);
+ edit.start(node);input.value='Rascunho';node.title='Atualizado';press('Enter');
+ assert.equal(node.title,'Atualizado');assert.equal(saves.length,0);assert.equal(warnings.length,1);
+});
+
+test('o ramo novo recebe o cursor sem selecionar o título provisório e continua no próximo campo',t=>{
+ const {edit,node,input,press,saves}=setup(t);
+ const words=[];
+ const create=(text,key,defer)=>{
+  words.push([text,key,defer]);
+  if(text)edit.start(node,false,create);
+ };
+ edit.start(node,false,create);
+ assert.equal(input['aria-label'],'Palavra-chave');
+ assert.equal(input.value,'');
+ assert.equal(input.hidden,false);
+ input.value='Ciclo';press('Tab');
+ assert.equal(input.value,'');assert.equal(input.hidden,false);
+ input.value='A';press('Enter');
+ input.value='B';press('Escape');
+ assert.deepEqual(words,[['Ciclo','Tab',false],['A','Enter',false],['','Escape',false]]);
+ assert.equal(input.hidden,true);
+ assert.equal(saves.length,0);
+});
+test('sair do ramo com um clique confirma a palavra uma única vez antes da próxima ação',t=>{
+ const {edit,node,input,events}=setup(t);
+ const words=[];
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='  Forma  ';
+ events.pointerdown({target:{}});
+ input.onblur();
+ assert.deepEqual(words,[['Forma','',true]]);
+});
+test('abrir Efeitos durante a digitação mantém o rascunho até a confirmação',t=>{
+ const {edit,node,input,events,press}=setup(t),words=[];
+ const target={closest:selector=>selector.includes('#fx-open')?target:null};
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='Para';
+ events.pointerdown({target});input.onblur({relatedTarget:target});
+ assert.equal(input.hidden,false);
+ assert.equal(words.length,0);
+ input.value+='sito';press('Enter');
+ assert.deepEqual(words,[['Parasito','Enter',false]]);
+});
+test('se puede continuar desde los botones de escritura con un solo guardado por paso',t=>{
+ const {node,input,edit,events}=setup(t),words=[];
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='Paso siguiente';
+ for(const control of ['[data-do=otra]','[data-do=teclas-nodo]','#teclas-nodo']){
+  const target={closest:selector=>selector.includes(control)?target:null};
+  events.pointerdown({target});
+  assert.equal(input.hidden,false);
+  assert.equal(words.length,0);
+ }
+ edit.finish(true,false,'Enter');
+ input.onblur();
+ assert.deepEqual(words,[['Paso siguiente','Enter',false]]);
+});

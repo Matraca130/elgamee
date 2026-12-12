@@ -1,3 +1,5 @@
+import { desenharPinturaComOlhos, pontoOlhoPintado } from './olhos-do-elenco.js';
+
 // Pinturas e vistas intermediárias têm o mesmo pivô de chão. A malha já foi
 // resolvida no preparo da arte; o runtime desenha um único recorte por gato.
 const largura = 160, altura = 116, chao = 105, escala = .45;
@@ -13,7 +15,7 @@ function carregar(nome) {
   return atlas;
 }
 const passada = carregar('./gato-passada.webp');
-const virada = carregar('./gato-virada.webp');
+const virada = carregar('./gato-virada.webp?v=4');
 export const passadaGatoPronta = Promise.all([passada.espera,virada.espera]).then(([ok])=>ok);
 
 export function olharGato(loc) {
@@ -43,6 +45,14 @@ const pontos = {
 };
 
 export function pontoDirecionalGato(nome, loc, final = true) {
+  if (nome === 'olho' && passada.pronto && loc) {
+    const [, , espelho, pintura] = amostra(loc, final);
+    const ponto = pontoOlhoPintado(pintura + quadroPassada(loc), esquerda, topo, largura*escala, altura*escala);
+    if (ponto) {
+      const [sx, sy, obliquo] = perspectiva(loc);
+      return [ponto[0]*espelho*(loc.lado??1)*sx + (ponto[1]-19)*obliquo, 19+(ponto[1]-19)*sy];
+    }
+  }
   const [olharX,olharY] = olharGato(loc);
   const angulo = Math.abs(Math.atan2(olharY,olharX)) / (Math.PI/4);
   const pos = Math.min(2,Math.min(angulo,4-angulo));
@@ -76,29 +86,38 @@ function amostra(loc, final) {
   // passagens após 90°, mantendo o centro da pintura até alcançar o perfil.
   if (a===0 || a===12 || a===6 || !virada.pronto) {
     const axial = virada.pronto ? a===6 : Math.abs(y)>Math.abs(x);
-    return [passada.imagem,(final?0:3)+(axial?(costas?2:1):0),160,116,axial?1:(x<0?-1:1)];
+    const linha = (final?0:3)+(axial?(costas?2:1):0);
+    return [passada.imagem,linha,axial?1:(x<0?-1:1),`p${linha}-`];
   }
-  const linha = a <= 5 ? a-1 : a===7 ? 5 : a===8 ? 6 : 11-a;
-  return [virada.imagem,(final?0:14)+(costas?7:0)+linha,80,58,a>=9?-1:1];
+  const vista = a <= 5 ? a-1 : a===7 ? 5 : a===8 ? 6 : 11-a;
+  const linha = (final?0:14)+(costas?7:0)+vista;
+  return [virada.imagem,linha,a>=9?-1:1,`v${linha}-`];
 }
 
-export function desenharPassadaGato(ctx, final, loc, pose, aparencia = {}) {
+function quadroPassada(loc) {
   const fase = loc.faseAssinada ?? loc.fase ?? 0;
   let quadro = Math.floor((fase - Math.floor(fase)) * 8);
   if (loc.reduzido) quadro = quadro < 4 ? 0 : 4;
   if (loc.acao === 'idle' && loc.intensidade < .04) quadro = 0;
+  return quadro;
+}
+
+const esquerda = -largura*escala/2, topo = 19-chao*escala;
+
+export function desenharPassadaGato(ctx, final, loc, pose, aparencia = {}) {
+  let quadro = quadroPassada(loc);
   const patada = loc.acao === 'shoot' && !aparencia.laser && !aparencia.crescente;
   if ((patada || loc.acao === 'dash') && pose.quadro >= 1) {
     quadro = pose.quadro > 2.6 ? 0 : pose.quadro >= 1.5 ? 2 : 6;
   }
-  const [imagem,linha,w,h,espelho] = amostra(loc,final);
+  const [imagem,linha,espelho,pintura] = amostra(loc,final);
   const [sx,sy,obliquo] = perspectiva(loc);
   ctx.save();
   ctx.translate(0,19);
   ctx.transform(sx,0,obliquo,sy,0,0);
   ctx.translate(0,-19);
   ctx.scale(espelho*(loc.lado??1),1);
-  ctx.drawImage(imagem,quadro*w,linha*h,w,h,
-    -largura*escala/2,19-chao*escala,largura*escala,altura*escala);
+  desenharPinturaComOlhos(ctx,[imagem,quadro*largura,linha*altura,largura,altura],pintura+quadro,
+    esquerda,topo,largura*escala,altura*escala,pose,aparencia);
   ctx.restore();
 }

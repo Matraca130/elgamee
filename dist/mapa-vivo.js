@@ -1,0 +1,187 @@
+// Permissão do computador para mapas. A conta que responde às perguntas é independente.
+const meta='atlas-viral-mapas-sync-v1';
+const oficial='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html';
+const api='/api/mapas/vinculo/';
+const data=ms=>new Date(ms).toLocaleDateString('pt-BR');
+const post=(url,body={})=>fetch(url,{method:'POST',cache:'no-store',credentials:'same-origin',redirect:'error',
+ headers:{'Content-Type':'application/json','X-Atlas':'mapa'},body:JSON.stringify(body)});
+if(globalThis.document?.querySelector?.('meta[name="atlas-plan-local"]')){
+ globalThis.addEventListener?.('online',()=>post('/atualizacao/verificar').catch(()=>{}));
+}
+async function local(path){
+ const res=await post('/sincronizar/'+path);
+ if(!res.ok)throw Error();
+ return res.json();
+}
+export function solicitarMapa(url,opcoes={}){
+ return fetch(url,{...opcoes,redirect:'error',headers:{...opcoes.headers,'X-Atlas':'mapa'}});
+}
+
+// A base comum permite distinguir alterações posteriores à criação do ZIP.
+// As assinaturas não autorizam o dispositivo nem contêm as credenciais do usuário.
+export function comBase(livro){
+ try{
+  const info=JSON.parse(localStorage.getItem(meta));
+  if(info?.userId&&Number.isSafeInteger(info.revision)&&info.base)return {...livro,baseAtlas:info};
+ }catch{}
+ return livro;
+}
+export function baseInicial(livro){
+ const info=livro?.baseAtlas;
+ if(info?.userId&&Number.isSafeInteger(info.revision)&&info.base&&typeof info.base==='object'){
+  try{if(!localStorage.getItem(meta))localStorage.setItem(meta,JSON.stringify(info))}catch{}
+ }
+ return livro;
+}
+
+function vincular(){
+ const form=document.createElement('form');
+ form.method='post';form.action='/sincronizar/iniciar';
+ document.body.append(form);
+ form.submit();
+ form.remove();
+}
+
+async function painelAtualizacao(box){
+ const secao=document.createElement('section');
+ secao.innerHTML=`<div class="mv-aparelho">
+   <span><strong>Atualização automática</strong><br><small></small></span>
+   <button type="button">Verificar agora</button>
+  </div>
+  <p role="status"></p>
+  <a hidden href="${oficial}?plan=descargar" target="_blank" rel="noopener noreferrer">Baixar novo iniciador do Atlas</a>`;
+ box.append(secao);
+ const versao=secao.querySelector('small'),botao=secao.querySelector('button');
+ const aviso=secao.querySelector('p'),link=secao.querySelector('a'),dialogo=secao.closest('dialog');
+ const mensagens={
+  atual:'Mapa atualizado.',
+  verificando:'Verificando atualizações…',
+  pronta:'O mapa será atualizado na próxima vez que você abrir o Atlas.',
+  offline:'Sem conexão. A última versão continua disponível.',
+  erro:'Não foi possível verificar o mapa. Tente de novo.',
+  incompativel:'A nova versão do mapa precisa de um iniciador mais recente.'
+ };
+ const mensagensInicio={
+  atual:'Iniciador atualizado. Ao abrir, o Atlas instala automaticamente as versões com assinatura verificada.',
+  verificando:'Verificando o iniciador…',
+  pronto:'Assinatura verificada. O novo iniciador entra em uso na próxima abertura.',
+  offline:'Sem conexão para verificar o iniciador. A versão em uso foi mantida.',
+  erro:'Falha ao verificar o iniciador. O Atlas manteve a última versão válida.',
+  recuperado:'O Atlas restaurou a última versão válida do iniciador.',
+  incompativel:'Baixe o novo ZIP para atualizar o iniciador.'
+ };
+ async function verificar(manual=false){
+  botao.disabled=true;
+  link.hidden=true;
+  aviso.textContent=mensagens.verificando;
+  try{
+   const res=await post(manual?'/atualizacao/verificar':'/atualizacao/estado');
+   if(!res.ok)throw Error();
+   const {estado,atual,novoCliente,iniciador}=await res.json();
+   if(!Object.hasOwn(mensagens,estado)||iniciador&&!Object.hasOwn(mensagensInicio,iniciador))throw Error();
+   if(Number.isFinite(atual)&&atual>0){
+    versao.textContent='Em uso · '+new Date(atual).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+   }
+   const antigo=!iniciador&&(novoCliente||estado==='incompativel');
+   link.hidden=!(antigo||iniciador==='incompativel');
+   const inicio=antigo?'Baixe o ZIP uma vez para ativar as atualizações automáticas do iniciador.':mensagensInicio[iniciador];
+   if(iniciador==='offline'&&estado==='offline')aviso.textContent='Sem conexão. O mapa e o iniciador continuam disponíveis.';
+   else if(iniciador==='pronto'&&estado==='pronta')aviso.textContent='Assinatura do iniciador verificada. O mapa e o iniciador serão atualizados na próxima abertura.';
+   else aviso.textContent=[mensagens[estado],inicio].filter(Boolean).join(' ');
+   if(estado==='verificando'||iniciador==='verificando'){
+    setTimeout(()=>{if(secao.isConnected&&(!dialogo||dialogo.open))void verificar()},2000);
+    return;
+   }
+  }catch{aviso.textContent=mensagens.erro}
+  botao.disabled=false;
+ }
+ botao.onclick=()=>verificar(true);
+ await verificar();
+}
+
+export async function painelComputador(box,{compacto=false,parar}={}){
+ box.innerHTML=`<p class="mv-info" role="status">Verificando conexão com o site…</p>`;
+ const mensagem=box.querySelector('p');
+ try{
+  const conta=await local('estado');
+  if(!box.isConnected)return;
+  const botao=document.createElement('button');
+  botao.type='button';
+  if(!conta.conectado){
+   mensagem.textContent=compacto?'Mapas salvos neste computador.':'Conecte este computador para receber e enviar alterações automaticamente. Seus mapas locais serão reunidos com os da conta escolhida.';
+   botao.className='mv-acao primary';
+   botao.textContent='Sincronizar com o site';
+   botao.onclick=vincular;
+  }else{
+   if(compacto){
+    box.hidden=true;
+    return;
+   }
+   mensagem.textContent='Computador vinculado a '+(conta.email||'sua conta do Atlas')+' até '+data(conta.expira)+'. Você pode trabalhar sem conexão. Os mapas serão atualizados quando a internet voltar.';
+   botao.className='mv-sair';
+   botao.textContent='Desconectar este computador';
+   botao.onclick=async()=>{
+    botao.disabled=true;
+    try{
+     const {revocado}=await local('desconectar');
+     parar?.();
+     mensagem.textContent=revocado?'Computador desconectado. Seus mapas continuam aqui.':
+      'Conexão local removida. Confira os acessos no site quando estiver online.';
+     botao.remove();
+    }catch{
+     mensagem.textContent='Não foi possível confirmar a desconexão. Verifique o acesso no site.';
+     botao.disabled=false;
+    }
+   };
+  }
+  box.append(botao);
+ }catch{mensagem.textContent='Abra o Atlas no computador para verificar a sincronização.'}
+ if(!compacto&&box.isConnected)await painelAtualizacao(box);
+}
+
+export async function painelSite(box,estatico){
+ if(estatico){
+  box.innerHTML=`<p>A prévia do jogo salva os mapas neste navegador.</p><a href="${oficial}">Abrir o site com sincronização</a>`;
+  return;
+ }
+ box.innerHTML=`<p role="status">Verificando sua conta…</p>`;
+ const texto=box.querySelector('p');
+ try{
+  const res=await fetch(api+'estado',{cache:'no-store',redirect:'error'});
+  if(res.status===401){
+   texto.textContent='Entre com a mesma conta usada no computador para atualizar o mapa nos dois lugares.';
+   const a=document.createElement('a');
+   a.target='_top';
+   a.href='/signin-with-chatgpt?return_to=%2Fmapa-mental.html';
+   a.textContent='Entrar com ChatGPT';
+   box.append(a);return;
+  }
+  if(!res.ok)throw Error();
+  const {email,dispositivos}=await res.json();
+  texto.textContent=email?'Conta do site · '+email:'Conta conectada ao site';
+  const orientacao=document.createElement('p');
+  orientacao.textContent='Na edição para computador, escolha “Sincronizar com o site”. Depois, as mudanças aparecem nos dois mapas em poucos segundos.';
+  box.append(orientacao);
+  if(!dispositivos.length)return;
+  const grupo=document.createElement('details');
+  const resumo=document.createElement('summary');
+  const atualizar=()=>{resumo.textContent='Computadores vinculados ('+grupo.querySelectorAll('button').length+')'};
+  grupo.append(resumo);box.append(grupo);
+  for(const item of dispositivos){
+   const linha=document.createElement('div'),info=document.createElement('span'),botao=document.createElement('button');
+   info.textContent='Conectado em '+new Date(item.creado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · até '+data(item.expira);
+   botao.type='button';botao.textContent='Desconectar';botao.className='mv-sair';
+   botao.onclick=async()=>{
+    botao.disabled=true;
+    try{
+     const result=await post(api+'revocar',{id:item.id});
+     if(!result.ok&&result.status!==404)throw Error();
+     linha.remove();atualizar();orientacao.textContent='Acesso removido. As cópias dos mapas foram mantidas.';
+    }catch{botao.disabled=false;orientacao.textContent='Não foi possível remover o acesso. Tente de novo.'}
+   };
+   linha.className='mv-aparelho';
+   linha.append(info,botao);grupo.append(linha);
+  }
+  atualizar();
+ }catch{texto.textContent='Não foi possível verificar os computadores vinculados. Seus mapas continuam disponíveis neste navegador.'}
+}

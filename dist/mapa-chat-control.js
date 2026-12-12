@@ -1,0 +1,91 @@
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos} from './mapa-chat-ramas.js';
+
+// La respuesta se trata como texto. Solo un pedido explícito puede convertir su lista en títulos.
+export function titulosDeLista(texto) {
+ const lineas=texto.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const marca=/^(?:[-*•]|\d{1,2}[.)])\s+/;
+ const lista=lineas.filter(s=>marca.test(s));
+ if(!lista.length||lista.length>20)return [];
+ const titulos=lista.map(s=>s.replace(marca,'').split(/\s+—\s+/)[0].replace(/^\*\*(.+?)\*\*$/,'$1').trim());
+ return titulos.every(s=>s.length&&s.length<=120)?titulos:[];
+}
+
+export function propuesta(page,id,texto,respuesta,modo) {
+ if(modo==='nota')return proponerNota(page,id,texto);
+ if(modo==='lista'||/^(?:cre[aá]|creame|creáme|crear|cria|crie|arm[aá])\s+(?:las?\s+|os\s+)?ram[ao]s\s+(?:con eso|com isso|con (?:esa|la|tu) respuesta|(?:de|con) (?:esa|la) lista|de eso|a partir de (?:esta|la) respuesta)[.!]?$/iu.test(texto)){
+  const titulos=titulosDeLista(respuesta);
+  return titulos.length?proponerTitulos(page,id,titulos):{error:'Necesito una lista de títulos. Podés decir «Creá las ramas A y B».'};
+ }
+ return proponerRamas(page,id,texto);
+}
+
+// La vista previa pertenece a una sola revisión. El reloj de estudio puede seguir corriendo.
+export function autorizacion(p,plan) {
+ let activo=true;
+ return {
+  cancelar(){activo=false},
+  confirmar(actual,guardar){
+   if(!activo)return false;
+   activo=false;
+   if(actual!==p)throw Error('El mapa cambió. Volvé a hacer el pedido para revisar la lista actualizada.');
+   const copia=structuredClone(actual);
+   const seleccion=aplicarRamas(copia,plan);
+   guardar(copia,seleccion);
+   return true;
+  }
+ };
+}
+
+export function voz({Speech,idioma,estado,recibido,fallo}) {
+ let activo=null;
+ function cancelar(){
+  const mic=activo;
+  activo=null;
+  if(mic){
+   estado(false);
+   try{mic.abort()}catch{}
+  }
+ }
+ function iniciar(){
+  if(activo){cancelar();return}
+  try{
+   const mic=new Speech();
+   activo=mic;
+   mic.lang=idioma();
+   mic.continuous=false;
+   mic.interimResults=true;
+   mic.onresult=e=>{
+    if(activo!==mic)return;
+    let texto='',final=true;
+    for(const r of Array.from(e.results)){
+     texto+=' '+r[0].transcript;
+     if(r.isFinal===false)final=false;
+    }
+    texto=texto.trim();
+    if(!final){estado(true,texto);return}
+    cancelar();
+    if(texto)recibido(texto);
+    else fallo('No escuché la pregunta. Probá otra vez o escribila.');
+   };
+   mic.onerror=e=>{
+    if(activo!==mic)return;
+    cancelar();
+    fallo(['not-allowed','service-not-allowed'].includes(e.error)?
+     'El micrófono está bloqueado. Podés escribir o habilitarlo en tu navegador.':
+     'No se pudo reconocer tu voz. Probá otra vez o escribí tu pregunta.');
+   };
+   mic.onend=()=>{
+    if(activo!==mic)return;
+    activo=null;
+    estado(false);
+    fallo('No escuché la pregunta. Probá otra vez o escribila.');
+   };
+   estado(true);
+   mic.start();
+  }catch{
+   cancelar();
+   fallo('El dictado no está disponible. Escribí tu pregunta.');
+  }
+ }
+ return {iniciar,cancelar};
+}

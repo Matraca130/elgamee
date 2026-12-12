@@ -5,7 +5,7 @@ export const comprimentosPassada = Object.freeze({
 
 export function criarLocomocao() {
   return {
-    fase: 0, faseAssinada: 0, intensidade: 0, andando: false, vista: 'perfil',
+    fase: 0, faseAssinada: 0, intensidade: 0, impulsoVisual: 0, andando: false, vista: 'perfil',
     lado: 1, ladoVisual: 1, setorVisual: 0, giro: 0,
     direcaoX: 1, direcaoY: 0, olharX: 1, olharY: 0,
     alvoOlharX: 1, alvoOlharY: 0, rastroX: 1, rastroY: 0,
@@ -55,6 +55,7 @@ export function atualizarLocomocao(estado, dx, dy, dt, {
   const andando = !suspenso && distancia > .001;
   estado.andando = andando;
   const amplitude = andando ? Math.min(1, distancia / (dt * velocidade)) : 0;
+  estado.impulsoVisual += ((amplitude-estado.intensidade) - estado.impulsoVisual) * -Math.expm1(-dt * 22);
   estado.intensidade += (amplitude - estado.intensidade) * -Math.expm1(-dt * 21);
   if (!andando && estado.intensidade < .005) estado.intensidade = 0;
   if (andando) {

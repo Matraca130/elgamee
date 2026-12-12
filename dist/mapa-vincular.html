@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d101a">
+<meta name="referrer" content="same-origin">
+<title>Sincronizar mapas · Atlas Viral</title>
+<link rel="stylesheet" href="./mapa-vincular.css">
+<script type="module" src="./mapa-vincular.js"></script>
+</head>
+<body>
+<main>
+ <header>
+  <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+   <g stroke="#afa3ff" stroke-width="2.3" fill="none"><ellipse cx="20" cy="20" rx="18" ry="8.2" transform="rotate(44 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="8.2" transform="rotate(-44 20 20)"/></g>
+   <circle cx="20" cy="20" r="4.4" fill="#ccc3ff"/><circle cx="33" cy="8" r="3.6" fill="#65e9cc"/>
+  </svg> Atlas Viral
+ </header>
+ <h1>Sincronizar seus mapas</h1>
+ <p id="conta" role="status">Verificando sua conta…</p>
+ <div id="detalhes" hidden>
+  <p>As edições feitas aqui vão aparecer no computador e vice-versa. Se você editar o mesmo trecho nos dois lugares, o Atlas preserva as versões em conflito.</p>
+  <p>Ao autorizar, este computador poderá ler e editar os mapas desta conta por 90 dias. Você pode desconectá-lo em <strong>Salvamento e cópias</strong>. Os PDFs continuam em cada aparelho.</p>
+  <p class="alerta">Autorize apenas se você iniciou a conexão no Atlas deste computador.</p>
+ </div>
+ <p id="aviso" role="alert"></p>
+ <a id="login" class="principal" target="_top" hidden>Entrar com ChatGPT</a>
+ <button id="aprovar" class="principal" hidden>Autorizar sincronização</button>
+ <a id="voltar" href="./mapa-mental.html">Voltar ao mapa</a>
+</main>
+</body>
+</html>
