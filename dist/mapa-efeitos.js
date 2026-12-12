@@ -267,6 +267,11 @@ export function installEffects(board,onStyle){
  return state;
 }
 
+// A mesma marca para títulos, ramos e palavras. Sem nós extras quando desmarcado.
+const planeta='<i class="pulse-space" aria-hidden="true"><i class="pulse-orbit"></i>'+
+ '<i class="pulse-star">'+icon('star')+'</i></i>';
+export function marcaEssencial(n){return n.pulse?planeta:''}
+
 // Uma operação em lote não deve iniciar centenas de animações individuais.
 // As partículas têm vida curta, mesmo quando o nó sai do DOM antes do fim.
 const faiscas=new WeakMap();

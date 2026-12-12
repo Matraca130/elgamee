@@ -41,17 +41,17 @@
 #tamano-varias{gap:5px;align-items:center}
 #multi-bar.ba-multi #tamano-varias .tamano-texto{display:none}
 #atajos-nodo [data-atajo=esencial],:is(#selection,#multi-bar) [data-do=pulse]{
- color:var(--star,#ffdb50);background:#3c301c;gap:5px;
+ color:var(--star,var(--essential-light));background:var(--essential-ink);gap:5px;
  font-weight:680;font-size:.875rem;white-space:nowrap
 }
 :is(#selection,#multi-bar) [data-do=pulse]{padding-inline:9px}
 #multi-bar [data-do=pulse] svg{width:18px;height:18px}
 #atajos-nodo [data-atajo=esencial].en-memoria[aria-pressed=true]{--star:#48f5db;background:#082f32}
 #atajos-nodo [data-atajo=esencial][aria-pressed=true] svg,#multi-bar [data-do=pulse][aria-pressed=true] svg{fill:currentColor}
-#multi-bar [data-do=pulse][aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffdb50}
-#multi-bar [data-do=pulse][aria-pressed=mixed]{outline:1px dashed #ffdb50;outline-offset:-2px}
+#multi-bar [data-do=pulse][aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--essential-light)}
+#multi-bar [data-do=pulse][aria-pressed=mixed]{outline:1px dashed var(--essential-light);outline-offset:-2px}
 #atajos-nodo [data-atajo=esencial]:is(:hover,:focus-visible),
-:is(#selection,#multi-bar) [data-do=pulse]:is(:hover,:focus-visible){background:#ffdf80;color:#2e2108}
+:is(#selection,#multi-bar) [data-do=pulse]:is(:hover,:focus-visible){background:var(--star,var(--essential-light));color:#12112a}
 @container map (max-width:510px){
  #selection [data-do=pulse] span,#multi-bar:not(.ba-multi) [data-do=pulse] span{display:none}
  :is(#selection,#multi-bar) [data-do=pulse]{min-height:38px;min-width:38px}

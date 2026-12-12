@@ -6,7 +6,7 @@
 }
 #board[data-palette=pastel]{--intensity:.67}
 #board[data-palette=classic]{--intensity:.23;background-color:#0c101b}
-#stars,#lights,#stars i,#lights i,.fx-burst,.pulse-star,.node.pulse:after{pointer-events:none;position:absolute}
+#stars,#lights,#stars i,#lights i,.fx-burst{pointer-events:none;position:absolute}
 #stars{inset:0;overflow:hidden;opacity:var(--intensity);background:
  radial-gradient(ellipse at 12% 30%,#7641ff14,transparent 37%),
  radial-gradient(ellipse at 92% 23%,#09fcd111,transparent 33%),
@@ -95,12 +95,17 @@
 @keyframes map-flow-small{
  0%,30%{offset-distance:0%;opacity:0}41%{opacity:.88}68%{opacity:.94}78%,100%{offset-distance:100%;opacity:0}
 }
-/* O destaque acompanha a palavra. A cor original do ramo continua nas conexões. */
+/* A órbita fica atrás da palavra. O ::after do nó fica livre para a sequência e a seleção. */
+:root{
+ --essential-light:#c3b4ff;--essential-text:#ede9ff;--essential-ink:#211c40
+}
 .node.pulse,#selection{
- --star:#ffdb50;--star-text:#fff28c;--star-ink:#392906
+ --star:var(--essential-light);--star-text:var(--essential-text);--star-ink:var(--essential-ink);
+ --sky:#8953ff;--rim:#70baff
 }
 .node.pulse.forgot,#selection:has([data-do=pulse][aria-pressed=true]):has(.action-memory[aria-pressed=true]){
- --star:#48f5db;--star-text:#88ffef;--star-ink:#082f32
+ --star:#48f5db;--star-text:#88ffef;--star-ink:#082f32;
+ --sky:#13c6bc;--rim:#7dfaff
 }
 #selection [data-do=pulse]{color:var(--star)}
 #selection [data-do=pulse][aria-pressed=true]{
@@ -113,30 +118,63 @@
 }
 #board .node.pulse:not(.rs-aviso) .title-text{
  color:var(--star-text);
- text-shadow:0 1px 2px #080a19,0 0 10px color-mix(in srgb,var(--star) 46%,transparent)
+ text-shadow:0 1px 3px #030418,0 0 6px #06071e
 }
-.node.pulse:after{
- content:'';inset:-4px;border-radius:inherit;border:2px solid var(--star);opacity:.85;
- box-shadow:0 0 6px color-mix(in srgb,var(--star) 56%,transparent),
-  0 0 20px color-mix(in srgb,var(--star) 32%,transparent),
-  inset 0 0 17px color-mix(in srgb,var(--star) 16%,transparent)
+#board .branch.pulse:where(:not(.memory-glow,.memo-target,.multi-elegida,.rs-aviso,.etapa-mapa)){
+ background-color:#090a1e;background-image:linear-gradient(135deg,#0c0c20,#080918);
+ border-color:color-mix(in srgb,var(--sky) 45%,#1c1a36)
 }
-.node.pulse .pulse-star{
- z-index:1;display:grid;place-items:center;top:-15px;left:12%;
- width:23px;height:23px;border-radius:50%;background:#121528;color:var(--star);
- box-shadow:0 0 0 1px currentColor,0 0 10px color-mix(in srgb,currentColor 56%,transparent)
+.pulse-space{
+ position:absolute;pointer-events:none;user-select:none;inset:0;z-index:-1;
+ color:var(--star);--dust:color-mix(in srgb,var(--sky) 22%,transparent)
 }
-.node.pulse .pulse-star svg{width:18px;height:18px;fill:currentColor;stroke-width:1.4}
-.node.leaf.pulse:has(.fold):not(.etapa-mapa) .pulse-star{top:auto;bottom:-15px;left:calc(50% - 11.5px)}
-/* Nos mapas maiores, preservar todos os destaques e animar o ponto em uso. */
-.fx-active:not(.fx-dense) .node.pulse,
-.fx-active.fx-dense .node.pulse:is(.selected,:hover,:focus-within){
- --pulso:map-pulse;--cintilar:map-glint
+/* Não incluir na órbita a margem lateral dos atalhos de Memória e Olvidos. */
+#board .leaf:not(:has(.fold),.routed,.etapa-mapa) .pulse-space{--pulse-end:66px}
+#board .leaf.left .pulse-space{left:var(--pulse-end,0)}
+#board .leaf.right .pulse-space{right:var(--pulse-end,0)}
+#board.compact .leaf:not(:has(.fold),.routed,.etapa-mapa) .pulse-space{--pulse-end:50px}
+#board.compact .leaf.left:not(.nested,:has(.fold)) .pulse-space{left:0;right:var(--pulse-end,0)}
+.node.center .pulse-star{left:26%}
+/* Uma única linha, com as laterais esmaecidas junto às conexões. */
+.pulse-orbit{
+ position:absolute;inset:1px -8px;border-radius:50%;transform:skewY(-4deg);
+ border:1px solid var(--dust);
+ border-top-color:color-mix(in srgb,var(--star) 50%,transparent);
+ border-bottom-color:color-mix(in srgb,var(--rim) 70%,transparent);
+ background:radial-gradient(ellipse at 72% 33%,var(--dust),transparent 54%),#070819eb
 }
-.fx-active:not(.ba-marcando) .node.pulse:after{animation:var(--pulso,none) 2.7s ease-in-out infinite}
-.fx-active .pulse-star{animation:var(--cintilar,none) 2.7s ease-in-out infinite}
-@keyframes map-pulse{0%,100%{opacity:.68}48%{opacity:1}}
-@keyframes map-glint{0%,100%{transform:scale(.98) rotate(-2deg)}48%{transform:scale(1.08) rotate(6deg)}}
+.pulse-orbit:after{
+ content:'';position:absolute;top:0;left:0;width:3.5px;height:3.5px;border-radius:50%;
+ background:var(--star-text);box-shadow:0 0 4px var(--sky);
+ offset-path:ellipse(50% 50% at 50% 50%);offset-distance:85%
+}
+/* O planeta ocupa a margem que o mapa já reserva à estrela. */
+.pulse-star{
+ position:absolute;display:grid;place-items:center;left:34%;top:-13px;margin-left:-10.5px;
+ width:21px;height:21px;border-radius:50%;color:var(--star-text);
+ background:radial-gradient(circle at 69% 75%,#06071b 24%,#171739 52%,var(--sky) 69%,var(--star) 79%);
+ box-shadow:inset .6px .8px 0 var(--star),0 0 0 1px #08091a
+}
+.node.leaf:has(.fold):not(.etapa-mapa) .pulse-star{top:auto;bottom:-13px}
+.pulse-star:before{
+ content:'';position:absolute;inset:6px -6px;border-radius:50%;transform:rotate(-23deg);
+ border:1px solid var(--star);border-bottom-color:var(--rim);
+ clip-path:polygon(0 0,21% 0,21% 50%,79% 50%,79% 0,100% 0,100% 100%,0 100%)
+}
+.pulse-star svg{position:relative;width:13px;height:13px;fill:currentColor;stroke-width:1.2}
+.fx-active.fx-orbit:not(.fx-dense) .pulse-orbit:after,
+.fx-active.fx-orbit.fx-dense .node:is(.selected,:hover,:focus-within) .pulse-orbit:after{
+ animation:map-satellite 12s linear infinite
+}
+@keyframes map-satellite{to{offset-distance:185%}}
+/* O centro já possui uma órbita própria. */
+.center .pulse-orbit{display:none}
+@media(hover:hover) and (pointer:fine){
+ .node.pulse:not(:hover,:focus-within,.selected) :is(.flag,.miss-node)[aria-pressed=false]:not(.has-details){
+  background:#101326;
+  & svg{opacity:.78}
+ }
+}
 .fx-burst{width:0;height:0;top:50%;left:0;z-index:3}
 .node.right .fx-burst,.compact .node .fx-burst{left:auto;right:0}
 .fx-active .fx-burst i{
@@ -150,10 +188,10 @@
  100%{transform:rotate(var(--angle)) translateX(var(--alcance)) scale(.2);opacity:0}
 }
 #board.fx-active #nodes .halo,#board.fx-active #nodes .halo:before,#board.fx-active #nodes .halo:after,
-#board.fx-active #nodes .node.pulse:after,#board.fx-active #nodes .pulse-star{animation-delay:var(--map-phase,0ms)}
+#board.fx-active #nodes .pulse-orbit:after{animation-delay:var(--map-phase,0ms)}
 /* O gesto acompanha o ponteiro. Só a decoração de fundo faz uma pausa. */
-#board:is(.fx-hidden,.dragging,.fx-interacting) :is(.pulse-star,#stars i,#lights i),
-#board:is(.fx-hidden,.dragging,.fx-interacting) .node.pulse:after,
+#board:is(.fx-hidden,.dragging,.fx-interacting) :is(#stars i,#lights i),
+#board:is(.fx-hidden,.dragging,.fx-interacting) .pulse-orbit:after,
 #board:is(.fx-hidden,.dragging,.fx-interacting) .halo:before,
 #board:is(.fx-hidden,.dragging,.fx-interacting) .halo:after{animation-play-state:paused!important}
 

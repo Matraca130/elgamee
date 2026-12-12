@@ -61,7 +61,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=gestos-1';
-import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,celebrate,syncPhase,renderLights} from './mapa-efeitos.js?v=gestos-1';
+import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,celebrate,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=orbita-1';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=essencial-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
@@ -515,7 +515,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const flag=n===draft?.node?'':botaoMemoria(n);
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${marcaEssencial(n)}</div>`;
  }).join('');
  paintPoints();
  syncPhase(nodes);
@@ -1501,7 +1501,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Passe o mouse sobre uma palavra e clique na estrela, ou selecione uma ou várias palavras e toque em <b>Essencial</b>. A estrela destaca e amplia o título para pelo menos 160%. Toque de novo para voltar ao tamanho anterior. Na bolinha de atalhos, <b>Ver essenciais</b> reúne os pontos de cada ramo em letras grandes.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
-  <p>Abra <b>Efeitos</b> nos três pontos do mapa. Em <b>Tons do ramo</b>, cada tema dá a cor às suas palavras. Em <b>Por nível</b>, a cor depende da distância ao centro. Escolha um tamanho uniforme ou ajuste os títulos por nível. A estrela destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista.</p>
+  <p>Abra <b>Efeitos</b> nos três pontos do mapa. Em <b>Tons do ramo</b>, cada tema dá a cor às suas palavras. Em <b>Por nível</b>, a cor depende da distância ao centro. Escolha um tamanho uniforme ou ajuste os títulos por nível. A estrela coloca um pequeno planeta com anéis e uma órbita violeta junto à palavra. Ao guardá-la também em <b>Memória</b>, o destaque fica turquesa e a palavra ganha uma estrela na lista.</p>
   <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
   <p>Digite direto no mapa ou clique em <b>+ Paso</b>. <kbd>Enter</kbd> salva e abre o próximo passo. Com o campo vazio, <kbd>Enter</kbd> termina. <kbd>Esc</kbd> descarta só o texto em edição e sai. Clique de novo em uma palavra ou no × da barra para retirá-la da sequência. Reabra pelo seletor de sequências ou clique numa seta e em <b>Editar secuencia</b>. <b>Todo el grupo</b> inclui o grupo inteiro. Para alinhar irmãos como etapas de um ciclo, use <b>En columna</b>.</p>
   <p>Para escrever dentro de um grupo, passe o mouse sobre o nome e clique no <b>+</b> da mesma cor. Para incluir uma palavra existente, arraste-a até o contorno acender e solte. <kbd>Esc</kbd> cancela o arraste e <b>Desfazer</b> restaura o ramo.</p>
@@ -1588,10 +1588,8 @@ function ajustarTexto(accion,directo){
  commit(()=>estrella?alternarEsencial(elegidas):cambiarTamano(elegidas,accion),false,false,ancla);
  // La selección por círculos ya se restaura en render.
  if(varias&&!paginaMarcada){setTool('multi');multi.definir(ids)}
- if(estrella&&elegidas[0].pulse){
-  if(!varias)followWord(ancla);
-  celebrate(graph.map.get(ancla)?.el);
- }
+ // O próprio título já responde ao gesto, sem uma segunda chuva de faíscas.
+ if(estrella&&elegidas[0].pulse&&!varias)followWord(ancla);
  if(directo)return;
  const barra=varias?$('#tamano-varias'):selection;
  const clave=estrella?'pulse':'texto-'+accion;
