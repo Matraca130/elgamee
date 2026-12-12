@@ -17,8 +17,8 @@ export function cambioTecla(valor,inicio,fin,tecla,limite=-1){
 const letras=['qwertyuiop','asdfghjklñ','zxcvbnm','áéíóúü,.'];
 const signos=['1234567890','+-=/%()*²³','¿?¡!:;#','@_"–.,&$'];
 
-export function tecladoRaton({host,words,speech,onSend}){
- const campos=[words,speech];
+export function tecladoRaton({host,words,speech,onSend,onNext}){
+ const campos=[words,speech].filter(Boolean);
  let campo=words,mayus=false,numeros=false;
  const modos=new Map();
  host.setAttribute('role','group');
@@ -65,8 +65,9 @@ export function tecladoRaton({host,words,speech,onSend}){
  const acciones=fila();
  const modo=tecla(acciones,'123','Números y símbolos',()=>{numeros=!numeros;actualizar()},'especial');
  tecla(acciones,'Espacio','',()=>escribir(' '),'espacio');
- tecla(acciones,'↵','Nueva línea',()=>escribir('\n'),'especial');
- const enviar=tecla(acciones,'Al mapa','',()=>{
+ const otra=onNext&&tecla(acciones,'Otra','Guardar y continuar',onNext,'especial');
+ if(!otra)tecla(acciones,'↵','Nueva línea',()=>escribir('\n'),'especial');
+ const enviar=tecla(acciones,otra?'Listo':'Al mapa','',()=>{
   onSend(campo);
   elegir(campo);
  },'enviar');
@@ -84,8 +85,9 @@ export function tecladoRaton({host,words,speech,onSend}){
  }
  function elegir(field){
   campo=field;
-  enviar.title=campo===words?'Agregar palabras clave':'Organizar la explicación';
+  enviar.title=otra?'Guardar palabra':campo===words?'Agregar palabras clave':'Organizar la explicación';
   enviar.disabled=!campo.value.trim();
+  if(otra)otra.disabled=enviar.disabled;
  }
  for(const field of campos){
   field.addEventListener('focus',()=>{if(!host.hidden)elegir(field)});

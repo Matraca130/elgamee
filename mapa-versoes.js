@@ -40,3 +40,52 @@ export function copiasDaFicha(book,protegida){
  return new Set(normalizadas.filter(p=>p.id!==book.current&&!p.study?.session&&!protegida?.(p.id)&&
   chave(p)===base).map(p=>p.id));
 }
+
+// El editor, el buscador y Personajes trabajan sobre una sola ficha por forma.
+// El formato v1 sigue llevando todos los registros, incluso a equipos antiguos.
+// Guardamos el orden original para que abrir el mapa no genere una revisión.
+export function libroDeTrabajo(completo,anteriores=[]){
+ const elegidas=new Map(anteriores.filter(p=>p.personaje).map(p=>[p.personaje,p.id]));
+ const activas=abasDoMapa(completo,elegidas).map(a=>a.p);
+ if(activas.length===completo.pages.length)return completo;
+ const ids=new Set(activas.map(p=>p.id));
+ return {...completo,pages:activas,resguardos:completo.pages.filter(p=>!ids.has(p.id)),
+  orden:completo.pages.map(p=>p.id)};
+}
+
+export function libroCompleto(libro){
+ if(!libro.resguardos)return libro;
+ const {resguardos,orden,...resto}=libro;
+ const pendientes=new Map([...libro.pages,...resguardos].map(p=>[p.id,p]));
+ const pages=[];
+ for(const id of orden)if(pendientes.has(id)){
+  pages.push(pendientes.get(id));pendientes.delete(id);
+ }
+ pages.push(...pendientes.values());
+ return {...resto,pages};
+}
+
+// Esta preferencia es del navegador. Sólo contiene IDs, no duplica los apuntes.
+export function guardadoLocal(libro){
+ const completo=libroCompleto(libro);
+ if(!libro.resguardos?.length)return completo;
+ const formas=new Set(libro.resguardos.map(p=>p.personaje));
+ return {...completo,fichasActivas:libro.pages.filter(p=>formas.has(p.personaje)).map(p=>p.id)};
+}
+
+export function leerTrabajo(datos){
+ const completo=readBook(datos);
+ const elegidas=new Set(Array.isArray(datos.fichasActivas)?datos.fichasActivas:[]);
+ return libroDeTrabajo(completo,completo.pages.filter(p=>elegidas.has(p.id)));
+}
+
+export function recuperarFicha(libro,ficha){
+ const i=libro.resguardos?.indexOf(ficha)??-1;
+ if(i===-1)return false;
+ const j=libro.pages.findIndex(p=>p.personaje===ficha.personaje);
+ if(j===-1)return false;
+ libro.resguardos[i]=libro.pages[j];
+ libro.pages[j]=ficha;
+ libro.current=ficha.id;
+ return true;
+}

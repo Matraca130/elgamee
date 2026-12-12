@@ -1,0 +1,44 @@
+#atajos-nodo{
+ position:absolute;z-index:2;display:flex;align-items:center;gap:2px;touch-action:none;
+ padding:3px;border:1px solid #54617d;border-radius:14px;background:#171e30;
+ box-shadow:0 4px 14px #02061080
+}
+#atajos-nodo.antes{flex-direction:row-reverse}
+#atajos-nodo button{
+ height:32px;min-width:32px;min-height:32px;padding:0;gap:4px;white-space:nowrap;
+ border-radius:10px;line-height:1;font-size:.875rem;font-weight:700
+}
+#atajos-nodo [data-atajo=palabra],#selection .otra-palabra,
+#selection:not(.se-lateral) [data-do=add]{background:#b9aaff;color:#15142d}
+#atajos-nodo [data-atajo=etapa],#selection .otra-etapa{background:#89efd6;color:#0d2e33;padding-inline:7px}
+#atajos-nodo [data-atajo=mover]{cursor:grab;color:#c2cae4;min-width:25px}
+#atajos-nodo [data-atajo=mover]:active{cursor:grabbing}
+#atajos-nodo button:hover,#atajos-nodo button:focus-visible,#selection .otra-palabra:hover,#selection .otra-etapa:hover{color:#15192c;background:#fff}
+#atajos-nodo svg{width:19px;height:19px;stroke-width:2.4}
+#atajos-nodo [data-atajo=etapa] svg{width:16px;height:16px}
+#selection .otra-palabra,#selection .otra-etapa{font-size:.875rem;gap:4px;padding-inline:9px;font-weight:700;white-space:nowrap}
+#selection:not(.se-lateral) [data-do=add]{order:-2}
+#selection:not(.se-lateral) [data-do=add]:hover{background:#e8e1ff}
+#selection [data-do=teclas-nodo]{background:#292f47;color:#d9d4ff;padding:5px 8px}
+#selection [data-do=teclas-nodo] svg{width:21px;height:21px}
+#selection [data-do=teclas-nodo]:is(:hover,[aria-pressed=true]){background:#504682;color:white}
+#teclas-nodo{
+ position:fixed;z-index:9;width:min(420px,calc(100vw - 12px));padding:7px;
+ border:1px solid #505b79;border-radius:16px;box-shadow:0 10px 24px #060b2199;
+ background:#161c2e;user-select:none;touch-action:manipulation
+}
+#teclas-nodo>div{display:flex;gap:4px}
+#teclas-nodo>div+div{margin-top:4px}
+#teclas-nodo button{
+ flex:1;min-width:0;height:clamp(24px,7dvh,36px);min-height:0;padding:0;
+ border-radius:7px;font-size:1rem;color:#fafbff;background:#303852
+}
+#teclas-nodo .especial{flex:1.6;color:#e4dfff;background:#423d64}
+#teclas-nodo .espacio{flex:3}
+#teclas-nodo .enviar{flex:2;background:#8aefd8;color:#142934;font-weight:700}
+#teclas-nodo button:hover:enabled,#teclas-nodo button[aria-pressed=true]{background:#bcafff;color:#1c1637}
+#teclas-nodo button:active:enabled{transform:translateY(1px)}
+@container map (max-width:470px){
+ #selection:has([data-do=otra]) :is(.action-pin,.action-memory){flex-basis:auto}
+ #selection:has([data-do=otra]) :is(.action-pin,.action-memory) span{display:none}
+}

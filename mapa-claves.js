@@ -1,4 +1,6 @@
 import {find,rootOf} from './mapa-modelo.js';
+import {esCiclo} from './mapa-ciclo-plantillas.js';
+import {agregarEtapas} from './mapa-ciclo-modelo.js';
 import {agregarPalabras} from './mapa-palabras.js';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -81,8 +83,10 @@ export function organizarClaves(p,texto,contexto='',destinoId=null){
    if(!id||usadas.has(id))return false;
    usadas.add(id);return true;
   });
+  const continuar=padre.ciclo||esCiclo(padre)&&!p.nodes.some(n=>n.parent===padre.id);
   const r=agregarPalabras(p,padre,nuevas.join('\n'));
   if(r.error)return r;
+  if(continuar&&r.added.length)agregarEtapas(p,padre,r.added.map(n=>({id:n.id})));
   if(r.added.length)for(let n=padre;n;n=find(p,n.parent))if(n.collapsed)n.collapsed=false;
   return {added:r.added,duplicates:entradas.length-r.added.length};
  }

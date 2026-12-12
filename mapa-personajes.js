@@ -1,3 +1,5 @@
+import {bloquesDeCursada} from './mapa-bloques.js';
+import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js';
 import {agrupaciones} from './mapa-agrupaciones-panel.js';
 import {planDeEstudio} from './mapa-cursada.js';
 import {icon} from './mapa-icones.js';
@@ -15,7 +17,7 @@ export function botonTema(n,titulo){
  const accion=(n.completo?'Reabrir ':'Completar ')+titulo;
  return '<button type="button" class="marcar-tema" lang="es" title="'+accion+'" aria-label="'+accion+'" aria-pressed="'+!!n.completo+'">'+icon('check')+'</button>';
 }
-export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
+export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:actualId,retrato,abrirMapa}){
  const dialog=document.createElement('dialog');
  dialog.id='catalogo-estudio';dialog.lang='es';dialog.setAttribute('aria-labelledby','ce-titulo');
  dialog.innerHTML=`
@@ -23,10 +25,12 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
    <div class="ce-head">
     <h2 id="ce-titulo">Personajes</h2>
     <div class="ce-total"><span aria-live="polite"></span><progress></progress></div>
+    <button class="ce-vista" type="button"></button>
     <button class="ce-cerrar" aria-label="Cerrar" type="button">${icon('close')}</button>
    </div>
    <div class="ce-modos" role="group" aria-label="Qué estudiar">
     <button data-modo="clase">Cursada</button>
+    <button data-modo="mapas">Mis mapas</button>
     <button data-modo="parcial">Parciales</button>
     <button data-modo="agrupar">Agrupaciones</button>
     <button data-modo="todos">Todos · ${personajes.size}</button>
@@ -36,17 +40,20 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
     <label>${icon('search')}<input type="search" aria-label="Buscar nombre o consigna" placeholder="Buscar nombre o consigna" autocomplete="off"></label>
     <select aria-label="Progreso" class="ce-estado"></select>
    </div>
+   <div class="ce-ruta" hidden><button type="button">${icon('undo')}Volver</button><strong></strong></div>
    <div class="ce-grupos" role="group" aria-label="Grupos"></div>
   </div>
   <section class="ag-practica" aria-label="Practicar agrupaciones" hidden></section>
   <div class="ce-scroll">
    <div class="ce-resumen"></div>
    <div class="ce-grid"></div>
+   <div class="ce-pendientes"></div>
    <div class="ce-vacio" hidden><p>No hay resultados con esos filtros.</p><button>Limpiar filtros</button></div>
   </div>`;
  document.body.append(dialog);
  const $=q=>dialog.querySelector(q),grid=$('.ce-grid'),scroller=$('.ce-scroll'),input=$('input'),estado=$('select');
- let modo='clase',grupo='',pos=0;
+ const vista=$('.ce-vista'),ruta=$('.ce-ruta');
+ let modo='clase',grupo='',bloque='',lista=false,origen=0;
  const grupos=['',...new Set([...personajes.values()].map(f=>f.grupo))].map(nombre=>{
   const btn=document.createElement('button');btn.textContent=nombre||'Todos';
   btn.onclick=()=>{grupo=nombre;dibujar()};
@@ -60,18 +67,23 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
  const panel=$('.ag-practica'),barra=$('.ag-filtros');
  const practica=agrupaciones({panel,barra,plan:()=>planDeEstudio(paginas(),repaso()),total,parciales:()=>cambiar('parcial')});
  function cambiar(vista,serie){
-  modo=vista;input.value=grupo='';
+  modo=vista;input.value=grupo=bloque='';lista=false;
   const juego=modo==='agrupar';
   panel.hidden=barra.hidden=!juego;
-  $('.ce-controles').hidden=$('.ce-grupos').hidden=scroller.hidden=juego;
+  $('.ce-controles').hidden=scroller.hidden=juego;
+  $('.ce-grupos').hidden=ruta.hidden=true;
+  $('.ce-vista').hidden=juego||modo==='parcial';
+  estado.hidden=modo==='mapas';
+  $('.ce-total').hidden=modo==='mapas';
+  $('#ce-titulo').textContent=modo==='mapas'?'Mis mapas':'Personajes';
   for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
   if(juego){practica.abrir(serie);return}
-  estado.innerHTML=filtros[modo].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
-  input.placeholder={clase:'Buscar nombre o sigla',todos:'Buscar personaje o forma',parcial:'Buscar nombre o consigna'}[modo];
+  estado.innerHTML=(filtros[modo]||[]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  input.placeholder={clase:'Buscar nombre, tema o sigla',mapas:'Buscar en mis mapas',todos:'Buscar personaje o forma',parcial:'Buscar nombre o consigna'}[modo];
+  input.setAttribute('aria-label',input.placeholder);
   dibujar();
  }
  cambiar(modo);
- const normalizar=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f.-]/g,'');
  function total(listos,cantidad,titulo){
   const texto=`${listos} de ${cantidad} ${titulo}`;
   $('.ce-total span').textContent=texto;
@@ -130,19 +142,29 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
   const extras=pendientes.filter(x=>coincide(x.grupo,x.nombre+' '+x.titulo));
   const resumen=$('.ce-resumen');
   if(modo==='clase'){
-   total(clases.filter(x=>x.sabe).length,clases.length,'nombres de cursada');
-   const lista=clases.filter(x=>coincide(x.grupo,[x.nombre,x.detalle,x.grupo,...x.formas.map(f=>f.busqueda)].join(' '))&&
-    (!estado.value||x.sabe===(estado.value==='completo')));
-   if(extras.length&&estado.value!=='completo'){
-    resumen.innerHTML=`<section class="ce-extras">
+   const bloques=bloquesDeCursada(clases),unidad=bloques.find(b=>b.id===bloque);
+   const opciones=unidad?.clases||clases;
+   total(opciones.filter(x=>x.sabe).length,opciones.length,unidad?'aprendidos':'nombres de cursada');
+   const portada=!bloque&&!lista&&!grupo&&!estado.value&&!input.value.trim();
+   ruta.hidden=!bloque;
+   if(bloque)ruta.querySelector('strong').textContent=unidad?.titulo||'Toda la cursada';
+   $('.ce-grupos').hidden=portada||!!unidad;
+   grid.classList.toggle('ce-portada',portada);
+   if(portada)grid.innerHTML=galeriaTemas(bloques);
+   else{
+    const temas=new Map(bloques.flatMap(b=>b.clases.map(c=>[c.id,b.area+' '+b.titulo])));
+    const visibles=opciones.filter(x=>coincide(x.grupo,[x.nombre,x.detalle,x.grupo,temas.get(x.id),...x.formas.map(f=>f.busqueda)].join(' '))&&
+     (!estado.value||x.sabe===(estado.value==='completo')));
+    grid.innerHTML=visibles.map(tarjeta).join('');
+   }
+   if(!unidad&&extras.length&&estado.value!=='completo'){
+    $('.ce-pendientes').innerHTML=`<section class="ce-extras">
      <div class="ce-cabecera"><h3>${icon('flag')}${extras.length} ${extras.length===1?'extra pendiente':'extras pendientes'}</h3>
       <div class="ce-accesos"><button data-ver="extra">Ver consignas ${icon('pages')}</button>
        <button data-practicar="extras">${icon('play')}Practicar agrupaciones</button></div></div>
      <div>${extras.map(x=>`<button data-ver="${x.consigna}" title="Ver ${x.titulo}">${x.nombre}</button>`).join('')}</div>
     </section>`;
    }
-   if(lista.length)resumen.innerHTML+=`<p class="ce-ayuda">GP Cursada · 2.º parcial. Tocá el dibujo para abrir la ficha o marcá «Lo sé» si recordás el nombre.</p>`;
-   grid.innerHTML=lista.map(tarjeta).join('');
   }else{
    const activas=consignas.filter(p=>p.activa);
    total(activas.filter(p=>p.completa).length,activas.length,'consignas resueltas');
@@ -165,13 +187,22 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
   if(modo==='agrupar'){practica.abrir();return}
   const scroll=conservar?scroller.scrollTop:0;
   const actual=dialog.querySelector(':focus');
-  const selector=actual?.dataset.marca?`[data-marca="${actual.dataset.marca}"]`:actual?.dataset.ficha?`[data-ficha="${actual.dataset.ficha}"]`:null;
+  const selector=actual?.dataset.bloque?`[data-bloque="${actual.dataset.bloque}"]`:
+   actual?.dataset.mapa?`[data-mapa="${CSS.escape(actual.dataset.mapa)}"]`:
+   actual?.dataset.marca?`[data-marca="${actual.dataset.marca}"]`:actual?.dataset.ficha?`[data-ficha="${actual.dataset.ficha}"]`:null;
   const pregunta=actual?.closest('.ce-pregunta')?.id;
   const anterior=conservar&&selector?actual.getBoundingClientRect().top:null;
   for(const g of grupos)g.btn.setAttribute('aria-pressed',String(grupo===g.nombre));
-  $('.ce-resumen').innerHTML='';
+  $('.ce-resumen').innerHTML=$('.ce-pendientes').innerHTML='';
+  grid.classList.remove('ce-portada');
   grid.classList.toggle('ce-parciales',modo==='parcial');
-  if(modo==='todos')atlas();else foco();
+  grid.classList.toggle('ce-lista',lista);
+  vista.innerHTML=lista?icon('layout')+'Galería':icon('pages')+'Lista';
+  $('.ce-grupos').hidden=modo==='mapas';
+  if(modo==='todos')atlas();
+  else if(modo==='mapas'){
+   grid.innerHTML=buscarMapas(mapas(),input.value).map(x=>tarjetaMapa(x,actualId(),retrato)).join('');
+  }else foco();
   $('.ce-vacio').hidden=!!(grid.childElementCount||$('.ce-extras'));
   scroller.scrollTop=scroll;
   if(anterior!==null){
@@ -179,9 +210,26 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
    if(siguiente){
     siguiente.focus({preventScroll:true});
     scroller.scrollTop+=siguiente.getBoundingClientRect().top-anterior;
-   }else estado.focus({preventScroll:true});
+   }else (estado.hidden?input:estado).focus({preventScroll:true});
   }
  }
+ function volver(){
+  const id=bloque;
+  bloque=grupo=input.value=estado.value='';lista=false;dibujar();
+  scroller.scrollTop=origen;
+  grid.querySelector('[data-bloque="'+id+'"]')?.focus({preventScroll:true});
+ }
+ ruta.querySelector('button').onclick=volver;
+ dialog.addEventListener('cancel',e=>{
+  if(bloque){e.preventDefault();volver()}
+ });
+ vista.onclick=()=>{lista=!lista;dibujar()};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing){
+   const unica=grid.querySelectorAll('.ce-ficha');
+   if(unica.length===1){e.preventDefault();unica[0].click()}
+  }
+ };
  $('.ce-cerrar').onclick=()=>dialog.close();
  $('.ce-vacio button').onclick=()=>{grupo=input.value=estado.value='';dibujar()};
  input.oninput=estado.onchange=()=>dibujar();
@@ -190,7 +238,14 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
  };
  scroller.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
-  const {marca,ver,ficha,practicar}=btn.dataset;
+  const {marca,ver,ficha,practicar,mapa}=btn.dataset;
+  const regreso=()=>({tipo:modo==='mapas'?'lista':'personajes',modo,bloque,grupo,
+   texto:input.value,estado:estado.value,scroll:scroller.scrollTop,origen});
+  if(mapa){const desde=regreso();dialog.close();abrirMapa(mapa,desde);return}
+  if(btn.dataset.bloque){
+   origen=scroller.scrollTop;bloque=btn.dataset.bloque;
+   dibujar();grid.querySelector('.ce-ficha')?.focus({preventScroll:true});return;
+  }
   if(practicar){cambiar('agrupar',practicar);panel.querySelector('h3').focus({preventScroll:true});return}
   if(marca){
    const aprendido=btn.getAttribute('aria-pressed')!=='true';
@@ -209,21 +264,26 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
    }
   }else if(ficha){
    const aprendido=!!btn.closest('.ce-nombre.sabido');
-   dialog.close();elegir(ficha,aprendido);
+   const desde=regreso();dialog.close();elegir(ficha,aprendido,desde);
   }
  };
- dialog.addEventListener('close',()=>pos=scroller.scrollTop);
  dialog.addEventListener('click',e=>{
   if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
  });
  return {
-  abrir(vista){
+  abrir(vista,anterior){
    dialog.showModal();
    if(vista==='agrupaciones')cambiar('agrupar','extras');
-   else dibujar();
+   else{
+    cambiar(vista==='mapas'?'mapas':anterior?.modo==='todos'?'todos':'clase');
+    if(anterior){
+     bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
+     input.value=anterior.texto||'';estado.value=anterior.estado||'';dibujar();
+    }
+   }
    if(modo==='agrupar')$('.ce-modos [data-modo=agrupar]').focus({preventScroll:true});
    else{
-    scroller.scrollTop=pos;
+    scroller.scrollTop=anterior?.scroll||0;
     if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
    }
   },
