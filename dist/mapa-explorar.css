@@ -155,7 +155,10 @@
 .xp-tour ol{margin:4px 0;padding-left:28px}
 .xp-pie{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;border-top:1px solid #344359;padding:13px}
 .xp-pie button{min-height:44px;border:1px solid #415778;padding:8px 15px;color:#e4ebfa;font-size:.95rem}
-.xp-pie button:is(.xp-otra,.xp-avanzar){color:var(--xp-verde);border-color:var(--xp-verde);background:#163949}
+.xp-indice label{flex:none}
+.xp-indice span{min-width:0;overflow-wrap:anywhere}
+.xp-pie button.xp-subciclo{color:var(--xp-lila);border-color:#9083cb;background:#2b294a}
+.xp-pie button:is(.xp-otra,.xp-avanzar,.xp-retomar){color:var(--xp-verde);border-color:var(--xp-verde);background:#163949}
 .xp-pie button:is(:hover,:focus-visible){background:#284866;color:white}
 @media(max-width:620px){
  .xp-grafo{flex-direction:column;gap:26px;min-height:0;margin:18px 0}

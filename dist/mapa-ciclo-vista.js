@@ -79,9 +79,12 @@ export function dibujar(el,p,ancla,actual,conectando,ocultas){
   const detalle=oculta?'':esc([et.lugar,et.hospedador].filter(Boolean).join(' · '));
   const nombre=oculta?'¿Qué sigue?':esc(n.title);
   const marcas=oculta?'':(n.forgot?icon('flag'):'')+(faltan.has(n.id)?'<i>'+icon('doubt')+'</i>':'');
-  return `<button class="bc-etapa ${oculta?'bc-oculta':''}" style="${centro(pt)};width:${px(pt.ancho)};height:${px(pt.alto)}" data-etapa="${et.id}" aria-pressed="${actualizada}" title="${nombre}${detalle?' · '+detalle:''}" ${conectando&&actualizada?'disabled':''}>
+  const total=!oculta&&!conectando&&n.ciclo?.etapas.length;
+  const rotulo=total?'Abrir subciclo de '+nombre+' · '+total+(total===1?' etapa':' etapas'):'';
+  const acceso=total?`<button type="button" class="bc-atajo" data-bc="subciclo" data-id="${et.id}" style="${centro({x:pt.x-pt.ancho/2+29,y:pt.y+21})}" aria-label="${rotulo}" title="${rotulo}">${icon('cycle')}<span>${total}</span></button>`:'';
+  return `<button class="bc-etapa ${oculta?'bc-oculta':total?'bc-con-sub':''}" style="${centro(pt)};width:${px(pt.ancho)};height:${px(pt.alto)}" data-etapa="${et.id}" aria-pressed="${actualizada}" title="${nombre}${detalle?' · '+detalle:''}" ${conectando&&actualizada?'disabled':''}>
    <span class="bc-nro">${i+1}</span><span class="bc-texto"><strong>${nombre}</strong>${detalle?'<span>'+detalle+'</span>':''}${tags?'<span class="bc-tags">'+tags+'</span>':''}</span>
-   ${marcas?'<span class="bc-marcas">'+marcas+'</span>':''}</button>`;
+   ${marcas?'<span class="bc-marcas">'+marcas+'</span>':''}</button>${acceso}`;
  }).join('');
  const f=personajes.get(p.personaje);
  const hayCruces=enlaces.some(({de,a})=>indices.get(a)!==(indices.get(de)+1)%etapas.length);

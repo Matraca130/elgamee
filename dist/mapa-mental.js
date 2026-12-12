@@ -1,7 +1,7 @@
 import {puntosLibres} from './mapa-puntos-libres.js';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
-import {explorarPalabra} from './mapa-explorar.js?v=recorrido-1';
+import {explorarPalabra} from './mapa-explorar.js?v=subciclos-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
@@ -34,7 +34,7 @@ import {grupoNoMapa} from './mapa-reagrupar.js?v=bolinha-1';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
-import {editorCiclo} from './mapa-ciclo.js?v=recorrido-1';
+import {editorCiclo} from './mapa-ciclo.js?v=subciclos-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=recorrido-1';
 import {tempoDeEstudo} from './mapa-tempo.js?v=tempo-final-3';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
@@ -520,9 +520,10 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const texto=hojasError(n,'title',escape,porId.get(n.correccionId))||'<strong><span class="title-text">'+label+'</span></strong>';
   const {titulo:title,aria}=sinalGrupo(grupos,n.id,texto,escape);
   const desc=hojasError(n,'note',escape)||(n.note?`<span class="desc">${escape(n.note)}</span>`:'');
-  const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
-   '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="Abrir ciclo biológico" title="Abrir ciclo biológico">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
   const orden=etapas.get(n.id);
+  const abrirCiclo=orden&&n.ciclo?'Abrir subciclo':'Abrir ciclo biológico';
+  const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
+   '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="'+abrirCiclo+'" title="'+abrirCiclo+'">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
   const numero=orden?'<span class="bc-orden" aria-hidden="true">'+orden+'</span>':'';
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
   const content=isBase?`<div class="halo">${retrato(p)}${botonRepaso(p)}</div>${title}`:
@@ -624,7 +625,7 @@ function edgeAction(erase){
  const {origen,destino,manual,ancla}=info;
  if(!erase){
   if(info.secuencia)iniciarTramo([],'clic',info.secuencia.id);
-  else if(edge.item.ciclo)ciclos.abrir(find(p,edge.node));
+  else if(edge.item.ciclo)ciclos.abrir(find(p,edge.node),null,'etapa');
   else editRoute(origen,manual||destino);
   return;
  }
@@ -909,6 +910,7 @@ function positionActions(continua=false){
   const agrupar=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)?
    '<button class="group-open" data-do="agrupar" title="Selecionar palavras para agrupar (G)" lang="pt-BR" aria-controls="multi-bar">'+icon('folder')+'Agrupar</button>':'';
   const secuencia='<button class="se-abrir" data-do="secuencia" title="Secuencia desde esta palabra (S)" lang="es">'+icon('cycle')+'Secuencia</button>';
+  const subciclo=q.etapa?'<button class="bc-subciclo" data-do="subciclo" lang="es" title="'+(q.n.ciclo?'Abrir':'Crear')+' subciclo">'+icon('cycle')+'Subciclo</button>':'';
   const seguir=q.etapa||q.n.ciclo?'<button class="se-sumar" data-do="siguiente" title="Insertar la siguiente etapa" lang="es">'+icon('plus')+'Etapa</button>':'';
   const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema (clic derecho)" lang="es">'+icon('flow')+'Palabras</button>';
   const error='<button class="marcar-error" lang="es" data-do="error" aria-controls="corregir-palabra" title="Marcar o corregir un error">'+
@@ -916,7 +918,7 @@ function positionActions(continua=false){
   const otra=draft?'<button type="button" data-do="otra" class="'+(draft.desde===undefined?'otra-palabra':'otra-etapa')+'" lang="es" title="Guardar y seguir escribiendo al mismo nivel">'+icon('plus')+(draft.desde===undefined?'Otra palabra':'Etapa')+'</button>':'';
   const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
   const explorar=draft?'':'<button type="button" data-do="explorar" lang="es" aria-haspopup="dialog" title="Explorar las conexiones de esta palabra">'+icon('flow')+'Explorar</button>';
-  const html=explorar+otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+  const html=explorar+otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+subciclo+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
   if(html!==conteudoBarra){selection.innerHTML=html;conteudoBarra=html}
   alvoBarra=q;
   selection.classList.toggle('se-lateral',!!q.etapa&&!draft);
@@ -1717,6 +1719,9 @@ function act(key,anchor){
   case 'volver':volver();break;
   case 'list':fichas.abrir('mapas');break;
   case 'personajes':fichas.abrir();break;
+  case 'subciclo':
+   if(n&&!draft){titles.finish(true);setTool('select');ciclos.abrir(n,null,'subciclo')}
+   break;
   case 'ciclo':{
    const id=anchor.closest('.node')?.dataset.id;
    titles.finish(true);setTool('select');
@@ -2479,7 +2484,20 @@ const ciclos=editorCiclo({
  alSalir:(id,anclaId,editado)=>{
   const n=find(page(),id);
   if(editado||n)autoFit=false;
-  if(!n){render(autoFit,chosen||anclaId);return}
+  if(!n){
+   render(autoFit,chosen||anclaId);
+   // Si al crear el subciclo la columna salió de la pantalla, traer la
+   // etapa de origen a la vista sin cambiar el zoom ni la selección.
+   const q=editado&&graph.map.get(anclaId);
+   if(q?.el&&q.etapa&&q.n.ciclo){
+    const {w,h,top,bottom,cx,cy}=frame(),{z}=view;
+    const x=view.x+q.x*z,y=view.y+q.y*z;
+    if(x<q.w*z/2||x>w-q.w*z/2||y<top+q.h*z/2||y>h-bottom-q.h*z/2){
+     view={x:cx-q.x*z,y:cy-q.y*z,z};transform(true);
+    }
+   }
+   return;
+  }
   let expandido=false;
   for(let a=find(page(),n.parent);a;a=find(page(),a.parent)){
    if(a.collapsed){a.collapsed=false;expandido=true}
