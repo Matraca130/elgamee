@@ -1,0 +1,79 @@
+svg.mt-art{display:block;width:100%;height:100%;pointer-events:none}
+/* Os grupos espelhados/rotacionados pelo SVG preservam a origem (0, 0). */
+.mt-art :where(g[class]){transform-box:view-box;transform-origin:60px 48px}
+.mt-art .mt-art-respirar{transform-origin:60px 38px;animation:mt-art-respirar 1.65s ease-in-out both}
+.mt-art .mt-art-fluxo{animation:mt-art-fluxo 1.2s ease-in-out both;filter:drop-shadow(0 0 2px #fffbcd88)}
+.mt-art .mt-art-casca{transform-origin:31px 48px;animation:mt-art-casca 1.45s ease-in-out both}
+.mt-art .mt-art-nascer{transform-origin:49px 59px;animation:mt-art-nascer 1.5s ease-out both}
+.mt-art .mt-art-onda{animation:mt-art-onda 1.6s ease-in-out both}
+.mt-art .mt-art-girar{animation:mt-art-girar 1.55s ease-in-out both}
+.mt-art .mt-art-encaixar{animation:mt-art-encaixar 1.25s ease-in-out both}
+.mt-art .mt-art-pulso{transform-box:fill-box;transform-origin:center;animation:mt-art-pulso 1s ease-in-out both}
+.mt-art .mt-art-asa{transform-origin:51px 43px;animation:mt-art-asa .26s ease-in-out 6}
+.mt-art .mt-art-corrente{animation:mt-art-corrente 1.32s ease-in-out both}
+.mt-art .mt-art-inclinar{animation:mt-art-inclinar 1.5s ease-in-out both}
+.mt-art .mt-art-lente{animation:mt-art-lente 1.5s ease-in-out both}
+
+@keyframes mt-art-respirar{
+ 0%,100%{transform:scale(1)}
+ 43%,55%{transform:scale(1.09,1.13)}
+ 86%{transform:scale(.97,.95)}
+}
+@keyframes mt-art-fluxo{
+ 0%{stroke-dashoffset:0;opacity:0}
+ 20%{opacity:1}
+ 84%,100%{stroke-dashoffset:-99;opacity:1}
+}
+@keyframes mt-art-casca{
+ 0%,18%{transform:translate(3px,3px) rotate(18deg)}
+ 25%{transform:rotate(13deg)}
+ 50%{transform:translate(-4px,0) rotate(-5deg)}
+ 100%{transform:none}
+}
+@keyframes mt-art-nascer{
+ 0%,22%{transform:scale(.1);opacity:0}
+ 36%{opacity:1}
+ 67%{transform:scale(1.05) rotate(-4deg)}
+ 100%{transform:none;opacity:1}
+}
+@keyframes mt-art-onda{
+ 0%,100%{d:path("M15 61C24 4 50 20 55 50S88 93 104 32")}
+ 30%{d:path("M15 61C32 25 43 7 60 46S81 78 104 32")}
+ 68%{d:path("M15 61C14 22 42 5 52 42S98 109 104 32")}
+}
+@keyframes mt-art-girar{
+ 0%{transform:rotate(-42deg) scale(.9)}
+ 65%{transform:rotate(7deg) scale(1.03)}
+ 100%{transform:none}
+}
+@keyframes mt-art-encaixar{
+ 0%,17%{transform:translate(-12px,-7px) rotate(-5deg)}
+ 65%{transform:translate(1px,1px)}
+ 100%{transform:none}
+}
+@keyframes mt-art-pulso{
+ 0%,100%{transform:scale(1)}
+ 25%{transform:scale(.77)}
+ 60%{transform:scale(1.13);opacity:.78}
+}
+@keyframes mt-art-asa{
+ 0%,100%{transform:rotate(0)}
+ 50%{transform:rotate(29deg)}
+}
+@keyframes mt-art-corrente{
+ 0%{transform:translate(-8px,8px)}
+ 64%{transform:translate(5px,-4px)}
+ 100%{transform:none}
+}
+@keyframes mt-art-inclinar{
+ 0%,100%{transform:none}
+ 32%{transform:rotate(-12deg) scale(.92)}
+ 69%{transform:rotate(8deg)}
+}
+@keyframes mt-art-lente{
+ 0%,100%{transform:none}
+ 30%{transform:translateX(-4px);opacity:.45}
+ 65%{transform:translateX(6px)}
+}
+.mt-estatico .mt-art *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.mt-art *{animation:none!important}}

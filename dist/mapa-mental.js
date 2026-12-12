@@ -1,3 +1,4 @@
+import {animacoesTermos} from './mapa-termos-painel.js?v=termos-1';
 import {barraMapa} from './mapa-barra.js?v=grupos-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
@@ -31,7 +32,7 @@ import {grupoNoMapa} from './mapa-reagrupar.js?v=bolinha-1';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
-import {editorCiclo} from './mapa-ciclo.js?v=escala-1';
+import {editorCiclo} from './mapa-ciclo.js?v=termos-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
@@ -48,8 +49,8 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=pasos-2';
 import {dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=pasos-2';
-import {memoria} from './mapa-memoria.js?v=tela-1';
-import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
+import {memoria} from './mapa-memoria.js?v=termos-1';
+import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
@@ -221,9 +222,15 @@ function remember(before,correcao){
  if(historyStack.length>60)historyStack.shift();
  future.length=0;
 }
+const termos=animacoesTermos({board,livro:()=>book,elemento:id=>graph?.map.get(id)?.el,modal,escape});
+$('#fx-termos').onclick=()=>{$('#fx-close').click();comandoRapido('termos')};
 let pendingTitle=false,pendingAnchor,pendingBurst;
 const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,
- save:(n,value,defer)=>commit(()=>{if(value!==n.title)delete n.correccionId;n.title=value},autoFit,defer)
+ save:(n,value,defer)=>{
+  const antes={title:n.title,note:n.note};
+  commit(()=>{if(value!==n.title)delete n.correccionId;n.title=value},autoFit,defer);
+  termos.escrever(n,antes,null,defer);
+ }
 });
 const campoDirecto=$('#map-title-editor'),panelTeclas=$('#teclas-nodo');
 const respaldo=respaldoEtapa();
@@ -252,6 +259,7 @@ function registrarCambio(change,correcao){
  change();
  limpiarPares(page());
  if(oldPage!==page()){
+  termos.limpar();
   if(book.pages.includes(oldPage))navegacion.guardarFicha(oldPage.id,oldChosen,autoFit?null:view,board);
   suspendStudy(oldPage);
  }
@@ -522,6 +530,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   multi.definir(ids);multi.repintar();
  }
  bolinha?.atualizar();
+ termos.redesenhou();
  if(pendingBurst){
   if(!draft&&chosen===pendingBurst)followWord(pendingBurst);
   celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null;
@@ -991,6 +1000,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    '<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
    const title=$('#title').value.trim(),note=$('#note').value.trim();
    if(!title||note.length>16000)return false;
+   const antes=node&&{title:node.title,note:node.note};
    commit(()=>{
     if(node){
      if(node.color!==color){
@@ -1015,6 +1025,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
     reflow(false);persist();
    }
    if(!node)celebrate(graph.map.get(chosen)?.el);
+   termos.escrever(node||selected(),antes);
   },node?'Salvar':'Adicionar');
  controlesOlvido($('#edit-marks'),page(),node,{toggle:(item,value)=>pendingMarks.set(item,value)});
  if(isRoot&&page().personaje){voice();return}
@@ -1036,6 +1047,7 @@ function newPage(duplicate=false){
    const src=book.pages.find(p=>p.id===$('#source').value);
    const p=copyPage(src,title,$('#mode').value);
    setTool('select');commit(()=>{book.pages.push(p);book.current=p.id;chosen=null});
+   if(!duplicate)termos.escrever(root());
   },'Criar página');
  $('#mode').onchange=e=>$('#sourceWrap').hidden=e.target.value==='empty';
 }
@@ -1101,6 +1113,7 @@ function palavrasMarcadas(){
 function comandoRapido(chave){
  if(gesture||pinch||tramo.ocupado())return;
  titles.finish(true);flushTitle();
+ if(chave==='termos'){termos.abrir();return}
  if(chave==='essenciais'){
   verEssenciais({page,modal,escape,localizarPalabra:n=>{
    if(correccion.origen())correccion.cancelar();
@@ -1186,6 +1199,7 @@ const borrado=borradoDoble({
  borrar(p,n){
   titles.finish(false);chosen=null;recent=null;
   const ramas=Array.isArray(n)?n:[n];
+  termos.apagar(ramas);
   if(tool==='multi')setTool('select');
   commit(()=>{for(const rama of ramas)removeBranch(p,rama.id)},autoFit);
   board.focus({preventScroll:true});
@@ -1372,6 +1386,7 @@ $('#file').onchange=async e=>{
    const completo=libroCompleto(book);
    book=libroDeTrabajo({...completo,pages:[...completo.pages,...novas],current:primera?.id??completo.current},book.pages);
   });
+  termos.atualizar();
   if(!primera){notify('Apuntes importados. Podés verlos en Recuperar apuntes.');return}
   notify(novas.length+' página(s) importada(s).'+(ignoradas?' '+ignoradas+' já estavam no mapa.':''));
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
@@ -1996,6 +2011,7 @@ function endGesture(e){
   else marcarError(g.n,g.campo);
   return;
  }
+ if(tool==='select'&&g.n&&!g.fold&&!g.retrato&&!memory.lists.isPicking())termos.rever(g.n);
  if(tool==='select'&&g.n&&g.title){
   recent=null;flushTitle();choose(g.n.id);titles.start(g.n);return;
  }
@@ -2116,7 +2132,11 @@ document.addEventListener('keydown',e=>{
  }
  if(!ctrl&&k==='enter'&&!e.target.closest('button,a'))action=(chosen||e.target.closest('.node'))?'edit':'add';
  if(k==='tab'&&!e.shiftKey&&chosen&&document.activeElement===board)action='add';
- if(k===' '&&e.target.closest('.node')){e.preventDefault();tap(find(page(),e.target.dataset.id),!!e.target.getAttribute('aria-expanded'));return}
+ if(k===' '&&e.target.closest('.node')){
+  e.preventDefault();const atual=find(page(),e.target.dataset.id);
+  if(tool==='select'&&!e.repeat)termos.rever(atual);
+  tap(atual,!!e.target.getAttribute('aria-expanded'));return;
+ }
  if(action){e.preventDefault();act(action,e.target)}
 });
 board.addEventListener('focusin',e=>{if(!gesture&&tool==='select'&&!e.target.closest('button')&&e.target.closest('.node'))choose(e.target.closest('.node').dataset.id)});
@@ -2130,7 +2150,7 @@ function ubicarRama(node,p=page()){
  const r=elegirSalida({p,parent,node,graph,compact,efeitos});
  if(r)node.route=r;
 }
-const memory=memoria({page,selected,refreshPoints,corVisivel,save:persist,escape,notify,mark,commit,modal,
+const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVisivel,save:persist,escape,notify,mark,commit,modal,
  insertKeywords:(texto,contexto,destinoId)=>{
   let result;
   commit(()=>{
@@ -2142,6 +2162,7 @@ const memory=memoria({page,selected,refreshPoints,corVisivel,save:persist,escape
    const ultimo=result.added.at(-1),before=historyStack.at(-1),current=page();
    if(!autoFit)followWord(ultimo.id);
    for(const n of result.added.slice(-10))celebrate(graph.map.get(n.id)?.el);
+   for(const n of result.added)termos.escrever(n);
    result.canUndo=()=>page()===current&&historyStack.at(-1)===before;
    result.undo=()=>{if(result.canUndo())rewind(true)};
   }
@@ -2150,22 +2171,25 @@ const memory=memoria({page,selected,refreshPoints,corVisivel,save:persist,escape
  checkpoint:()=>{remember(JSON.stringify(book));renderTabs()},
  prepareLink:()=>{titles.finish(true);setTool('select');choose(null);recent=null},
  rememberWord:(parent,word)=>{
-  let child;
+  let child,nova;
   autoFit=false;
   commit(()=>{
    const total=page().nodes.length;
    child=marcarTrecho(page(),parent,word);
-   if(child&&page().nodes.length>total)ubicarRama(child);
+   nova=child&&page().nodes.length>total;
+   if(nova)ubicarRama(child);
   },false,false,parent.id);
   if(!child)return;
   followWord(child.id);
   celebrate(graph.map.get(child.id)?.el);
+  if(nova)termos.escrever(child);else termos.rever(child);
   notify('Palavra marcada em Memória.');
  },
  fit:()=>{if(!alterandoTela)requestAnimationFrame(()=>render(true))},
  choose:localizarPalabra,review:text=>chat(text)});
 function localizarPalabra(n){
   if(!n)return;
+  termos.rever(n);
   let expanded=false;
   for(let a=find(page(),n.parent);a;a=find(page(),a.parent)){
    if(a.collapsed){a.collapsed=false;expanded=true}
@@ -2182,6 +2206,7 @@ function localizarPalabra(n){
 function mark(n){
  if(!n)return;
  commit(()=>{n.forgot=!n.forgot},false);
+ if(!n.forgot)termos.rever(n);
  notify((n.forgot?'Guardado na Memória':'Retirado da Memória')+' · '+n.title);
 }
 // Mesmas coordenadas da tela para o teclado virtual, o título e as barras.
@@ -2266,6 +2291,7 @@ function finishDraft(word,key,defer){
   else if(child)chosen=child.id;
  },false,defer,current.at?null:parent.id);
  if(!word||child&&!$('#saved').dataset.falhaLocal)respaldo.guardar(current,'');
+ if(child)termos.escrever(child,undefined,null,defer);
  if(defer){pendingBurst=child?.id;return}
  if(current.libre){
   if(child&&['Enter','Tab','ShiftTab'].includes(key))escribirPaso();
@@ -2298,6 +2324,7 @@ new ResizeObserver(()=>{
 }).observe(board);
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,keepDraftVisible);
 const ciclos=editorCiclo({
+ reverTermo:termos.rever,escreverTermo:termos.escrever,
  // Guardar y mantener Deshacer en cada operación. El mapa de fondo se
  // distribuye una sola vez al cerrar el editor, sin encoger la vista.
  ordenar:n=>secuencia(n,null,true),page,paginas:()=>book.pages,
@@ -2337,7 +2364,7 @@ function refreshBook(next,antes=book.current){
   notify('A página ou o ramo mudou em outro dispositivo. A edição foi encerrada.');
  }
  if(tool==='tramo'&&!samePage)tramo.reanudarCopia(next.pages.find(p=>p.id===next.current));
- book=next;sessaoRevisao.receber(book);historyStack.length=future.length=0;
+ book=next;termos.atualizar();sessaoRevisao.receber(book);historyStack.length=future.length=0;
  ciclos.actualizar();
  render(!samePage||autoFit,draft?.parentId||chosen);
  keepDraftVisible();
@@ -2448,6 +2475,10 @@ if(!loadError&&!location.search){
 }
 if(!loadError)sync?.start();
 if(abrirEfeitos&&!loadError&&!box.open)$('#fx-open').click();
+if(location.search==='?animacoes=1'){
+ window.history.replaceState(null,'',location.pathname);
+ if(!loadError&&!box.open)termos.abrir('pulmoes');
+}
 const consultaInicial=new URLSearchParams(location.search);
 const resultado=consultaInicial.get('sincronizar');
 if(conPlan&&resultado){

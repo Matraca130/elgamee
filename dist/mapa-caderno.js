@@ -45,7 +45,7 @@ function visibleRows(p,selected){
  return [...flags.map(n=>({id:n.id,flag:true,side:n.memorySide||0,title:n.title})),...p.memory];
 }
 
-export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,prepareLink,refreshPoints,corVisivel=n=>topicColor(n.color)}){
+export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,prepareLink,refreshPoints,reverTermo,corVisivel=n=>topicColor(n.color)}){
  let active=null,glow=null,pending=null,section='lists',lastDual;
  const larguraInicial=readPref('largura'),alturaInicial=readPref('altura');
  let width=larguraInicial,height=alturaInicial,dimensoes={},aoAjustar;
@@ -400,7 +400,12 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   const root=el('li','memo-row'),link=button('link','Conectar',null,'memo-link');
   const body=el('div','memo-body'),actions=el('div','memo-actions');
   const more=button('more','Opções do item',()=>menu(row,more),'memo-more');
-  const show=button('eye','Revelar item',()=>{concealed.delete(row.id);refresh()},'memo-reveal');
+  const show=button('eye','Revelar item',()=>{
+   if(!concealed.delete(row.id))return;
+   refresh();
+   const termo=row.flag?find(page(),row.id):{id:row.id,title:row.text,note:''};
+   if(termo?.title.trim())reverTermo?.(termo,root);
+  },'memo-reveal');
   show.append('Mostrar');
   root.append(link,body,actions,show);
   root.dataset.row=row.id;

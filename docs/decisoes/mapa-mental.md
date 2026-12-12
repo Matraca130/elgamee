@@ -33,6 +33,7 @@ A bolinha fica sobre o mapa em todos os perfis, inclusive no modo foco. Arraste-
 - **Selecionar** permite tocar nos círculos para marcar ou desmarcar palavras e arrastar um retângulo para selecionar várias. Na barra, use **Limpar** para desmarcar todas, **Juntar** para agrupá-las ou **Secuencia** para ligá-las em ordem.
 - **Juntar** cria o grupo assim que você toca em duas palavras. Se uma já estiver selecionada, basta tocar na outra. Mesmo em ramos diferentes, elas ficam juntas em *Grupo 1*, *Grupo 2* ou no próximo nome livre, sob o ancestral comum mais próximo. Um toque em **Desfazer** restaura os ramos.
 - **Conectar** liga duas palavras, **Sequência** abre o [percurso numerado](#sequência-no-mapa) e **Enquadrar** ajusta a vista para mostrar o mapa inteiro.
+- **Animações** abre as [miniaturas dos termos](#animações-dos-termos) para repetir, ocultar ou restaurar cada uma.
 
 Para **Juntar**, escolha pelo menos dois ramos independentes. Um tópico e um descendente dele contam como um só ramo. O tema central e as etapas individuais de um ciclo ficam fora da seleção para agrupamento.
 
@@ -104,6 +105,14 @@ Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula 
 Selecione um tópico e toque na estrela **Essencial** para ampliar a palavra e destacá-la em amarelo. Se a palavra também estiver em **Memória**, o texto, o contorno, a estrela e o marcador ficam turquesa. A lista de Memória mostra uma estrela turquesa ao lado da palavra. As marcas funcionam em qualquer ordem e continuam distintas com as animações pausadas. Toque novamente na estrela para remover apenas o destaque. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
 
 As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita e os destaques usam o relógio da página para manter a continuidade durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
+
+### Animações dos termos
+
+Na bolinha de atalhos, abra [**Animações**](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?animacoes=1) para rever uma miniatura. Você pode ocultá-la e restaurá-la por termo, sem apagar a palavra ou a anotação. No mapa, a animação se repete ao clicar na palavra e ao confirmar sua exclusão. A pausa em **Efeitos** e a preferência de movimento reduzido do dispositivo suspendem o movimento.
+
+O mapa usa desenhos próprios em SVG. *Löffler* e variantes como *Loafer* mostram pulmões e preservam a grafia digitada. A partir de três confirmações nas palavras-chave e nas anotações dos tópicos, o mapa aprende palavras e expressões frequentes. Uma semente estável por termo mantém a mesma miniatura nas próximas aparições.
+
+O navegador relê as páginas ativas para reconhecer os termos. As preferências e os contadores ficam no dispositivo. O índice persistente guarda os identificadores dos termos sem copiar os textos. O reconhecimento e a geração das miniaturas funcionam localmente, sem transmitir dados.
 
 ### Onda de conclusão
 

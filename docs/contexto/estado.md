@@ -4,6 +4,8 @@ Revisado em 12 de dezembro de 2026.
 
 - **[Efeitos do mapa](../../dist/mapa-mental.html?efeitos=1)**. Combine cores e tamanhos sem alterar a ficha. **Tons do ramo** clareia a cor de cada tema conforme os tópicos se afastam do centro. **Por nível** usa a mesma cor para temas e muda a cor nos níveis seguintes. Os controles de tamanho ajustam todos os títulos juntos ou separam temas, palavras e detalhes. [Opções e preferências](../decisoes/mapa-mental.md#cores-formas-e-animações).
 
+- **[Animações dos termos](../decisoes/mapa-mental.md#animações-dos-termos)**. Na bolinha, abra **Animações** para repetir, ocultar ou restaurar uma miniatura sem apagar a palavra. *Löffler* e *Loafer* exibem a mesma imagem de pulmões. O mapa aprende expressões frequentes a partir de três confirmações.
+
 - **[Pontos essenciais](../decisoes/mapa-mental.md#tamanho-do-título)**. A estrela amplia e destaca o título em um clique. Também funciona com várias palavras de uma vez. Na bolinha, **Ver essenciais** reúne os títulos grandes por ramo, mesmo com o mapa afastado.
 
 - **[Trocar de mapa](../../dist/mapa-mental.html)**. Clique no título atual e escolha diretamente **Intestinales**, **Zoonóticos** ou outra unidade da [GP Cursada](../decisoes/mapa-mental.md#trocar-de-microorganismo-no-modo-foco). **Mis mapas** usa os mesmos grupos. A busca na barra também aceita siglas e títulos salvos.

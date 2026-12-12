@@ -49,7 +49,7 @@ export function controlesOlvido(container,p,n,{toggle,expanded=false}){
  container.append(details);
 }
 
-export function olvidos({page,selected,notify,commit,choose}){
+export function olvidos({page,selected,notify,commit,choose,reverTermo}){
  const panel=$('#miss-target'),list=$('#miss-list'),badge=$('#miss-count');
  const field=$('#miss-text'),form=$('#miss-form'),speech=$('#speech'),pin=$('#pin-speech');
  const target=()=>selected()||rootOf(page());
@@ -60,6 +60,7 @@ export function olvidos({page,selected,notify,commit,choose}){
   commit(()=>{changed=setOlvido(page(),n,value,text)},false);
   if(changed)notify((value?'Para repasar':'Ya lo recuerdo')+' · '+(text||n.title));
   else if(value)notify('Este punto ya está en Olvidos.');
+  if(changed&&!value)reverTermo?.(text?{id:n.id,title:text,note:''}:n);
  }
  function drawList(p){
   const nodes=new Map(p.nodes.map(n=>[n.id,n]));
