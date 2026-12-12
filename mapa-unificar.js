@@ -2,6 +2,19 @@ import {initial} from './mapa-exemplos.js';
 import {readBook,uid} from './mapa-modelo.js';
 import {suspendStudy} from './mapa-tempo-paginas.js';
 
+// O chamador verifica a identidade da página ou da ficha antes de comparar.
+export const semPosicao=({id,nodes,...p})=>JSON.stringify({...p,nodes:nodes.map(({dx,dy,...n})=>n)});
+
+// Para cópias antigas, o próprio aluno escolhe qual disposição manter.
+// Não agrupar por título, cruzar formas ou mexer nas cópias na importação.
+export function outrasPosicoes(book,protegida){
+ const {current,pages}=readBook(book),ativa=pages.find(p=>p.id===current);
+ if(!ativa.personaje||ativa.study?.session)return new Set();
+ const conteudo=semPosicao(ativa),completa=chave(ativa);
+ return new Set(pages.filter(p=>p.id!==current&&p.personaje===ativa.personaje&&
+  !protegida?.(p.id)&&semPosicao(p)===conteudo&&chave(p)!==completa).map(p=>p.id));
+}
+
 // As cópias antigas da importação mudavam o ID da página, mas não os dos nós.
 // Só os exemplos originais intactos podem ter todos os IDs diferentes.
 let modelos;
