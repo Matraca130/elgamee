@@ -150,7 +150,7 @@ A partir de 80 nós visíveis ou de 13 estrelas, o mapa conserva os marcadores e
 
 ### Onda de conclusão
 
-Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda. Em **Cursada**, **Lo sé** acende uma onda menor sobre o retrato visível e mantém a marca de nome independente da conclusão dos temas.
+Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda. Em **Cursada**, marcar o nível 3 acende uma onda menor sobre o retrato visível. Os dois primeiros níveis preservam a imagem sem acionar o efeito de conclusão.
 
 O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e 0,84 s no catálogo. O desenho acompanha o centro do retrato, fica atrás dos tópicos e usa uma só camada temporária. Pausar as animações ou usar movimento reduzido impede o efeito. A repetição não altera o histórico nem as marcações. O teste de ciclo de vida fica em `tests/mapa-plasma.test.mjs`.
 
@@ -256,7 +256,19 @@ Em **Parciales**, cada pergunta indica a fonte. O critério é o que a questão 
 
 O módulo mapa-cursada.js desconta primeiro os nomes conhecidos e os que ainda serão estudados na cursada. Apenas o que falta para a quantidade pedida entra nos extras. Um nome alternativo já aprendido pode substituir uma sugestão. Uma espécie aprendida ajuda com o gênero. Marcar somente o gênero não completa a espécie. Cada marca manual tem prioridade sobre o avanço calculado pelas fichas.
 
-A opção **Lo sé** não cria uma página nem completa seus oito temas. As marcas e as escolhas de perguntas ficam no campo opcional repaso do livro. A sincronização combina cada chave em separado, incluindo valores falsos explícitos. O histórico de edição do mapa preserva as escolhas. Ao importar uma cópia entram apenas marcas ausentes, inclusive se todas as páginas já existirem. Ver tests/mapa-cursada.test.mjs e tests/mapa-repaso-sync.test.mjs.
+#### Níveis de estudo
+
+Em [Cursada → Intestinales](../../dist/mapa-mental.html?personajes=1&bloque=intestinales) e nas outras unidades, cada nome tem três botões. O aluno escolhe o ponto em que está e pode voltar a um nível anterior. Tocar no número já selecionado retira a marca. A legenda mostra a quantidade em cada nível e permite filtrar os cartões. Toque no mesmo filtro para ver o conjunto novamente.
+
+| Nível | O que o aluno já consegue fazer |
+| --- | --- |
+| 1 · Comprensión inicial | Entender a ideia principal. |
+| 2 · Repetición sin mirar | Repetir de memória sem consultar os detalhes. |
+| 3 · Comprensión completa | Explicar o conteúdo com todos os detalhes. |
+
+Apenas o nível 3 conta no total de aprendidos e nas consignas de **Parciales**. **Pendientes** inclui os dois primeiros níveis e os nomes sem marca. Todas as formas de um mesmo nome compartilham um nível em **Cursada**. A escolha do aluno não cria página nem completa os oito temas. Se ainda não houve escolha manual, uma ficha concluída continua valendo como nível 3.
+
+O campo opcional `repaso` do livro mantém `true` para o antigo **Lo sé** e para o nível 3, `false` para a remoção explícita e os números 1 ou 2 para as etapas intermediárias. As opções de inclusão e as marcas de gêneros e extras continuam booleanas. A sincronização combina as chaves separadamente. Se dois dispositivos alterarem o mesmo nome de maneiras diferentes, prevalece o nível menor para revisão. O histórico preserva as escolhas. Ao importar uma cópia entram somente marcas ausentes. Ver tests/mapa-cursada.test.mjs, tests/mapa-estadios.test.mjs e tests/mapa-repaso-sync.test.mjs.
 
 ### Agrupaciones
 

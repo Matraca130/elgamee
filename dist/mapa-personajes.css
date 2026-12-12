@@ -110,13 +110,14 @@
 .ce-nombre .ce-ficha:hover{background:#aea1ff0d}
 .ce-nombre .ce-ficha>span:not(.thumb){margin-bottom:4px;font-size:.81rem}
 .ce-nombre:focus-within,.ce-nombre:hover{border-color:#9686cc}
+.ce-nombre[data-nivel="1"]{background:radial-gradient(ellipse at top,#433750,#231f2d);border-color:#a87c4c}
+.ce-nombre[data-nivel="2"]{background:radial-gradient(ellipse at top,#423767,#251f3f);border-color:#876ad2}
 .ce-nombre.sabido{background:radial-gradient(ellipse at top,#204745,#162932);border-color:#2e8077}
-.ce-nombre [data-marca],.ce-opciones button{border:1px solid #424c6b;color:#dbe0f4;border-radius:10px;font-size:.89rem;letter-spacing:-.008em;min-height:36px;padding:6px 11px;background:#1119299e}
-.ce-nombre [data-marca]{margin:0 10px}
-.ce-nombre [data-marca] svg,.ce-opciones svg{color:#8593b1}
-.ce-nombre [data-marca]:hover,.ce-opciones button:hover{border-color:#9e91dd;background:#322c50}
-.ce-nombre [aria-pressed=true],.ce-opciones button[aria-pressed=true]{background:#13413f;border-color:#2c8477;color:#96f5d8}
-.ce-nombre [aria-pressed=true] svg,.ce-opciones [aria-pressed=true] svg{color:#67efc3;stroke-width:3}
+.ce-opciones button{border:1px solid #424c6b;color:#dbe0f4;border-radius:10px;font-size:.89rem;letter-spacing:-.008em;min-height:36px;padding:6px 11px;background:#1119299e}
+.ce-opciones svg{color:#8593b1}
+.ce-opciones button:hover{border-color:#9e91dd;background:#322c50}
+.ce-opciones button[aria-pressed=true]{background:#13413f;border-color:#2c8477;color:#96f5d8}
+.ce-opciones [aria-pressed=true] svg{color:#67efc3;stroke-width:3}
 .ce-grid.ce-parciales{grid-template-columns:repeat(auto-fit,minmax(min(395px,100%),1fr))}
 .ce-pregunta{border:1px solid #343e5c;border-radius:16px;background:linear-gradient(118deg,#20283e,#192034);min-width:0;padding:17px 18px 10px;display:flex;flex-direction:column}
 .ce-cuenta{background:#3d3561;color:#ddd3ff;font-weight:700;font-size:.9rem;line-height:1;border-radius:8px;padding:7px 10px}
@@ -138,8 +139,8 @@
 .ce-otras{font-size:.825rem;color:#c6b5ff;margin-bottom:5px}
 .ce-otras summary{cursor:pointer;padding-block:5px;width:fit-content}
 .ce-otras summary:hover{color:white}
-.ce-nombre [aria-pressed=false] svg,.ce-opciones [aria-pressed=false] svg{border:1.6px solid currentColor;border-radius:50%;width:15px;height:15px}
-.ce-nombre [aria-pressed=false] path,.ce-opciones [aria-pressed=false] path{display:none}
+.ce-opciones [aria-pressed=false] svg{border:1.6px solid currentColor;border-radius:50%;width:15px;height:15px}
+.ce-opciones [aria-pressed=false] path{display:none}
 .ce-pregunta.inactiva{background:#151c2c}
 .inactiva footer{min-height:34px}
 @media(max-width:920px){
@@ -219,7 +220,9 @@
 .ce-vista svg,.ce-ruta svg{width:17px;height:17px}
 .ce-vista:not([hidden])+.ce-cerrar{margin-left:0}
 .ce-modos button{padding-inline:11px}
-.ce-ruta{display:flex;align-items:center;gap:15px;grid-column:1/-1}
+.ce-contexto{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;grid-column:1/-1;flex:1 0 100%}
+.ce-contexto:not(:has(> :not([hidden]))){display:none}
+.ce-ruta{display:flex;align-items:center;gap:15px}
 .ce-ruta button{background:#2b2547;color:#d9ceff;padding:6px 12px}
 .ce-ruta strong{font-size:1.12rem}
 .ce-pendientes:not(:empty){margin:0 27px 22px}
@@ -263,7 +266,6 @@
 .ce-grid.ce-lista{grid-template-columns:1fr;gap:7px}
 .ce-lista .ce-nombre{flex-direction:row;align-items:center;padding:0;border-radius:12px;background-image:none;background-color:#1a2031}
 .ce-lista .ce-nombre.sabido{background:#172f37}
-.ce-lista .ce-nombre [data-marca]{flex:none;min-height:38px}
 .ce-lista .ce-ficha,.ce-grid.ce-lista .ce-nombre .ce-ficha{
  display:grid;grid-template-columns:48px minmax(0,1fr) auto;
  gap:1px 13px;align-items:center;text-align:left;border-radius:11px;padding:6px 12px;
@@ -306,7 +308,6 @@
  .ce-lista .ce-ficha,.ce-grid.ce-lista .ce-nombre .ce-ficha{grid-template-columns:38px minmax(0,1fr);gap:2px 8px;padding:7px}
  .ce-lista .ce-ficha img,.ce-lista .ce-ficha .thumb,.ce-grid.ce-lista .ce-nombre .ce-ficha img{width:38px;height:38px}
  .ce-lista .ce-ficha small{grid-area:3/2}
- .ce-lista .ce-nombre [data-marca]{margin:0 6px 0 0;gap:4px;padding:5px 7px}
  .ce-mapa .thumb{height:80px;width:80px}
 }
 @media(max-height:540px){
@@ -320,4 +321,44 @@
 @media(max-height:540px) and (max-width:680px){
  .ce-head .ce-total{display:none}
  #catalogo-estudio .ce-top{max-height:54dvh;overflow:auto}
+}
+
+
+/* La leyenda también filtra. Solo el nivel actual de cada nombre lleva una marca. */
+#catalogo-estudio [data-etapa="1"]{--etapa:#ffca83}
+#catalogo-estudio [data-etapa="2"]{--etapa:#c3a8ff}
+#catalogo-estudio [data-etapa="3"]{--etapa:#72ebca}
+.ce-etapas{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-inline-start:auto}
+.ce-etapas button{font-size:.875rem;gap:7px;min-width:0;padding:5px 8px;line-height:1.2;color:#d1d9ed;border:1px solid transparent}
+.ce-etapas b{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;color:var(--etapa);background:color-mix(in srgb,var(--etapa) 14%,transparent)}
+.ce-etapas strong{font-weight:730;color:var(--etapa);font-variant-numeric:tabular-nums}
+.ce-etapas .ce-corto{display:none}
+.ce-etapas button:is(:hover,:focus-visible,[aria-pressed=true]){color:white;background:color-mix(in srgb,var(--etapa) 11%,transparent)}
+.ce-etapas button[aria-pressed=true]{border-color:var(--etapa)}
+.ce-niveles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 10px}
+.ce-niveles button{font-size:.96rem;font-weight:720;gap:3px;min-width:0;min-height:38px;padding:0;border-radius:9px;background:#0f1525a6;border:1px solid #414b66;color:#c5cee3}
+.ce-niveles button:is(:hover,:focus-visible){color:var(--etapa);border-color:var(--etapa);background:color-mix(in srgb,var(--etapa) 12%,#101524)}
+.ce-niveles button[aria-pressed=true]{background:var(--etapa);color:#101523;border-color:var(--etapa)}
+.ce-niveles svg{width:15px;height:15px;stroke-width:3}
+.ce-lista .ce-niveles{flex:0 0 154px}
+.ce-lista .ce-nombre[data-nivel="1"]{background:#302836}
+.ce-lista .ce-nombre[data-nivel="2"]{background:#29243e}
+@media(max-width:980px){
+ .ce-etapas span:not(.ce-corto){display:none}
+ .ce-etapas .ce-corto{display:inline}
+}
+@media(max-width:700px){
+ .ce-etapas{width:100%;gap:4px;justify-content:space-between}
+ .ce-etapas button{gap:4px;padding:2px 4px}
+ .ce-etapas b{width:19px;height:20px}
+ .ce-niveles{margin-inline:6px}
+ .ce-lista .ce-niveles{flex-basis:124px}
+ .ce-niveles button{min-height:41px}
+}
+@media(max-width:400px){
+ .ce-etapas button{flex:1;display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 7px}
+ .ce-etapas .ce-corto{grid-column:1/3;grid-row:2}
+ .ce-lista .ce-nombre{flex-wrap:wrap}
+ .ce-lista .ce-nombre .ra-abrir{margin-right:8px}
+ .ce-lista .ce-niveles{flex:1 0 calc(100% - 12px);margin-bottom:6px}
 }

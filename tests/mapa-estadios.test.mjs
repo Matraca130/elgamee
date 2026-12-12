@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {planDeEstudio} from '../dist/mapa-cursada.js';
 import {fichaNueva,personajes} from '../dist/mapa-estudio.js';
 import {page,rootOf} from '../dist/mapa-modelo.js';
-import {tarjetaDeClase} from '../dist/mapa-personajes.js';
+import {tarjetaDeClase,filtrarNivel} from '../dist/mapa-personajes.js';
 import {buscarEnIndice,indiceDeMapas} from '../dist/mapa-seletor.js';
 import {selectorRapido} from '../dist/mapa-seletor-vista.js';
 
@@ -19,9 +19,30 @@ test('Los estadios de cada parásito enlazan su propio retrato en Cursada y en f
    imagen(html,f);
    assert.ok(html.includes('data-ficha="'+f.id+'"'));
    assert.ok(html.includes('<span>'+f.forma+'</span>'));
-   assert.ok(html.includes('data-marca="'+c.id+'"')); // Lo sé sigue contando por nombre.
+   assert.equal(html.split('data-marca="'+c.id+'"').length-1,3);
    assert.deepEqual(buscarEnIndice(indice,termino).map(x=>x.ficha),[f.id]);
   }
+ }
+});
+
+test('Las tres etapas usan una sola marca por nombre y el filtro de pendientes incluye los niveles 1 y 2',()=>{
+ const {clases}=planDeEstudio([],{'ascaris-lumbricoides-adulto':1,'trichuris-trichiura-adulto':2,'ancylostoma-duodenale':true});
+ const intestinales=clases.filter(x=>['226–239','240–246'].includes(x.paginas));
+ const temas=f=>filtrarNivel(intestinales,f);
+ assert.equal(temas('').length,7);
+ assert.equal(temas('pendiente').length,6);
+ assert.equal(temas('sin-empezar').length,4);
+ assert.doesNotMatch(tarjetaDeClase(temas('sin-empezar')[0]),/aria-pressed="true"/);
+ for(const [i,filtro,nombre] of [[1,'inicial','Ascaris lumbricoides'],[2,'repetido','Trichuris trichiura'],[3,'completo','Ancylostoma duodenale']]){
+  const resultado=temas(filtro);
+  assert.deepEqual(resultado.map(x=>x.nombre),[nombre]);
+  const html=tarjetaDeClase(resultado[0]);
+  assert.equal(html.match(/aria-pressed="true"/g).length,1);
+  assert.ok(html.includes('data-etapa="'+i+'" aria-pressed="true"'));
+  assert.match(html,/Comprensión inicial/);
+  assert.match(html,/Repetición sin mirar/);
+  assert.match(html,/Comprensión completa/);
+  assert.doesNotMatch(html,/Lo sé/);
  }
 });
 

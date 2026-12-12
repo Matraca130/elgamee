@@ -1,5 +1,5 @@
 import {initial} from './mapa-exemplos.js';
-import {readBook,uid} from './mapa-modelo.js?v=puntos-1';
+import {readBook,uid} from './mapa-modelo.js?v=niveles-1';
 import {suspendStudy} from './mapa-tempo-paginas.js';
 
 // O chamador verifica a identidade da página ou da ficha antes de comparar.
