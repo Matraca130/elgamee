@@ -1,7 +1,8 @@
-import {chaveTrecho,readBook,readRoute,remapCiclo} from './mapa-modelo.js?v=essencial-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=essencial-1';
+import {chaveTrecho,readBook,readRoute,remapCiclo} from './mapa-modelo.js?v=puntos-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=puntos-1';
 import {paresValidos} from './mapa-pares.js';
-import {fichaNueva,personajes} from './mapa-estudio.js?v=versoes-1';
+import {fichaNueva,personajes} from './mapa-estudio.js?v=puntos-1';
+import {LIMITE as maxPuntos} from './mapa-puntos-libres-modelo.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
@@ -18,8 +19,9 @@ const etapaId=e=>e.id,parId=e=>e.de+'>'+e.a;
 const assinaturas=(rows,id)=>rows.map(row=>[id(row),fingerprint(row)]);
 const chaveElo=({a,b})=>a+':'+b;
 const hashNo=({id,completo,dx,dy,route,ciclo,textSize,pulseSize,...node})=>fingerprint(node);
+const hashPunto=p=>p?fingerprint([p.palabra,p.significado]):null;
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
-function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],secuencias=[],...mapa}){
+function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],secuencias=[],puntosLibres,...mapa}){
  const rotas={};
  if(mapa.links)mapa.links=mapa.links.map(({route,...link})=>{
   if(route)rotas[chaveElo(link)]=route;
@@ -30,6 +32,7 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
   secuencias:assinaturas(secuencias,etapaId),
+  puntosLibres:puntosLibres?.map(p=>[p.id,hashPunto(p),p.x??null,p.y??null]),
   rotas,
   nodes:nodes.map(node=>{
    const {id,completo,dx=0,dy=0,route,ciclo,textSize}=node;
@@ -71,6 +74,24 @@ function origem(base,l,r){
  if(l===r||r===base)return 'local';
  if(l===base)return 'remote';
  return null;
+}
+// Un gesto de arrastre y una edición del significado pueden proceder de
+// dispositivos distintos. Si no caben todos los puntos, mantener ambas fichas.
+function combinarPuntos(base=[],local=[],remote=[]){
+ const antes=new Map(base.map(([id,hash,x,y])=>[id,{hash,x,y}]));
+ const a=new Map(local.map(p=>[p.id,p])),b=new Map(remote.map(p=>[p.id,p])),lista=[];
+ for(const id of new Set([...b.keys(),...a.keys()])){
+  const original=antes.get(id),izq=a.get(id),der=b.get(id);
+  const origen=origem(original?.hash??null,hashPunto(izq),hashPunto(der));
+  if(!origen)return;
+  const contenido=origen==='local'?izq:der;
+  if(!contenido)continue;
+  const sinMover=original&&izq&&(izq.x??null)===original.x&&(izq.y??null)===original.y;
+  const {x,y}=sinMover&&der?der:izq??der;
+  const {palabra,significado}=contenido;
+  lista.push({id,palabra,significado,...(x===undefined?{}:{x,y})});
+ }
+ if(lista.length<=maxPuntos)return lista;
 }
 // A sequência e os dados de cada etapa ou seta podem mudar separadamente.
 // Duas ordens incompatíveis ou uma edição concorrente à exclusão preservam
@@ -310,6 +331,10 @@ function conciliar(base,local,remote){
  if(!secuencias||secuencias.some(s=>s.ids.some(id=>!seen.has(id))))return;
  if(secuencias.length)result.secuencias=secuencias;
  else delete result.secuencias;
+ const puntos=combinarPuntos(base.puntosLibres,local.puntosLibres,remote.puntosLibres);
+ if(!puntos)return;
+ if(puntos.length)result.puntosLibres=puntos;
+ else delete result.puntosLibres;
  if(result.links.some(e=>!seen.has(e.a)||!seen.has(e.b))||
     result.memory?.some(row=>seen.has(row.id)||(row.topic&&!seen.has(row.topic))))return;
  // Uma bandeira usada no novo par pode ter sido removida ou movida em outro dispositivo.

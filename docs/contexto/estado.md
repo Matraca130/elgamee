@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Pontos livres](../decisoes/mapa-mental.md#pontos-livres)**. Em **+ Punto libre**, crie até cinco palavras ou pontos com significado por mapa. Eles aparecem à direita. Arraste para mover e passe o mouse por cima para ler.
+
 - **[Revisão animada dos parasitos](../../dist/mapa-mental.html?personajes=parcial)**. Em **Personajes → Parciales**, abra **Chagas** ou **Hidatidosis**. [**Simular**](../../dist/mapa-mental.html?personajes=simular) compara hipóteses em 414 casos dos 46 temas da Cursada, com acesso por unidade e 184 perguntas orais. No mapa, selecione uma palavra e use **Explorar** para prever e percorrer suas conexões. [Exemplo com larvas](../../dist/mapa-mental.html?explorar=larvas). A aba **Preguntame** oculta o desenho até revelar a resposta. Em **Cursada** e no foco, a busca por estágio diferencia, por exemplo, amastigota e tripomastigota. [Acervo, critérios e testes](../decisoes/mapa-mental.md#revisão-animada-dos-parasitos).
 
 - **[Gestos no mapa](../decisoes/mapa-mental.md#gestos-e-fluidez)**. O mapa acompanha o arraste e dá uma resposta breve ao soltar. Zoom por botão, seleção, mudanças de título e ligações têm transições curtas. Em **Efeitos**, use **Pausar** para preservar os destaques sem movimento.

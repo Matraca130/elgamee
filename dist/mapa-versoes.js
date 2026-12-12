@@ -1,5 +1,5 @@
-import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=versoes-1';
-import {readBook} from './mapa-modelo.js?v=essencial-1';
+import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=puntos-1';
+import {readBook} from './mapa-modelo.js?v=puntos-1';
 
 // Uma aba por forma do catálogo. Páginas livres e cópias intencionais
 // sem personagem continuam independentes, mesmo com o mesmo título.
@@ -23,8 +23,10 @@ export function resumoVersao(p){
  const palavras=p.nodes.length-1-total;
  const notas=p.nodes.filter(n=>n.note).length;
  const memoria=(p.memory?.length||0)+p.nodes.filter(n=>n.forgot).length;
+ const puntos=p.puntosLibres?.length;
  return [hechos+'/'+total+' temas',palavras+' '+(palavras===1?'palabra':'palabras'),
   notas&&notas+' '+(notas===1?'nota':'notas'),memoria&&memoria+' en Memoria',
+  puntos&&puntos+' '+(puntos===1?'punto libre':'puntos libres'),
   p.explanation&&'Con explicación',p.study?.session&&'Sesión en curso'].filter(Boolean).join(' · ');
 }
 
@@ -35,7 +37,8 @@ export function copiasDaFicha(book,protegida){
  if(!atual?.personaje||atual.study?.session)return new Set();
  const pages=book.pages.filter(p=>p.personaje===atual.personaje);
  const normalizadas=readBook({v:1,pages,current:book.current}).pages;
- const chave=({id,nodes,...dados})=>JSON.stringify({...dados,nodes:nodes.map(({dx,dy,collapsed,...n})=>n)});
+ const chave=({id,nodes,puntosLibres,...dados})=>JSON.stringify({...dados,
+  puntosLibres:puntosLibres?.map(({x,y,...p})=>p),nodes:nodes.map(({dx,dy,collapsed,...n})=>n)});
  const base=chave(normalizadas.find(p=>p.id===book.current));
  return new Set(normalizadas.filter(p=>p.id!==book.current&&!p.study?.session&&!protegida?.(p.id)&&
   chave(p)===base).map(p=>p.id));

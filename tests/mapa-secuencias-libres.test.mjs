@@ -1,11 +1,56 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {page,rootOf,makeNode,readBook} from '../dist/mapa-modelo.js';
+import {page,rootOf,makeNode,readBook,layout} from '../dist/mapa-modelo.js';
+import {caja} from '../dist/mapa-recorrido.js';
 import {ordenarSecuencia} from '../dist/mapa-secuencia-modelo.js';
 import {gruposVisuais} from '../dist/mapa-grupo-visual.js';
 import {planDeRutas} from '../dist/mapa-rutas-limpias.js';
 import {identificarFlecha,quitarFlecha} from '../dist/mapa-flecha.js';
-import {guardarSecuencia,intervaloLibre,dibujarSecuencias} from '../dist/mapa-secuencias-libres.js';
+import {guardarSecuencia,intervaloLibre,prepararSecuencias,dibujarSecuencias} from '../dist/mapa-secuencias-libres.js';
+
+function vista(p,compact,activa){
+ const sizes=new Map(p.nodes.map(n=>[n.id,{w:136,h:44}]));
+ const graph=layout(p,sizes,compact);
+ for(const q of graph.visible)q.box=caja(q,rootOf(p).id,compact);
+ return prepararSecuencias(p,graph,activa);
+}
+
+test('una sola entrada para cada paso, desde la selección hasta quitar o cortar la secuencia',()=>{
+ for(const compact of [false,true]){
+  const p=page('Centro');
+  const [a,b,c,d]=['Ciclo','Boca','Gastro','Pared','Transmisión','Clínica'].map(t=>makeNode(p,rootOf(p),t,'',{side:1}).id);
+  const antes=structuredClone(p);
+  const id=guardarSecuencia(p,null,[a]);
+  assert.equal(vista(p,compact,id).sustituidas.size,0);
+  guardarSecuencia(p,id,[a,b,c,d]);
+  for(const activa of [id,null]){
+   const {tramos,sustituidas}=vista(p,compact,activa);
+   assert.deepEqual([...sustituidas],[b,c,d]);
+   assert.deepEqual([...tramos.keys()],[a+'>'+b,b+'>'+c,c+'>'+d]);
+  }
+  assert.equal(quitarFlecha(p,{node:b,item:{secuencia:id,a:c}}),true);
+  assert.deepEqual([...vista(p,compact).sustituidas],[b,d]);
+  for(const r of [...p.secuencias])guardarSecuencia(p,r.id,[]);
+  assert.equal(vista(p,compact).sustituidas.size,0);
+  assert.deepEqual(p,antes);
+ }
+});
+
+test('al subir al padre se sustituye el mismo trazo y al plegar se recupera la entrada visible',()=>{
+ const p=page('Centro'),a=makeNode(p,rootOf(p),'Tema'),b=makeNode(p,a,'Detalle'),c=makeNode(p,rootOf(p),'Otro');
+ guardarSecuencia(p,null,[b.id,a.id]);
+ guardarSecuencia(p,null,[b.id,c.id]);
+ const id=guardarSecuencia(p,null,[b.id,c.id]);
+ const {tramos,sustituidas}=vista(p,false,id);
+ assert.equal(tramos.size,2);
+ assert.equal(tramos.get(b.id+'>'+c.id).secuencia,id);
+ assert.deepEqual(sustituidas,new Set([b.id,c.id]));
+ a.collapsed=true;
+ const cerrada=vista(p,false);
+ assert.equal(cerrada.tramos.size,0);
+ assert.equal(cerrada.sustituidas.size,0);
+ assert.equal(cerrada.numeros.get(c.id).texto,'2');
+});
 
 test('el intervalo sigue la dirección elegida, omite palabras fuera del contorno y conserva el ciclo',()=>{
  const p=page('Centro'),grupo=makeNode(p,rootOf(p),'Rama');

@@ -3,6 +3,7 @@ import {readStudy} from './mapa-tempo-modelo.js';
 import {leerErrorInicial} from './mapa-errores.js';
 import {limpiarPares} from './mapa-pares.js';
 import {leerTamano} from './mapa-tamano.js?v=essencial-1';
+import {normalizarPuntos} from './mapa-puntos-libres-modelo.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -205,6 +206,7 @@ export function copyPage(src,name,mode){
   }
   out.links=out.links.map(({a,b,route})=>({a:ids.get(a),b:ids.get(b),...routeFields(route)}));
   if(src.secuencias)out.secuencias=src.secuencias.map(s=>({id:uid(),ids:s.ids.map(id=>ids.get(id))}));
+  for(const punto of out.puntosLibres??[])punto.id=uid();
   rootOf(out).title=name;
   Object.assign(out,freshMemory(),{explanation:''});
   return out;
@@ -344,9 +346,10 @@ export function readBook(data){
    vistos.add(k);
    olvidos.push({topic,text});
   }
+  const puntosLibres=normalizarPuntos(p.puntosLibres);
   return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
    memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),
-   ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{})};
+   ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{}),...(puntosLibres.length?{puntosLibres}:{})};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  const repaso=readRepaso(data.repaso);

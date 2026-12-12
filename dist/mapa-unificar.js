@@ -1,10 +1,11 @@
 import {initial} from './mapa-exemplos.js';
-import {readBook,uid} from './mapa-modelo.js?v=essencial-1';
+import {readBook,uid} from './mapa-modelo.js?v=puntos-1';
 import {suspendStudy} from './mapa-tempo-paginas.js';
 
 // O chamador verifica a identidade da página ou da ficha antes de comparar.
-export const semPosicao=({id,nodes,links,...p})=>JSON.stringify({
- ...p,nodes:nodes.map(({dx,dy,route,textSize,pulseSize,...n})=>n),links:links?.map(({route,...link})=>link)
+export const semPosicao=({id,nodes,links,puntosLibres,...p})=>JSON.stringify({
+ ...p,puntosLibres:puntosLibres?.map(({x,y,...punto})=>punto),
+ nodes:nodes.map(({dx,dy,route,textSize,pulseSize,...n})=>n),links:links?.map(({route,...link})=>link)
 });
 
 // Para cópias antigas, o próprio aluno escolhe qual disposição manter.

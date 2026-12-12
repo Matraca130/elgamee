@@ -64,8 +64,10 @@ export function cortarSecuencia(p,ruta,desde){
 }
 
 const colores=['#80eed2','#ffbf79','#b9acff','#7dd5ff','#ff99c5','#cce68a'];
-export function dibujarSecuencias({p,graph,compact,plan,trazos,target,activa}){
- const rutas=p.secuencias??[],numeros=new Map(),vistos=new Set();
+// Resolver una sola vez qué flechas se verán, antes de reservar espacio para
+// las ramas. Si se pliega el paso anterior, la palabra recupera su entrada.
+export function prepararSecuencias(p,graph,activa){
+ const rutas=p.secuencias??[],numeros=new Map(),tramos=new Map(),sustituidas=new Set();
  const orden=[...rutas.entries()];
  const elegida=orden.findIndex(([,r])=>r.id===activa);
  if(elegida>0)orden.unshift(...orden.splice(elegida,1));
@@ -81,15 +83,24 @@ export function dibujarSecuencias({p,graph,compact,plan,trazos,target,activa}){
    const de=ruta.ids[j-1],m=graph.map.get(de);
    if(!m?.box)continue;
    const par=de+'>'+id;
-   if(vistos.has(par))continue;
-   vistos.add(par);
-   const {d,puntos}=plan.enlace(m.box,q.box,true,true);
-   const flecha=punta(puntos,compact);
+   if(tramos.has(par))continue;
    const opacidad=!activa||ruta.id===activa?1:.38;
-   trazos.lineaRama(d,color,2.8,opacidad,'tr-linea');
-   trazos.lineaRama(flecha,color,3.4,opacidad,'se-punta');
-   target(d,de,{secuencia:ruta.id,a:id},color,flecha);
+   tramos.set(par,{m,q,color,opacidad,secuencia:ruta.id});
+   // Si vamos del hijo al padre, la rama duplicada es la del hijo.
+   sustituidas.add(m.n.parent===id?de:id);
   }
+ }
+ return {numeros,tramos,sustituidas};
+}
+
+export function dibujarSecuencias({p,graph,compact,plan,trazos,target,activa,vista=prepararSecuencias(p,graph,activa)}){
+ const {numeros,tramos}=vista;
+ for(const {m,q,color,opacidad,secuencia} of tramos.values()){
+  const {d,puntos}=plan.enlace(m.box,q.box,true,true);
+  const flecha=punta(puntos,compact);
+  trazos.lineaRama(d,color,2.8,opacidad,'tr-linea');
+  trazos.lineaRama(flecha,color,3.4,opacidad,'se-punta');
+  target(d,m.n.id,{secuencia,a:q.n.id},color,flecha);
  }
  for(const {el,n} of graph.visible){
   const paso=numeros.get(n.id);

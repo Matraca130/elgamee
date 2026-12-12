@@ -1,5 +1,5 @@
-import {projetarPalavra} from './mapa-termos-lateral.js?v=lateral-1';
-import {cantoTermos} from './mapa-termos-canto.js?v=aulas-1';
+import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
+import {cantoTermos} from './mapa-termos-canto.js?v=puntos-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 import {abrirAula} from './mapa-aula.js?v=cursada-1';

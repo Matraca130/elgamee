@@ -4,6 +4,12 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Pontos livres
+
+Use **+ Punto libre** no canto superior direito para guardar até cinco lembretes em cada mapa. Escreva uma palavra, o significado ou ambos. Com apenas o significado, aparece um ponto luminoso sem rótulo. Passe o mouse por cima para ler. Clique ou toque para editar ou remover. Arraste com o mouse ou o dedo, ou use **Alt + setas** com o ponto em foco. **Volver a la derecha** restaura o posicionamento automático. Cada ação pode ser desfeita.
+
+Os pontos ficam acima do mapa, fora do plano de zoom e das conexões. A órbita e o brilho seguem a pausa de Efeitos e a preferência de movimento reduzido. A ficha guarda `puntosLibres` com a posição relativa à área disponível. Os pontos acompanham a cópia completa, a exportação e a sincronização. Não alteram o progresso, a Memória nem os Olvidos. Se duas edições incompatíveis ou mais de cinco pontos chegarem ao mesmo tempo, as duas versões da ficha ficam preservadas.
+
 ## Tamanho do título
 
 Passe o mouse sobre uma palavra e clique na estrela. No toque, selecione a palavra e use **Essencial**. A estrela destaca o título e o amplia para pelo menos 160%, inclusive em palavras já marcadas nas fichas antigas. Retirar a estrela restaura o tamanho anterior. Memória, Olvidos, notas, imagens e zoom continuam independentes.
@@ -19,6 +25,8 @@ Para ajustar vários títulos, use **Várias** ou **Shift + clique**. Se os tama
 O mapa mede os títulos antes de organizar os ramos. O campo opcional `textSize` pertence ao nó e só é gravado quando difere de 100%. Enquanto houver estrela, o ajuste manual do título é guardado em `pulseSize`, inclusive se o estudante escolher 100%. Retirar a estrela descarta apenas esse ajuste e recupera a escala de `textSize`. A sincronização trata o tamanho como escolha visual independente de alterações de texto e posição.
 
 ## Apagar um ramo ou uma palavra-chave
+
+Clique no contorno, na alça, na pasta ou no código do grupo. A seleção anterior é descartada. **Delete** ou **⌫** mostra quantos itens serão apagados, incluindo subtópicos recolhidos. Repita a mesma tecla em até três segundos para confirmar. **Esc** cancela e **Ctrl+Z** ou **⌘Z** restaura tudo de uma vez. O grupo inclui os mesmos ramos que se movem ao arrastar o contorno. O centro e os tópicos fora do grupo permanecem no mapa.
 
 Para apagar várias palavras, clique em **Várias** ou use **Shift + clique**. Clique em cada palavra, clique novamente para desmarcar ou arraste um retângulo sobre um grupo de títulos. A barra mostra a quantidade selecionada. Toque duas vezes em **Apagar** ou **Delete** para excluir o conjunto. Subtópicos que também estejam selecionados contam uma vez. Os tópicos ligados apenas por linhas pontilhadas são preservados. **Esc** sai da seleção e **Desfazer** restaura o conjunto em um passo. Arrastar com **Shift** no modo normal continua movendo uma única rama para outro tema.
 
