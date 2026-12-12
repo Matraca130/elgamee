@@ -155,3 +155,38 @@ test('Excluir um tema e anotar o mesmo tema em paralelo retém ambas as versões
  assert.ok(pages.some(q=>q.nodes[1].note==='Não perder'));
  assert.ok(pages.some(q=>q.nodes.length===8));
 });
+
+test('Mover Morfología em dois dispositivos conserva a última posição e a sessão na mesma ficha',async t=>{
+ const p=fichaNueva('ascaris-lumbricoides-huevo');
+ p.study=freshStudy();
+ startStudy(p.study,{label:'Revisão'},1000);
+ p.nodes[1].note='Minha anotação';
+ marcar(p,p.nodes[1]);
+ const {a,b,combinar}=await dispositivos(t,p);
+ Object.assign(a.page.nodes[1],{dx:16,dy:-27});
+ Object.assign(b.page.nodes[1],{dx:-31.5,dy:14.25});
+ const esperado=structuredClone(b.page);
+ const pages=await combinar();
+ assert.deepEqual(pages,[esperado]);
+ assert.deepEqual([...a.notices,...b.notices],[]);
+});
+
+test('Mover e anotar o mesmo ramo em paralelo conserva o texto, as marcas e os dois deslocamentos',async t=>{
+ const p=fichaNueva('ascaris-lumbricoides-huevo');
+ p.study=freshStudy();
+ startStudy(p.study,{label:'Revisão'},1000);
+ const {a,b,combinar}=await dispositivos(t,p);
+ const esperado=structuredClone(b.page);
+ // Hospedadores se move no primeiro dispositivo e Patogenia no segundo.
+ Object.assign(a.page.nodes[3],{dx:45,dy:-35});
+ b.page.nodes[3].note='Anotação sobre hospedeiros';
+ marcar(b.page,b.page.nodes[3]);
+ a.page.nodes[5].note='Rever na próxima aula';
+ marcar(a.page,a.page.nodes[5]);
+ Object.assign(b.page.nodes[5],{dx:-17,dy:22});
+ Object.assign(esperado.nodes[3],{dx:45,dy:-35,note:'Anotação sobre hospedeiros',completo:true});
+ Object.assign(esperado.nodes[5],{dx:-17,dy:22,note:'Rever na próxima aula',completo:true});
+ const pages=await combinar();
+ assert.deepEqual(pages,[esperado]);
+ assert.deepEqual([...a.notices,...b.notices],[]);
+});

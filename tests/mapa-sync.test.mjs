@@ -65,3 +65,27 @@ test('um mapa local migra para a conta e reaparece em outro navegador',async t=>
  second.pages[0].nodes[0].title='Continuação';await b.syncNow();
  assert.equal(serverBook.pages[0].nodes[0].title,'Continuação');
 });
+
+test('As assinaturas antigas separam um arraste da edição de texto na primeira sincronização',async ()=>{
+ const {readBook}=await import('../dist/mapa-modelo.js');
+ const {fichaNueva}=await import('../dist/mapa-estudio.js');
+ const inicial=readBook(book(fichaNueva('ascaris-lumbricoides-huevo')));
+ const p=inicial.pages[0];
+ Object.assign(p.nodes[1],{dx:-26,dy:31,pulse:true});
+ const base={[p.id]:hash(p)};
+ // Mesmo formato que o navegador guardava antes de separar dx e dy.
+ const {nodes,study,explanation,memory,memorySplit,memoryDual,...mapa}=p;
+ const parts={[p.id]:{
+  mapa:hash(mapa),study:null,explanation:null,memoria:hash([memory,memorySplit,memoryDual]),
+  nodes:nodes.map(({id,completo,...n})=>[id,hash(n),!!completo])
+ }};
+ const a=structuredClone(inicial),b=structuredClone(inicial);
+ Object.assign(a.pages[0].nodes[1],{dx:47,dy:-62});
+ b.pages[0].nodes[1].note='Revisar';
+ for(const [local,remote] of [[a,b],[b,a]]){
+  const result=mergeBooks(base,local,remote,()=> 'copy',parts);
+  assert.equal(result.conflicts,0);
+  assert.equal(result.book.pages.length,1);
+  assert.deepEqual(result.book.pages[0].nodes[1],{...p.nodes[1],dx:47,dy:-62,note:'Revisar'});
+ }
+});
