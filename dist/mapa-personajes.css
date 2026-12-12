@@ -34,7 +34,7 @@
 .ce-grid .ce-ficha:hover,.ce-grid .ce-ficha:focus-visible{border-color:#b4a0ff;background:radial-gradient(ellipse 87% 75% at 50% 23%,#494176,#20243b);box-shadow:0 4px 18px #07081780}
 .ce-ficha img{object-fit:contain;max-width:100%;margin-bottom:5px;filter:drop-shadow(0 6px 7px #06081b70)}
 .ce-ficha strong{font-size:1rem;overflow-wrap:anywhere;letter-spacing:-.016em;max-width:100%}
-.ce-ficha span{font-size:.875rem;color:#b9c3dd;font-weight:450;flex:1;margin-bottom:9px}
+.ce-ficha>span:not(.thumb){font-size:.875rem;color:#b9c3dd;font-weight:450;flex:1;margin-bottom:9px}
 .ce-ficha small{gap:4px;font-size:.81rem;font-weight:600;color:#afbbd4}
 .ce-ficha.curso small{color:#d4beff}
 .ce-ficha.completo{border-color:#318376;background:radial-gradient(ellipse 100% 80% at 50% 24%,#204745,#162932)}
@@ -108,7 +108,7 @@
 .ce-nombre{border:1px solid #343e5c;border-radius:17px;background:radial-gradient(ellipse 90% 66% at 50% 20%,#353157,#1a2031);display:flex;flex-direction:column;min-width:0;padding:0 0 10px}
 .ce-grid .ce-nombre .ce-ficha{background:none;border:none;width:100%;flex:1;padding:12px 6px 5px}
 .ce-nombre .ce-ficha:hover{background:#aea1ff0d}
-.ce-nombre .ce-ficha span{margin-bottom:4px;font-size:.81rem}
+.ce-nombre .ce-ficha>span:not(.thumb){margin-bottom:4px;font-size:.81rem}
 .ce-nombre:focus-within,.ce-nombre:hover{border-color:#9686cc}
 .ce-nombre.sabido{background:radial-gradient(ellipse at top,#204745,#162932);border-color:#2e8077}
 .ce-nombre [data-marca],.ce-opciones button{border:1px solid #424c6b;color:#dbe0f4;border-radius:10px;font-size:.89rem;letter-spacing:-.008em;min-height:36px;padding:6px 11px;background:#1119299e}
@@ -200,4 +200,124 @@
 #board.compact .center .halo{flex-shrink:0}
 #board.compact .fx-plasma + #plane .center{
  background:linear-gradient(90deg,#26234058,#262340ce 34%,#262340fa)!important
+}
+
+/* Galería de la cursada y mapas del alumno */
+#pages>.mis-mapas{color:#c0cbe5;white-space:nowrap;flex:none;font-size:.9rem}
+#pages>.mis-mapas svg{width:17px}
+#pages>.mis-mapas:hover{color:white}
+#tabs .tab:not([aria-current]):has(.thumb:not(.livre)){
+ padding:2px 5px;gap:2px;border-radius:50%
+}
+#tabs .tab:not([aria-current]):has(.thumb:not(.livre)) .name{
+ position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
+}
+#tabs .tab:not([aria-current]) .thumb:not(.livre){width:32px;height:32px}
+#tabs .tab:not([aria-current]):hover{border-color:#716092;background:#2c2845}
+.ce-head{gap:13px}
+.ce-vista{margin-left:auto;color:#b7c1d7;font-size:.875rem;gap:6px}
+.ce-vista svg,.ce-ruta svg{width:17px;height:17px}
+.ce-vista:not([hidden])+.ce-cerrar{margin-left:0}
+.ce-modos button{padding-inline:11px}
+.ce-ruta{display:flex;align-items:center;gap:15px;grid-column:1/-1}
+.ce-ruta button{background:#2b2547;color:#d9ceff;padding:6px 12px}
+.ce-ruta strong{font-size:1.12rem}
+.ce-pendientes:not(:empty){margin:0 27px 22px}
+.ce-grid.ce-portada{grid-template-columns:1fr;padding:14px 27px 0;gap:19px}
+.ce-area{min-width:0;--tinte:#b5a4ff;--luz:#7963d8}
+.ce-area+.ce-area{--tinte:#80e5db;--luz:#3d989b}
+.ce-area .ce-cabecera{margin:0 0 10px;min-height:30px}
+.ce-area h3{font-size:1.16rem;letter-spacing:-.02em;color:var(--tinte)}
+.ce-area .ce-cabecera button{min-height:32px;font-size:.875rem;padding:4px 7px;color:#d2c9fc}
+.ce-temas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ce-area+.ce-area .ce-temas{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ce-temas .ce-tema{
+ --tono:var(--luz);display:flex;flex-direction:column;justify-content:flex-start;
+ gap:4px;min-width:0;padding:7px 6px 13px;isolation:isolate;position:relative;
+ border-radius:16px;border:1px solid #363e56;background-color:#1a2032;
+ background-image:radial-gradient(ellipse 77% 91% at 50% 18%,color-mix(in srgb,var(--tono) 46%,#20243b),transparent);
+ color:#f4f5ff;transition:border-color .16s,background-color .16s
+}
+.ce-tema[data-bloque=tisulares]{--tono:#b2753f}
+.ce-tema[data-bloque=zoonoticos]{--tono:#b14f87}
+.ce-tema[data-bloque=ectoparasitos]{--tono:#5285c3}
+.ce-tema[data-bloque=hepatitis]{--tono:#8663bf}
+.ce-tema[data-bloque=vih]{--tono:#b15b77}
+.ce-tema[data-bloque=herpesvirus]{--tono:#506ad1}
+.ce-tema[data-bloque=arbovirus]{--tono:#bf7b3e}
+.ce-temas .ce-tema:is(:hover,:focus-visible){border-color:var(--tinte);background-color:#282e49;background-image:radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--tono) 55%,#252a43),transparent 82%)}
+.ce-arte{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(86px,13dvh,114px);pointer-events:none}
+.ce-arte img{position:relative;flex:none;object-fit:contain;height:100%;width:48%;max-width:112px;filter:drop-shadow(0 7px 5px #080b1d55);transition:transform .18s}
+.ce-arte img:first-child:not(:only-child){margin-right:-11%;transform:scale(.82) rotate(-12deg);z-index:-1}
+.ce-arte img:nth-child(3){margin-left:-11%;transform:scale(.8) rotate(12deg);z-index:-1}
+.ce-arte:has(:nth-child(3)) img{width:39%}
+@media(prefers-reduced-motion:no-preference){
+ .ce-tema:is(:hover,:focus-visible) .ce-arte img:nth-child(2){transform:translateY(-3px) scale(1.08)}
+}
+.ce-tema strong{font-size:1.025rem;line-height:1.18;letter-spacing:-.02em;text-wrap:balance}
+.ce-avance{color:#b9c5e0;font-size:.84rem;display:flex;align-items:center;gap:5px;margin-top:auto}
+.ce-avance svg{color:#72f3c9;width:16px;height:16px}
+.ce-mapa .thumb{width:100px;height:100px;margin-bottom:6px}
+.ce-grid .ce-mapa[aria-current]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ce-mapa[aria-current] small{color:#d9d1ff}
+.ce-grid.ce-lista{grid-template-columns:1fr;gap:7px}
+.ce-lista .ce-nombre{flex-direction:row;align-items:center;padding:0;border-radius:12px;background-image:none;background-color:#1a2031}
+.ce-lista .ce-nombre.sabido{background:#172f37}
+.ce-lista .ce-nombre [data-marca]{flex:none;min-height:38px}
+.ce-lista .ce-ficha,.ce-grid.ce-lista .ce-nombre .ce-ficha{
+ display:grid;grid-template-columns:48px minmax(0,1fr) auto;
+ gap:1px 13px;align-items:center;text-align:left;border-radius:11px;padding:6px 12px;
+}
+.ce-lista>.ce-ficha{background-image:none;background-color:#1a2031}
+.ce-lista .ce-ficha img,.ce-lista .ce-ficha .thumb,.ce-grid.ce-lista .ce-nombre .ce-ficha img{
+ grid-row:1/3;width:48px;height:48px;margin:0
+}
+.ce-lista .ce-ficha .thumb img{width:100%;height:100%}
+.ce-lista .ce-ficha strong,.ce-lista .ce-ficha>span:not(.thumb){grid-column:2;margin:0}
+.ce-lista .ce-ficha small{grid-area:1/3/3/4}
+@media(max-width:1100px){
+ .ce-modos button{padding-inline:7px}
+ .ce-tema strong{font-size:.95rem}
+ .ce-temas{gap:9px}
+ .ce-grid.ce-portada{padding-inline:16px}
+ .ce-pendientes:not(:empty){margin-inline:16px}
+}
+@media(max-width:990px){
+ #pages>.mis-mapas span{display:none}
+ #catalogo-estudio .ce-top{grid-template-columns:minmax(0,1fr);gap:9px}
+ .ce-modos button{flex:auto}
+ .ce-temas,.ce-area+.ce-area .ce-temas{grid-template-columns:repeat(auto-fit,minmax(min(155px,45%),1fr))}
+ .ce-pendientes .ce-cabecera{flex-wrap:wrap}
+ .ce-arte{height:86px}
+}
+@media(max-width:680px){
+ .ce-grid.ce-portada{padding:9px 13px 0;gap:14px}
+ .ce-pendientes:not(:empty){margin:0 13px 16px}
+ .ce-head{gap:7px}
+ .ce-area .ce-cabecera{margin-bottom:7px}
+ .ce-area h3{font-size:1.055rem}
+ .ce-area .ce-cabecera button{font-size:.83rem;padding:3px}
+ .ce-temas .ce-tema{padding:5px 4px 10px;border-radius:13px}
+ .ce-arte{height:72px}
+ .ce-avance{font-size:.8rem}
+ .ce-modos{overflow:auto;scrollbar-width:thin;scrollbar-color:#464164 transparent}
+ #catalogo-estudio .ce-modos button{flex:1 0 auto;font-size:.875rem;padding-inline:9px;min-height:35px}
+ .ce-accesos{flex-wrap:wrap}
+ .ce-lista .ce-ficha,.ce-grid.ce-lista .ce-nombre .ce-ficha{grid-template-columns:38px minmax(0,1fr);gap:2px 8px;padding:7px}
+ .ce-lista .ce-ficha img,.ce-lista .ce-ficha .thumb,.ce-grid.ce-lista .ce-nombre .ce-ficha img{width:38px;height:38px}
+ .ce-lista .ce-ficha small{grid-area:3/2}
+ .ce-lista .ce-nombre [data-marca]{margin:0 6px 0 0;gap:4px;padding:5px 7px}
+ .ce-mapa .thumb{height:80px;width:80px}
+}
+@media(max-height:540px){
+ #catalogo-estudio .ce-top{gap:5px;flex-wrap:wrap}
+ .ce-top .ce-head{flex:1 0 100%}
+ .ce-head .ce-total{order:0;width:auto}
+ .ce-arte{height:63px}
+ .ce-top .ce-modos{min-width:0}
+ .ce-ruta button{min-height:30px}
+}
+@media(max-height:540px) and (max-width:680px){
+ .ce-head .ce-total{display:none}
+ #catalogo-estudio .ce-top{max-height:54dvh;overflow:auto}
 }

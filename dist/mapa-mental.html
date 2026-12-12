@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
 <link rel="stylesheet" href="./mapa-efeitos.css?v=estrela-1">
 <link rel="stylesheet" href="./mapa-tempo.css">
-<link rel="stylesheet" href="./mapa-personajes.css">
+<link rel="stylesheet" href="./mapa-personajes.css?v=galeria-1">
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
 <link rel="stylesheet" href="./mapa-olvidos.css">
 <link rel="stylesheet" href="./mapa-ciclo.css">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="./mapa-contorno.css">
 <link rel="stylesheet" href="./mapa-tamano.css">
 <link rel="stylesheet" href="./mapa-atajos.css">
-<script type="module" src="./mapa-mental.js?v=continuidad-1"></script>
+<script type="module" src="./mapa-mental.js?v=galeria-1"></script>
 </head>
 <body>
 <header>
@@ -101,8 +101,10 @@
   <div id="multi-marco" aria-hidden="true" hidden></div>
  </div>
  <div id="pages">
-  <button data-do="personajes" class="elenco" title="Personajes y progreso" lang="es"><img src="./personajes-estudio/influenza-a.webp" alt="" width="25" height="25"><span>Personajes</span></button>
-  <button data-do="list" title="Todas as páginas" data-i="pages"></button>
+  <button data-do="personajes" class="elenco" title="Elegir microorganismo" aria-label="Personajes · Elegir microorganismo" aria-haspopup="dialog" lang="es"><img src="./personajes-estudio/influenza-a.webp" alt="" width="25" height="25"><span>Personajes</span></button>
+  <button data-do="list" class="mis-mapas" lang="es" aria-label="Mis mapas" title="Mis mapas" aria-haspopup="dialog">
+   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Mis mapas</span>
+  </button>
   <nav id="tabs" aria-label="Minhas páginas"></nav>
   <button class="new" data-do="new" title="Nova página"><i data-i="plus"></i><span>Nova página</span></button>
   <div class="space"></div>
