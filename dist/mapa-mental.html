@@ -24,13 +24,13 @@
 <link rel="stylesheet" href="./mapa-errores.css?v=corregir-1">
 <link rel="stylesheet" href="./mapa-grupo-visual.css?v=nome-1">
 <link rel="stylesheet" href="./mapa-contorno.css?v=entrar-1">
-<link rel="stylesheet" href="./mapa-tamano.css">
+<link rel="stylesheet" href="./mapa-tamano.css?v=essencial-1">
 <link rel="stylesheet" href="./mapa-atajos.css?v=entrar-1">
 <link rel="stylesheet" href="./mapa-barra.css?v=grupos-1">
 <link rel="stylesheet" href="./mapa-tela-mover.css">
 <link rel="stylesheet" href="./mapa-tela.css">
-<link rel="stylesheet" href="./mapa-bolinha.css">
-<script type="module" src="./mapa-mental.js?v=bolinha-1"></script>
+<link rel="stylesheet" href="./mapa-bolinha.css?v=essencial-1">
+<script type="module" src="./mapa-mental.js?v=essencial-1"></script>
 </head>
 <body>
 <header>
@@ -116,6 +116,7 @@
   <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
    <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
    <button type="button" data-atajo="palabra" data-i="plus"></button>
+   <button type="button" data-atajo="esencial" lang="pt-BR" data-i="star"></button>
    <button type="button" data-atajo="mover"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M5 3h2v2H5zM11 3h2v2h-2zM5 8h2v2H5zM11 8h2v2h-2zM5 13h2v2H5zM11 13h2v2h-2z"/></svg></button>
   </div>
   <div id="multi-marco" aria-hidden="true" hidden></div>
@@ -329,7 +330,7 @@
   <button type="button" role="switch" data-layer="orbit">Órbita central</button>
   <button type="button" role="switch" data-layer="stars">Estrelas de fundo</button>
  </div>
- <p class="fx-tip"><i data-i="spark"></i>Selecione um tópico e toque na estrela para dar a ele um brilho contínuo.</p>
+ <p class="fx-tip"><i data-i="spark"></i>A estrela destaca o título e o amplia para pelo menos 160%. Toque de novo para voltar ao tamanho anterior.</p>
 </section>
 <div id="memo-pop" hidden></div>
 <div id="wire-hint" role="status" hidden>Toque em um tópico para conectar <button aria-label="Cancelar ligação" data-i="close"></button></div>
@@ -356,6 +357,7 @@
    <button type="button" data-ba="tramo"><i data-i="flow"></i><span>Sequência</span></button>
    <button type="button" data-ba="desfazer"><i data-i="undo"></i><span>Desfazer</span></button>
    <button type="button" data-ba="ver"><i data-i="fit"></i><span>Enquadrar</span></button>
+   <button type="button" data-ba="essenciais" aria-haspopup="dialog"><i data-i="star"></i><span>Ver essenciais</span><b></b></button>
   </div>
  </div>
 </div>

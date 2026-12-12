@@ -44,7 +44,7 @@
 #board.ba-marcando .node :is(.flag,.miss-node,.memory-point){visibility:hidden}
 #board.ba-marcando .node:not(.center):hover{outline:2px dashed #c1b3ff;outline-offset:3px}
 #board.ba-marcando .node.multi-elegida:hover{outline:2px solid #84f5d4}
-#multi-bar:not(.ba-multi) .ba-rapida,#multi-bar.ba-multi :is([data-do=delete],[data-do=agrupar],#tamano-varias){display:none}
+#multi-bar:not(.ba-multi) .ba-rapida,#multi-bar.ba-multi :is([data-do=delete],[data-do=agrupar]){display:none}
 #multi-bar.ba-multi .ba-rapida{padding-inline:12px}
 #multi-bar.ba-multi #ba-juntar{color:#0c2c2f;background:#92f1d8;font-weight:700}
 #multi-bar.ba-multi #ba-juntar:enabled:hover{background:#c1fff0}
@@ -60,3 +60,35 @@
  #ba-menu:not([hidden]){animation:ba-abrir .13s ease-out}
  @keyframes ba-abrir{from{opacity:0;translate:0 5px}}
 }
+
+#ba-menu [data-ba=essenciais]{
+ grid-column:1/-1;flex-direction:row;justify-content:flex-start;min-height:44px;
+ padding:7px 12px;background:#393345;color:#fff1b4;font-size:.9375rem
+}
+#ba-menu [data-ba=essenciais] svg{width:19px;height:19px;fill:currentColor;color:#ffdb50}
+#ba-menu [data-ba=essenciais] b{
+ margin-left:auto;border-radius:12px;padding:2px 7px;background:#221e2d;
+ color:#ffe377;font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums
+}
+#box:has(#ba-leitura button){width:min(65rem,94vw);padding:0 clamp(14px,3vw,30px) 1.5rem}
+#box:has(#ba-leitura button):not(:has(.ba-ramos section+section)){width:min(36rem,94vw)}
+#box:has(#ba-leitura button) .row{
+ position:sticky;top:0;z-index:1;background:#171c2b;
+ margin:0;padding:.875rem 0 .25rem
+}
+#box:has(#ba-leitura button) h2{font-size:clamp(1.2rem,3vw,1.6rem)}
+#ba-leitura p{margin:0 0 1rem}
+#ba-leitura .ba-ramos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1rem 2rem}
+#ba-leitura section{border-top:1px solid #3a4053;padding-top:.875rem;min-width:0}
+#ba-leitura h3{
+ margin:0 0 .45rem;font-size:1.0625rem;line-height:1.3;color:#ced4ed;
+ overflow-wrap:anywhere;font-weight:570
+}
+#ba-leitura button{
+ display:block;max-width:100%;font-size:clamp(1.4rem,3vw,1.875rem);font-weight:650;letter-spacing:-.025em;
+ line-height:1.25;min-height:44px;padding:.32rem .55rem;margin-left:-.55rem;text-align:left;
+ color:#fff28c;overflow-wrap:anywhere;scroll-margin-top:5rem
+}
+#ba-leitura>button{margin-bottom:1rem;font-size:clamp(1.6rem,3.6vw,2.25rem)}
+#ba-leitura .ba-memoria{color:#88ffef}
+#ba-leitura button:is(:hover,:focus-visible){background:#30384e}

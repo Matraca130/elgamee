@@ -2,7 +2,7 @@ import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=fl
 import {readStudy} from './mapa-tempo-modelo.js';
 import {leerErrorInicial} from './mapa-errores.js';
 import {limpiarPares} from './mapa-pares.js';
-import {leerTamano} from './mapa-tamano.js';
+import {leerTamano} from './mapa-tamano.js?v=essencial-1';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -140,7 +140,9 @@ function routeFields(raw){
 }
 function camposTexto(n){
  const textSize=leerTamano(n.textSize);
- return textSize===100?{}:{textSize};
+ const campos=textSize===100?{}:{textSize};
+ if(n.pulse===true&&n.pulseSize===leerTamano(n.pulseSize))campos.pulseSize=n.pulseSize;
+ return campos;
 }
 export function remapCiclo(ciclo,key){
  return {

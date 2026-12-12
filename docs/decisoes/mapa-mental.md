@@ -6,11 +6,17 @@ O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia 
 
 ## Tamanho do título
 
+Passe o mouse sobre uma palavra e clique na estrela. No toque, selecione a palavra e use **Essencial**. A estrela destaca o título e o amplia para pelo menos 160%, inclusive em palavras já marcadas nas fichas antigas. Retirar a estrela restaura o tamanho anterior. Memória, Olvidos, notas, imagens e zoom continuam independentes.
+
+Para marcar várias palavras de uma vez, use **Selecionar** na bolinha ou **Várias** na barra. Clique em **Essencial**. Se parte da seleção já tiver estrela, o mapa marca as restantes e preserva os ajustes das demais. Quando todas estiverem marcadas, o botão retira as estrelas. **Desfazer** reverte a ação em um passo.
+
+Na bolinha, **Ver essenciais** reúne as estrelas da ficha por ramo principal, inclusive as que estão em ramos recolhidos. O texto mantém o tamanho de leitura mesmo com o mapa afastado. Toque em uma palavra para localizá-la no mapa.
+
 Clique em um tema ou palavra e use **A−** ou **A+**. Cada clique muda o tamanho em 10 pontos percentuais, de 70% a 200%. A porcentagem entre os botões restaura 100%. O ajuste vale só para o título selecionado. O zoom do mapa, os ícones, as notas e os demais títulos mantêm o próprio tamanho.
 
 Para ajustar vários títulos, use **Várias** ou **Shift + clique**. Se os tamanhos forem diferentes, a barra mostra **Mixto**. Cada título cresce ou diminui a partir do próprio tamanho. Clique em **Mixto** para restaurar todos os selecionados. Um único **Desfazer** reverte o último ajuste da seleção inteira.
 
-O mapa mede os títulos antes de organizar os ramos. O campo opcional `textSize` pertence ao nó e só é gravado quando difere de 100%. A sincronização trata o tamanho como escolha visual independente de alterações de texto e posição.
+O mapa mede os títulos antes de organizar os ramos. O campo opcional `textSize` pertence ao nó e só é gravado quando difere de 100%. Enquanto houver estrela, o ajuste manual do título é guardado em `pulseSize`, inclusive se o estudante escolher 100%. Retirar a estrela descarta apenas esse ajuste e recupera a escala de `textSize`. A sincronização trata o tamanho como escolha visual independente de alterações de texto e posição.
 
 ## Apagar um ramo ou uma palavra-chave
 
@@ -90,7 +96,7 @@ Nos dois modos automáticos, mover uma palavra para outro nível atualiza a cor 
 
 Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula ou Cartão. O painel permite combinar a órbita central, as luzes nos ramos e as estrelas de fundo. A pausa mantém a combinação escolhida. As preferências visuais ficam neste navegador em `atlas-mapa-efeitos-v1`. A opção de movimento reduzido do dispositivo suspende as animações decorativas.
 
-Selecione um tópico e toque na estrela **Brilho contínuo** para destacar a palavra em amarelo. Se a palavra também estiver em **Memória**, o texto, o contorno, a estrela e o marcador ficam turquesa. A lista de Memória mostra uma estrela turquesa ao lado da palavra. As marcas funcionam em qualquer ordem e continuam distintas com as animações pausadas. Toque novamente na estrela para remover apenas o destaque. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
+Selecione um tópico e toque na estrela **Essencial** para ampliar a palavra e destacá-la em amarelo. Se a palavra também estiver em **Memória**, o texto, o contorno, a estrela e o marcador ficam turquesa. A lista de Memória mostra uma estrela turquesa ao lado da palavra. As marcas funcionam em qualquer ordem e continuam distintas com as animações pausadas. Toque novamente na estrela para remover apenas o destaque. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
 
 As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita e os destaques usam o relógio da página para manter a continuidade durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
 

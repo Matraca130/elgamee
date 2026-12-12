@@ -14,7 +14,7 @@ export function caja(q,raiz,compacto){
  const entrada=palabra?(compacto?10:12):0;
  const salida=bifurca?(q.inline?14:29):palabra&&vertical?(compacto?50:66):0;
  const centro=palabra&&!bifurca&&!vertical?x-lado*(compacto?25:33):x;
- const alto=palabra&&!n.note&&!n.image&&h<=50?Math.min(h/2,17):h/2;
+ const alto=palabra&&!n.note&&!n.image&&!n.pulse&&!(n.textSize>100)&&h<=50?Math.min(h/2,17):h/2;
  return {
   x:centro,y,l:x-w/2-(lado>0?entrada:salida),r:x+w/2+(lado<0?entrada:salida),
   t:bifurca?y-h/2-16:y-alto,b:y+alto

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {copyBranch,copyPage,makeNode,page,readBook,rootOf,uid} from '../dist/mapa-modelo.js';
 import {copiasIguais,importarPaginas} from '../dist/mapa-unificar.js';
-import {createMapSync,mergeBooks} from '../dist/mapa-sync.js';
+import {createMapSync,mergeBooks,snapshot} from '../dist/mapa-sync.js';
 import {freshStudy,startStudy} from '../dist/mapa-tempo-modelo.js';
 import {fichaNueva} from '../dist/mapa-estudio.js';
 import {abasDoMapa,copiasDaFicha} from '../dist/mapa-versoes.js';
@@ -94,5 +94,36 @@ test('cambiar y restablecer tamaños se combina con notas y arrastres sin duplic
   delete esperado.pages[0].nodes[1].textSize;
   esperado.pages[0].nodes[2].textSize=180;
   assert.deepEqual(readBook(book),esperado);
+ }
+});
+
+test('o ajuste da estrela é opcional e sobrevive à leitura e às cópias',()=>{
+ const p=page('Teste');
+ const t=makeNode(p,rootOf(p),'A','',{pulse:true,textSize:130,pulseSize:100});
+ makeNode(p,t,'B','',{pulse:true,pulseSize:201});
+ makeNode(p,t,'C','',{pulseSize:150});
+ const q=libro(p).pages[0],otra=page('Copia');
+ copyBranch(q,t.id,otra,rootOf(otra));
+ for(const copia of [q,otra,copyPage(q,'Teste','all'),copyPage(q,'Teste','template')]){
+  assert.equal(copia.nodes[1].textSize,130);
+  assert.equal(copia.nodes[1].pulseSize,100);
+  for(const n of copia.nodes.slice(2))assert.ok(!Object.hasOwn(n,'pulseSize'));
+ }
+});
+
+test('ajuste da estrela e atualização da nota em outro dispositivo preservam uma ficha',()=>{
+ const p=page('Centro');
+ makeNode(p,rootOf(p),'A','',{pulse:true,pulseSize:170});
+ const a=libro(p),b=libro(p);
+ const {base,parts}=JSON.parse(JSON.stringify(snapshot(a)));
+ a.pages[0].nodes[1].pulseSize=190;
+ b.pages[0].nodes[1].note='Revisar';
+ for(const [local,remoto] of [[a,b],[b,a]]){
+  const {book,conflicts}=mergeBooks(base,local,remoto,uid,parts);
+  assert.equal(conflicts,0);
+  assert.equal(book.pages.length,1);
+  const n=book.pages[0].nodes[1];
+  assert.equal(n.pulseSize,190);
+  assert.equal(n.note,'Revisar');
  }
 });
