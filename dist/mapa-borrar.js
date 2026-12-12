@@ -1,5 +1,3 @@
-import {descendants,find} from './mapa-modelo.js?v=secuencia-1';
-
 export function teclaBorrar(e){
  return (e.key==='Delete'||e.key==='Backspace')&&!e.repeat&&!e.isComposing&&
   !e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey;
@@ -16,12 +14,30 @@ export function borradoDoble({avisar,limpiar,borrar}){
   limpiar();
  }
  function pulsar(p,n,control){
-  if(!n?.parent||find(p,n.id)!==n)return cancelar();
-  const confirmar=pendiente?.p===p&&pendiente.n===n&&pendiente.control===control;
+  const multiple=Array.isArray(n),elegidos=new Set(multiple?n:[n]);
+  if(!elegidos.size)return cancelar();
+  // En el libro, cada padre precede a sus hijos. Un único recorrido
+  // incluye los descendientes plegados, sin seguir enlaces ni ciclos.
+  const afectados=new Set(),raices=[];
+  let presentes=0;
+  for(const nodo of p.nodes){
+   const incluido=afectados.has(nodo.parent);
+   if(elegidos.has(nodo)){
+    if(!nodo.parent)return cancelar();
+    presentes++;
+    if(!incluido)raices.push(nodo);
+   }else if(!incluido)continue;
+   afectados.add(nodo.id);
+  }
+  if(presentes!==elegidos.size)return cancelar();
+  const lista=[...elegidos],adicionales=afectados.size-elegidos.size;
+  const confirmar=pendiente?.p===p&&pendiente.control===control&&pendiente.multiple===multiple&&
+   pendiente.adicionales===adicionales&&pendiente.elegidos.size===elegidos.size&&
+   lista.every(nodo=>pendiente.elegidos.has(nodo));
   cancelar();
-  if(confirmar){borrar(p,n);return}
-  pendiente={p,n,control,timer:setTimeout(cancelar,3000)};
-  avisar(n,descendants(p,n.id).size-1,control);
+  if(confirmar){borrar(p,multiple?raices:n);return}
+  pendiente={p,elegidos,multiple,adicionales,control,timer:setTimeout(cancelar,3000)};
+  avisar(multiple?lista:n,adicionales,control);
  }
  return {pulsar,cancelar};
 }

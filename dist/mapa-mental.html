@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d101a">
 <title>Mapa mental · Atlas Viral</title>
-<link rel="stylesheet" href="./mapa-mental.css?v=borrar-2">
+<link rel="stylesheet" href="./mapa-mental.css?v=varias-1">
 <link rel="stylesheet" href="./mapa-chat.css?v=plan-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css">
 <link rel="stylesheet" href="./mapa-caderno.css">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="./mapa-secuencia.css">
 <link rel="stylesheet" href="./mapa-explicar.css?v=raton-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
-<script type="module" src="./mapa-mental.js?v=plan-1"></script>
+<script type="module" src="./mapa-mental.js?v=varias-1"></script>
 </head>
 <body>
 <header>
@@ -82,6 +82,7 @@
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="stars" aria-hidden="true"></div>
   <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="nodes"></div></div>
+  <div id="multi-marco" aria-hidden="true" hidden></div>
  </div>
  <div id="pages">
   <button data-do="personajes" class="elenco" title="Personajes y progreso" lang="es"><img src="./personajes-estudio/influenza-a.webp" alt="" width="25" height="25"><span>Personajes</span></button>
@@ -98,9 +99,15 @@
  </div>
  <div id="hint" hidden></div>
  <div id="selection" hidden></div>
+ <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
+  <output aria-live="polite"></output>
+  <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
+  <button data-do="select" title="Sair da seleção (Esc)" data-i="close"></button>
+ </div>
  <button id="mini" data-do="mini" aria-label="Navegar pela miniatura do mapa" title="Navegar pela miniatura"><svg viewBox="0 0 172 104" aria-hidden="true"></svg></button>
  <div class="shelf tools" role="toolbar" aria-label="Ferramentas do mapa">
   <button data-do="select" data-i="cursor" title="Selecionar e mover (V)" aria-pressed="true"></button>
+  <button data-do="multi" title="Selecionar várias palavras (Shift + clique)" aria-controls="multi-bar"><i data-i="check"></i><span>Várias</span></button>
   <button data-do="hand" data-i="hand" title="Mover o mapa (H)" aria-pressed="false"></button>
   <span class="hair"></span>
   <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>
