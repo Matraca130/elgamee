@@ -1,0 +1,54 @@
+/* Deslocamento independente do transform que centraliza as ferramentas. */
+.tm-ajuste{
+ translate:var(--tm-x,0px) var(--tm-y,0px);
+ scale:var(--tm-escala,1);
+ transform-origin:left top;
+ max-width:calc((100% - 10px) / var(--tm-escala,1));
+}
+main>.shelf.zoom.tm-ajuste{transform-origin:right bottom}
+main>#mini.tm-ajuste,main>.shelf.tools.tm-ajuste{transform-origin:left bottom}
+main>.shelf.tools.tm-ajuste,body>header.tm-ajuste,main>#pages.tm-ajuste{
+ max-width:calc((100% - 10px) / var(--tm-escala,1));
+ overflow-x:auto;scrollbar-width:thin;scrollbar-color:#626783 transparent;
+}
+body>header.tm-ajuste:not(.tm-livre),main>#pages.tm-ajuste:not(.tm-livre){
+ max-width:100%;scale:none;translate:none
+}
+body>header.tm-ajuste:not(.tm-livre)>*,main>#pages.tm-ajuste:not(.tm-livre)>*{
+ zoom:var(--tm-escala,1)
+}
+main>.shelf.tools.tm-ajuste,body>header.tm-livre,main>#pages.tm-livre{width:max-content}
+body>header.tm-livre,main>#pages.tm-livre{
+ padding-inline:10px;border-radius:15px;background:#171d2df7;
+ box-shadow:0 0 0 1px #353d52,var(--shadow);pointer-events:auto;
+}
+body>header.tm-livre{align-self:flex-start;z-index:3}
+main>#pages.tm-livre{z-index:3}
+main>.shelf.zoom.tm-ajuste #aviso-cruce{
+ left:var(--tm-aviso);right:auto;max-width:calc((100cqw - 24px) / var(--tm-escala,1));
+}
+main>.shelf.zoom.tm-abaixo.tm-ajuste #aviso-cruce{top:calc(100% + 8px);bottom:auto}
+.tm-editar{outline:1.5px dashed #a792efc2;outline-offset:-2px}
+.tm-editar.tm-realce{outline:2px solid #c2acff}
+.tm-alca{
+ position:fixed;z-index:9;display:flex;align-items:center;
+ background:#26223d;border:1px solid #9481dc;border-radius:11px;
+ box-shadow:var(--shadow);touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.tm-alca button{touch-action:none;gap:6px;padding:5px 9px;min-height:34px;min-width:34px;color:#ece8ff;font-size:.875rem}
+.tm-alca [data-tm=mover]{cursor:grab}
+.tm-alca [data-tm=mover]:active{cursor:grabbing}
+.tm-alca [data-tm=tamanho]{cursor:nesw-resize;border-left:1px solid #554977;border-radius:0 10px 10px 0}
+.tm-alca button svg{height:17px;width:17px;pointer-events:none}
+.tm-alca [data-tm=mover] svg{stroke-width:3;width:14px}
+.tm-alca.tm-ativa,.tm-alca:focus-within{background:#443575;border-color:#cbbcff;z-index:10}
+@media(pointer:coarse){
+ .tm-alca button{min-width:40px;min-height:40px}
+}
+@media(max-width:630px),(max-height:500px){
+ .tm-alca button{padding-inline:6px;gap:4px}
+ .tm-alca button span{font-size:.8125rem}
+}
+@media(max-width:310px),(max-height:360px){
+ .tm-alca button span{display:none}
+}

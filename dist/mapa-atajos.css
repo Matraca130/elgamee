@@ -11,6 +11,13 @@
 #atajos-nodo [data-atajo=palabra],#selection .otra-palabra,
 #selection:not(.se-lateral) [data-do=add]{background:#b9aaff;color:#15142d}
 #atajos-nodo [data-atajo=etapa],#selection .otra-etapa{background:#89efd6;color:#0d2e33;padding-inline:7px}
+#atajos-nodo.grupo{border-color:var(--gv-saida)}
+#atajos-nodo.grupo.columna{flex-direction:column;padding:2px;border-radius:12px;gap:1px}
+#atajos-nodo.grupo.columna button{min-width:28px;min-height:28px;height:28px;border-radius:9px}
+#atajos-nodo.grupo.columna [data-atajo=mover]{min-height:21px;height:21px}
+#atajos-nodo.grupo [data-atajo=palabra]{order:-1;background:var(--gv-saida);color:#091729}
+#atajos-nodo.grupo [data-atajo=palabra]:is(:hover,:focus-visible){background:#fff}
+#atajos-nodo.grupo [data-atajo=palabra] svg{width:22px;height:22px;stroke-width:2.8}
 #atajos-nodo [data-atajo=mover]{cursor:grab;color:#c2cae4;min-width:25px}
 #atajos-nodo [data-atajo=mover]:active{cursor:grabbing}
 #atajos-nodo button:hover,#atajos-nodo button:focus-visible,#selection .otra-palabra:hover,#selection .otra-etapa:hover{color:#15192c;background:#fff}
