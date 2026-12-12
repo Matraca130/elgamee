@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {setImmediate} from 'node:timers/promises';
 import {fichaNueva} from '../dist/mapa-estudio.js';
 import {readBook,uid} from '../dist/mapa-modelo.js';
+import {retomada} from '../dist/mapa-retomar.js';
 import {createMapSync,mergeBooks} from '../dist/mapa-sync.js';
 
 async function preparar(t){
@@ -27,11 +28,11 @@ async function preparar(t){
   }
   const {userId,revision}=servidor;
   const resposta=Response.json(path==='/api/mapas?revision='+revision?{userId,revision,unchanged:true}:servidor);
-  estado.duranteLeitura?.();
+  await estado.duranteLeitura?.();
   return resposta;
  };
- estado.abrir=()=>{
-  const sync=createMapSync({getBook:()=>estado.local,setBook:b=>{estado.local=b},hadLocal:true,
+ estado.abrir=emUso=>{
+  const sync=createMapSync({getBook:()=>estado.local,setBook:b=>{estado.local=b},hadLocal:true,emUso,
    initialBook:JSON.stringify(estado.local),localKey,uid,readBook,fetchImpl,status:()=>{},notice:()=>{}});
   t.after(()=>sync.stop());
   return sync;
@@ -59,6 +60,21 @@ test('Ao reabrir, retoma Ascaris da revisão mais recente em vez da antiga aba I
  const sync=e.abrir();
  sync.start();await e.avancar(0);
  assert.equal(e.local.current,e.ascaris);
+ assert.deepEqual(e.local.pages,e.servidor.book.pages);
+ assert.equal(e.envios.length,0);
+});
+
+test('Abrir Secuencia antes da primeira resposta mantém a ficha mesmo sem marcar um passo',async t=>{
+ const e=await preparar(t),atual=e.local.pages.find(p=>p.id===e.local.current);
+ retomada().escolher(atual);
+ const aba=retomada(),sync=e.abrir(aba.emUso);
+ e.editarRemoto(e.ascaris,'Atualização de outra ficha');
+ e.duranteLeitura=()=>new Promise(resolve=>setTimeout(resolve,2500));
+ sync.start();await e.avancar(0);
+ assert.equal(aba.emUso(),false);
+ aba.escolher(atual);
+ await e.avancar(2500);
+ assert.equal(e.local.current,e.gripe);
  assert.deepEqual(e.local.pages,e.servidor.book.pages);
  assert.equal(e.envios.length,0);
 });

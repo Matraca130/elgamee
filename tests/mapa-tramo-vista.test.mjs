@@ -10,14 +10,18 @@ function mapa(t){
  const pasos=['A','B','C'].map(titulo=>makeNode(p,tema,titulo));
  const control=()=>({setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},classList:{toggle(){}}});
  const controles=Object.fromEntries(['output','.tr-lista','.tr-reiniciar','.tr-intervalo','.tr-conectar','.tr-grupo',
-  '.tr-clic','.tr-arrastre','.tr-borrar','.tr-estado'].map(k=>[k,control()]));
+  '.tr-clic','.tr-arrastre','.tr-borrar','.tr-estado','.tr-escribir'].map(k=>[k,control()]));
+ controles['.tr-pasos']={children:[],scrollLeft:0,
+  replaceChildren(...buttons){this.children=buttons},
+  get childElementCount(){return this.children.length},
+  get scrollWidth(){return this.childElementCount*64}};
  controles['.tr-rutas']={replaceChildren(...opciones){this.opciones=opciones},
   get selectedOptions(){return this.opciones.filter(o=>o.value===this.value)}};
  const barra={querySelector:s=>controles[s],hidden:true};
  const eventos={},avisos=[],guardados=[],ediciones=[],datos=new Map();
  const board={classList:{add(){},remove(){}},focus(){},addEventListener:(k,fn)=>eventos[k]=fn};
  for(const [k,value] of Object.entries({
-  document:{getElementById:id=>elementos.get(id)},
+  document:{getElementById:id=>elementos.get(id),createElement:control},
   Option:class{constructor(text,value){this.text=text;this.value=value}},
   sessionStorage:{getItem:k=>datos.get(k)??null,setItem:(k,v)=>datos.set(k,v),removeItem:k=>datos.delete(k)}
  })){
@@ -25,14 +29,17 @@ function mapa(t){
   t.after(()=>original?Object.defineProperty(globalThis,k,original):delete globalThis[k]);
   Object.defineProperty(globalThis,k,{configurable:true,value});
  }
+ function guardar(){
+  guardados.push(readBook(JSON.parse(JSON.stringify({v:1,pages:[p]}))).pages[0]);
+  render();
+ }
  function abrir(){
   tramo=tramoEnMapa({board,barra,page:()=>p,grupos:()=>gruposVisuais(p.nodes),notify:m=>avisos.push(m),
    salir:()=>tramo.cancelar(),editar:(...args)=>ediciones.push(args),fallo:()=>fallo,
    commit:(fn,fit)=>{
     assert.equal(fit,false);
     fn();
-    guardados.push(readBook(JSON.parse(JSON.stringify({v:1,pages:[p]}))).pages[0]);
-    render();
+    guardar();
    }
   });
   render();
@@ -49,7 +56,14 @@ function mapa(t){
  }
  abrir();
  return {tramo,barra,controles,pasos,tema,avisos,guardados,ediciones,render,datos,
-  pagina:()=>p,recargar(){p=structuredClone(guardados.at(-1));return abrir()},
+  pagina:()=>p,recargar(){p=structuredClone(guardados.at(-1)??p);return abrir()},
+  escribir(titulo){
+   const n=makeNode(p,find(p,tema.id),titulo);
+   tramo.incorporar(n);
+   guardar();
+   return n;
+  },
+  nodo:n=>elementos.get('n-'+n.id),
   actualizar(fn=()=>{}){p=structuredClone(p);fn(p);render();return p},
   fallo(valor){fallo=valor;render()},
   marcas:()=>pasos.map(n=>elementos.get('n-'+n.id)?.dataset.trPaso),
@@ -66,6 +80,10 @@ test('Intervalo guarda el inicio, anticipa sin guardar y conserva la vista previ
  assert.deepEqual(guardados[0].secuencias[0].ids,[a.id]);
  ui.sobre(c);
  assert.deepEqual(ui.marcas(),[1,2,3]);
+ assert.equal(ui.nodo(a)['aria-pressed'],'true');
+ assert.equal(ui.nodo(b)['aria-pressed'],undefined);
+ assert.equal(ui.nodo(b).dataset.trPrevia,'');
+ assert.equal(ui.controles['.tr-pasos'].childElementCount,1);
  const actual=ui.actualizar(p=>find(p,a.id).title='Nuevo inicio');
  assert.deepEqual(ui.marcas(),[1,2,3]);
  assert.match(ui.controles.output.textContent,/Nuevo inicio/);
@@ -74,6 +92,8 @@ test('Intervalo guarda el inicio, anticipa sin guardar y conserva la vista previ
  assert.equal(guardados.length,1);
  tramo.elegir(c);
  assert.equal(guardados.length,2);
+ assert.equal(ui.nodo(b).dataset.trPrevia,undefined);
+ assert.equal(ui.nodo(b)['aria-pressed'],'true');
  assert.deepEqual(guardados[1].secuencias,[{id:guardados[0].secuencias[0].id,ids:[a.id,b.id,c.id]}]);
  assert.deepEqual(actual.secuencias,guardados[1].secuencias);
  assert.equal(ui.barra.hidden,false);
@@ -126,18 +146,32 @@ test('un extremo obsoleto no borra la primera elección ni se añade a la ruta',
  assert.deepEqual(ui.guardados.at(-1).secuencias[0].ids,[a.id,b.id]);
 });
 
-for(const razon of ['cambio de página','eliminación del único paso']){
- test('se cierra la barra sin escribir de nuevo al detectar '+razon,t=>{
-  const ui=mapa(t),{tramo,pasos:[a,,c]}=ui;
-  tramo.activar([a.id],'intervalo');ui.sobre(c);
-  if(razon==='cambio de página')ui.actualizar(p=>p.id='otra');
-  else ui.actualizar(p=>removeBranch(p,a.id));
-  assert.equal(ui.barra.hidden,true);
-  tramo.elegir(c);
-  assert.equal(ui.guardados.length,1);
-  assert.ok(ui.marcas().every(x=>x===undefined));
- });
-}
+test('se cierra la barra al cambiar de página sin arrastrar los pasos a la nueva',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,,c]}=ui;
+ tramo.activar([a.id],'intervalo');ui.sobre(c);
+ ui.actualizar(p=>p.id='otra');
+ assert.equal(ui.barra.hidden,true);
+ tramo.elegir(c);
+ assert.equal(ui.guardados.length,1);
+ assert.ok(ui.marcas().every(x=>x===undefined));
+});
+
+test('al perder el único paso de la misma página se puede empezar de nuevo sin salir',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,,c]}=ui;
+ tramo.activar([a.id],'intervalo');ui.sobre(c);
+ const anterior=tramo.activa();
+ ui.actualizar(p=>removeBranch(p,a.id));
+ assert.equal(ui.barra.hidden,false);
+ assert.equal(tramo.cantidad(),0);
+ assert.equal(tramo.activa(),null);
+ assert.deepEqual(tramo.recuperar(),{ids:[],idRuta:null,modo:'intervalo'});
+ assert.ok(ui.marcas().every(x=>x===undefined));
+ assert.ok(ui.controles['.tr-pasos'].hidden);
+ assert.equal(ui.guardados.length,1);
+ tramo.elegir(c);
+ assert.notEqual(tramo.activa(),anterior);
+ assert.deepEqual(ui.guardados[1].secuencias,[{id:tramo.activa(),ids:[c.id]}]);
+});
 
 test('mover y plegar una rama mantiene la ruta y sus números sin modificarla',t=>{
  const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
@@ -222,4 +256,121 @@ test('el selector permite iniciar otra ruta, retomar una previa y eliminar sólo
  controles['.tr-borrar'].onclick();
  assert.deepEqual(ui.guardados.at(-1).secuencias,[{id:segunda,ids:[c.id,a.id]}]);
  assert.equal(ui.guardados.length,4);
+});
+
+test('el botón de un paso intermedio quita sólo ese ID y renumera incluso con nombres repetidos',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c],controles,guardados}=ui;
+ const tira=controles['.tr-pasos'];
+ b.title=a.title;
+ tramo.activar([c.id,b.id,a.id]);
+ const ruta=tramo.activa();
+ assert.deepEqual(tira.children.map(b=>b.textContent),['1. C','2. A','3. A']);
+ assert.equal(tira.children[1]['aria-label'],'Quitar el paso 2 · A');
+ const boton=tira.children[1];
+ tira.scrollLeft=12;
+ ui.render();
+ assert.equal(tira.children[1],boton);
+ boton.onclick();
+ assert.equal(guardados.length,2);
+ assert.deepEqual(guardados[1].secuencias,[{id:ruta,ids:[c.id,a.id]}]);
+ assert.deepEqual(tira.children.map(b=>b.textContent),['1. C','2. A']);
+ assert.equal(tira.scrollLeft,12);
+ assert.deepEqual(ui.marcas(),[2,undefined,1]);
+ assert.equal(ui.barra.hidden,false);
+ assert.ok(find(ui.pagina(),b.id));
+});
+
+test('Intervalo permite quitar un paso ya marcado sin volver a rellenar el tramo',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar([a.id],'intervalo');tramo.elegir(c);
+ const ruta=tramo.activa();
+ ui.sobre(b);tramo.elegir(b);
+ assert.deepEqual(ui.guardados.at(-1).secuencias,[{id:ruta,ids:[a.id,c.id]}]);
+ ui.sobre(a);
+ assert.deepEqual(ui.marcas(),[1,undefined,2]);
+ tramo.elegir(a);
+ assert.deepEqual(ui.guardados.at(-1).secuencias,[{id:ruta,ids:[c.id]}]);
+ tramo.elegir(c);
+ assert.equal(ui.guardados.at(-1).secuencias,undefined);
+ assert.ok(ui.controles['.tr-pasos'].hidden);
+ assert.equal(ui.barra.hidden,false);
+});
+
+test('una recarga incluso antes de elegir el primer paso conserva el modo hasta finalizar',t=>{
+ const ui=mapa(t),{tramo,controles}=ui;
+ tramo.activar();
+ controles['.tr-arrastre'].onclick();
+ const vista=ui.recargar();
+ const datos=vista.recuperar();
+ assert.deepEqual(datos,{ids:[],idRuta:null,modo:'arrastre'});
+ vista.activar(datos.ids,datos.modo,datos.idRuta);
+ assert.equal(controles['.tr-arrastre']['aria-pressed'],'true');
+ assert.equal(controles['.tr-escribir'].textContent,'+ Paso');
+ assert.equal(ui.barra.hidden,false);
+ assert.equal(ui.guardados.length,0);
+ vista.confirmar();
+ assert.equal(vista.recuperar(),undefined);
+});
+
+test('incorporar guarda la palabra y su posición en una sola operación y permite intercalar clics',t=>{
+ const ui=mapa(t),{tramo,pasos:[,b],guardados}=ui;
+ tramo.activar();
+ const inicio=ui.escribir('Inicio');
+ const ruta=tramo.activa();
+ assert.equal(guardados.length,1);
+ assert.deepEqual(guardados[0].secuencias,[{id:ruta,ids:[inicio.id]}]);
+ assert.equal(find(guardados[0],inicio.id).title,'Inicio');
+ tramo.elegir(b);
+ const fin=ui.escribir('Fin');
+ assert.equal(guardados.length,3);
+ const ids=[inicio.id,b.id,fin.id];
+ assert.deepEqual(guardados[2].secuencias,[{id:ruta,ids}]);
+ assert.equal(tramo.ultimo(),fin.id);
+ assert.equal(tramo.cantidad(),3);
+ assert.equal(ui.nodo(fin).dataset.trPaso,3);
+ assert.deepEqual(tramo.recuperar(),{ids,idRuta:ruta,modo:'clic'});
+ assert.equal(ui.barra.hidden,false);
+});
+
+test('reanudarCopia sigue el recorrido en la copia de conflicto idéntica y mueve su sesión',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar([c.id,a.id],'intervalo');
+ const original=ui.pagina(),idRuta=tramo.activa();
+ const copia=ui.actualizar(p=>{p.id='copia';tramo.reanudarCopia(p)});
+ assert.equal(ui.barra.hidden,false);
+ assert.equal(tramo.vigente(),true);
+ assert.deepEqual([...ui.datos.keys()],['atlas-seleccion-secuencia-1:copia']);
+ assert.deepEqual(tramo.recuperar(),{ids:[c.id,a.id],idRuta,modo:'intervalo'});
+ assert.equal(ui.guardados.length,1);
+ tramo.elegir(b);
+ assert.deepEqual(original.secuencias,[{id:idRuta,ids:[c.id,a.id]}]);
+ assert.deepEqual(copia.secuencias,[{id:idRuta,ids:[c.id,a.id,b.id]}]);
+});
+
+test('reanudarCopia nunca transfiere una selección a una página de contenido distinto',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b]}=ui;
+ tramo.activar([a.id]);
+ ui.actualizar(p=>{
+  p.id='otra';
+  find(p,b.id).title='Otro título';
+  tramo.reanudarCopia(p);
+ });
+ assert.equal(ui.barra.hidden,true);
+ assert.equal(tramo.recuperar(),undefined);
+ assert.equal(ui.guardados.length,1);
+});
+
+test('deshacer la última deselección vuelve a activar la misma ruta',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b]}=ui;
+ tramo.activar([a.id]);
+ const id=tramo.activa();
+ tramo.elegir(a);
+ assert.equal(tramo.activa(),null);
+ ui.actualizar(p=>{
+  p.secuencias=structuredClone(ui.guardados[0].secuencias);
+  tramo.restaurarRuta();
+ });
+ assert.equal(tramo.activa(),id);
+ tramo.elegir(b);
+ assert.deepEqual(ui.guardados.at(-1).secuencias,[{id,ids:[a.id,b.id]}]);
 });

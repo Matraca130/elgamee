@@ -4,9 +4,13 @@ Ao passar o mouse sobre um tópico, clique em **+** para escrever um filho. Cliq
 
 ## Sequências livres
 
-Desde 12 de dezembro de 2026, **Secuencia** salva cada alteração no livro a partir do primeiro ponto. É possível alternar entre **Una a una**, **Arrastrar** e **Intervalo** no mesmo percurso. Os passos podem pertencer a grupos diferentes. O mapa preserva os ramos, os ciclos e as posições das palavras. **Todo el grupo** reúne os membros do grupo. **En columna** abre a conversão em ciclo quando todos os passos têm o mesmo pai. Veja o [guia dos gestos](mapa-mental.md#sequência-no-mapa).
+Decisão aceita em 12 de dezembro de 2026.
 
-Cada clique que muda a sequência gera uma entrada no histórico. **Listo** fecha a barra e mantém o percurso. Para continuar, abra o seletor de sequências da página ou clique em uma seta e escolha **Editar secuencia**. A aba usa `sessionStorage` para lembrar qual percurso e modo reabrir depois de uma recarga.
+Ao abrir **Secuencia**, o mapa marca a página como em uso para que a primeira sincronização da conta preserve a página escolhida, mesmo antes do primeiro clique. É possível alternar entre **Una a una**, **Arrastrar**, **Intervalo** e a escrita de novos passos no mesmo percurso, inclusive entre grupos. O modo continua ativo entre os passos e termina ao sair da sequência ou mudar de página.
+
+O livro e o histórico registram cada alteração desde o primeiro ponto. **Enter** confirma o texto e abre o próximo campo. **Enter** no campo vazio encerra sem criar uma palavra. **Listo** confirma o texto pendente e fecha a barra. **Esc** descarta apenas o texto em edição e sai. Para continuar, use o seletor da página ou clique em uma seta e escolha **Editar secuencia**. A aba usa `sessionStorage` para lembrar qual percurso e modo reabrir depois de uma recarga.
+
+Retirar uma palavra da sequência preserva o tópico e seus vínculos. O mapa mantém os ramos, os ciclos e as posições das palavras. **Todo el grupo** reúne os membros do grupo. **En columna** abre a conversão em ciclo quando todos os passos têm o mesmo pai. Veja o [guia dos gestos](mapa-mental.md#sequência-no-mapa).
 
 O campo opcional `secuencias` de cada página guarda uma lista de percursos. Cada percurso tem um `id` próprio e uma lista ordenada `ids` de tópicos distintos da página. Um ponto já basta para salvar. A cópia da página remapeia os identificadores. A cópia de um ramo leva apenas os trechos consecutivos internos. Ao excluir um ramo, o mapa retira os pontos excluídos e descarta os percursos vazios.
 

@@ -57,13 +57,19 @@
 .shelf.tools .tr-abrir,#multi-bar [data-do=tramo-multi]{background:#19323e;color:#95edff;gap:5px}
 .shelf.tools .add.tem-destino{background:#2e2849;color:#e6deff}
 .shelf.tools .add span{max-width:9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tramo-bar{left:50%;transform:translateX(-50%);gap:5px;width:min(696px,calc(100% - 16px));border-color:#3f666f;z-index:5;flex-wrap:wrap;justify-content:center;background:#111c2df7;padding:7px 9px 5px}
+#tramo-bar{left:50%;transform:translateX(-50%);gap:5px;width:min(772px,calc(100% - 16px));border-color:#3f666f;z-index:5;flex-wrap:wrap;justify-content:center;background:#111c2df7;padding:7px 9px 5px}
 #tramo-bar button,#tramo-bar select{min-height:39px;white-space:nowrap;font-size:.9rem}
 #tramo-bar .tr-metodos{flex:1;display:flex;gap:3px;padding:3px;border-radius:11px;background:#0b1321}
 #tramo-bar .tr-metodos button{flex:1;gap:5px;padding:6px 9px}
 #tramo-bar [aria-pressed=true]{color:#beffef;background:#204441;box-shadow:inset 0 0 0 1px #48867c}
 #tramo-bar svg{width:17px;height:17px}
 #tramo-bar .tr-rutas{background:#1a2a40;color:#d2e4fc;border-radius:9px;border:1px solid #384c67;padding:5px 7px;max-width:146px;min-width:78px;text-overflow:ellipsis}
+#tramo-bar .tr-escribir{background:#24374d;color:#d9ebff;border:1px solid #496481;padding-inline:11px;font-weight:650}
+#tramo-bar .tr-escribir:hover{background:#35516e}
+#tramo-bar .tr-pasos{display:flex;flex-basis:100%;min-width:0;overflow-x:auto;gap:5px;scrollbar-width:thin;scrollbar-color:#3d6a72 transparent;padding:2px}
+#tramo-bar .tr-pasos button{position:relative;display:block;flex:none;max-width:185px;overflow:hidden;text-overflow:ellipsis;min-height:31px;padding:3px 28px 3px 10px;border-radius:8px;font-size:.86rem;color:#c2fff0;background:#193a41}
+#tramo-bar .tr-pasos button::after{content:"×";position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:1.08rem}
+#tramo-bar .tr-pasos button:is(:hover,:focus-visible){background:#502f41;color:#ffd1da}
 #tramo-bar .tr-conectar{background:#94efdb;color:#0c3033;font-weight:700;padding-inline:16px}
 #tramo-bar .tr-conectar:hover{background:#c4fff2}
 #tramo-bar .tr-detalle{display:flex;align-items:center;justify-content:center;min-width:0;flex-basis:100%;gap:5px}
@@ -84,18 +90,20 @@
 }
 #board.tr-activo .node[data-tr-paso]::after{content:attr(data-tr-paso);background:#94efdb}
 #board.tr-activo .node[data-secuencia]:not([data-tr-paso])::after{display:none}
+#board.tr-activo .node[data-tr-previa]{outline-style:dashed;background-color:#192d3d;box-shadow:none}
+#board.tr-activo .node[data-tr-previa]::after{background:#c4dbef}
 #board.tr-activo .node[data-tr-paso] .bc-orden{visibility:hidden}
 #paths .tr-linea{stroke-dasharray:7 4}
-#tramo-bar:not([hidden])~#notice{bottom:138px}
+#tramo-bar:not([hidden])~#notice{bottom:180px}
 @container map (max-width:1190px){.shelf.tools .add span{max-width:6.4rem}.tools .ciclo-abrir span{display:none}}
 @container map (max-width:1100px){.shelf.tools .add span:not(:only-child){max-width:5rem}.shelf.tools .hair{display:none}}
 @container map (max-width:1030px){.tools .tr-abrir span,.shelf.tools .add:not(.tem-destino) span{display:none}}
-@container map (max-width:1170px){
- #tramo-bar:not([hidden])~.zoom{bottom:126px}
+@container map (max-width:1240px){
+ #tramo-bar:not([hidden])~.zoom{bottom:170px}
  #tramo-bar:not([hidden])~#mini{display:none}
 }
 @container map (max-width:810px){.shelf.tools .add span{display:none}}
-@container map (max-width:700px){
+@container map (max-width:755px){
  #tramo-bar{width:min(466px,calc(100% - 12px));gap:4px;padding:5px}
  #tramo-bar .tr-metodos{flex-basis:100%}
  #tramo-bar .tr-metodos button{padding:4px}
@@ -103,10 +111,23 @@
  #tramo-bar .tr-detalle{gap:3px;flex-wrap:wrap}
  #tramo-bar output{white-space:normal;text-align:center;flex:auto}
  #tramo-bar .tr-estado{margin-right:0}
- #tramo-bar:not([hidden])~.zoom{bottom:185px}
+ #tramo-bar:not([hidden])~.zoom{bottom:235px}
  #multi-bar:has([data-do=tramo-multi]:not([hidden])) output{font-size:.875rem}
 }
 @container map (max-width:380px){
  #tramo-bar .tr-metodos i{display:none}
  #tramo-bar .tr-metodos button{font-size:.875rem}
+}
+
+@container map (max-width:450px){
+ #tramo-bar .tr-rutas{min-width:65px;width:65px}
+ #tramo-bar .tr-conectar,#tramo-bar .tr-escribir{padding-inline:7px}
+ #tramo-bar .tr-detalle output{flex-basis:100%}
+ #tramo-bar .tr-detalle button{font-size:.81rem;padding-inline:4px}
+ #tramo-bar:not([hidden])~.zoom{bottom:252px}
+}
+@media(max-height:540px){
+ #tramo-bar{padding:3px;gap:2px;max-height:46vh;overflow-y:auto}
+ #tramo-bar .tr-detalle button,#tramo-bar button,#tramo-bar select{min-height:30px;padding-block:2px}
+ #tramo-bar:not([hidden])~.zoom{display:none}
 }

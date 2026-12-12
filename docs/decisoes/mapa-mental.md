@@ -226,13 +226,17 @@ Com a linha selecionada, **Trazado** abre **Trazado de ramas** e **Editar ciclo*
 
 Abra **Secuencia** ou pressione **S**. Se já selecionou uma palavra, **S** começa por ela. Você pode ligar palavras da mesma página, inclusive o centro, cruzar grupos e misturar níveis. Os números e as setas mostram a ordem. As palavras continuam nos seus ramos e nas posições escolhidas.
 
-- **Una a una** permite clicar nas palavras na ordem desejada. Clique de novo em uma delas para retirá-la e renumerar as demais.
+- **Una a una** permite clicar nas palavras na ordem desejada.
 - **Arrastrar** permite passar o mouse ou o dedo sobre as palavras sem soltar. Cada palavra entra uma vez, na ordem do percurso. Também é possível começar a arrastar em **Una a una**.
 - **Intervalo** permite clicar na primeira e na última palavra. Passe o mouse sobre o destino para conferir a prévia. Na mesma coluna de um grupo, entram as palavras intermediárias no sentido dos cliques. Entre um tópico e um descendente, entra o caminho direto. Entre grupos independentes, a seta liga os dois extremos.
 
+Em qualquer um dos três modos, clique de novo numa palavra marcada ou no **×** ao lado dela na barra. A palavra sai da sequência, continua no mapa e os demais passos recebem a nova numeração. Se começar a arrastar por uma palavra marcada, ela permanece na sequência.
+
+Para criar um passo no próprio mapa, comece a digitar ou clique em **+ Paso**. **Enter** salva a palavra e abre o próximo campo. Você pode voltar aos cliques e ao arraste na mesma sequência. Para terminar, pressione **Enter** no campo vazio ou use **Listo** para salvar também o texto pendente. **Esc** sai e descarta apenas o texto ainda em edição.
+
 Com **Todo el grupo**, a sequência passa a incluir os membros do contorno na ordem salva. Em **Una a una**, clicar na etiqueta da pasta também acrescenta seus membros. Em um ramo sem contorno, o botão reúne os subtópicos do título ou as palavras do mesmo nível. Para aproveitar uma seleção de **Várias**, marque duas ou mais palavras, inclusive por retângulo, e escolha **Secuencia**.
 
-O mapa salva desde o primeiro clique. Cada clique que altera a sequência entra no histórico de **Desfazer**. **Guardado local** confirma a cópia no navegador. **Sin guardar** avisa que a gravação falhou. No Site oficial, o indicador **Sincronizado** confirma a cópia na conta. **Listo** apenas fecha a barra.
+O mapa salva cada alteração no histórico de **Desfazer** desde o primeiro passo confirmado. **Guardado local** confirma a cópia no navegador. **Sin guardar** avisa que a gravação falhou. No Site oficial, o indicador **Sincronizado** confirma a cópia na conta.
 
 Retome uma sequência no seletor da barra ou clique numa seta e escolha **Editar secuencia**. Use **+ Nueva** para começar outra. **Quitar el último paso** retira o último ponto. **Borrar flecha** separa o percurso e conserva os trechos que ainda têm setas. **Eliminar secuencia** apaga o percurso inteiro e mantém as palavras.
 

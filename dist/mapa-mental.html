@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="./mapa-ciclo.css?v=escala-1">
 <link rel="stylesheet" href="./mapa-reagrupar.css?v=agrupar-3">
 <link rel="stylesheet" href="./mapa-grupo-previa.css?v=nome-1">
-<link rel="stylesheet" href="./mapa-secuencia.css?v=libres-1">
+<link rel="stylesheet" href="./mapa-secuencia.css?v=pasos-2">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
 <link rel="stylesheet" href="./mapa-revisar.css?v=estado-1">
@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="./mapa-barra.css?v=grupos-1">
 <link rel="stylesheet" href="./mapa-tela-mover.css">
 <link rel="stylesheet" href="./mapa-tela.css">
-<script type="module" src="./mapa-mental.js?v=libres-1"></script>
+<script type="module" src="./mapa-mental.js?v=pasos-2"></script>
 </head>
 <body>
 <header>
@@ -176,7 +176,9 @@
   </div>
   <select class="tr-rutas" aria-label="Continuar una secuencia o crear otra" hidden></select>
   <button class="tr-reiniciar" aria-label="Quitar el último paso" title="Quitar el último paso" data-i="undo" hidden></button>
+  <button class="tr-escribir" title="Escribir un paso nuevo en el mapa">+ Paso</button>
   <button class="tr-conectar" title="Cerrar la barra y conservar los pasos (Enter)" aria-label="Listo">Listo</button>
+  <div class="tr-pasos" role="group" aria-label="Pasos en orden. Tocá uno para quitarlo" hidden></div>
   <div class="tr-detalle">
    <output aria-live="polite"></output>
    <span class="tr-estado" hidden></span>
@@ -194,7 +196,7 @@
   <span class="hair"></span>
   <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>
   <button data-do="claves" id="ex-words-open" lang="es" title="Agregar palabras clave (K)" aria-label="Agregar palabras clave" aria-controls="recall" aria-expanded="false"><i data-i="flow"></i><span>Palabras</span></button>
-  <button data-do="tramo" class="tr-abrir" lang="es" aria-label="Secuencia" title="Secuencia (S) · Tocá, arrastrá o elegí los extremos" aria-controls="tramo-bar">
+  <button data-do="tramo" class="tr-abrir" lang="es" aria-label="Secuencia" title="Secuencia (S) · Escribí, tocá o arrastrá para sumar pasos" aria-controls="tramo-bar">
    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2.3"/><circle cx="5" cy="19" r="2.3"/><path d="M5 8v7m-2.7-2.8L5 15l2.7-2.8M12 5h9M12 12h7M12 19h9"/></svg><span>Secuencia</span>
   </button>
   <button data-do="ciclo" class="ciclo-abrir" title="Ciclo biológico" lang="es"><i data-i="cycle"></i><span>Ciclo</span></button>

@@ -32,28 +32,36 @@ export function arrastreSecuencia({board,activo,agregar,click}){
  board.addEventListener('pointerdown',e=>{
   const modo=activo();
   if(!modo||e.button!==0)return;
-  if(gesto){cancelar();return}
   const el=e.target.closest(selector);
+  if(gesto){
+   // Al apoyar otro dedo, el gesto previo ya no cuenta como un toque.
+   cancelar();
+   if(el){e.preventDefault();e.stopImmediatePropagation()}
+   return;
+  }
   if(!el||e.isPrimary===false)return;
   e.preventDefault();e.stopImmediatePropagation();
   const origen=el.dataset.id,carpeta=!!e.target.closest('.gv-pasta');
+  // Sólo la numeración de la secuencia activa cuenta como selección.
+  // Leerla antes de agregar evita quitar en pointerup lo recién guardado.
+  const marcado=el.dataset.trPaso!=null;
   board.focus({preventScroll:true});
   board.setPointerCapture(e.pointerId);
-  gesto={id:e.pointerId,modo,origen,carpeta,anterior:e,vistos:new Set([origen]),pendiente:modo==='auto'};
+  gesto={id:e.pointerId,modo,origen,carpeta,marcado,anterior:e,vistos:new Set([origen]),pendiente:modo==='auto'||marcado};
   if(!gesto.pendiente)agregar([origen]);
  },true);
  function avanzar(e){
   const {vistos,origen,carpeta,anterior}=gesto,nuevos=[];
   const puntos=[...(e.getCoalescedEvents?.()??[]),e];
   if(gesto.pendiente){
-   // En modo clic, un pequeño temblor al tocar no debe convertir el toque
-   // en un arrastre ni apagar una marca que ya estaba seleccionada.
-   if(!puntos.some(p=>Math.hypot(p.clientX-anterior.clientX,p.clientY-anterior.clientY)>=5)){
+   // Un pequeño temblor al tocar no debe convertir el toque en un arrastre.
+   const umbral=anterior.pointerType==='touch'?8:5;
+   if(!puntos.some(p=>Math.hypot(p.clientX-anterior.clientX,p.clientY-anterior.clientY)>=umbral)){
     if(e.type==='pointerup')click?.(origen,carpeta);
     return;
    }
    gesto.pendiente=false;
-   nuevos.push(origen);
+   if(!gesto.marcado)nuevos.push(origen);
   }
   // El guardado puede redibujar todos los nodos entre dos eventos.
   const area=board.getBoundingClientRect(),cajas=[];
