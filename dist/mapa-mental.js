@@ -24,13 +24,13 @@ import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
 import {createMapSync} from './mapa-sync.js?v=grupos-1';
 import {retomada} from './mapa-retomar.js';
-import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
+import {tituloDireto} from './mapa-titulo.js?v=memoria-direta-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
 import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=grupos-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
-import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=secuencia-1';
+import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=memoria-direta-1';
 import {memoria} from './mapa-memoria.js?v=seleccion-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
@@ -228,6 +228,18 @@ function renderTabs(){
 }
 let grupos;
 const limparRealce=realceGrupos(board,nodes,()=>grupos,()=>graph,()=>tool==='select'&&!draft&&!gesture);
+// A palavra no mapa e a barra de edição usam a mesma marca de Memória.
+function botaoMemoria(n,naBarra=false){
+ const salvo=!!n.forgot;
+ const title=(salvo?'Retirar da Memória':'Guardar na Memória')+(naBarra?'':' · '+escape(n.title));
+ const attrs=naBarra?`class="action-memory" data-do="${draft?'memory-draft':'memory-word'}"`:'class="flag"';
+ const marca=salvo?'M8.4 9.7l2.5 2.6 4.9-5.1':'M8.7 9.5h6.6M12 6.2v6.6';
+ return `<button type="button" ${attrs} title="${title}" aria-label="${title}" aria-pressed="${salvo}">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M4.5 5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v16L12 16.5 4.5 21Z"/>
+   <path class="memory-symbol" d="${marca}"/>
+  </svg>${naBarra?'<span>Memória</span>':''}</button>`;
+}
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
  if(tool==='tramo'||(tool==='multi'&&!grupo.vigente()))setTool('select');
@@ -261,10 +273,9 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
   const content=isBase?`<div class="halo">${retrato(p)}</div>${title}`:
     numero+(isTopic?`<div class="label">${control}${title}${ciclo}</div>`:title+ciclo);
-  const action=(n.forgot?'Retirar da Memória':'Guardar na Memória')+' · '+label;
   const loss=accionOlvido(missed.has(n.id))+' · '+label;
   const miss=n===draft?.node?'':`<button class="miss-node${details.has(n.id)?' has-details':''}" lang="es" title="${loss}" aria-label="${loss}" aria-pressed="${missed.has(n.id)}">${icon('doubt')}</button>`;
-  const flag=n===draft?.node?'':`<button class="flag" title="${action}" aria-label="${action}" aria-pressed="${!!n.forgot}">${icon('flag')}</button>`;
+  const flag=n===draft?.node?'':botaoMemoria(n);
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
   return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
@@ -279,7 +290,10 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
  renderTabs();reflow(fit,anchorId);memory.draw();indicarDestino();
  if(tool==='multi'&&grupo.ativo()){multi.repintar();grupo.repintar()}
- if(pendingBurst){celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null}
+ if(pendingBurst){
+  if(!draft&&chosen===pendingBurst)followWord(pendingBurst);
+  celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null;
+ }
 }
 function reflow(fit,anchorId){
  const prior=graph?.map.get(anchorId);
@@ -553,7 +567,7 @@ function positionActions(){
  const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema (clic derecho)" lang="es">'+icon('flow')+'Palabras</button>';
  const error='<button class="marcar-error" lang="es" data-do="error" aria-haspopup="dialog" title="Marcar o corregir un error">'+
   icon('history')+(q.n.errorInicial?'Ver corrección':'Me equivoqué')+'</button>';
- selection.innerHTML=pin+(draft?'':error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ selection.innerHTML=botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.classList.toggle('se-lateral',!!q.etapa);
  selection.hidden=false;
@@ -966,7 +980,7 @@ function help(){
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
   <p>Clique no tópico que vai receber as palavras, como <b>Morfologia</b>. Dê dois cliques com o botão esquerdo ou direito no fundo e escreva ali. O botão <b>+</b> da barra mostra o destino. Ele se mantém até você escolher outro tópico, clicar no centro ou pressionar Esc. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
-  <p>Guarde pontos de estudo em <b>Memória</b> pela bandeira ou com <kbd>M</kbd>. Na anotação ou no PDF, selecione uma expressão e toque em <b>Guardar seleção na Memória</b>.</p>
+  <p>Clique no marcador <b>+</b> ao lado da palavra ou em <b>Memória</b> na barra da palavra. O marcador dourado indica que ela foi salva. Clique outra vez para retirar. Você também pode marcar enquanto digita ou usar <kbd>M</kbd> com uma palavra selecionada. Na anotação ou no PDF, selecione uma expressão e toque em <b>Guardar seleção na Memória</b>.</p>
   <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Memória → Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
@@ -1074,6 +1088,12 @@ function act(key,anchor){
    if(autoFit)fitAll();
    break;
   }
+  case 'memory-draft':
+   if(draft){draft.node.forgot=!draft.node.forgot;positionActions()}
+   break;
+  case 'memory-word':
+   mark(n);
+   break;
   case 'pin-draft':
    if(draft){draft.missed=!draft.missed;positionActions()}
    break;
@@ -1128,7 +1148,7 @@ function act(key,anchor){
  }
 }
 document.addEventListener('pointerdown',e=>{
- if(e.target.closest('[data-do=pin-draft]'))e.preventDefault();
+ if(e.target.closest('[data-do=pin-draft],[data-do=memory-draft]'))e.preventDefault();
  if(!e.target.closest('#popup,[data-do=menu],.kebab'))pop.hidden=true;
 });
 document.addEventListener('click',e=>{
@@ -1513,8 +1533,7 @@ const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal
 function mark(n){
  if(!n)return;
  commit(()=>{n.forgot=!n.forgot},false);
- if(n.forgot&&$('#recall').hidden&&innerWidth>=1100)memory.toggle(true);
- else notify((n.forgot?'Guardado na Memória':'Retirado da Memória')+' · '+n.title);
+ notify((n.forgot?'Guardado na Memória':'Retirado da Memória')+' · '+n.title);
 }
 // Mesmas coordenadas da tela para o teclado virtual, o título e as barras.
 function writingArea(){
@@ -1536,6 +1555,11 @@ function followWord(id){
  const label=el.querySelector('.title-text').getBoundingClientRect();
  const oversized=full.right-full.left>area.right-area.left-16||full.bottom-full.top>area.bottom-area.top-16;
  const word=id===draft?.node.id?areaDoRascunho(label,area):oversized?label:full;
+ // Ao criar várias palavras, deixe espaço para os marcadores nas duas pontas.
+ if(id===draft?.node.id&&!oversized){
+  word.left=Math.min(word.left,full.left);
+  word.right=Math.max(word.right,full.right);
+ }
  const corner=miniRect();
  if(corner&&word.left<corner.right+8)area.bottom=Math.min(area.bottom,corner.top);
  const next=revealWord(view,word,{left:area.left+8,right:area.right-8,top:area.top+8,bottom:area.bottom-8});
@@ -1572,8 +1596,11 @@ function finishDraft(word,key,defer){
  if(defer){pendingBurst=child?.id;return}
  if(key==='ShiftTab')quick(find(page(),parent.parent)||root());
  else if(key==='Tab'&&(child||selected()))quick(child||selected());
- else if(key==='Enter'&&child)quick(parent,null,current.desde===undefined?undefined:child.id);
- else if(child)followWord(child.id);
+ else if(key==='Enter'&&child){
+  followWord(child.id);
+  quick(parent,null,current.desde===undefined?undefined:child.id);
+ }else if(child)followWord(child.id);
+ else if(key==='Escape'&&selected()?.parent===parent.id)followWord(chosen);
  if(child)celebrate(graph.map.get(child.id)?.el);
 }
 function keepDraftVisible(){

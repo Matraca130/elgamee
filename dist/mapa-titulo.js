@@ -76,7 +76,7 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   if(!active)board.focus({preventScroll:true});
  };
  // Efeitos e a marca de memória do rascunho não interrompem a digitação.
- const effects=el=>el?.closest?.('#fx-open,#fx-panel,[data-do=pin-draft]');
+ const effects=el=>el?.closest?.('#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft]');
  input.onblur=e=>{if(!effects(e?.relatedTarget))finish(true)};
  input.oninput=()=>{if(active)active.touched=true;place()};
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.

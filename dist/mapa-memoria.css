@@ -15,7 +15,7 @@ main{min-width:0}
 #cues{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
 .cue{border-radius:7px;background:#1e2538;color:#c5cfe8;font-size:.85rem;padding:5px 8px;min-height:29px;overflow-wrap:anywhere;text-align:left}
 #recall .marked,#recall .marked:hover{color:var(--amber);background:#492f23}
-.marked svg,.forgot .flag svg{fill:currentColor}
+.marked svg{fill:currentColor}
 #total,#doc-count,#badge{border-radius:9px;text-align:center;padding:2px 7px;background:#373047;font-size:.79rem;color:#d7c8ff}
 #total,#badge{color:var(--amber);background:#493025}
 #recall input,#recall select,#speech{font:inherit;border:1px solid #333a52;border-radius:9px;background:#0c101a;color:#e6e9f5;padding:9px 10px;width:100%;min-width:0}
@@ -42,10 +42,13 @@ main{min-width:0}
 .keywords .leaf strong{font-size:1.16rem;letter-spacing:-.01em}
 .keywords .leaf{min-height:48px}
 .keywords .center .desc{display:none}
-.flag{position:absolute;top:50%;transform:translateY(-50%);width:29px;height:29px;border:0;min-height:0;min-width:0;display:grid;place-items:center;opacity:0;cursor:pointer;background:#1c2234;color:#bac6df;border-radius:9px;padding:0;z-index:1}
-.flag svg{width:17px;height:17px}
-.node:hover .flag,.node:focus-visible .flag,.selected .flag,.forgot .flag,.rec-open .flag,.flag:focus-visible{opacity:1}
-.node .flag:hover,.node .flag:focus-visible,.forgot .flag{color:var(--amber);background:#392a27}
+.flag{position:absolute;top:50%;transform:translateY(-50%);width:29px;height:29px;border:0;min-height:0;min-width:0;display:grid;place-items:center;cursor:pointer;background:#211f2c;color:#eabe89;border-radius:50%;padding:0;z-index:1}
+.flag svg{width:20px;height:20px}
+#selection .action-memory{background:#3d302a;color:#ffd19d;gap:5px;font-size:.875rem;white-space:nowrap;padding-inline:8px}
+.node .flag:is(:hover,:focus-visible),#selection .action-memory:is(:hover,:focus-visible){background:#56402d;color:#fff1d1}
+.node .flag[aria-pressed=true],#selection .action-memory[aria-pressed=true]{color:#332316;background:var(--amber)}
+.node .flag[aria-pressed=true]{box-shadow:0 0 0 2px #30222b,0 0 12px #ffb95c61}
+:is(.flag,.action-memory) .memory-symbol{stroke-width:2.3}
 .branch .flag,.center .flag{top:-3px;right:5px}
 .leaf.left .flag{left:-18px}.leaf.right .flag{right:-18px}
 .leaf:has(.fold) .flag{top:0}
@@ -78,6 +81,6 @@ main{min-width:0}
  .compact .branch .flag{right:1px}
  .rec-open .compact .leaf strong{padding-right:14px}
 }
-@media(pointer:coarse){.flag{opacity:.74}.compact .leaf strong{padding-right:14px}.forgot .flag{opacity:1}}
+@media(pointer:coarse){.compact .leaf strong{padding-right:14px}}
 @media(max-width:360px){header h1{font-size:.88rem}.memory-btn{min-width:27px}header button{min-width:26px}header .hair{margin:0 5px}}
 

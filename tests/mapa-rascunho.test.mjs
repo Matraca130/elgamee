@@ -88,3 +88,28 @@ test('O sinal de dúvida no rascunho só entra em Olvidos ao confirmar a palavra
  assert.ok(!n.forgot);
  assert.ok(parent.forgot);
 });
+
+test('Memória no rascunho guarda a própria palavra uma vez, sem alterar Olvidos',()=>{
+ const {p,parent}=exemplo(),antes=structuredClone(p);
+ const draft=iniciarRascunho(p,parent);
+ draft.node.forgot=true;
+ assert.equal(confirmarRascunho(p,draft,'  '),null);
+ assert.deepEqual(p,antes);
+ const filho=confirmarRascunho(p,draft,'Palavra');
+ assert.equal(filho.id,draft.node.id);
+ assert.equal(p.nodes.length,antes.nodes.length+1);
+ assert.equal(filho.forgot,true);
+ assert.equal(p.olvidos,undefined);
+ assert.deepEqual(p.memory,antes.memory);
+ assert.equal(confirmarRascunho(p,draft,'Palavra'),null);
+});
+
+test('retirar a marca de Memória antes de finalizar mantém o sinal de Olvidos',()=>{
+ const {p,parent}=exemplo(),draft=iniciarRascunho(p,parent);
+ draft.missed=true;
+ draft.node.forgot=true;
+ draft.node.forgot=false;
+ const filho=confirmarRascunho(p,draft,'Ramo');
+ assert.ok(!filho.forgot);
+ assert.deepEqual(p.olvidos,[{topic:filho.id,text:''}]);
+});
