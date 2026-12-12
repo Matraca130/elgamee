@@ -14,6 +14,7 @@ import {leerTamano,cambiarTamano,controlesTamano} from './mapa-tamano.js';
 import {separarMapa,colocarBarra} from './mapa-espacio.js?v=contorno-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
+import {moverRama,trasladoConRaton} from './mapa-traslado.js';
 import {camadaGrupos} from './mapa-contorno.js';
 import {caja} from './mapa-recorrido.js?v=cruces-1';
 import {planDeRutas} from './mapa-rutas-limpias.js';
@@ -40,7 +41,7 @@ import {tituloDireto} from './mapa-titulo.js?v=continuidad-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=ficha-1';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=continuidad-3';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
 import {memoria} from './mapa-memoria.js?v=niveis-1';
@@ -201,8 +202,11 @@ const tecladoDirecto=tecladoRaton({host:panelTeclas,words:campoDirecto,
 function ubicarTeclas(){
  if(!tecladoDirecto.isOpen()||campoDirecto.hidden)return;
  const r=campoDirecto.getBoundingClientRect();
- const abajo=innerHeight-r.bottom>=r.top;
- panelTeclas.style.top=(abajo?innerHeight-panelTeclas.offsetHeight-8:8)+'px';
+ const alto=panelTeclas.offsetHeight;
+ const margen=board.getBoundingClientRect().top+8;
+ const abajo=innerHeight-r.bottom>=r.top-margen;
+ const arriba=Math.max(6,Math.min(margen+62,r.top-alto-12));
+ panelTeclas.style.top=(abajo?innerHeight-alto-8:arriba)+'px';
  panelTeclas.style.left=clamp((r.left+r.right-panelTeclas.offsetWidth)/2,6,innerWidth-panelTeclas.offsetWidth-6)+'px';
 }
 // Uma reconstrução durante pointerdown removeria a aba ou o botão que receberá o clique.
@@ -768,7 +772,7 @@ function positionActions(){
  const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
  selection.innerHTML=otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
- selection.classList.toggle('se-lateral',!!q.etapa);
+ selection.classList.toggle('se-lateral',!!q.etapa&&!draft);
  selection.hidden=false;
  const ancho=selection.offsetWidth,alto=selection.offsetHeight,boundary=ancho/2+5;
  const colocar=(centro,at)=>{
@@ -779,9 +783,18 @@ function positionActions(){
   // El control para seguir escribiendo queda al lado del campo incluso
   // cuando otra rama haría saltar la barra completa al extremo del mapa.
   const margen=Math.max(q.h*z/2,22)+10;
-  const at=py-margen>=top+alto?py-margen:py+margen+alto;
-  selection.style.left=clamp(px,boundary,w-boundary)+'px';
-  selection.style.top=clamp(at,top+alto,h-6)+'px';
+  const centro=clamp(px,boundary,w-boundary);
+  const opciones=[py-margen,py+margen+alto].filter(v=>v>=top+alto&&v<=h-bottom);
+  const libre=at=>!graph.espacios.some(r=>x+r.l*z<centro+boundary&&x+r.r*z>centro-boundary&&
+   y+r.t*z<at&&y+r.b*z>at-alto);
+  const lugar=opciones.find(libre);
+  if(lugar!==undefined||!q.etapa)colocar(centro,lugar??opciones[0]??clamp(py-margen,top+alto,h-6));
+  else{
+   const lado=px+q.w*z/2+ancho+20<w?1:-1;
+   const cx=px+lado*(q.w*z/2+boundary+9);
+   if(cx>boundary&&cx<w-boundary)colocar(cx,py+alto/2);
+   else colocar(centro,opciones[0]??clamp(py-margen,top+alto,h-6));
+  }
   return;
  }
  if(q.etapa){
@@ -970,9 +983,9 @@ const tramo=tramoEnMapa({
  board,barra:$('#tramo-bar'),page,grupos:()=>grupos,commit,editar:secuencia,salir:()=>setTool('select'),
  notify:msg=>{if(!$('#saved').dataset.falhaLocal)notify(msg)}
 });
-function iniciarTramo(ids=[]){
+function iniciarTramo(ids=[],intervalo=false){
  titles.finish(true);flushTitle();memory.lists.cancel();recent=null;
- choose(null);setTool('tramo');tramo.activar(ids);
+ choose(null);setTool('tramo');tramo.activar(ids,intervalo);
 }
 function iniciarMultiple(n){
  const previo=selected();
@@ -1269,7 +1282,7 @@ function help(){
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
   <p>Em <b>Secuencia</b>, clique nas palavras na ordem desejada. Clique de novo para retirar uma palavra. Use <b>Todo el grupo</b> para marcar o conjunto ou traga a seleção de <b>Várias</b>. Confira os números e clique em <b>Conectar</b>. Para ligar um trecho pelos extremos, escolha <b>Intervalo</b>. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
-  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
+  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mudar de ramo, arraste a palavra sobre outra e solte quando o destino ficar verde. Os subtópicos vão junto. No espaço vazio, só a posição muda. <kbd>Esc</kbd> cancela e <b>Desfazer</b> reverte a mudança. Com <kbd>Shift</kbd>, o arraste também marca o ramo como parte de um grupo.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
@@ -1676,8 +1689,9 @@ board.addEventListener('pointerdown',e=>{
  const bloco=idGrupo&&graph.molduras.find(f=>f.g.pai.id===idGrupo);
  const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
  const sumar=tool==='select'&&n?.parent&&(e.shiftKey||e.ctrlKey||e.metaKey);
+ const traslado=normal&&e.pointerType==='mouse'&&n?.parent&&!sumar&&!bloco&&!e.altKey&&(atajo||!e.target.closest('button,.fold'))?page():null;
  const campo=e.target.closest('[data-error-field]')?.dataset.errorField;
- gesture={pt,asa:!!atajo,id:e.pointerId,drag:false,n,edge,bloco,mover,sumar,campo,frente:!!e.target.closest('.error-cara'),carpeta:!!e.target.closest('.gv-pasta'),intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ gesture={pt,asa:!!atajo,id:e.pointerId,drag:false,n,edge,bloco,mover,traslado,sumar,campo,frente:!!e.target.closest('.error-cara'),carpeta:!!e.target.closest('.gv-pasta'),intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -1697,7 +1711,7 @@ board.addEventListener('pointermove',e=>{
   return;
  }
  if(!g.drag){
-  g.drag=true;recent=null;if(!g.mover)autoFit=false;
+  g.drag=true;recent=null;if(!g.mover&&!g.traslado)autoFit=false;
   atajos.ocultar();flushTitle();board.classList.add('dragging');
   if(g.mover){
    g.excluidos=descendants(g.mover,g.n.id);
@@ -1710,6 +1724,7 @@ board.addEventListener('pointermove',e=>{
   }else if(g.n&&tool!=='tramo'){
    g.before=JSON.stringify(book);
    g.ramo=arrasteRamo(graph,g.n,compact&&!graph.map.get(g.n.id).emGrupo,drawEdges);
+   if(g.traslado)g.cambio=trasladoConRaton(g.traslado,g.n,graph,nodes,$('#hint'));
   }
   if(chosen)choose(null);
  }
@@ -1721,6 +1736,7 @@ board.addEventListener('pointermove',e=>{
   $('#hint').textContent=g.destino?'Soltá para mover a «'+find(g.mover,g.destino.dataset.id).title+'»':'Soltá sobre otro tema para mover la rama';
  }else if(g.ramo){
   g.ramo.mover(dx/view.z,dy/view.z);
+  g.cambio?.apuntar(e);
  }else{
   view.x=g.view.x+dx;view.y=g.view.y+dy;transform();
  }
@@ -1742,6 +1758,24 @@ function finishDrag(g,e){
   return;
  }
  if(!g.ramo)return;
+ if(g.cambio){
+  const destino=g.cambio.terminar(e);
+  if(destino||e?.type!=='pointerup'||page()!==g.traslado){
+   // Un traslado reemplaza el desplazamiento libre. Cancelar su cuadro
+   // pendiente antes de calcular la nueva posición y guardar una sola vez.
+   g.ramo.soltar(0,0);
+   if(!destino||page()!==g.traslado){reflow(false);return}
+   try{
+    commit(()=>moverRama(page(),g.n,destino,graph,compact),autoFit,false,destino.id);
+   }catch(err){reflow(false);notify(err.message);return}
+   if(!autoFit)followWord(g.n.id,true);
+   for(const item of [destino,g.n])graph.map.get(item.id)?.el?.classList.add('g-recebido');
+   trazos.mostrar(destino.id,g.n.id,g.n.id);
+   if(!$('#saved').dataset.falhaLocal)notify('Rama movida a «'+destino.title+'»');
+   return;
+  }
+  autoFit=false;
+ }
  if(g.bloco)contornos.ativar(null);
  const mudou=e?.type==='pointerup'?
   g.ramo.soltar((e.clientX-g.clientX)/view.z,(e.clientY-g.clientY)/view.z):g.bloco?g.ramo.soltar(0,0):g.ramo.soltar();
@@ -1801,7 +1835,7 @@ const apunte=apuntar({
  elegir:id=>tool==='corregir'?correccion.elegir(id):tap(find(page(),id)),mundo:e=>world(coords(e))
 });
 board.addEventListener('wheel',e=>{
- e.preventDefault();if(gesture?.bloco)return;const {x,y}=coords(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-210,210)*.0016),x,y);
+ e.preventDefault();if(gesture?.bloco||gesture?.cambio)return;const {x,y}=coords(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-210,210)*.0016),x,y);
 },{passive:false});
 function fromMini(e){
  if(!miniProjection)return;
@@ -1814,7 +1848,7 @@ mini.onpointerdown=e=>{mini.setPointerCapture(e.pointerId);fromMini(e)};
 mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
- if(gesture?.bloco){
+ if(gesture?.bloco||gesture?.cambio||(gesture?.mover&&gesture.drag)){
   if(e.key==='Escape'){
    e.preventDefault();const g=gesture;gesture=null;pointers.delete(g.id);
    if(g.drag)finishDrag(g);
@@ -1967,7 +2001,7 @@ function writingArea(){
 function miniRect(){
  return mini.offsetWidth?mini.getBoundingClientRect():null;
 }
-function followWord(id){
+function followWord(id,incluirRama=false){
  const el=graph.map.get(id)?.el;
  if(!el)return;
  const area=writingArea();
@@ -1976,7 +2010,21 @@ function followWord(id){
   top:Math.min(card.top,flag.top),bottom:Math.max(card.bottom,flag.bottom)};
  const label=el.querySelector('.title-text').getBoundingClientRect();
  const oversized=full.right-full.left>area.right-area.left-16||full.bottom-full.top>area.bottom-area.top-16;
- const word=id===draft?.node.id?areaDoRascunho(label,area):oversized?label:full;
+ let word=id===draft?.node.id?areaDoRascunho(label,area):oversized?label:full;
+ if(incluirRama){
+  // En el borde del mapa, mostrar también los detalles que se trasladaron
+  // y el nuevo destino si caben sin cambiar el zoom elegido.
+  const rama=descendants(page(),id);
+  rama.add(graph.map.get(id).n.parent);
+  const union={...full};
+  for(const q of graph.visible){
+   if(!rama.has(q.n.id))continue;
+   const r=q.el.getBoundingClientRect();
+   union.left=Math.min(union.left,r.left);union.top=Math.min(union.top,r.top);
+   union.right=Math.max(union.right,r.right);union.bottom=Math.max(union.bottom,r.bottom);
+  }
+  if(union.right-union.left<=area.right-area.left-16&&union.bottom-union.top<=area.bottom-area.top-16)word=union;
+ }
  // Ao criar várias palavras, deixe espaço para os marcadores nas duas pontas.
  if(id===draft?.node.id&&!oversized){
   word.left=Math.min(word.left,full.left);
@@ -2137,6 +2185,9 @@ if(!loadError&&!location.search){
    guardarEtapa();titles.place();positionActions();
    notify('Recuperé la etapa en curso. Hacé clic afuera para guardarla o usá Esc para descartarla.');
   }
+ }else{
+  const marcas=tramo.recuperar();
+  if(marcas)iniciarTramo(marcas.ids,marcas.extremos);
  }
 }
 if(!loadError)sync?.start();

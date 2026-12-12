@@ -4,6 +4,12 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Mudar de ramo com o mouse
+
+Em **Selecionar e mover**, arraste uma palavra sobre outra e solte quando o destino ficar verde. O aviso mostra os dois nomes. A palavra e seus subtópicos passam juntos para o novo ramo. Soltar no centro transforma a palavra em tópico principal. Soltar no espaço vazio só muda a posição. **Esc** cancela o arraste. **Desfazer** reverte a mudança em uma única ação.
+
+Uma ligação comum não cria um grupo. Ao soltar em uma pasta de grupo, a palavra entra no contorno. O atalho **Shift + arraste** continua disponível para agrupar. O centro, os descendentes do próprio ramo e as etapas numeradas ficam protegidos contra mudanças que invalidariam a árvore ou a sequência.
+
 ## Tamanho do título
 
 Clique em um tema ou palavra e use **A−** ou **A+**. Cada clique muda o tamanho em 10 pontos percentuais, de 70% a 200%. A porcentagem entre os botões restaura 100%. O ajuste vale só para o título selecionado. O zoom do mapa, os ícones, as notas e os demais títulos mantêm o próprio tamanho.

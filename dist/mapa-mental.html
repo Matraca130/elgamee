@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
 <link rel="stylesheet" href="./mapa-olvidos.css">
 <link rel="stylesheet" href="./mapa-ciclo.css">
-<link rel="stylesheet" href="./mapa-reagrupar.css?v=agrupar-3">
+<link rel="stylesheet" href="./mapa-reagrupar.css?v=traslado-1">
 <link rel="stylesheet" href="./mapa-grupo-previa.css">
 <link rel="stylesheet" href="./mapa-secuencia.css?v=varias-2">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="./mapa-contorno.css">
 <link rel="stylesheet" href="./mapa-tamano.css">
 <link rel="stylesheet" href="./mapa-atajos.css">
-<script type="module" src="./mapa-mental.js?v=niveis-1"></script>
+<script type="module" src="./mapa-mental.js?v=traslado-1"></script>
 </head>
 <body>
 <header>
@@ -118,7 +118,6 @@
  </div>
  <div id="hint" hidden></div>
  <div id="selection" hidden></div>
- <div id="teclas-nodo" hidden></div>
  <div id="edge-actions" class="shelf" lang="es" role="toolbar" aria-label="Flecha seleccionada" hidden>
   <output aria-live="polite"></output>
   <button data-do="edit-edge">Trazado</button>
@@ -158,7 +157,7 @@
  </div>
  <button id="mini" data-do="mini" aria-label="Navegar pela miniatura do mapa" title="Navegar pela miniatura"><svg viewBox="0 0 172 104" aria-hidden="true"></svg></button>
  <div class="shelf tools" role="toolbar" aria-label="Ferramentas do mapa">
-  <button data-do="select" data-i="cursor" title="Selecionar e mover (V)" aria-pressed="true"></button>
+  <button data-do="select" data-i="cursor" title="Selecionar e mover (V) · Solte sobre outra palavra para trocar de ramo" aria-pressed="true"></button>
   <button data-do="multi" title="Selecionar várias palavras (Shift + clique)" aria-controls="multi-bar"><i data-i="check"></i><span>Várias</span></button>
   <button data-do="agrupar" class="g-abrir" aria-label="Agrupar" title="Agrupar palavras no mapa (G)" aria-controls="multi-bar"><i data-i="folder"></i><span>Agrupar</span></button>
   <button data-do="hand" data-i="hand" title="Mover o mapa (H)" aria-pressed="false"></button>
@@ -293,6 +292,7 @@
 <div id="wire-hint" role="status" hidden>Toque em um tópico para conectar <button aria-label="Cancelar ligação" data-i="close"></button></div>
 <svg id="memory-wire" aria-hidden="true" hidden><defs><marker id="tip-link" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#876bed" d="M0 0L6 3L0 6Z"/></marker></defs><path fill="none" stroke="#876bed" stroke-width="3" stroke-linecap="round" marker-end="url(#tip-link)"/></svg>
 <dialog id="box" aria-labelledby="heading"></dialog>
+<div id="teclas-nodo" hidden></div>
 <div id="popup" hidden></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ative o JavaScript para editar seu mapa.</noscript>

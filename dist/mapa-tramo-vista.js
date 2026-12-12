@@ -7,6 +7,25 @@ export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}
  const aviso=$('output'),lista=$('.tr-lista'),volver=$('.tr-reiniciar');
  const todo=$('.tr-grupo'),conectar=$('.tr-conectar'),intervalo=$('.tr-intervalo');
  let pagina,ids=[],marcas=[],grupo=[],extremos=false,sobre=null;
+ // Los clics aún sin confirmar solo pertenecen a esta pestaña.
+ const clave=p=>'atlas-seleccion-secuencia-1:'+p.id;
+ function guardar(){
+  if(!pagina)return;
+  try{
+   if(!ids.length){sessionStorage.removeItem(clave(pagina));return}
+   const padres=ids.map(id=>find(pagina,id)?.parent);
+   sessionStorage.setItem(clave(pagina),JSON.stringify({ids,padres,extremos}));
+  }catch{/* El mapa puede utilizarse aunque el navegador bloquee la sesión. */}
+ }
+ function recuperar(){
+  const p=page();
+  try{
+   const dato=JSON.parse(sessionStorage.getItem(clave(p)));
+   if(!Array.isArray(dato?.ids)||!dato.ids.length||new Set(dato.ids).size!==dato.ids.length||
+    !Array.isArray(dato.padres)||dato.ids.some((id,i)=>!visible(id)||!find(p,id)||find(p,id).parent!==dato.padres[i]))return;
+   return {ids:dato.ids,extremos:dato.extremos===true&&dato.ids.length===1};
+  }catch{return}
+ }
  function limpiar(){
   for(const el of marcas){
    delete el.dataset.trPaso;
@@ -27,7 +46,7 @@ export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}
  }
  function mostrar(){
   sobre=null;
-  pintar(ids);
+  pintar(ids);guardar();
   const n=ids.length,indice=grupos();
   const hermanos=n?indice.filhos.get(find(pagina,ids[0]).parent):[];
   const nivel=new Set(hermanos?.map(t=>t.id));
@@ -45,16 +64,17 @@ export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}
   aviso.textContent=extremos?(n?'Elegí el otro extremo':'Elegí el primer extremo'):
    !n?'Marcá las palabras en orden':n===1?'1 marcada · Elegí la siguiente':n+' marcadas · Seguí o conectá';
  }
- function activar(iniciales=[]){
+ function activar(iniciales=[],intervaloActivo=false){
   // Los accesos antiguos pasan un nodo o null para elegir dos extremos.
   pagina=page();extremos=!Array.isArray(iniciales);
   ids=extremos?(iniciales?[iniciales.id]:[]):[...iniciales];
+  if(Array.isArray(iniciales))extremos=intervaloActivo&&ids.length===1;
   board.classList.add('tr-activo');barra.hidden=false;
   if(!disponible())return;
   mostrar();board.focus({preventScroll:true});
  }
  function cancelar(){
-  limpiar();ids=[];grupo=[];sobre=pagina=null;extremos=false;barra.hidden=true;
+  limpiar();ids=[];guardar();grupo=[];sobre=pagina=null;extremos=false;barra.hidden=true;
   board.classList.remove('tr-activo');
  }
  // Mantener los números al redibujar la misma página. No reutilizar una
@@ -135,5 +155,5 @@ export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}
   const n=find(pagina,ids[0]),seleccion=ids.length>1?ids:undefined;
   salir();editar(n,seleccion);
  };
- return {activar,cancelar,elegir,confirmar,vigente,repintar};
+ return {activar,cancelar,elegir,confirmar,vigente,repintar,recuperar};
 }
