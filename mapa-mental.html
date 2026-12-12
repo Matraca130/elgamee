@@ -15,10 +15,10 @@
 <link rel="stylesheet" href="./mapa-olvidos.css">
 <link rel="stylesheet" href="./mapa-ciclo.css">
 <link rel="stylesheet" href="./mapa-reagrupar.css">
-<link rel="stylesheet" href="./mapa-secuencia.css">
+<link rel="stylesheet" href="./mapa-secuencia.css?v=tramo-1">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
-<script type="module" src="./mapa-mental.js?v=flechas-1"></script>
+<script type="module" src="./mapa-mental.js?v=tramo-1"></script>
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -108,8 +108,16 @@
  </div>
  <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
   <output aria-live="polite"></output>
+  <button data-do="tramo-multi" lang="es" title="Conectar todas las etapas entre las dos palabras" hidden>Secuencia</button>
   <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
   <button data-do="select" title="Sair da seleção (Esc)" data-i="close"></button>
+ </div>
+ <div id="tramo-bar" class="shelf" lang="es" role="toolbar" aria-label="Secuencia por extremos" hidden>
+  <span class="tr-modo">Secuencia</span>
+  <output aria-live="polite"></output>
+  <button class="tr-reiniciar" title="Volver a elegir" aria-label="Volver a elegir" data-i="undo" hidden></button>
+  <button class="tr-lista" hidden>Editar lista</button>
+  <button data-do="select" title="Salir de Secuencia (Esc)" aria-label="Salir de Secuencia" data-i="close"></button>
  </div>
  <button id="mini" data-do="mini" aria-label="Navegar pela miniatura do mapa" title="Navegar pela miniatura"><svg viewBox="0 0 172 104" aria-hidden="true"></svg></button>
  <div class="shelf tools" role="toolbar" aria-label="Ferramentas do mapa">
@@ -119,6 +127,9 @@
   <span class="hair"></span>
   <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>
   <button data-do="claves" id="ex-words-open" lang="es" title="Agregar palabras clave (K)" aria-label="Agregar palabras clave" aria-controls="recall" aria-expanded="false"><i data-i="flow"></i><span>Palabras</span></button>
+  <button data-do="tramo" class="tr-abrir" lang="es" aria-label="Secuencia" title="Secuencia · Elegí dos extremos en el mapa" aria-controls="tramo-bar">
+   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2.3"/><circle cx="5" cy="19" r="2.3"/><path d="M5 8v7m-2.7-2.8L5 15l2.7-2.8M12 5h9M12 12h7M12 19h9"/></svg><span>Secuencia</span>
+  </button>
   <button data-do="ciclo" class="ciclo-abrir" title="Ciclo biológico" lang="es"><i data-i="cycle"></i><span>Ciclo</span></button>
   <button data-do="link" data-i="link" title="Conectar dois tópicos (L)" aria-pressed="false"></button>
   <button data-do="reuse" data-i="copy" title="Reutilizar um ramo de outra página"></button>
