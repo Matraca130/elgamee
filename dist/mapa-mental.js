@@ -3,8 +3,9 @@ import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1'
 import {abrirError,hojasError} from './mapa-errores-panel.js';
 import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
-import {elegirSalida} from './mapa-auto-salida.js?v=errores-1';
-import {arrasteRamo} from './mapa-arraste.js';
+import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=afuera-1';
+import {separarMapa,colocarBarra} from './mapa-espacio.js';
+import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
 import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
@@ -307,6 +308,7 @@ function reflow(fit,anchorId){
    graph=layout(presented,sizes,compact);
   }
  }
+ separarMapa(graph,compact);
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const q of graph.visible){
   const {n,el,x,y}=q,parent=graph.map.get(n.parent);
@@ -408,7 +410,7 @@ function drawEdges(){
    continue;
   }
   const nested=q.nested;
-  const movido=n.dx||n.dy||(!redrawLights&&q.el.style.translate!==pr.el.style.translate);
+  const movido=q.ajusteX||q.ajusteY||n.dx||n.dy||(!redrawLights&&q.el.style.translate!==pr.el.style.translate);
   const route=n.route,explicit=route&&route.exit!=='auto';
   const lateral=s===1?'right':'left';
   const isLeaf=!top,port=compact?10:12;
@@ -552,7 +554,7 @@ function positionActions(){
  const q=graph?.map.get(draft?.node.id||chosen);
  if(!q?.el||tool!=='select'){selection.hidden=true;return}
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
- const {w,h,top}=frame();
+ const {w,h,top,bottom}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
  const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['pulse','star','Brilho contínuo'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','mic','Hablar con IA sobre esta rama'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
  const missed=draft?!!draft.missed:tieneOlvido(page(),q.n);
@@ -571,22 +573,23 @@ function positionActions(){
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.classList.toggle('se-lateral',!!q.etapa);
  selection.hidden=false;
- const boundary=selection.offsetWidth/2+5;
+ const ancho=selection.offsetWidth,alto=selection.offsetHeight,boundary=ancho/2+5;
+ const colocar=(centro,at)=>{
+  selection.style.left=centro+'px';
+  selection.style.top=colocarBarra(graph,view,centro,ancho,alto,at,top+alto,h-bottom)+'px';
+ };
  if(q.etapa){
-  const alto=selection.offsetHeight;
   const radio=q.w*z/2+Math.max(24,34*z);
   const lados=px<w/2?[1,-1]:[-1,1];
   const lado=lados.find(s=>s===1?px+radio+2*boundary<=w:px-radio-2*boundary>=0);
   if(lado){
-   selection.style.left=px+lado*(radio+boundary)+'px';
-   selection.style.top=clamp(py+alto/2,top+alto,h-85)+'px';
+   colocar(px+lado*(radio+boundary),clamp(py+alto/2,top+alto,h-85));
    return;
   }
  }
- selection.style.left=clamp(px,boundary,w-boundary)+'px';
  let at=py-Math.max(19,q.h/2*z)-20;
- if(at<top+selection.offsetHeight)at=py+q.h/2*z+selection.offsetHeight+10;
- selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
+ if(at<top+alto)at=py+q.h/2*z+alto+10;
+ colocar(clamp(px,boundary,w-boundary),clamp(at,alto,h-60));
 }
 function choose(id){
  clearEdge();
@@ -686,6 +689,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
     }else{
      const look={'Morfologia':'scope','Ciclo biológico':'cycle','Hospedeiros':'host','Transmissão':'flow'};
      const child=makeNode(page(),parent,title,note,{color,icon:Object.hasOwn(look,title)?look[title]:'note'});
+     if(!point)ubicarRama(child);
      if(point&&isBranch&&!compact)child.side=point.x<0?-1:1;
      chosen=child.id;
      if(pendingMarks.get(null))setOlvido(page(),child,true);
@@ -919,7 +923,9 @@ function chat(request){
   apply:(copia,id)=>{
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
+    const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
     p.nodes=copia.nodes;p.links=copia.links;p.memory=copia.memory;
+    ubicarNuevas(p,anteriores,graph,compact);
     if(copia.olvidos)p.olvidos=copia.olvidos;else delete p.olvidos;
     chosen=id;
    });
@@ -1003,7 +1009,9 @@ function guardarGrupo(p,ids,opciones){
  if(p!==page())throw Error('O mapa mudou. Selecione as palavras novamente.');
  let destino;
  commit(()=>{
+  const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
   destino=agruparVarias(p,ids,opciones);
+  ubicarNuevas(p,anteriores,graph,compact);
   if(tool==='multi'){
    setTool('select');
    chosen=null;
@@ -1482,8 +1490,8 @@ box.addEventListener('pointerdown',e=>{
  if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
 });
 
-function ubicarRama(node){
- const p=page(),parent=find(p,node.parent);
+function ubicarRama(node,p=page()){
+ const parent=find(p,node.parent);
  const r=elegirSalida({p,parent,node,graph,compact});
  if(r)node.route=r;
 }
@@ -1508,7 +1516,11 @@ const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal
  rememberWord:(parent,word)=>{
   let child;
   autoFit=false;
-  commit(()=>{child=marcarTrecho(page(),parent,word)},false,false,parent.id);
+  commit(()=>{
+   const total=page().nodes.length;
+   child=marcarTrecho(page(),parent,word);
+   if(child&&page().nodes.length>total)ubicarRama(child);
+  },false,false,parent.id);
   if(!child)return;
   followWord(child.id);
   celebrate(graph.map.get(child.id)?.el);
@@ -1574,6 +1586,7 @@ function quick(parent=selected()||root(),at=null,desde){
  board.classList.remove('from-memory');
  recent=null;autoFit=false;
  draft=iniciarRascunho(page(),parent,at,desde);
+ if(!draft.at&&draft.desde===undefined)ubicarRama(draft.node,projetarRascunho(page(),draft));
  render(false);
  followWord(draft.node.id);
  titles.start(draft.node,false,finishDraft);

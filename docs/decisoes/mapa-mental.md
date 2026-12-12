@@ -154,6 +154,10 @@ A opção **Lo sé** não cria uma página nem completa seus oito temas. As marc
 
 ### Saída e forma das linhas
 
+Ao criar um grupo ou uma palavra, o mapa procura espaço livre para fora, tomando o personagem como centro mesmo depois de um arraste. Os membros do grupo acompanham a direção do ramo. Quando o caminho está ocupado, o mapa compara as saídas laterais e procura uma posição próxima sem cobrir outra palavra.
+
+Depois de medir os textos, as notas, as folhas de correção e as marcas de grupo, o mapa separa os elementos visíveis. Os lugares escolhidos à mão têm prioridade quando estão livres. Ao soltar uma palavra em cima de outra, o ajuste visual preserva o conteúdo e os vínculos. Arrastar de novo parte da posição que está na tela. As etapas numeradas conservam a ordem da sequência.
+
 Com **Conectar** ou **L**, toque nos dois tópicos ou arraste do primeiro ao segundo. A guia verde mostra o percurso antes de soltar. Repetir o primeiro toque conserva a origem. Ao apontar para uma ligação direta da árvore, o ramo é realçado e a ferramenta espera outro destino. Repetir o par de uma ligação pontilhada a remove. **Esc** cancela a escolha.
 
 Com as duas opções em **Auto**, a ligação pontilhada e os ramos reposicionados procuram uma reta entre as bordas próximas. Se uma palavra ficar no caminho, a linha tenta contorná-la com cantos arredondados. O arraste atualiza a posição do ramo e as linhas no quadro de animação. A posição final é gravada em uma única ação de desfazer. A distribuição de saídas explícitas é calculada antes de aplicar os deslocamentos manuais para evitar que o pai salte quando se solta o filho.

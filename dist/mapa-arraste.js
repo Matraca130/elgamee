@@ -48,7 +48,10 @@ export function arrasteRamo(graph,node,compact,desenhar){
    deslocar(ramo,0,0);
    if(anterior)deslocar(abaixo,0,0);
    if(!dx&&!dy)return false;
-   node.dx=(node.dx||0)+dx;node.dy=(node.dy||0)+dy;
+   // El gesto empieza donde se ve la palabra, incluso si antes se apartó
+   // de una etiqueta vecina. El ajuste heredado del padre ya está incluido.
+   node.dx=(node.dx||0)+(alvo.ajusteX||0)+dx;
+   node.dy=(node.dy||0)+(alvo.ajusteY||0)+dy;
    return true;
   }
  };
