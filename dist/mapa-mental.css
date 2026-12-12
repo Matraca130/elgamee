@@ -317,3 +317,17 @@ body.focus header{display:none}
 .mv-aparelho button{margin:0;flex-shrink:0}
 #box .mv-conta summary{color:#c8b6ff}
 @media(max-width:410px){.mv-aparelho{display:block}.mv-aparelho button{display:block}}
+
+/* Uma ficha pode ter várias versões preservadas, com uma só aba. */
+.tab-set{display:flex;flex:none;align-items:center;gap:2px}
+#tabs .versions{font-size:.78rem;font-weight:600;gap:5px;white-space:nowrap;color:#dfd6ff;background:#282442;border:1px solid #514875;min-height:30px;padding:4px 9px}
+#tabs .versions:hover,#tabs .versions:focus-visible{background:#3c3563;color:white}
+#tabs .versions svg{width:15px;height:15px}
+#box .version-list{display:grid;gap:6px;margin-bottom:12px}
+#box .version-list button{border:1px solid #333c53;border-radius:12px;line-height:1.4}
+#box .version-list [aria-current]{background:#2a2543;border-color:#8272c2}
+.version-list strong{font-size:.94rem}
+.version-list small{padding-top:3px}
+.version-list .version-current{color:#91ebdb}
+#box .version-clean{width:100%;margin:4px auto 0;color:#d6caff;background:#a389ff16;padding:10px}
+#box .version-clean:hover{background:#a389ff2b}

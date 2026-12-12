@@ -2,6 +2,8 @@
 
 Revisado em 11 de dezembro de 2026.
 
+- **[Versões do mapa](../../dist/mapa-mental.html).** Cada forma, como Ascaris Adulto, tem uma aba com acesso às versões anteriores. A sincronização reconhece envios sem resposta e a ficha inicial vazia. **Versiones** permite conferir e unir cópias iguais com opção de desfazer.
+
 - **[Memória no mapa](../../dist/mapa-mental.html).** **Dividir** alinha a explicação com o ponto-chave. Escreva na mesma linha para ligar os dois. Clique na etiqueta turquesa do mapa para rever o par. O marcador com **+** junto à palavra salva na lista sem abrir o painel. A estrela destaca a palavra em amarelo. Guardada também em **Memória**, ela fica turquesa no mapa e ganha uma estrela na lista. O botão **Memória** da própria palavra também funciona durante a criação. A interrogação continua reservada para **Olvidos**.
 
 - **[Erros no mapa](../../dist/mapa-mental.html).** Com **Me equivoqué**, escreva a resposta por cima do primeiro erro ou use **Elegir del mapa** para aproveitar outra palavra da ficha. A corrente localiza a referência. A folha vermelha mantém a primeira tentativa. [Como corrigir e desvincular](../decisoes/mapa-mental.md#erro-e-correção-no-mapa).
