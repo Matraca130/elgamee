@@ -1,9 +1,9 @@
+import {lateralTermo} from './mapa-termos-lateral.js?v=lateral-1';
 import {arteTermo} from './mapa-termos-arte.js?v=sistema-1';
 
 // A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
 // No ciclo, reutilizamos o lugar do ícone no cabeçalho do próprio diálogo.
-export function cantoTermos({board,indice,no,podeEspiar}){
- const faixas=document.getElementById('pages');
+export function cantoTermos({board,indice,no,podeEspiar,vista}){
  const caixa=document.createElement('div');
  caixa.className='mt-canto';
  caixa.hidden=true;
@@ -11,7 +11,7 @@ export function cantoTermos({board,indice,no,podeEspiar}){
  botao.type='button';
  botao.className='mt-mini';
  botao.setAttribute('aria-expanded','false');
- botao.setAttribute('aria-description','Passe o mouse ou toque para ampliar. Esc recolhe a prévia.');
+ botao.setAttribute('aria-description','Passe o mouse ou toque para ampliar. Arraste ou use Alt e setas para fixar na lateral. Esc recolhe.');
  const previa=document.createElement('div');
  previa.className='mt-previa';
  previa.setAttribute('aria-hidden','true');
@@ -19,7 +19,8 @@ export function cantoTermos({board,indice,no,podeEspiar}){
  caixa.append(botao,previa);
  const mapa=board.parentElement;
  mapa.append(caixa);
- let atual,espera,alvo,ciclo;
+ const lateral=lateralTermo({board,caixa,botao,vista,recolher});
+ let atual,espera,alvo,ciclo,referencia;
  const movimento=()=>board.classList.contains('fx-active');
  const permitido=t=>t&&indice.ativo()&&!indice.oculto(t.id);
  function recolher(){
@@ -41,30 +42,28 @@ export function cantoTermos({board,indice,no,podeEspiar}){
   clearTimeout(espera);alvo=null;
  }
  function limpar(){
-  cancelar();recolher();
+  cancelar();recolher();lateral.limpar();referencia=null;
   caixa.hidden=true;atual=null;ciclo=null;
   botao.replaceChildren();
   if(caixa.parentElement!==mapa)mapa.append(caixa);
  }
  function atualizar(){
-  // A barra reserva o mesmo espaço antes e depois da primeira palavra.
-  // Uma troca de desenho nunca desloca um botão que o usuário ia clicar.
-  faixas.classList.toggle('mt-reserva',indice.ativo());
   caixa.classList.toggle('mt-estatico',!movimento());
   if(!permitido(atual))limpar();
  }
- function mostrar(t,dialogo=null){
+ function mostrar(t,dialogo=null,origem=null){
   cancelar();
   if(!permitido(t))return;
   const destino=dialogo?.querySelector('.bc-insignia')||mapa;
   recolher();
   if(caixa.parentElement!==destino)destino.append(caixa);
-  ciclo=dialogo;
+  ciclo=dialogo;referencia=origem;
   atual=t;
   caixa.classList.toggle('mt-estatico',!movimento());
   botao.setAttribute('aria-label','Miniatura · '+t.nome);
   botao.innerHTML=arteTermo(t.tipo,t.id);
   caixa.hidden=false;
+  lateral.mostrar(origem);
  }
  // Apenas o botão recebe eventos. A imagem ampliada não captura o ponteiro,
  // não recebe foco nem precisa reorganizar o mapa.
@@ -72,18 +71,25 @@ export function cantoTermos({board,indice,no,podeEspiar}){
   if(e.pointerType==='mouse'&&!e.buttons)ampliar();
  });
  botao.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')recolher()});
- botao.addEventListener('pointerdown',e=>{if(e.button===0)e.preventDefault()});
+ botao.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  e.preventDefault();
+  lateral.iniciar(e);
+ });
  botao.onclick=e=>{
+  if(lateral.consumir(e))return;
   if(!previa.hidden&&e.pointerType!=='mouse'){recolher();return}
   recolher();ampliar();
  };
  botao.onblur=recolher;
  botao.addEventListener('keydown',e=>{
+  lateral.teclado(e);
   if(e.key==='Enter'||e.key===' ')e.stopPropagation();
  });
  document.addEventListener('keydown',e=>{
   cancelar();
-  if(!previa.hidden&&e.key==='Escape'){
+  if(e.key==='Escape'&&(!previa.hidden||lateral.arrastando())){
+   lateral.cancelar();
    e.preventDefault();e.stopImmediatePropagation();
   }
   recolher();
@@ -93,7 +99,7 @@ export function cantoTermos({board,indice,no,podeEspiar}){
   if(!caixa.contains(e.target))recolher();
  },true);
  document.addEventListener('wheel',()=>{cancelar();recolher()},{capture:true,passive:true});
- window.addEventListener('blur',()=>{cancelar();recolher()});
+ window.addEventListener('blur',()=>{cancelar();recolher();lateral.cancelar()});
  document.addEventListener('close',e=>{if(e.target===ciclo)limpar()},true);
  // Não contar uma nova confirmação, selecionar nem recriar o desenho durante
  // uma passagem rápida do mouse pelo mapa ou ao cruzar as partes do mesmo nó.
@@ -105,7 +111,7 @@ export function cantoTermos({board,indice,no,podeEspiar}){
   espera=setTimeout(()=>{
    if(alvo!==el||!el.isConnected||!podeEspiar())return;
    const t=indice.rever(no(el.dataset.id));
-   if(t&&t.id!==atual?.id)mostrar(t);
+   if(t&&(t.id!==atual?.id||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
   },260);
  });
  board.addEventListener('pointerout',e=>{
@@ -114,9 +120,9 @@ export function cantoTermos({board,indice,no,podeEspiar}){
  new MutationObserver(()=>{
   if(['dragging','fx-hidden','fx-interacting'].some(k=>board.classList.contains(k))){
    cancelar();recolher();
-  }
+  }else lateral.reposicionar();
   if(caixa.classList.contains('mt-estatico')===movimento())atualizar();
  }).observe(board,{attributes:true,attributeFilter:['class']});
  atualizar();
- return {mostrar,limpar,recolher,atualizar};
+ return {mostrar,limpar,recolher,atualizar,lateral};
 }

@@ -1,5 +1,5 @@
 import {barraMapa} from './mapa-barra.js?v=canto-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=sistema-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=lateral-1';
 import {explorarPalabra} from './mapa-explorar.js?v=sistema-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
@@ -230,6 +230,7 @@ function remember(before,correcao){
 }
 const termos=animacoesTermos({
  board,livro:()=>book,no:id=>graph?.map.get(id)?.n,modal,escape,
+ vista:()=>({graph,view,area:frame()}),
  podeEspiar:()=>tool==='select'&&!gesture&&!pinch&&!draft&&campoDirecto.hidden&&
   !memory.lists.isPicking()&&!document.querySelector('dialog[open]')
 });
@@ -842,6 +843,7 @@ function transform(suave=false,continua=false){
  const percentual=Math.round(z*100)+'%';
  if($('#pct').textContent!==percentual)$('#pct').textContent=percentual;
  drawMini();positionActions(continua);titles.place();ubicarTeclas();correccion.ubicar();
+ if(!continua)termos.reposicionar();
 }
 function zoom(factor,x,y){
  const botao=x==null||y==null;
