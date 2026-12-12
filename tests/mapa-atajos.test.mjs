@@ -145,3 +145,18 @@ test('El puntero espera sobre la palabra, cruza al menú y valida el destino al 
  assert.equal(usos.length,1);
  assert.ok(barra.hidden);
 });
+
+test('Al borde del mapa las esquinas dejan visibles las otras palabras marcadas y la rama',()=>{
+ const area={left:4,top:68,right:1360,bottom:932};
+ for(const derecha of [false,true]){
+  const espejo=r=>derecha?{...r,left:1364-r.right,right:1364-r.left}:r;
+  const nodo=espejo({left:32,right:209,top:314,bottom:368});
+  const otras=[{left:59,right:209,top:237,bottom:291},{left:34,right:209,top:390,bottom:440},
+   {left:284,right:480,top:308,bottom:372}].map(espejo);
+  const {left,top}=ubicarAtajos(nodo,279,74,derecha,area,otras);
+  assert.ok(left>=area.left&&left+279<=area.right);
+  for(const r of [nodo,...otras]){
+   assert.ok(top+74<=r.top||top>=r.bottom||left+279<=r.left||left>=r.right);
+  }
+ }
+});
