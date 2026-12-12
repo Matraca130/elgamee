@@ -2,6 +2,7 @@ import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=fl
 import {readStudy} from './mapa-tempo-modelo.js';
 import {leerErrorInicial} from './mapa-errores.js';
 import {limpiarPares} from './mapa-pares.js';
+import {leerTamano} from './mapa-tamano.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -127,6 +128,10 @@ function routeFields(raw){
  const route=readRoute(raw);
  return route?{route}:{};
 }
+function camposTexto(n){
+ const textSize=leerTamano(n.textSize);
+ return textSize===100?{}:{textSize};
+}
 export function remapCiclo(ciclo,key){
  return {
   etapas:ciclo.etapas.map(e=>({...e,id:key(e.id)})),
@@ -138,7 +143,7 @@ export function copyBranch(from,id,to,parent){
  const source=from.nodes.filter(n=>ids.has(n.id));
  const links=from.links.slice();
  for(const n of source){
-  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route)});
+  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route),...camposTexto(n)});
   // A marca pertence à ligação com o pai, não à palavra isolada.
   if(n.agrupado===true&&fork.has(n.parent))ent.agrupado=true;
   if(n.errorInicial)ent.errorInicial={...n.errorInicial};
@@ -176,7 +181,7 @@ export function copyPage(src,name,mode){
  }
  const out=page(name);
  if(mode==='template')for(const n of src.nodes.filter(n=>n.parent===rootOf(src).id)){
-  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{}),...routeFields(n.route)});
+  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{}),...routeFields(n.route),...camposTexto(n)});
  }
  return out;
 }
@@ -238,7 +243,7 @@ export function readBook(data){
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
    return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{}),
-    ...(i&&n.agrupado===true?{agrupado:true}:{})};
+    ...(i&&n.agrupado===true?{agrupado:true}:{}),...camposTexto(n)};
   });
   // El destino puede venir después del origen. Una referencia inválida
   // nunca descarta el intento inicial ni la corrección ya escrita.
