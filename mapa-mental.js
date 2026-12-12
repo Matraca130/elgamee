@@ -1,3 +1,6 @@
+import {arrasteRamo} from './mapa-arraste.js';
+import {caja,ruta,trazo} from './mapa-recorrido.js';
+import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js';
 import {editorCiclo} from './mapa-ciclo.js';
@@ -211,12 +214,14 @@ function reflow(fit,anchorId){
   }
  }
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
- for(const {n,el,x,y} of graph.visible){
-  const parent=graph.map.get(n.parent);
+ for(const q of graph.visible){
+  const {n,el,x,y}=q,parent=graph.map.get(n.parent);
   const kids=graph.map.get(n.id).kids;
   el.classList.toggle('vertical-exit',kids.some(k=>vertical(k.n.route?.exit)));
-  el.classList.toggle('fold-inline',kids.length>0&&kids.every(k=>k.n.route?.exit&&k.n.route.exit!=='auto'&&k.n.route.exit!==(n.side===1?'right':'left')));
-  el.classList.toggle('nested',!!parent?.n.parent&&parent.n.parent!==root().id);
+  q.inline=kids.length>0&&kids.every(k=>k.n.route?.exit&&k.n.route.exit!=='auto'&&k.n.route.exit!==(n.side===1?'right':'left'));
+  el.classList.toggle('fold-inline',q.inline);
+  q.nested=!!parent?.n.parent&&parent.n.parent!==root().id;
+  el.classList.toggle('nested',q.nested);
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
  }
  drawEdges();
@@ -224,6 +229,7 @@ function reflow(fit,anchorId){
 }
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
+const trazos=conexiones(paths,board);
 let edgeList=[];
 function editRoute(node,link){
  if(!node)return;
@@ -240,22 +246,25 @@ function editRoute(node,link){
  }});
 }
 function drawEdges(){
- const edges=[],lights=[];
+ const lights=[];trazos.inicio();
  edgeList=[];
  function target(d,node,item,col){
   const i=edgeList.push({d,node,item,col})-1;
-  edges.push(stroke(d,'transparent',16,1,`class="edge-target" data-edge="${i}"`));
+  if(redrawLights)trazos.objetivo(d,i);
  }
  let primary=0,secondary=0;
  const redrawLights=!board.classList.contains('dragging');
- const visible=new Set(graph.visible),stems=new Set();
+ trazos.parar();
+ const raiz=graph.visible[0].n.id,stems=new Set();
+ graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
-  const nested=!top&&pr.n.parent!==root().id;
+  const nested=q.nested;
+  const movido=n.dx||n.dy||(!redrawLights&&q.el.style.translate!==pr.el.style.translate);
   const route=n.route,explicit=route&&route.exit!=='auto';
   const lateral=s===1?'right':'left';
   const isLeaf=!top,port=compact?10:12;
-  let d;
+  let d,puntoMovil=false;
   const standard=(from,to,side,original)=>route?routePath(from,to,side,route.style):original;
   if(explicit){
    const side=route.exit,vert=vertical(side);
@@ -263,7 +272,7 @@ function drawEdges(){
    if(nested&&!vert&&side===(pr.n.side===1?'right':'left')){
     const joint=pr.x+s*(pr.w/2+29);
     if(!stems.has(pr)){
-     edges.push(stroke(`M${from[0]} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96));
+     trazos.lineaRama(`M${from[0]} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96);
      stems.add(pr);
     }
     from[0]=joint;
@@ -272,7 +281,19 @@ function drawEdges(){
    const to=edgePort(q,opposite[side],isLeaf?(vert?4:port):0);
    if(vert&&isLeaf&&!q.n.note&&!q.n.image)to[1]=q.y+(side==='top'?1:-1)*18;
    d=routePath(from,to,side,route.style);
-   if(vert&&isLeaf)edges.push(`<circle cx="${to[0]}" cy="${to[1]}" r="4" fill="${col}"/>`);
+   if(vert&&isLeaf)trazos.punto(to,col);
+  }else if(!route&&movido){
+   const camino=ruta(pr.box,q.box,graph.cajas);
+   const fin=camino.at(-1);
+   if(isLeaf&&fin.x!==x-(compact&&!nested&&!q.kids.length&&!n.collapsed?1:s)*(w/2+port)){
+    puntoMovil=true;
+    if(fin.y!==y||!q.kids.length&&!n.collapsed)trazos.punto([fin.x,fin.y],col);
+   }
+   if(nested&&!stems.has(pr)&&camino[0].x===pr.x+s*(pr.w/2+29)){
+    stems.add(pr);
+    trazos.lineaRama(`M${pr.x+s*(pr.w/2+2)} ${pr.y} H${camino[0].x}`,topicColor(pr.n.color),2.4,.96);
+   }
+   d=trazo(camino);
   }else if(compact&&top){
    const a=pr.y+pr.h/2,b=y-q.h/2,off=x>pr.x?65:x===pr.x?0:-65;
    const px=pr.x+off,py=a+14;
@@ -293,29 +314,31 @@ function drawEdges(){
    const rim=pr.x+s*pr.w/2,joint=nested?rim+s*29:rim;
    if(nested&&!stems.has(pr)){
     stems.add(pr);
-    edges.push(stroke(`M${rim+s*2} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96));
+    trazos.lineaRama(`M${rim+s*2} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96);
    }
    const end=x-s*(w/2+port);
    d=standard([joint,pr.y],[end,y],lateral,curve(joint,pr.y,end,y));
   }
+  if(puntoMovil!==!!q.puntoMovil){
+   q.el.classList.toggle('wire-auto',puntoMovil);
+   q.puntoMovil=puntoMovil;
+  }else if(redrawLights&&!puntoMovil)q.el.classList.remove('wire-auto');
   if(redrawLights)lights.push(branchLight(d,col,top?primary++:secondary++,top));
-  if(top)edges.push(stroke(d,col,11,.11,'class="branch-glow"'));
-  edges.push(stroke(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68));
+  if(top)trazos.lineaRama(d,col,11,.11,'branch-glow');
+  trazos.lineaRama(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68,'',n.id);
   target(d,pr.n.id,q.n.id,col);
  }
  for(const link of page().links){
   const {a,b,route}=link;
   const m=graph.map.get(a),n=graph.map.get(b);
-  if(!visible.has(m)||!visible.has(n))continue;
-  const diff=n.x-m.x,side=Math.sign(diff);
+  if(!m?.box||!n?.box)continue;
   const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
-  const d=route?routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style):Math.abs(diff)<m.w/2+n.w/2+40?
-    `M${m.x} ${m.y} Q${m.x+250*(m.n.side||1)} ${(m.y+n.y)/2} ${n.x} ${n.y}`:
-    curve(m.x+side*m.w/2,m.y,n.x-side*n.w/2,n.y);
-  edges.push(stroke(d,'#d9d1ff',2,.84,'stroke-dasharray="6 6"'));
+  const d=route?routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style):
+   trazo(ruta(m.box,n.box,graph.cajas));
+  trazos.manual(a,b,d);
   target(d,a,link,'#d9d1ff');
  }
- paths.innerHTML=edges.join('');
+ trazos.fin(redrawLights);
  if(redrawLights){
   const layer=$('#lights');
   layer.innerHTML=lights.join('');syncPhase(layer);
@@ -395,11 +418,12 @@ function choose(id){
  positionActions();
 }
 function setTool(next){
+ if(next!=='link')apunte.cancelar();
  tool=next;
- for(const key of ['select','hand','link'])$('[data-do="'+key+'"]').setAttribute('aria-pressed',String(key===tool));
+ for(const key of ['select','hand','link'])$('.tools [data-do="'+key+'"]').setAttribute('aria-pressed',String(key===tool));
  board.classList.toggle('linking',tool==='link');board.classList.toggle('hand',tool==='hand');
  $('#hint').hidden=tool!=='link';
- $('#hint').textContent=chosen?'Toque no segundo tópico para criar ou remover a ligação.':'Toque em dois tópicos para conectá-los.';
+ $('#hint').textContent=chosen?'Escolha o destino · Repita a ligação para remover':'Toque em dois tópicos ou arraste de um ao outro';
  positionActions();
 }
 function modal(title,content,submit,accept='Salvar',danger=false){
@@ -638,7 +662,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
-  <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> conecta dois tópicos ou desfaz a ligação. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
+  <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
   <p>Guarde pontos de estudo em <b>Memória</b> pela bandeira ou com <kbd>M</kbd>. Na anotação ou no PDF, selecione uma expressão e toque em <b>Guardar seleção na Memória</b>.</p>
   <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
@@ -706,7 +730,10 @@ function act(key,anchor){
   case 'edit':editNode(n||root());break;
   case 'delete':if(n?.parent)erase(n);break;
   case 'reuse':reuse();break;
-  case 'select':case 'hand':case 'link':setTool(key===tool?'select':key);break;
+  case 'link':
+   titles.finish(true);memory.lists.cancel();recent=null;
+   setTool(tool==='link'?'select':'link');break;
+  case 'select':case 'hand':setTool(key===tool?'select':key);break;
   case 'organize':
    choose(null);commit(()=>page().nodes.forEach(n=>{n.dx=n.dy=0;n.collapsed=false}));notify('Mapa organizado e expandido.');break;
   case 'fit':
@@ -746,11 +773,18 @@ tabs.onwheel=e=>{if(e.deltaY&&tabs.scrollWidth>tabs.clientWidth){e.preventDefaul
 function tap(n,fold=false){
  if(tool==='link'){
   if(!n){setTool('select');choose(null);return}
-  if(!chosen){choose(n.id);setTool('link');return}
-  const first=chosen;let result;
+  const first=selected();
+  if(!first||first===n){choose(n.id);setTool('link');return}
+  const directo=first.parent===n.id?first:n.parent===first.id?n:null;
+  if(directo){
+   trazos.mostrar(first.id,n.id,directo.id);
+   notify('Esses tópicos já estão ligados pelo ramo. Escolha outro destino.');return;
+  }
+  let result;
   choose(null);setTool('select');
-  commit(()=>{result=connect(page(),first,n.id)},false);
-  notify(result==='created'?'Tópicos conectados.':result==='removed'?'Ligação removida.':'Escolha dois tópicos sem ligação direta.');
+  commit(()=>{result=connect(page(),first.id,n.id)},false);
+  if(result==='created')trazos.mostrar(first.id,n.id);
+  notify(result==='created'?'Tópicos conectados.':'Ligação removida.');
   return;
  }
  if(!n){choose(null);return}
@@ -805,46 +839,54 @@ board.addEventListener('pointerdown',e=>{
  const pt=coords(e),el=e.target.closest('.node');
  pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
  if(pointers.size===2){
-  if(gesture?.drag&&gesture.n){remember(gesture.before);persist();renderTabs()}
+  if(gesture?.drag)finishDrag(gesture);
   pinch=fingers();gesture=null;recent=null;return;
  }
  const n=tool!=='hand'&&!e.button&&el?find(page(),el.dataset.id):null;
  const edge=tool==='select'&&!e.button&&!memory.lists.isPicking()?edgeList[e.target.dataset.edge]:null;
- gesture={pt,id:e.pointerId,drag:false,n,edge,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),dx:n?.dx||0,dy:n?.dy||0,view:{...view}};
+ gesture={pt,id:e.pointerId,drag:false,n,edge,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
- const pt=coords(e);
- pointers.set(e.pointerId,pt);
  if(pinch&&pointers.size===2){
+  pointers.set(e.pointerId,coords(e));
   const f=fingers();
   view.x+=f.x-pinch.x;view.y+=f.y-pinch.y;
   zoom(f.d/pinch.d,f.x,f.y);pinch=f;return;
  }
  const g=gesture;if(!g||e.pointerId!==g.id)return;
- const dx=pt.x-g.pt.x,dy=pt.y-g.pt.y;
+ const dx=e.clientX-g.clientX,dy=e.clientY-g.clientY;
+ pointers.set(e.pointerId,{x:g.pt.x+dx,y:g.pt.y+dy});
  if(!g.drag&&Math.hypot(dx,dy)<5)return;
  if(!g.drag){
-  g.drag=true;recent=null;board.classList.add('dragging');
-  if(g.n)g.before=JSON.stringify(book);
-  choose(null);
+  g.drag=true;recent=null;autoFit=false;
+  flushTitle();board.classList.add('dragging');
+  if(g.n){
+   g.before=JSON.stringify(book);
+   g.ramo=arrasteRamo(graph,g.n,compact,drawEdges);
+  }
+  if(chosen)choose(null);
  }
- if(g.n){
-  g.n.dx=g.dx+dx/view.z;g.n.dy=g.dy+dy/view.z;reflow(false);
+ if(g.ramo){
+  g.ramo.mover(dx/view.z,dy/view.z);
  }else{
-  autoFit=false;view.x=g.view.x+dx;view.y=g.view.y+dy;transform();
+  view.x=g.view.x+dx;view.y=g.view.y+dy;transform();
  }
 });
+function finishDrag(g,e){
+ board.classList.remove('dragging');
+ if(!g.ramo)return;
+ const mudou=e?.type==='pointerup'?
+  g.ramo.soltar((e.clientX-g.clientX)/view.z,(e.clientY-g.clientY)/view.z):g.ramo.soltar();
+ if(mudou){remember(g.before);persist();renderTabs()}
+ reflow(false);
+}
 function endGesture(e){
  pointers.delete(e.pointerId);pinch=null;
- board.classList.remove('dragging');
  if(!gesture||gesture.id!==e.pointerId)return;
  const g=gesture;gesture=null;
- if(g.drag){
-  if(g.n){remember(g.before);persist();renderTabs();drawEdges()}
-  return;
- }
- if(e.type==='pointercancel'||tool==='hand')return;
+ if(g.drag){finishDrag(g,e);return}
+ if(e.type!=='pointerup'||tool==='hand')return;
  if(g.edge){
   recent=null;
   const {node,item}=g.edge;
@@ -867,7 +909,14 @@ function endGesture(e){
   if(repetir)celebrarFicha();
  }
 }
+board.addEventListener('lostpointercapture',e=>{
+ if(e.target===board&&pointers.has(e.pointerId))endGesture(e);
+});
 board.onpointerup=endGesture;board.onpointercancel=endGesture;
+const apunte=apuntar({
+ board,guia:trazos.guia,activo:()=>tool==='link',origen:()=>chosen,grafo:()=>graph,
+ elegir:id=>tap(find(page(),id)),mundo:e=>world(coords(e))
+});
 board.addEventListener('wheel',e=>{
  e.preventDefault();const {x,y}=coords(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-210,210)*.0016),x,y);
 },{passive:false});
@@ -884,6 +933,10 @@ mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
  if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node'))return;
+ if(tool==='link'&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
+  e.preventDefault();tap(find(page(),e.target.closest('.node').dataset.id));return;
+ }
+ if(tool==='link'&&e.key==='Tab')return;
  if(memory.lists.isPicking()&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
   e.preventDefault();memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
@@ -1043,7 +1096,7 @@ function refreshBook(next){
  keepDraftVisible();
 }
 window.addEventListener('storage',e=>{
- if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]:not(#catalogo-estudio)')||gesture)return;
+ if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]:not(#catalogo-estudio)')||gesture||apunte.ocupado())return;
  try{
   const latest=readBook(JSON.parse(e.newValue));
   if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
@@ -1055,7 +1108,7 @@ render(true);
 
 sync=createMapSync({
  getBook:()=>book,
- movendo:()=>!!gesture?.n,
+ movendo:()=>!!gesture?.n||apunte.ocupado(),
  setBook:next=>{
   refreshBook(next);
   try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
