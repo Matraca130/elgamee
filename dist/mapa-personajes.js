@@ -1,3 +1,4 @@
+import {agrupaciones} from './mapa-agrupaciones-panel.js';
 import {planDeEstudio} from './mapa-cursada.js';
 import {icon} from './mapa-icones.js';
 import {personajes,listar,progreso} from './mapa-estudio.js';
@@ -27,14 +28,17 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
    <div class="ce-modos" role="group" aria-label="Qué estudiar">
     <button data-modo="clase">Cursada</button>
     <button data-modo="parcial">Parciales</button>
+    <button data-modo="agrupar">Agrupaciones</button>
     <button data-modo="todos">Todos · ${personajes.size}</button>
    </div>
+   <div class="ag-filtros" role="group" aria-label="Serie de agrupaciones" hidden></div>
    <div class="ce-controles">
     <label>${icon('search')}<input type="search" aria-label="Buscar nombre o consigna" placeholder="Buscar nombre o consigna" autocomplete="off"></label>
     <select aria-label="Progreso" class="ce-estado"></select>
    </div>
    <div class="ce-grupos" role="group" aria-label="Grupos"></div>
   </div>
+  <section class="ag-practica" aria-label="Practicar agrupaciones" hidden></section>
   <div class="ce-scroll">
    <div class="ce-resumen"></div>
    <div class="ce-grid"></div>
@@ -53,10 +57,16 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
   clase:[['','Todos los nombres'],['pendiente','Pendientes'],['completo','Aprendidos']],
   parcial:[['','Todas las consignas'],['pendiente','Pendientes'],['extra','Faltan extras'],['completo','Resueltas'],['inactiva','Desactivadas']]
  };
- function cambiar(vista){
+ const panel=$('.ag-practica'),barra=$('.ag-filtros');
+ const practica=agrupaciones({panel,barra,plan:()=>planDeEstudio(paginas(),repaso()),total,parciales:()=>cambiar('parcial')});
+ function cambiar(vista,serie){
   modo=vista;input.value=grupo='';
-  estado.innerHTML=filtros[modo].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  const juego=modo==='agrupar';
+  panel.hidden=barra.hidden=!juego;
+  $('.ce-controles').hidden=$('.ce-grupos').hidden=scroller.hidden=juego;
   for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
+  if(juego){practica.abrir(serie);return}
+  estado.innerHTML=filtros[modo].map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
   input.placeholder={clase:'Buscar nombre o sigla',todos:'Buscar personaje o forma',parcial:'Buscar nombre o consigna'}[modo];
   dibujar();
  }
@@ -126,7 +136,8 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
    if(extras.length&&estado.value!=='completo'){
     resumen.innerHTML=`<section class="ce-extras">
      <div class="ce-cabecera"><h3>${icon('flag')}${extras.length} ${extras.length===1?'extra pendiente':'extras pendientes'}</h3>
-      <button data-ver="extra">Ver consignas ${icon('pages')}</button></div>
+      <div class="ce-accesos"><button data-ver="extra">Ver consignas ${icon('pages')}</button>
+       <button data-practicar="extras">${icon('play')}Practicar agrupaciones</button></div></div>
      <div>${extras.map(x=>`<button data-ver="${x.consigna}" title="Ver ${x.titulo}">${x.nombre}</button>`).join('')}</div>
     </section>`;
    }
@@ -151,6 +162,7 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
  }
  function dibujar(conservar=false){
   if(!dialog.open)return;
+  if(modo==='agrupar'){practica.abrir();return}
   const scroll=conservar?scroller.scrollTop:0;
   const actual=dialog.querySelector(':focus');
   const selector=actual?.dataset.marca?`[data-marca="${actual.dataset.marca}"]`:actual?.dataset.ficha?`[data-ficha="${actual.dataset.ficha}"]`:null;
@@ -178,7 +190,8 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
  };
  scroller.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
-  const {marca,ver,ficha}=btn.dataset;
+  const {marca,ver,ficha,practicar}=btn.dataset;
+  if(practicar){cambiar('agrupar',practicar);panel.querySelector('h3').focus({preventScroll:true});return}
   if(marca){
    const aprendido=btn.getAttribute('aria-pressed')!=='true';
    const retrato=aprendido&&btn.closest('.ce-nombre');
@@ -204,9 +217,15 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
   if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
  });
  return {
-  abrir(){
-   dialog.showModal();dibujar();scroller.scrollTop=pos;
-   if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
+  abrir(vista){
+   dialog.showModal();
+   if(vista==='agrupaciones')cambiar('agrupar','extras');
+   else dibujar();
+   if(modo==='agrupar')$('.ce-modos [data-modo=agrupar]').focus({preventScroll:true});
+   else{
+    scroller.scrollTop=pos;
+    if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
+   }
   },
   actualizar(){dibujar(true)}
  };

@@ -170,6 +170,14 @@ O módulo mapa-cursada.js desconta primeiro os nomes conhecidos e os que ainda s
 
 A opção **Lo sé** não cria uma página nem completa seus oito temas. As marcas e as escolhas de perguntas ficam no campo opcional repaso do livro. A sincronização combina cada chave em separado, incluindo valores falsos explícitos. O histórico de edição do mapa preserva as escolhas. Ao importar uma cópia entram apenas marcas ausentes, inclusive se todas as páginas já existirem. Ver tests/mapa-cursada.test.mjs e tests/mapa-repaso-sync.test.mjs.
 
+### Agrupaciones
+
+[Praticar agrupamentos](../../dist/mapa-mental.html?personajes=agrupaciones) abre **Personajes → Agrupaciones**. O atalho **Practicar agrupaciones** nos extras também inicia a série **Con extras**. Na configuração inicial há quatro perguntas em duas rodadas. O aluno reúne quatro gêneros de cestódeos e dois de trematódeos em uma rodada, quatro apicomplexos e duas amebas de vida livre na outra. A ordem muda a cada sessão. **Parásitos**, **Virus** e **Todas** oferecem as outras combinações de perguntas ativas de **Parciales**. O exercício opcional de triatomíneos só aparece quando incluído na revisão.
+
+Arraste a ficha para o grupo ou selecione um grupo e clique nos nomes. Outra seleção da ficha a devolve ao banco. **Corregir** compara as respostas com os exemplos completos de cada pergunta em mapa-cursada.js, inclusive as alternativas que já saíram dos extras pendentes. **Ver solución** revela as opções e registra os grupos incompletos para a revisão. A tela final permite repetir apenas as perguntas com erro. Cada série conserva a rodada até a página ser recarregada ou a lista de perguntas ativas mudar. O treino não marca **Lo sé**, não altera os tópicos do mapa e não grava respostas na conta.
+
+As fontes das perguntas e das alternativas são as de **Parciales**, exibidas depois da resposta. Os cartões de outras categorias vêm do catálogo. Os contrastes foram conferidos com [CDC DPDx, amebas de vida livre](https://www.cdc.gov/dpdx/freeLivingAmebic/) e [CDC Yellow Book, tabela 10.6.8](https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-parasitic-disease.html). As listas do banco são exemplos. Perguntas que aceitam os mesmos nomes em categorias diferentes ficam em rodadas separadas. A verificação em tests/mapa-agrupaciones.test.mjs cobre as alternativas, a movimentação de cartões, as séries e a nova tentativa.
+
 ### Saída e forma das linhas
 
 Ao criar um grupo ou uma palavra, o mapa procura espaço livre para fora, tomando o personagem como centro mesmo depois de um arraste. Os membros do grupo acompanham a direção do ramo. Quando o caminho está ocupado, o mapa compara as saídas laterais e procura uma posição próxima sem cobrir outra palavra.

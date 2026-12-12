@@ -29,7 +29,7 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=versoes-1';
 import {abasDoMapa,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=tamano-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=agrupar-1';
 import {createMapSync} from './mapa-sync.js?v=tamano-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=memoria-direta-1';
@@ -1975,6 +1975,6 @@ if(cicloInicial){
  ciclos.abrir(null,cicloInicial);
  document.getElementById('bio-ciclo').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
 }else if(new URLSearchParams(location.search).has('personajes')){
- fichas.abrir();
+ fichas.abrir(new URLSearchParams(location.search).get('personajes'));
  document.getElementById('catalogo-estudio').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
 }
