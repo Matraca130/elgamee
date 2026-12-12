@@ -16,10 +16,11 @@ export function posicaoTermo(r,w,h,limites,obstaculos){
  const pontos=[[x,r.top-h-10],[x,r.bottom+10],[r.right+10,y],[r.left-w-10,y],
   [r.right+8,r.top-h-8],[r.left-w-8,r.top-h-8],[r.right+8,r.bottom+8],[r.left-w-8,r.bottom+8]];
  let melhor,custo=Infinity;
+ const caixas=[r,...obstaculos];
  for(const [px,py] of pontos){
   const a=clamp(px,left,right-w),b=clamp(py,top,bottom-h);
   let area=0;
-  for(const o of [r,...obstaculos]){
+  for(const o of caixas){
    area+=Math.max(0,Math.min(a+w,o.right)-Math.max(a,o.left))*Math.max(0,Math.min(b+h,o.bottom)-Math.max(b,o.top));
   }
   if(area<custo){melhor={left:a,top:b};custo=area}
@@ -27,7 +28,18 @@ export function posicaoTermo(r,w,h,limites,obstaculos){
  }
  return melhor;
 }
-export function animacoesTermos({board,livro,elemento,modal,escape}){
+// A geometria já foi medida no mapa. Não ler o layout do DOM para cada nó.
+export function vizinhosTermo(nos,view,origem,r,w,h){
+ const area=[],x=origem.left+view.x,y=origem.top+view.y,z=view.z;
+ for(const q of nos){
+  const left=x+(q.x-q.w/2)*z,right=left+q.w*z;
+  if(left>=r.right+w+12||right<=r.left-w-12)continue;
+  const top=y+(q.y-q.h/2)*z,bottom=top+q.h*z;
+  if(top<r.bottom+h+12&&bottom>r.top-h-12)area.push({left,right,top,bottom});
+ }
+ return area;
+}
+export function animacoesTermos({board,livro,elemento,modal,escape,vista}){
  const indice=indiceTermos({ler:()=>localStorage.getItem(chave),gravar:s=>localStorage.setItem(chave,s)});
  const movimento=()=>board.classList.contains('fx-active');
  const reduzido=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,7 +49,14 @@ export function animacoesTermos({board,livro,elemento,modal,escape}){
  function limpar(){
   clearTimeout(tempo);cancelAnimationFrame(quadro);efeito?.remove();efeito=null;
  }
+ // Uma miniatura tem posição fixa na tela. Interromper ao mover a vista
+ // evita que ela fique sobre outra palavra, longe do termo de origem.
+ new MutationObserver(()=>{
+  if(board.classList.contains('fx-hidden')||board.classList.contains('dragging')||
+   board.classList.contains('fx-interacting')||(!movimento()&&!reduzido()))limpar();
+ }).observe(board,{attributes:true,attributeFilter:['class']});
  function mostrar(t,r,host){
+  if(document.hidden||board.classList.contains('dragging')||board.classList.contains('fx-interacting'))return;
   if(!r||!r.width||!r.height||!host?.isConnected||!indice.ativo()||indice.oculto(t.id))return;
   if(!movimento()&&!reduzido())return;
   const vv=window.visualViewport,esquerda=vv?.offsetLeft||0,topo=vv?.offsetTop||0;
@@ -54,10 +73,8 @@ export function animacoesTermos({board,livro,elemento,modal,escape}){
   const w=efeito.offsetWidth,h=efeito.offsetHeight;
   // Incluir apenas os vizinhos que podem encobrir a miniatura.
   if(host===document.body){
-   for(const el of board.querySelectorAll('.node')){
-    const b=el.getBoundingClientRect();
-    if(b.left<r.right+w+12&&b.right>r.left-w-12&&b.top<r.bottom+h+12&&b.bottom>r.top-h-12)obstaculos.push(b);
-   }
+   const {nos,view}=vista(),origem=board.getBoundingClientRect();
+   obstaculos.push(...vizinhosTermo(nos,view,origem,r,w,h));
   }
   const ponto=posicaoTermo(r,w,h,janela,obstaculos);
   efeito.style.left=ponto.left+'px';efeito.style.top=ponto.top+'px';

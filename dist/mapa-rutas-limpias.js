@@ -81,24 +81,53 @@ function interfiere(p,q,origen,localizar=false){
  return false;
 }
 
-export function planDeRutas(cajas){
+// Durante un arrastre el orden de dibujo se mantiene. Usar siempre la
+// geometría de partida para que volver al mismo punto dé la misma vista.
+// Sin plan anterior (también al soltar), resolver todo desde cero.
+const originales=new WeakMap();
+const mismaCaja=(a,b)=>a&&b&&igual(a,b)&&a.l===b.l&&a.r===b.r&&a.t===b.t&&a.b===b.b;
+export function planDeRutas(cajas,anterior=null){
  const trazos=[],libres=[];
+ const grande=cajas.length>=64,inicio=grande&&originales.get(anterior);
+ const base=grande&&!inicio?[]:null;
+ const revisadas=inicio&&new Set();
+ function anotar(linea,libre=false){
+  trazos.push(linea);
+  // Guardar la rama antes de resolver los cruces. Partir del desvío
+  // final alteraría las prioridades entre dos ramas que no se movieron.
+  base?.push(libre?{...linea}:linea);
+ }
+ function muestra(d){
+  const original=inicio?.[trazos.length];
+  return original?.d===d&&!original.camino?original.puntos:muestrear(d);
+ }
+ function despejada(a,b,rodear){
+  const original=inicio?.[trazos.length];
+  if(!original?.camino||original.rodear!==rodear||
+   !mismaCaja(a,original.a)||!mismaCaja(b,original.b))return;
+  // Las cajas se reconstruyen en cada cuadro. Excluir los extremos
+  // actuales y revisar si una palabra en movimiento ocupa el camino.
+  const {puntos,limites}=original;
+  if(!obstaculo({a,b,puntos,limites},6))return original;
+ }
  function guardar(linea,puntos){
   linea.puntos=puntos;
   linea.limites=limites(puntos);
   return linea;
  }
  function fija(d,a,b,punta){
-  const linea=guardar({d,a,b},muestrear(d));
-  trazos.push(linea);
-  if(punta)trazos.push(guardar({d:punta,a,b,flecha:linea},muestrear(punta)));
+  const linea=guardar({d,a,b},muestra(d));
+  anotar(linea);
+  if(punta)anotar(guardar({d:punta,a,b,flecha:linea},muestra(punta)));
   return linea;
  }
  // La curva original conserva sus anclajes si ya está despejada.
  function rama(a,b,d){
-  const camino=d?null:ruta(a,b,cajas);
-  const linea=guardar({a,b,d:d||trazo(camino),camino},camino||muestrear(d));
-  trazos.push(linea);libres.push(linea);
+  const previa=!d&&despejada(a,b);
+  const camino=d?null:previa?.camino||ruta(a,b,cajas);
+  const linea=guardar({a,b,d:d||previa?.d||trazo(camino),camino},camino||muestra(d));
+  if(previa)revisadas.add(linea);
+  anotar(linea,true);libres.push(linea);
   return linea;
  }
  function cruces(linea,puntos,bloqueos){
@@ -125,13 +154,31 @@ export function planDeRutas(cajas){
   const alReves=a.x>b.x||a.x===b.x&&a.y>b.y;
   return ruta(a,b,cajas,(p,obstaculos)=>contar(alReves?p.slice().reverse():p,obstaculos),rodear);
  }
+ // Durante el gesto, descartar filas enteras antes de comparar los
+ // segmentos. El orden de resolución y de dibujo se conserva intacto.
+ function barrer(){
+  const orden=trazos.slice().sort((p,q)=>p.limites.t-q.limites.t);
+  for(const linea of libres)linea.choques=0;
+  for(let i=0;i<orden.length;i++){
+   const p=orden[i],z=p.limites;
+   for(let j=i+1;j<orden.length;j++){
+    const q=orden[j],w=q.limites;
+    if(w.t>z.b)break;
+    if(z.r<w.l||z.l>w.r)continue;
+    if(p.choques!==undefined&&interfiere(p.puntos,q.puntos,p.a===q.a))p.choques++;
+    if(q.choques!==undefined&&interfiere(q.puntos,p.puntos,q.a===p.a))q.choques++;
+   }
+  }
+ }
  function resolver(){
   // Primero la diagonal que corta varias ramas. El orden visual no depende
   // de qué palabra se haya creado antes.
+  if(inicio)barrer();
   for(const linea of libres){
-   linea.choques=cruces(linea,linea.puntos);
-   linea.tapa=!!obstaculo(linea,2);
+   if(!inicio)linea.choques=cruces(linea,linea.puntos);
+   linea.tapa=!(inicio&&revisadas.has(linea))&&!!obstaculo(linea,2);
   }
+  if(inicio)revisadas.clear();
   libres.sort((p,q)=>Number(q.tapa)-Number(p.tapa)||q.choques-p.choques||
    Math.abs(q.b.y-q.a.y)-Math.abs(p.b.y-p.a.y)||p.b.x-q.b.x||p.b.y-q.b.y||p.a.x-q.a.x||p.a.y-q.a.y);
   for(const linea of libres){
@@ -145,9 +192,12 @@ export function planDeRutas(cajas){
   }
  }
  function enlace(a,b,reservar=false,rodear=false){
-  const linea={a,b},puntos=calcular(linea,(p,c)=>cruces(linea,p,c),rodear);
-  const d=trazo(puntos);
-  if(reservar)trazos.push(guardar({a,b,d,camino:puntos},puntos));
+  const linea={a,b},previa=reservar&&despejada(a,b,rodear);
+  const contar=(p,c)=>cruces(linea,p,c);
+  const usar=previa&&!contar(previa.puntos);
+  const puntos=usar?previa.puntos:calcular(linea,contar,rodear);
+  const d=usar?previa.d:trazo(puntos);
+  if(reservar)anotar(guardar({a,b,d,camino:puntos,rodear},puntos));
   return {d,fin:puntos.at(-1),puntos};
  }
  // Se comprueba el dibujo final, no el número de choques previo al
@@ -175,5 +225,7 @@ export function planDeRutas(cajas){
   }
   b.w=b.right-b.left;b.h=b.bottom-b.top;
  }
- return {fija,rama,resolver,enlace,aviso,incluirTrazos};
+ const plan={fija,rama,resolver,enlace,aviso,incluirTrazos};
+ if(grande)originales.set(plan,inicio||base);
+ return plan;
 }
