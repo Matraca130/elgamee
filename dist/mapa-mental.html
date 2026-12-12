@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./mapa-efeitos.css">
 <link rel="stylesheet" href="./mapa-tempo.css">
 <link rel="stylesheet" href="./mapa-personajes.css">
+<link rel="stylesheet" href="./mapa-olvidos.css">
 <script type="module" src="./mapa-mental.js"></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
   <button id="time-fast" hidden></button>
  </div>
  <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
+ <button data-do="olvidos" id="miss-open" lang="es" title="Olvidos" aria-controls="recall" aria-expanded="false"><i data-i="doubt"></i><span>Olvidos</span><b hidden id="miss-count"></b></button>
  <button data-do="chat" class="ai" title="Perguntar à IA"><i data-i="spark"></i><span>Perguntar à IA</span></button>
  <button data-do="menu" title="Mais opções" data-i="more"></button>
 </header>
@@ -110,15 +112,27 @@
 <aside id="recall" hidden aria-label="Memória e revisão">
  <div id="rec-resize" class="rec-divisor" role="separator" tabindex="0" aria-label="Tamanho da Memória" aria-orientation="vertical"></div>
  <div class="rec-head">
-  <i data-i="flag"></i><strong>Memória</strong><span class="space"></span>
+  <i id="rec-icon" data-i="flag"></i><strong id="rec-heading">Memória</strong><span class="space"></span>
   <button id="divide" aria-pressed="false"><i data-i="split"></i><span>Dividir</span></button>
-  <button data-do="memory" data-i="close" title="Fechar memória"></button>
+  <button id="rec-close" data-i="close" title="Fechar memória"></button>
  </div>
  <nav id="rec-nav" aria-label="Seções da memória">
   <button data-section="lists" aria-pressed="true" aria-controls="lists">Lista <span id="total">0</span></button>
   <button data-section="explain" aria-pressed="false" aria-controls="explain">Explicar</button>
   <button data-section="refs" aria-pressed="false" aria-controls="refs">PDFs <span id="doc-count"></span></button>
  </nav>
+ <section id="miss-tools" hidden lang="es" aria-label="Marcar lo que olvidé">
+  <div id="miss-target"></div>
+  <form id="miss-form">
+   <input id="miss-text" maxlength="120" autocomplete="off" placeholder="¿Qué detalle te faltó?" aria-label="Detalle que olvidaste del punto elegido">
+   <button type="submit" title="Agregar a Olvidos" data-i="plus"></button>
+  </form>
+ </section>
+ <section id="olvidos" hidden lang="es" aria-label="Olvidos de esta página">
+  <h2>Para repasar <span id="miss-total">0</span></h2>
+  <p id="miss-empty">Todavía no marcaste olvidos en esta página. Tocá el signo de pregunta junto a la rama que querés repasar.</p>
+  <ul id="miss-list"></ul>
+ </section>
  <section id="lists" aria-label="Listas de memória">
   <div id="sheets">
    <section class="sheet" aria-label="Lista 1"></section>
@@ -132,6 +146,7 @@
   <section class="rec-unit" id="explain" hidden>
    <div class="rec-title"><label for="speech">Minha explicação</label><select id="speechLang" aria-label="Idioma do ditado"><option value="pt-BR">PT</option><option value="es-AR">ES</option></select></div>
    <textarea id="speech" rows="5" maxlength="16000" placeholder="Explique a página de memória, por voz ou por escrito."></textarea>
+   <button id="pin-speech" lang="es" type="button" hidden><i data-i="doubt"></i>Agregar selección a Olvidos</button>
    <div id="interim" aria-live="polite"></div>
    <button id="talk"><i data-i="mic"></i><span>Explicar tudo</span></button>
    <button id="review" class="primary"><i data-i="spark"></i>Revisar tudo</button>

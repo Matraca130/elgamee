@@ -1,6 +1,7 @@
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js';
 import {icon} from './mapa-icones.js';
 import {rootOf} from './mapa-modelo.js';
+import {olvidos} from './mapa-olvidos.js';
 import {caderno} from './mapa-caderno.js';
 const $=s=>document.querySelector(s);
 const memory=$('#recall'),speech=$('#speech'),msg=$('#rev-status'),source=$('#source-choice');
@@ -29,10 +30,10 @@ function validate(raw){
 }
 export function memoria(options){
  const {page,selected,mark,save,notify,review,fit,escape,rememberWord}=options;
- const lists=caderno(options);
+ const lists=caderno(options),missed=olvidos(options);
  function show(to){
   if(to!=='explain')stop();
-  lists.setSection(to);
+  lists.setSection(to);draw();
  }
  for(const b of document.querySelectorAll('#rec-nav button'))b.onclick=()=>show(b.dataset.section);
  let docs=[],recording=null,termTimer,active,windowRef,received=false;
@@ -41,7 +42,7 @@ export function memoria(options){
  const target=()=>selected()||rootOf(page());
  // A seleção é local ao parágrafo. A palavra vira um subtópico sem copiar o texto do PDF.
  function enablePin(paragraph){
-  const btn=label('button','Marcar seleção','pin-text');
+  const btn=label('button','Guardar seleção na Memória','pin-text');
   btn.type='button';
   btn.title='Selecione uma palavra ou expressão neste parágrafo para marcar no mapa';
   btn.onpointerdown=e=>e.preventDefault();
@@ -58,16 +59,17 @@ export function memoria(options){
  }
  function draw(){
   const p=page(),n=target();
-  lists.draw();
+  lists.draw();missed.draw();
   if(memory.hidden)return;
   if(active!==p.id){
    stop();$('#check-words').hidden=true;active=p.id;speech.value=p.explanation||'';msg.textContent='';term.value='';$('#quotes').replaceChildren();
    source.value='';
   }
   if(speech.value!==(p.explanation||''))speech.value=p.explanation||'';
+  if($('#lists').hidden)return;
   const opened=$('#rec-target details[open]')?.dataset.node===n.id;
   const kids=p.nodes.filter(a=>a.parent===n.id);
-  const pin=n.forgot?'Já lembrei':'Não lembrei';
+  const pin=n.forgot?'Retirar da Memória':'Guardar na Memória';
   $('#rec-target').innerHTML=`<details data-node="${n.id}" ${opened?'open':''}>
     <summary title="Anotação e subtópicos"><span>${escape(n.title)}</span></summary>
     ${n.note?`<p>${escape(n.note)}</p>`:''}
@@ -77,15 +79,32 @@ export function memoria(options){
   $('#rec-target .pin').onclick=()=>mark(n);
   if(n.note)enablePin($('#rec-target p'));
   for(const child of kids){
-   const b=label('button',child.title,'cue'+(child.forgot?' marked':''));b.title=child.forgot?'Já lembrei':'Não lembrei';b.onclick=()=>mark(child);$('#cues').append(b);
+   const b=label('button',child.title,'cue'+(child.forgot?' marked':''));b.title=child.forgot?'Retirar da Memória':'Guardar na Memória';b.onclick=()=>mark(child);$('#cues').append(b);
   }
  }
- function toggle(show=memory.hidden){
-  memory.hidden=!show;
-  if(!show){stop();lists.close()}else lists.setSection('lists');
-  for(const el of document.querySelectorAll('.memory-btn'))el.setAttribute('aria-expanded',String(show));
-  document.body.classList.toggle('rec-open',show);draw();fit();
+ function toggle(open,section='lists'){
+  const isMiss=section==='olvidos';
+  const wasHidden=memory.hidden;
+  const viewingMisses=!$('#olvidos').hidden;
+  open??=wasHidden||isMiss!==viewingMisses;
+  memory.hidden=!open;
+  if(!open){stop();lists.close()}else{
+   if(section!=='explain')stop();
+   $('#rec-nav').hidden=isMiss;
+   $('#rec-heading').textContent=isMiss?'Olvidos':'Memória';
+   $('#rec-icon').innerHTML=icon(isMiss?'doubt':'flag');
+   memory.classList.toggle('review-misses',isMiss);
+   memory.setAttribute('aria-label',isMiss?'Olvidos':'Memória e revisão');
+   $('#rec-close').title=isMiss?'Cerrar Olvidos':'Fechar memória';
+   $('#rec-close').setAttribute('aria-label',$('#rec-close').title);
+   lists.setSection(section);
+  }
+  $('.memory-btn').setAttribute('aria-expanded',String(open&&!isMiss));
+  $('#miss-open').setAttribute('aria-expanded',String(open&&isMiss));
+  document.body.classList.toggle('rec-open',open);draw();
+  if(open===wasHidden)fit();
  }
+ $('#rec-close').onclick=()=>toggle(false);
  function quoteList(results){
   const out=$('#quotes');out.replaceChildren();
   if(!results.length){out.append(label('p','Sem trecho correspondente. Tente outra palavra ou outro PDF.','rec-msg'));return}
@@ -190,5 +209,5 @@ export function memoria(options){
   show('refs');status.textContent=msg.textContent;
   review({text:result.text,pending,truncated:result.truncated});
  };
- return {draw,toggle,stop,lists};
+ return {draw,toggle,stop,lists,missed};
 }

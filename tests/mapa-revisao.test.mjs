@@ -18,7 +18,8 @@ const page = {
   {id:'z',parent:'x',title:'Hospedeiros',forgot:true},
   {id:'q',parent:'z',title:'Vetor',note:'Minha outra observação'}
  ],
- links:[{a:'y',b:'q'}]
+ links:[{a:'y',b:'q'}],
+ olvidos:[{topic:'z',text:''},{topic:'q',text:'Um detalhe'}]
 };
 
 test('a busca preserva o número de página e aproxima palavras do português e do espanhol',()=>{
@@ -110,4 +111,14 @@ test('a conferência imediata aceita sinônimos e não dá nota para uma tentati
  const p={nodes:[{title:'Tema'},{title:'Barbeiro'},{title:'Vetor'},{title:'Ciclo biológico'}]};
  assert.deepEqual(palavrasPendentes(p,''),[]);
  assert.deepEqual(palavrasPendentes(p,'A vinchuca é o vector.'),['Ciclo biológico']);
+});
+
+test('Guardar na Memória não declara esquecimento na mensagem de revisão',()=>{
+ const {text}=prepararRevisao({page:{...page,olvidos:[]}});
+ assert.ok(text.includes('Hospedeiros (ponto de memória)'));
+ assert.ok(!text.includes('Hospedeiros (esqueci)'));
+ const withBoth=prepararRevisao({page}).text;
+ assert.ok(withBoth.includes('Hospedeiros (ponto de memória)'));
+ assert.ok(withBoth.includes('Olvidos\n[3] Hospedeiros (esqueci)\n[4] Um detalhe (esqueci)'));
+ assert.ok(!withBoth.includes('Vetor (esqueci)'));
 });

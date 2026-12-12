@@ -1,3 +1,4 @@
+import {chaveTrecho,readRoute} from './mapa-modelo.js';
 import {alinharNovas,semPosicao} from './mapa-unificar.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
@@ -10,11 +11,21 @@ const fingerprint=value=>{
 };
 // Guardamos assinaturas, sem repetir textos, desenhos ou histórico no armazenamento.
 // Metadados antigos com apenas a assinatura geral continuam válidos.
-function partes({nodes,study,explanation,memory,memorySplit,memoryDual,...mapa}){
+const chaveOlvido=({topic,text})=>fingerprint([topic,chaveTrecho(text)]);
+const chaveElo=({a,b})=>a+':'+b;
+// A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
+function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],...mapa}){
+ const rotas={};
+ if(mapa.links)mapa.links=mapa.links.map(({route,...link})=>{
+  if(route)rotas[chaveElo(link)]=route;
+  return link;
+ });
  return {
   mapa:fingerprint(mapa),study:fingerprint(study),explanation:fingerprint(explanation),
   memoria:fingerprint([memory,memorySplit,memoryDual]),
-  nodes:nodes.map(({id,completo,dx=0,dy=0,...node})=>[id,fingerprint(node),!!completo,dx,dy])
+  olvidos:olvidos.map(chaveOlvido),
+  rotas,
+  nodes:nodes.map(({id,completo,dx=0,dy=0,route,...node})=>[id,fingerprint(node),!!completo,dx,dy,...(route?[route]:[])])
  };
 }
 // O prefixo @ é reservado, pois os IDs de página aceitam apenas letras, números, _ e -.
@@ -46,13 +57,33 @@ function origem(base,l,r){
  if(l===base)return 'remote';
  return null;
 }
+// Cada tópico ou trecho pode ser resolvido separadamente. Uma marca que já
+// existia na base só permanece se os dois dispositivos ainda a mantiverem.
+function mergeOlvidos(base=[],local=[],remote=[],renomeados){
+ const antes=new Set(base),pendentes=new Map(),result=[];
+ for(const item of local){
+  const topic=renomeados.get(item.topic);
+  const row=topic?{...item,topic}:item;
+  pendentes.set(chaveOlvido(row),row);
+ }
+ for(const item of remote){
+  const key=chaveOlvido(item);
+  if(pendentes.delete(key)||!antes.has(key))result.push(item);
+ }
+ for(const [key,item] of pendentes)if(!antes.has(key))result.push(item);
+ return result;
+}
 // Ao digitar com +, os novos nós são anexados depois dos anteriores.
-// Só alinhe dois acréscimos iguais quando nenhum dos dois tem outras referências.
-function acrescentar(base,local,remote){
+function acrescentar(base,local,remote,renomeados){
  const n=base.nodes.length;
  if(!base.nodes.every(([id],i)=>local.nodes[i]?.id===id&&remote.nodes[i]?.id===id))return;
  const itens=[...remote.nodes],remotos=new Map(itens.map(node=>[node.id,node]));
- const usados=new Set(local.nodes.slice(n).map(node=>node.id)),renomeados=new Map();
+ const usados=new Set(local.nodes.slice(n).map(node=>node.id));
+ const marcados=new Set([...(local.olvidos||[]),...(remote.olvidos||[])].map(item=>item.topic));
+ // A escolha do pai também determina a qual ramo pertence uma marca.
+ for(const {nodes} of [local,remote]){
+  for(let i=nodes.length-1;i>=n;i--)if(marcados.has(nodes[i].id))marcados.add(nodes[i].parent);
+ }
  const chave=({id,...node})=>JSON.stringify(node);
  const candidatos=new Map();
  for(const node of remote.nodes.slice(n)){
@@ -66,6 +97,11 @@ function acrescentar(base,local,remote){
   const novo=parent===node.parent?node:{...node,parent};
   const iguais=candidatos.get(chave(novo));
   const match=iguais?.find(id=>!usados.has(id));
+  // Se há homônimos, a marca não pode ser transferida a um deles por acaso.
+  if(iguais&&(marcados.has(node.id)||iguais.some(id=>marcados.has(id)))){
+   if(!match||iguais.length!==1)return;
+   marcados.add(match);
+  }
   if(!match){itens.push(novo);continue}
   if(local.links.some(e=>e.a===node.id||e.b===node.id)||local.memory?.some(row=>row.topic===node.id))return;
   usados.add(match);renomeados.set(node.id,match);
@@ -77,7 +113,7 @@ function acrescentar(base,local,remote){
 function migrarNo(old,a,b){
  for(const n of [a,b]){
   if(!n)continue;
-  const {id,completo,...conteudo}=n;
+  const {id,completo,route,...conteudo}=n;
   for(const pos of [n,n===a?b:a]){
    if(!pos)continue;
    const {dx,dy}=pos;
@@ -87,6 +123,15 @@ function migrarNo(old,a,b){
   }
  }
  return old;
+}
+// Uma mudança de saída e outra de estilo podem coexistir. Se os dois
+// editarem a mesma propriedade, preferir o envio local, como no arraste.
+function combinarRota(item,base,local,remote){
+ const valor=k=>(local?.[k]??'auto')===(base?.[k]??'auto')?remote?.[k]:local?.[k];
+ const route=readRoute({exit:valor('exit'),style:valor('style')});
+ const out={...item};
+ if(route)out.route=route;else delete out.route;
+ return out;
 }
 function conciliar(base,local,remote){
  if(!base?.nodes){
@@ -101,9 +146,10 @@ function conciliar(base,local,remote){
  const pages={local,remote},m=pages[memoria];
  const ids=p=>JSON.stringify(p.nodes.map(([id])=>id));
  const ordem=origem(ids(base),ids(l),ids(r));
- const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote);
+ const renomeados=new Map();
+ const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote,renomeados);
  if(!estrutura)return;
- const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy])=>[id,{hash,feito,dx,dy}]));
+ const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route])=>[id,{hash,feito,dx,dy,route}]));
  const anterior=index(base),esq=index(l),dir=index(r);
  const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
  const a=nodesById(local),b=nodesById(remote),nodes=[];
@@ -122,7 +168,7 @@ function conciliar(base,local,remote){
   if(!left||!right){nodes.push(n);continue}
   const body=origem(old?.hash,left.hash,right.hash),done=origem(old?.feito,left.feito,right.feito);
   if(!body||!done)return;
-  const merged={...(body==='local'?a:b).get(id)};
+  const merged=combinarRota((body==='local'?a:b).get(id),old?.route,left.route,right.route);
   // Um arraste é um par indivisível. Se ambos moveram o mesmo tópico,
   // o envio local mais recente prevalece sem criar outra ficha ou sessão.
   const pos=old&&left.dx===old.dx&&left.dy===old.dy?right:left;
@@ -133,11 +179,21 @@ function conciliar(base,local,remote){
  }
  const result={...pages[mapa],nodes,study:pages[tempo].study,explanation:pages[texto].explanation,
   memory:m.memory,memorySplit:m.memorySplit,memoryDual:m.memoryDual};
+ result.links=result.links.map(link=>{
+  const key=chaveElo(link);
+  return combinarRota(link,base.rotas?.[key],l.rotas[key],r.rotas[key]);
+ });
  const seen=new Set();
  for(const n of nodes){
   if(n.parent!=null&&!seen.has(n.parent))return;
   seen.add(n.id);
  }
+ const olvidos=mergeOlvidos(base.olvidos,local.olvidos,remote.olvidos,renomeados);
+ // Se o outro dispositivo apagou o ramo enquanto se marcava um ponto,
+ // conserve as duas versões antes que a leitura descarte a referência órfã.
+ if(olvidos.some(item=>!seen.has(item.topic)))return;
+ if(olvidos.length)result.olvidos=olvidos;
+ else delete result.olvidos;
  if(result.links.some(e=>!seen.has(e.a)||!seen.has(e.b))||
     result.memory?.some(row=>seen.has(row.id)||(row.topic&&!seen.has(row.topic))))return;
  return result;
