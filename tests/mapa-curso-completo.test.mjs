@@ -68,3 +68,26 @@ test('Cada caso admite tres hipótesis, con una solución y una explicación par
  }
  assert.equal(claves.size,414);assert.equal(decisiones,1242);assert.equal(orales,184);
 });
+
+test('La viñeta sigue la exposición y el estadio real en los casos de comparación',async()=>{
+ async function comprobar(tema,nombre,esperada,lado='destino'){
+  const datos=await cargarTema(tema);
+  const caso=datos.grupos.flatMap(g=>g.casos).find(k=>k.entrada===nombre);
+  assert.equal(caso[lado],esperada,tema+' · '+nombre);
+ }
+ await comprobar('toxoplasma-gondii-taquizoito','Carne poco cocida','carne','origen');
+ await comprobar('trichinella-spiralis','Brote familiar','chacinados','origen');
+ await comprobar('ascaris-lumbricoides-adulto','Verdura con tierra','verduras','origen');
+ await comprobar('trichuris-trichiura-adulto','Asimetría','huevoPlano');
+ await comprobar('trichuris-trichiura-adulto','Relieve externo','huevoMamelonado');
+ await comprobar('enterobius-vermicularis','Huevo en barril','huevoBipolar');
+ await comprobar('ancylostoma-duodenale','Borde de la boca','placas');
+ await comprobar('aedes-aegypti','Antes del vuelo','pupaAedes');
+ const vinchuca=await cargarTema('triatoma-infestans');
+ for(const [nombre,forma] of [['Miocardio','amastigota'],['Intestino medio','epimastigota'],['Sangre ingerida','tripomastigota']]){
+  await comprobar('triatoma-infestans',nombre,forma);
+  assert.ok(vinchuca.imagenes.includes('trypanosoma-cruzi-'+forma));
+  assert.equal(temaPersonaje('trypanosoma-cruzi-'+forma),'chagas');
+ }
+ assert.equal(temaPersonaje('triatoma-infestans'),'triatoma-infestans');
+});

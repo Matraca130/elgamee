@@ -3,7 +3,7 @@ import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 
 // A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
 // No ciclo, reutilizamos o lugar do ícone no cabeçalho do próprio diálogo.
-export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.rever,vista}){
+export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.rever,vista,ilustrarPista,simular}){
  const caixa=document.createElement('div');
  caixa.className='mt-canto';
  caixa.hidden=true;
@@ -26,12 +26,12 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
  const mapa=board.parentElement;
  mapa.append(caixa);
  const lateral=lateralTermo({board,caixa,botao,vista,recolher});
- let atual,espera,alvo,ciclo,referencia;
+ let atual,espera,alvo,ciclo,referencia,finMini,finGrande;
  const movimento=()=>board.classList.contains('fx-active');
  const permitido=t=>t&&indice.ativo()&&!indice.oculto(t.id);
  function recolher(){
   if(previa.hidden)return;
-  previa.hidden=true;
+  finGrande?.();finGrande=null;previa.hidden=true;
   botao.setAttribute('aria-expanded','false');
   previa.replaceChildren();
  }
@@ -40,12 +40,21 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
   const nome=document.createElement('span');
   nome.textContent=atual.nome;
   previa.innerHTML=arteTermo(atual.tipo,atual.id);
+  finGrande=ilustrarPista?.(previa,atual,movimento());
   previa.append(nome);
   if(expandir){
    const estudar=document.createElement('button');estudar.type='button';estudar.textContent='Estudar';
    estudar.onclick=()=>{recolher();expandir(atual)};
+   if(atual.hallazgo){
+    const jugar=document.createElement('button');jugar.type='button';jugar.textContent='Simular';
+    jugar.onclick=()=>{recolher();simular(atual)};previa.append(jugar);
+    if(!atual.aula)return abrirPrevia();
+   }
    previa.append(estudar);
   }
+  abrirPrevia();
+ }
+ function abrirPrevia(){
   previa.hidden=false;
   botao.setAttribute('aria-expanded','true');
  }
@@ -55,7 +64,7 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
  function limpar(){
   cancelar();recolher();lateral.limpar();referencia=null;
   caixa.hidden=true;atual=null;ciclo=null;
-  botao.replaceChildren();
+  finMini?.();finMini=null;botao.replaceChildren();
   if(caixa.parentElement!==mapa)mapa.append(caixa);
  }
  function atualizar(){
@@ -72,7 +81,8 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
   atual=t;
   caixa.classList.toggle('mt-estatico',!movimento());
   botao.setAttribute('aria-label','Miniatura · '+t.nome);
-  botao.innerHTML=arteTermo(t.tipo,t.id);
+  finMini?.();botao.innerHTML=arteTermo(t.tipo,t.id);
+  finMini=ilustrarPista?.(botao,t,movimento());
   caixa.hidden=false;
   lateral.mostrar(origem);
  }
@@ -88,6 +98,7 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
  });
  botao.onclick=e=>{
   if(lateral.consumir(e))return;
+  if(atual?.hallazgo&&simular){recolher();simular(atual);return}
   if(expandir&&atual){recolher();expandir(atual);return}
   if(!previa.hidden&&e.pointerType!=='mouse'){recolher();return}
   recolher();ampliar();
@@ -123,7 +134,7 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
   espera=setTimeout(()=>{
    if(alvo!==el||!el.isConnected||!podeEspiar())return;
    const t=rever(no(el.dataset.id));
-   if(t&&((t.id!==atual?.id||t.aula!==atual?.aula||t.passo!==atual?.passo)||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
+   if(t&&((t.id!==atual?.id||t.aula!==atual?.aula||t.passo!==atual?.passo||t.hallazgo?.clave!==atual?.hallazgo?.clave)||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
   },260);
  });
  board.addEventListener('pointerout',e=>{

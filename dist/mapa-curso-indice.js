@@ -100,7 +100,10 @@ export function prepararTema(item,datos){
  escenas.push({nombre,titulo:pregunta,pregunta,texto:respuesta,respuesta,caso:{
   clave:item.tema+'-oral',entrada:nombre,medio:'Integración',salida:'',origen,destino,razon:respuesta,oral:true
  }});
- return {...item,especie:datos.subtitulo,fuentes:datos.fuentes,grupos,escenas};
+ // El vector y el parásito mantienen sus fichas separadas. Las tres
+ // formas de T. cruzi aparecen sólo en la comparación dentro del simulador.
+ const imagenes=item.tema==='triatoma-infestans'?[...item.imagenes,...entradas.get('chagas').imagenes]:item.imagenes;
+ return {...item,imagenes,especie:datos.subtitulo,fuentes:datos.fuentes,grupos,escenas};
 }
 export async function cargarTema(tema){
  const item=entradas.get(tema);

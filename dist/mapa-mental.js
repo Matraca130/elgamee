@@ -1,6 +1,6 @@
 import {puntosLibres} from './mapa-puntos-libres.js';
 import {barraMapa} from './mapa-barra.js?v=canto-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=puntos-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=escritura-1';
 import {explorarPalabra} from './mapa-explorar.js?v=aulas-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
@@ -34,7 +34,7 @@ import {grupoNoMapa} from './mapa-reagrupar.js?v=bolinha-1';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
-import {editorCiclo} from './mapa-ciclo.js?v=termos-1';
+import {editorCiclo} from './mapa-ciclo.js?v=escritura-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
@@ -42,11 +42,11 @@ import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=puntos-
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=puntos-1';
 import {temaEnlace} from './mapa-curso-indice.js';
 import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
-import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=cursada-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=cursada-1';
+import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=escritura-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=escritura-1';
 import {createMapSync} from './mapa-sync.js?v=puntos-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
-import {tituloDireto} from './mapa-titulo.js?v=canto-1';
+import {tituloDireto} from './mapa-titulo.js?v=escritura-1';
 import {borradoDoble,teclaBorrar,raicesParaBorrar} from './mapa-borrar.js?v=grupo-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=gestos-1';
 import {destinoRapido} from './mapa-destino-rapido.js';
@@ -235,13 +235,19 @@ const libres=puntosLibres({page,uid,notify,guardar:cambio=>{
 }});
 const termos=animacoesTermos({
  board,livro:()=>book,no:id=>graph?.map.get(id)?.n,modal,escape,repaso:abrirRepaso,
+ contexto:()=>temaEnlace(page()?.personaje)||temaEnlace(root()?.title)||'',
+ pausar:()=>titles.suspender(),
  vista:()=>({graph,view,area:frame()}),
  podeEspiar:()=>tool==='select'&&!gesture&&!pinch&&!draft&&campoDirecto.hidden&&
   !memory.lists.isPicking()&&!document.querySelector('dialog[open]')
 });
+$('#fx-escribir').onclick=()=>{
+ if(!$('#fx-panel').hidden)$('#fx-close').click();
+ termos.practicar();
+};
 $('#fx-termos').onclick=()=>{$('#fx-close').click();comandoRapido('termos')};
 let pendingTitle=false,pendingAnchor,pendingBurst;
-const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,
+const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,finDeEdicion:termos.terminar,
  save:(n,value,defer)=>{
   const antes={title:n.title,note:n.note};
   commit(()=>{if(value!==n.title)delete n.correccionId;n.title=value},autoFit,defer);
@@ -332,7 +338,7 @@ function celebrarFicha(aprendido=false){
   ondaBranca(board,nodes.querySelector('.center .halo'));
  }
 }
-const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
+const fichas=catalogo({practicar:termos.practicar,paginas:()=>book.pages,repaso:()=>book.repaso||{},
  mapas:()=>book.pages.map(p=>({p,versoes:[p]})),actual:()=>book.current,retrato,
  abrirMapa:(id,origen)=>{
   if(!book.pages.some(p=>p.id===id)){notify('El mapa cambió. Volvé a abrir Mis mapas.');return}
@@ -2367,7 +2373,7 @@ function escribirPaso(texto='',at=null){
  if(texto){
   campoDirecto.value=texto;
   campoDirecto.setSelectionRange(texto.length,texto.length);
-  guardarEtapa();titles.place();
+  guardarEtapa();titles.place();termos.digitar(campoDirecto);
  }
 }
 function mostrarRascunho(){
@@ -2573,7 +2579,7 @@ if(!loadError&&!location.search){
   if(draft){
    draft.node.forgot=pendiente.forgot;draft.missed=pendiente.missed;
    campoDirecto.value=pendiente.texto;campoDirecto.setSelectionRange(campoDirecto.value.length,campoDirecto.value.length);
-   guardarEtapa();titles.place();positionActions();
+   guardarEtapa();titles.place();positionActions();termos.digitar(campoDirecto);
    notify('Recuperé la etapa en curso. Hacé clic afuera para guardarla o usá Esc para descartarla.');
   }
  }else if(marcas)iniciarTramo(marcas.ids,marcas.modo,marcas.idRuta);
@@ -2607,7 +2613,13 @@ if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
 }
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
 const repasoInicial=temaEnlace(consultaInicial.get('repaso'));
-if(consultaInicial.has('aula')&&!loadError&&!draft&&!box.open){
+if(consultaInicial.has('escribir')&&!loadError&&!draft&&!box.open){
+ const tema=temaEnlace(consultaInicial.get('escribir'))||'';
+ termos.practicar(tema)?.addEventListener('close',()=>{
+  consultaInicial.delete('escribir');
+  window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
+ },{once:true});
+}else if(consultaInicial.has('aula')&&!loadError&&!draft&&!box.open){
  termos.expandir(consultaInicial.get('aula'))?.addEventListener('close',()=>{
   consultaInicial.delete('aula');
   window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);

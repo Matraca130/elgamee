@@ -295,6 +295,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   }
  });
  dlg.addEventListener('focusout',e=>{
+  if(e.target.dataset.dgPausa)return;
   if(e.target.dataset.campo==='title'&&!e.target.value.trim())e.target.value=find(page(),actual)?.title||'';
   const anterior=ultimoCampo===e.target?termoAnterior:null;
   ultimoCampo=termoAnterior=null;

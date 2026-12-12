@@ -13,21 +13,21 @@ export const cursos={
     [
      ['Rascado','Una persona arrastra las heces de una vinchuca infectada hacia la lesión de la picadura.','Piel lesionada','Entrada del parásito',1,'Los tripomastigotas metacíclicos de las heces penetran por la lesión. La saliva de la vinchuca no es el vehículo de T. cruzi.','heces','piel'],
      ['Piel intacta','Las heces infectadas quedan en piel sana, lejos de heridas y mucosas.','Barrera conservada','Sin entrada por esa vía',2,'El depósito de heces y la entrada del parásito son dos eventos distintos. El contacto con la conjuntiva cambiaría el riesgo.','piel','barrera'],
-     ['Hematofagia','Una ninfa sana ingiere sangre de un mamífero con tripomastigotas circulantes.','Ingestión de parásitos','Infección del vector',0,'La vinchuca puede adquirir T. cruzi al alimentarse. Las formas sanguíneas se transforman en su tubo digestivo.','sangre','personaje']
+     ['Hematofagia','Una ninfa sana ingiere sangre de un mamífero con tripomastigotas circulantes.','Ingestión de parásitos','Infección del vector',0,'La vinchuca puede adquirir T. cruzi al alimentarse. Las formas sanguíneas se transforman en su tubo digestivo.','sangre','ninfaTriatoma']
     ]
    ],
    ['Formas','Cambiá el compartimento','¿Qué forma de T. cruzi corresponde?',
     ['Tripomastigota sanguíneo','Amastigota','Epimastigota'],
     [
-     ['Intestino medio','Buscás la forma que se multiplica en el tubo digestivo de la vinchuca.','División en el insecto','Epimastigota',2,'El epimastigota prolifera en el intestino medio. En el intestino posterior aparecen los tripomastigotas metacíclicos infectantes.','intestino','protozoo'],
-     ['Sangre ingerida','Identificá la forma que circulaba en el mamífero justo antes de alimentar a la vinchuca.','Diseminación en sangre','Tripomastigota sanguíneo',0,'El tripomastigota sanguíneo viaja entre tejidos e infecta al vector. La multiplicación en el mamífero ocurre dentro de células.','sangre','protozoo'],
-     ['Miocardio','La forma observada se divide en el citoplasma de una célula muscular cardíaca.','División intracelular','Amastigota',1,'El amastigota es la forma replicativa del mamífero. Los tripomastigotas salen de la célula y llegan a la circulación.','corazon','celula']
+     ['Intestino medio','Buscás la forma que se multiplica en el tubo digestivo de la vinchuca.','División en el insecto','Epimastigota',2,'El epimastigota prolifera en el intestino medio. En el intestino posterior aparecen los tripomastigotas metacíclicos infectantes.','intestino','epimastigota'],
+     ['Sangre ingerida','Identificá la forma que circulaba en el mamífero justo antes de alimentar a la vinchuca.','Diseminación en sangre','Tripomastigota sanguíneo',0,'El tripomastigota sanguíneo viaja entre tejidos e infecta al vector. La multiplicación en el mamífero ocurre dentro de células.','sangre','tripomastigota'],
+     ['Miocardio','La forma observada se divide en el citoplasma de una célula muscular cardíaca.','División intracelular','Amastigota',1,'El amastigota es la forma replicativa del mamífero. Los tripomastigotas salen de la célula y llegan a la circulación.','corazon','amastigota']
     ]
    ],
    ['Desarrollo','Cambiá el hallazgo','¿Qué etapa de la vinchuca reconocés?',
     ['Ninfa','Huevo','Adulto'],
     [
-     ['Sin alas','El insecto se alimenta de sangre y se parece al adulto, pero aún no tiene alas desarrolladas.','Desarrollo incompleto','Ninfa hematófaga',0,'La vinchuca tiene cinco estadios ninfales y carece de pupa. Una ninfa infectada también puede transmitir T. cruzi.','lupa','vector'],
+     ['Sin alas','El insecto se alimenta de sangre y se parece al adulto, pero aún no tiene alas desarrolladas.','Desarrollo incompleto','Ninfa hematófaga',0,'La vinchuca tiene cinco estadios ninfales y carece de pupa. Una ninfa infectada también puede transmitir T. cruzi.','lupa','ninfaTriatoma'],
      ['Última muda','El ejemplar ya tiene alas desarrolladas y puede reproducirse.','Madurez sexual','Adulto alado',2,'Con la última muda aparecen las alas funcionales. Tanto las hembras como los machos adultos son hematófagos.','personaje','adulto'],
      ['Antes de eclosionar','La estructura inmóvil hallada en una grieta contiene un embrión.','Desarrollo embrionario','Huevo',1,'Del huevo sale la primera ninfa. La vinchuca adquiere habitualmente T. cruzi al alimentarse de un mamífero infectado.','lupa','huevo']
     ]
@@ -164,7 +164,7 @@ export const cursos={
     [
      ['Pulga ingerida','Una persona traga sin querer una pulga de perro que contiene un cisticercoide de Dipylidium caninum.','Cisticercoide ingerido','Cestodo intestinal',1,'La pulga actúa como hospedador intermediario. Es habitual que pertenezca a Ctenocephalides. El cestodo llega al intestino por ingestión, no por picadura.','boca','intestino'],
      ['Pápulas','Tras picaduras de Pulex irritans aparecen lesiones pruriginosas agrupadas sin datos de infección.','Respuesta a la saliva','Pulicosis',0,'Las proteínas salivales pueden desencadenar una reacción local. El prurito puede deberse a la picadura sin que se transmita un agente infeccioso.','picadura','erupcion'],
-     ['Pulga de rata','La pulga Xenopsylla cheopis participa en la transmisión de Yersinia pestis.','Bacteria transmitida','Riesgo de peste',2,'Xenopsylla cheopis es un vector clásico de peste. La capacidad de transmitir un agente depende de la especie de pulga.','roedor','vector']
+     ['Pulga de rata','La pulga Xenopsylla cheopis participa en la transmisión de Yersinia pestis.','Bacteria transmitida','Riesgo de peste',2,'Xenopsylla cheopis es un vector clásico de peste. La capacidad de transmitir un agente depende de la especie de pulga.','roedor','alerta']
     ]
    ],
    ['Metamorfosis','Cambiá la fase','¿Qué estadio de la pulga reconocés?',
@@ -272,7 +272,7 @@ export const cursos={
     [
      ['Pared seca','Se observa una estructura adherida a la pared interna del recipiente, por encima del nivel previo del agua.','Resiste la desecación','Huevo',1,'Los huevos pueden persistir aunque el recipiente se seque. Al quedar cubiertos por agua, pueden eclosionar y liberar larvas.','agua','huevo'],
      ['Forma que se nutre','La forma acuática recién eclosionada se alimenta de partículas del agua y crece mediante mudas.','Crecimiento acuático','Larva',2,'La larva se alimenta y pasa por varios estadios. La forma acuática que le sigue es la pupa.','agua','larva'],
-     ['Antes del vuelo','La forma acuática puede moverse, ya no come y dará origen al adulto alado.','Transformación final','Pupa',0,'La pupa permanece en el agua hasta que emerge el adulto. La secuencia huevo, larva, pupa y adulto corresponde a metamorfosis completa.','agua','mosquito']
+     ['Antes del vuelo','La forma acuática puede moverse, ya no come y dará origen al adulto alado.','Transformación final','Pupa',0,'La pupa permanece en el agua hasta que emerge el adulto. La secuencia huevo, larva, pupa y adulto corresponde a metamorfosis completa.','agua','pupaAedes']
     ]
    ],
    ['Prevención','Cambiá la medida preventiva','¿Qué eslabón se bloquea de forma más directa?',

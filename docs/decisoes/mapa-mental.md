@@ -398,3 +398,11 @@ O [índice](../../dist/mapa-curso-indice.js) relaciona cada tema às páginas da
 **Explorar** abre as conexões do termo selecionado. A ordem só é inferida de sequências e setas de ciclo. **Anticipar** oculta as respostas a cada passo. O [exemplo de larvas](../../dist/mapa-mental.html?explorar=larvas) usa a oncosfera hexacanta do gênero Echinococcus. A larva genérica na miniatura do mapa se desloca da cabeça à cauda e para. A exploração não cria nem altera fichas.
 
 Conferir com `node --test tests/mapa-curso-completo.test.mjs tests/mapa-simular.test.mjs tests/mapa-explorar.test.mjs tests/mapa-termos-arte.test.mjs`. Na revisão de Chagas, manter a busca direta ao mudar de aguda para crônica e depois para recém-nascido. Em hidatidose, impedir o acesso do cão às vísceras e conferir a interrupção da via. Reabrir o mapa e conferir a seleção e a miniatura.
+
+## Animação durante a escrita
+
+O [modo de prática](../../dist/mapa-mental.html?escribir=1) interpreta uma pista em espanhol ou português. Também pode começar [por tema](../../dist/mapa-mental.html?escribir=chagas). Os exemplos estão agrupados por eixo. Arraste a barra para rever um gesto ou escolha **Resolver caso** para prever o que acontece. **Ver animación** mantém a variante escolhida. Os 414 casos são exercícios elaborados para o estudo.
+
+No editor, a miniatura acompanha o trecho que termina no cursor. Uma seta separa duas etapas. A ficha aberta ajuda a interpretar termos como *quiste*. O desenho termina e fica parado. O ajuste de movimento reduzido e a preferência de animações do mapa são respeitados. Clique na miniatura ou use **Alt + Enter** para explorar a pista. A abertura do exercício suspende a edição até seu fechamento. O rascunho e a seleção ficam intactos. A escrita por si só não conta como revisão.
+
+Confira o reconhecimento, a posição, as variantes e a retomada da edição com `node --test tests/mapa-digitar-*.test.mjs tests/mapa-titulo.test.mjs`.
