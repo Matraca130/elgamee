@@ -63,12 +63,12 @@
 
 #ba-menu [data-ba=essenciais]{
  grid-column:1/-1;flex-direction:row;justify-content:flex-start;min-height:44px;
- padding:7px 12px;background:#393345;color:#fff1b4;font-size:.9375rem
+ padding:7px 12px;background:var(--essential-ink);color:var(--essential-text);font-size:.9375rem
 }
-#ba-menu [data-ba=essenciais] svg{width:19px;height:19px;fill:currentColor;color:#ffdb50}
+#ba-menu [data-ba=essenciais] svg{width:19px;height:19px;fill:currentColor;color:var(--essential-light)}
 #ba-menu [data-ba=essenciais] b{
  margin-left:auto;border-radius:12px;padding:2px 7px;background:#221e2d;
- color:#ffe377;font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums
+ color:var(--essential-light);font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums
 }
 #box:has(#ba-leitura button){width:min(65rem,94vw);padding:0 clamp(14px,3vw,30px) 1.5rem}
 #box:has(#ba-leitura button):not(:has(.ba-ramos section+section)){width:min(36rem,94vw)}
@@ -87,7 +87,7 @@
 #ba-leitura button{
  display:block;max-width:100%;font-size:clamp(1.4rem,3vw,1.875rem);font-weight:650;letter-spacing:-.025em;
  line-height:1.25;min-height:44px;padding:.32rem .55rem;margin-left:-.55rem;text-align:left;
- color:#fff28c;overflow-wrap:anywhere;scroll-margin-top:5rem
+ color:var(--essential-text);overflow-wrap:anywhere;scroll-margin-top:5rem
 }
 #ba-leitura>button{margin-bottom:1rem;font-size:clamp(1.6rem,3.6vw,2.25rem)}
 #ba-leitura .ba-memoria{color:#88ffef}
