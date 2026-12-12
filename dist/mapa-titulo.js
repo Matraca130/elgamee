@@ -77,7 +77,7 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   if(!active)board.focus({preventScroll:true});
  };
  // Efeitos e a marca de memória do rascunho não interrompem a digitação.
- const effects=el=>el?.closest?.('#ba-area,#tramo-bar .tr-escribir,#tramo-bar .tr-conectar,#bar-more,#bar-options,#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo],#teclas-nodo');
+ const effects=el=>el?.closest?.('.mt-canto,#ba-area,#tramo-bar .tr-escribir,#tramo-bar .tr-conectar,#bar-more,#bar-options,#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo],#teclas-nodo');
  input.onblur=e=>{if(!effects(e?.relatedTarget))finish(true)};
  input.oninput=()=>{if(active)active.touched=true;place()};
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.

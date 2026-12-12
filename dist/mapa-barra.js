@@ -35,7 +35,7 @@ export function barraMapa({paginas,actual,retrato,select,crear,rename,options,no
   '<div class="bar-action"><button type="button" data-run="'+id+'">'+icon(i)+'<span>'+label+'</span></button>'+
   '<button type="button" data-fix="'+id+'">'+pin+'</button></div>').join('');
  function layout(){
-  const visible=atalhosVisiveis(pins,pages.parentElement.clientWidth);
+  const visible=atalhosVisiveis(pins,pages.classList.contains('tm-livre')?pages.parentElement.clientWidth:pages.clientWidth);
   for(const [id,b] of buttons){
    b.hidden=!visible.includes(id);
    b.style.order=String(visible.indexOf(id));

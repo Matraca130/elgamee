@@ -100,11 +100,11 @@ test('sair do ramo com um clique confirma a palavra uma única vez antes da pró
  input.onblur();
  assert.deepEqual(words,[['Forma','',true]]);
 });
-test('abrir Efeitos durante a digitação mantém o rascunho até a confirmação',t=>{
+test('abrir Efeitos ou ampliar a miniatura durante a digitação mantém o rascunho até a confirmação',t=>{
  const {edit,node,input,events,press}=setup(t),words=[];
  edit.start(node,false,(...args)=>words.push(args));
  input.value='Para';
- for(const caminho of ['#bar-more','#bar-options','#fx-open','#fx-panel']){
+ for(const caminho of ['#bar-more','#bar-options','#fx-open','#fx-panel','.mt-canto']){
   const target={closest:selector=>selector.includes(caminho)?target:null};
   events.pointerdown({target});input.onblur({relatedTarget:target});
  }

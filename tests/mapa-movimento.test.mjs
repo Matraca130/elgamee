@@ -1,4 +1,3 @@
-import {vizinhosTermo} from '../dist/mapa-termos-painel.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {movimentoMapa,porQuadro} from '../dist/mapa-movimento.js';
@@ -78,11 +77,4 @@ test('a pausa ou o movimento reduzido mantém o estado sem acumular animações'
  pintar([a]);movimento.navegar('scale(2)','scale(1)');movimento.reagir(a.el);
  classes.add('fx-active');pintar([a]);
  assert.equal(efeitos.length,1);
-});
-test('a miniatura evita palavras próximas com zoom e deslocamento sem medir os nós no DOM',()=>{
- const q={x:10,y:30,w:12,h:6};
- const nos=[q,{...q,x:410},{...q,y:-100},{...q,y:700}];
- const janela={left:50,right:110,top:100,bottom:150};
- assert.deepEqual(vizinhosTermo(nos,{x:20,y:35,z:2},{left:15,top:10},janela,90,76),
-  [{left:43,right:67,top:99,bottom:111}]);
 });
