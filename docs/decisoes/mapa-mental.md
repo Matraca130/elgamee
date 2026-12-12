@@ -111,3 +111,15 @@ A opção **Lo sé** não cria uma página nem completa seus oito temas. As marc
 ### Saída e forma das linhas
 
 Um toque na linha abre **Trazado de ramas** para essa ligação. Ao selecionar o tópico, **Ramas** permite escolher uma ligação ou todas as saídas diretas. A direção explícita posiciona a subárvore acima, abaixo, à esquerda ou à direita. Os deslocamentos manuais continuam relativos. Ligações entre tópicos preservam as posições. O botão **Restablecer** seguido de **Aplicar** recupera o traçado automático. As opções de saída e estilo ficam no campo opcional `route` do filho ou da ligação. O livro e os identificadores continuam os mesmos.
+
+## Ciclo biológico
+
+Abra **Ciclo** na barra do mapa ou use o ícone circular no ramo **Ciclo biológico**. A ferramenta funciona em qualquer página. Se não existir um ramo de ciclo, a primeira etapa cria o ramo. Abrir ou examinar uma prévia não altera o livro. As etapas usam os subtópicos da própria página. O modo não cria outra sessão, não conclui um tema e não altera o cronômetro.
+
+- Escreva uma etapa e confirme com Enter, cole uma lista com uma etapa por linha ou separe os nomes com →. Para incluir os detalhes na mesma operação, use `Etapa | Lugar | Hospedador`. Também é possível incluir um subtópico existente.
+- Selecione uma etapa para inserir a próxima, preencher a forma, o lugar, o hospedeiro e a anotação ou marcar as formas infectante e diagnóstica. Digite a transição em **Flechas de salida**. **Cerrar ciclo** liga a última etapa à primeira. Em uma volta simples, **Empezar el ciclo aquí** muda o início mantendo os vínculos.
+- **Nueva rama** acrescenta uma via alternativa sem interromper o caminho anterior. **Conectar** liga a etapa selecionada a outra tocada no mapa. **Quitar del ciclo** preserva o subtópico e suas notas. Desfazer restaura os dados do ciclo. **Ver en mapa** localiza a etapa no mapa geral.
+- **Repasar** oculta as respostas até **Revelar etapa**. As marcas de Memória e Olvidos permanecem independentes. O texto de revisão inclui os lugares e as transições dirigidas.
+- As prévias de [Ascaris](../../dist/mapa-mental.html?ciclo=ascaris) e [Trichuris](../../dist/mapa-mental.html?ciclo=trichuris) resumem os ciclos humanos descritos em [CDC DPDx · Ascariasis](https://www.cdc.gov/dpdx/ascariasis/index.html) e [CDC DPDx · Trichuriasis](https://www.cdc.gov/dpdx/trichuriasis/index.html). A ação de usar abre a ficha correspondente ou oferece criá-la se ainda não existir. Um ciclo já montado fica preservado.
+
+O campo opcional `ciclo` guarda a sequência de IDs dos filhos com os detalhes em `etapas` e as setas dirigidas em `enlaces`. As ligações livres e o traçado do mapa geral seguem separados. Uma cópia completa remapeia os IDs das etapas e setas. A sincronização mantém as assinaturas de etapas e setas separadas da posição, do traçado e do texto do ramo. Os testes estão em `tests/mapa-ciclo-*.test.mjs`.

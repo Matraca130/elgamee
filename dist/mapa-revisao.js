@@ -231,6 +231,11 @@ export function prepararRevisao({docs=[],page,explanation=''}) {
  const labels = nodes.map((n,i)=>`[${i+1}] ${n.title}${n.forgot?' (ponto de memória)':''}${n.parent?' · ramo de ['+byId.get(n.parent)+']':''}`).join('\n');
  const notes = nodes.flatMap((n,i)=>n.note?['['+(i+1)+'] '+n.note]:[]).join('\n');
  const links = (page.links||[]).map(l=>'['+byId.get(l.a)+'] ↔ ['+byId.get(l.b)+']').join(', ');
+ const ciclos=nodes.filter(n=>n.ciclo).map(n=>{
+  const etapas=n.ciclo.etapas.map(e=>['['+byId.get(e.id)+']',e.lugar,e.hospedador,e.infectante&&'infectante',e.diagnostica&&'diagnóstica'].filter(Boolean).join(' · '));
+  const flechas=n.ciclo.enlaces.map(l=>'['+byId.get(l.de)+'] → ['+byId.get(l.a)+'] '+l.texto);
+  return [n.title,...etapas,...flechas].join('\n');
+ }).join('\n');
  const reminders=memory.map(m=>(byId.has(m.topic)?'['+byId.get(m.topic)+'] ':'')+m.text).join('\n');
  const gaps=misses.map(o=>{
   const index=byId.get(o.topic);
@@ -239,7 +244,7 @@ export function prepararRevisao({docs=[],page,explanation=''}) {
  const parts = [
   ['Olvidos',gaps],
   ['Tentativa geral',explanation.trim()||'(Só palavras-chave e anotações.)'],
-  ['Palavras-chave do mapa',labels],['Minhas notas',notes],['Memória',reminders],['Conexões',links]
+  ['Palavras-chave do mapa',labels],['Ciclos',ciclos],['Minhas notas',notes],['Memória',reminders],['Conexões',links]
  ].filter(([,s])=>s);
  const warn = '\nAlgum conteúdo foi abreviado para caber na mensagem. Não avalie o que ficou de fora.';
  const noSource = 'Nenhum trecho relevante encontrado. Sem fonte, indique as dúvidas e peça o material necessário para confirmar.';
