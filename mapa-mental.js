@@ -13,13 +13,13 @@ import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
 import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
 import {painelComputador,painelSite,solicitarMapa,observarEdicao} from './mapa-vivo.js';
-import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=essencial-1';
+import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=ramos-2';
 import {tamanoVisible,alternarEsencial,cambiarTamano,controlesTamano} from './mapa-tamano.js?v=essencial-1';
 import {separarMapa,colocarBarra} from './mapa-espacio.js?v=essencial-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js?v=entrar-1';
-import {caja} from './mapa-recorrido.js?v=essencial-1';
+import {caja} from './mapa-recorrido.js?v=ramos-2';
 import {planDeRutas} from './mapa-rutas-limpias.js?v=libres-1';
 import {conexiones,apuntar} from './mapa-enlaces.js?v=cruces-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
@@ -57,7 +57,7 @@ import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
-import {installEffects,coresDoMapa,branchLight,celebrate,syncPhase} from './mapa-efeitos.js?v=barra-1';
+import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,celebrate,syncPhase} from './mapa-efeitos.js?v=ramos-2';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=essencial-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
@@ -72,13 +72,36 @@ const retrato=p=>personajes.has(p.personaje)?
 const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths'), tabs=$('#tabs'), selection=$('#selection'), box=$('#box'), pop=$('#popup'), mini=$('#mini');
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
-let coresVisiveis=new Map();
-const corVisivel=n=>topicColor(coresVisiveis.get(n.id)??n.color);
-installEffects(board,()=>{
+let coresVisiveis=new Map(),niveis=new Map(),medicaoPendente;
+function prepararEstilos(lista){
+ niveis=niveisDoMapa(lista);
+ coresVisiveis=coresDoMapa(lista,efeitos.colorMode,efeitos.baseColor,niveis);
+}
+const corVisivel=n=>corDoNivel(coresVisiveis.get(n.id)??n.color,efeitos.colorMode,niveis.get(n.id)??0);
+function dimensionarTitulo(el,n){
+ const base=tamanhoBase(efeitos,niveis.get(n.id)),percentual=tamanoVisible(n);
+ const {valor,fator}=escalaDoTitulo(base,percentual);
+ el.classList.toggle('texto-ajustado',!!base||percentual!==100);
+ el.classList.toggle('texto-ampliado',fator>1);
+ el.style.setProperty('--tam-titulo',valor);
+ el.style.setProperty('--tam-factor',fator);
+}
+const efeitos=installEffects(board,(medir,colorir)=>{
  if(!graph)return;
- coresVisiveis=coresDoMapa(projetarRascunho(page(),draft).nodes,board.dataset.colorMode);
- for(const {el,n} of graph.visible)el.style.setProperty('--c',corVisivel(n));
- drawEdges();drawMini();memory.draw();titles.place();
+ if(colorir){
+  prepararEstilos(projetarRascunho(page(),draft).nodes);
+  for(const {el,n} of graph.visible)el.style.setProperty('--c',corVisivel(n));
+ }
+ if(medir){
+  // Fazer uma única medição por quadro ao arrastar, sem recriar o editor.
+  if(!medicaoPendente)medicaoPendente=requestAnimationFrame(()=>{
+   medicaoPendente=null;
+   for(const {el,n} of graph.visible)dimensionarTitulo(el,n);
+   for(const {el,n} of graph.visible)sizes.set(n.id,{el,w:el.offsetWidth,h:el.offsetHeight});
+   reflow(autoFit,draft?.parentId||chosen||root().id);
+   memory.draw();
+  });
+ }else{drawEdges();drawMini();memory.draw();titles.place()}
 });
 const KEY='atlas-viral-mapas-1';
 const estatico=!conPlan&&!!document.querySelector('meta[name="atlas-progresso-local"]');
@@ -436,7 +459,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
  const p=orientedPage(projetarRascunho(page(),draft)),base=root();
- coresVisiveis=coresDoMapa(p.nodes,board.dataset.colorMode);
+ prepararEstilos(p.nodes);
  if(!selected())chosen=null;
  limparRealce();
  grupos=gruposVisuais(p.nodes,draft?.node.id);
@@ -486,15 +509,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  sizes.clear();
  for(const el of nodes.children){
   const id=el.dataset.id,pai=grupos.destinos.get(id),grupo=grupos.membros.get(id);
-  const tamano=tamanoVisible(porId.get(id));
-  if(tamano!==100){
-   el.classList.add('texto-ajustado');
-   el.style.setProperty('--tam-titulo',tamano+'%');
-   if(tamano>100){
-    el.classList.add('texto-ampliado');
-    el.style.setProperty('--tam-factor',tamano/100);
-   }
-  }
+  dimensionarTitulo(el,porId.get(id));
   if(grupo){el.classList.add('gv-membro');el.style.setProperty('--gv-entrada',grupo.cor)}
   if(pai){el.classList.add('gv-destino');el.style.setProperty('--gv-saida',pai.cor)}
  }
@@ -667,9 +682,9 @@ function drawEdges(){
     tronco(pr,s,corPai);
     from[0]=joint;
    }
-   if(vert&&nested&&!pr.n.note&&!pr.n.image&&!pr.n.errorInicial&&!renderedPoints.has(pr.el))from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
+   if(vert&&nested&&pr.h<=50&&!pr.el.classList.contains('texto-ampliado')&&!pr.n.note&&!pr.n.image&&!pr.n.errorInicial&&!renderedPoints.has(pr.el))from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
    const to=edgePort(q,opposite[side],isLeaf?(vert?4:port):0);
-   if(vert&&isLeaf&&!q.n.note&&!q.n.image&&!q.n.errorInicial&&!renderedPoints.has(q.el))to[1]=q.y+(side==='top'?1:-1)*18;
+   if(vert&&isLeaf&&q.h<=50&&!q.el.classList.contains('texto-ampliado')&&!q.n.note&&!q.n.image&&!q.n.errorInicial&&!renderedPoints.has(q.el))to[1]=q.y+(side==='top'?1:-1)*18;
    d=routePath(from,to,side,route.style);
    if(vert&&isLeaf)trazos.punto(to,col);
   }else if(!route&&movido){
@@ -960,7 +975,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  const isRoot=node===root(),isBranch=(node?node.parent:parent.id)===root().id;
  const colorIndex=page().nodes.filter(n=>n.parent===root().id).length%colors.length;
  let color=node?.color??(isBranch?colorIndex:parent.color),avatar=page().avatar;
- const porNivel=board.dataset.colorMode==='level'||(board.dataset.colorMode==='keywords'&&!isBranch);
+ const automatica=corAutomatica(efeitos.colorMode,isBranch);
  const label=isRoot?'Editar página':node?'Editar tópico':isBranch?'Novo tópico':'Novo subtópico';
  const extra=preset?'Resposta do ChatGPT':'';
  const guesses=isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
@@ -972,7 +987,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>
    <div id="edit-marks" lang="es"></div>`+
   (isRoot&&page().personaje?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':
-   porNivel?'<p>Cor automática pelo nível. Para escolher a cor deste tópico, selecione <b>Por ramo</b> em <b>Efeitos</b>.</p>':
+   automatica?'<p>'+(efeitos.colorMode==='tones'?'O tom segue a cor do tema principal.':'A cor segue a opção escolhida em <b>Efeitos</b>.')+' Para mudar só este tópico, use <b>Por ramo</b>.</p>':
    '<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
    const title=$('#title').value.trim(),note=$('#note').value.trim();
    if(!title||note.length>16000)return false;
@@ -1006,9 +1021,8 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  if(isRoot){
   const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
   swatch($('#portraits'),portraits.map((av,i)=>[av,names[i],thumb(av)]),avatar,x=>avatar=x);
- }else if(!porNivel){
-  const names=['Violeta','Turquesa','Rosa','Âmbar','Azul','Lima','Orquídea','Verde'];
-  swatch($('#colors'),colors.map((c,i)=>[i,names[i],`<span style="--c:${topicColor(i)}"></span>`]),color,x=>color=Number(x));
+ }else if(!automatica){
+  swatch($('#colors'),colors.map((c,i)=>[i,nomesCores[i],`<span style="--c:${topicColor(i)}"></span>`]),color,x=>color=Number(x));
  }
  for(const b of $$('#quick button'))b.onclick=()=>{$('#title').value=b.textContent;$('#note').focus()};
  voice();
@@ -1373,7 +1387,7 @@ function chat(request){
    commit(()=>{
     const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
     p.nodes=copia.nodes;p.links=copia.links;p.memory=copia.memory;
-    ubicarNuevas(p,anteriores,graph,compact);
+    ubicarNuevas(p,anteriores,graph,compact,efeitos);
     if(copia.secuencias)p.secuencias=copia.secuencias;else delete p.secuencias;
     if(copia.olvidos)p.olvidos=copia.olvidos;else delete p.olvidos;
     chosen=id;
@@ -1442,7 +1456,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Passe o mouse sobre uma palavra e clique na estrela, ou selecione uma ou várias palavras e toque em <b>Essencial</b>. A estrela destaca e amplia o título para pelo menos 160%. Toque de novo para voltar ao tamanho anterior. Na bolinha de atalhos, <b>Ver essenciais</b> reúne os pontos de cada ramo em letras grandes.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
-  <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista.</p>
+  <p>Abra <b>Efeitos</b> nos três pontos do mapa. Em <b>Tons do ramo</b>, cada tema dá a cor às suas palavras. Em <b>Por nível</b>, a cor depende da distância ao centro. Escolha um tamanho uniforme ou ajuste os títulos por nível. A estrela destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista.</p>
   <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
   <p>Digite direto no mapa ou clique em <b>+ Paso</b>. <kbd>Enter</kbd> salva e abre o próximo passo. Com o campo vazio, <kbd>Enter</kbd> termina. <kbd>Esc</kbd> descarta só o texto em edição e sai. Clique de novo em uma palavra ou no × da barra para retirá-la da sequência. Reabra pelo seletor de sequências ou clique numa seta e em <b>Editar secuencia</b>. <b>Todo el grupo</b> inclui o grupo inteiro. Para alinhar irmãos como etapas de um ciclo, use <b>En columna</b>.</p>
   <p>Para escrever dentro de um grupo, passe o mouse sobre o nome e clique no <b>+</b> da mesma cor. Para incluir uma palavra existente, arraste-a até o contorno acender e solte. <kbd>Esc</kbd> cancela o arraste e <b>Desfazer</b> restaura o ramo.</p>
@@ -1479,7 +1493,7 @@ function guardarGrupo(p,ids,opciones){
  commit(()=>{
   const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
   destino=agruparVarias(p,ids,opciones);
-  ubicarNuevas(p,anteriores,graph,compact);
+  ubicarNuevas(p,anteriores,graph,compact,efeitos);
   if(tool==='multi'){
    setTool('select');
    chosen=null;
@@ -2113,7 +2127,7 @@ box.addEventListener('pointerdown',e=>{
 
 function ubicarRama(node,p=page()){
  const parent=find(p,node.parent);
- const r=elegirSalida({p,parent,node,graph,compact});
+ const r=elegirSalida({p,parent,node,graph,compact,efeitos});
  if(r)node.route=r;
 }
 const memory=memoria({page,selected,refreshPoints,corVisivel,save:persist,escape,notify,mark,commit,modal,
@@ -2415,6 +2429,8 @@ sync=estatico?null:createMapSync({
  readBook,uid,hadLocal:hadLocal||loadError,initialBook,protegida:temConversaLocal,
  status:mostrarEstado,notice:notify
 });
+const abrirEfeitos=location.search==='?efeitos=1';
+if(abrirEfeitos)window.history.replaceState(null,'',location.pathname);
 if(!loadError&&!location.search){
  const pendiente=respaldo.recuperar(page()),marcas=tramo.recuperar();
  if(pendiente?.libre){
@@ -2431,6 +2447,7 @@ if(!loadError&&!location.search){
  }else if(marcas)iniciarTramo(marcas.ids,marcas.modo,marcas.idRuta);
 }
 if(!loadError)sync?.start();
+if(abrirEfeitos&&!loadError&&!box.open)$('#fx-open').click();
 const consultaInicial=new URLSearchParams(location.search);
 const resultado=consultaInicial.get('sincronizar');
 if(conPlan&&resultado){
