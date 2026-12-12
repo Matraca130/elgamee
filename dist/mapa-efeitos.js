@@ -107,17 +107,18 @@ export function installEffects(board,onColorMode){
   paint();
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}
  }
+ const anchor=()=>open.hidden?byId('bar-more'):open;
  function close(focus=false){
   panel.hidden=true;open.setAttribute('aria-expanded','false');
   if(focus){
    const editor=byId('map-title-editor');
-   const target=editor&&!editor.hidden?editor:open;
+   const target=editor&&!editor.hidden?editor:anchor();
    target.focus({preventScroll:true});
   }
  }
  function place(){
   if(panel.hidden)return;
-  const r=open.getBoundingClientRect(),top=r.bottom+8;
+  const r=anchor().getBoundingClientRect(),top=r.bottom+8;
   panel.style.top=top+'px';
   panel.style.maxHeight=Math.max(100,innerHeight-top-12)+'px';
   panel.style.left=Math.max(8,Math.min(innerWidth-panel.offsetWidth-8,r.right-panel.offsetWidth+16))+'px';

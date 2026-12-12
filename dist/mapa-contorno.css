@@ -12,3 +12,26 @@
 .gc-grupo:is(:hover,.gc-movendo) .gc-alca path{stroke:#13172b}
 #board.dragging .gc-grupo,#board.dragging .node :is(.gv-pasta,.gv-marca){cursor:grabbing}
 #board:is(.multi,.tr-activo,.linking) .gc-grupo{opacity:.48}
+
+/* Durante o arraste, só o destino sob o cursor acende. */
+#board .gc-grupo.gc-receber .gc-fundo{
+ stroke-opacity:1;stroke-width:3;fill-opacity:.2
+}
+#board .node.gv-receber .gv-titulo{
+ outline:2px solid var(--gv-saida);outline-offset:3px;
+ box-shadow:0 0 20px color-mix(in srgb,var(--gv-saida) 48%,transparent)
+}
+#board .node.gv-arrastando{opacity:.76;z-index:1}
+#board .node.gv-confirmado .gv-pasta{position:relative}
+#board .node.gv-confirmado .gv-pasta::after{
+ content:'✓';display:grid;place-items:center;position:absolute;inset:0;
+ background:var(--gv-saida);color:#091729;border-radius:0 0 10px 10px;
+ font-weight:850;font-size:1.05rem;pointer-events:none
+}
+#board .node.gv-adicionado .gv-linha{outline:2px solid var(--gv-entrada)}
+@media (prefers-reduced-motion:no-preference){
+ #board .node.gv-confirmado .gv-pasta::after{animation:gv-ok .46s ease-out both}
+ #board .node.gv-adicionado .gv-linha{animation:gv-entrada .46s ease-out both}
+ @keyframes gv-ok{0%{opacity:0;transform:scale(.85)}25%,69%{opacity:1;transform:scale(1)}100%{opacity:0}}
+ @keyframes gv-entrada{0%{outline-offset:0}100%{outline-offset:6px;outline-color:transparent}}
+}
