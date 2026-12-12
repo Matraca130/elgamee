@@ -55,7 +55,8 @@ test('El reloj se detiene en el cuadro final y permite cambiar de etapa sin salt
 });
 test('El mapa para el PC incluye ambos dibujos animados y las imágenes de estudio',async()=>{
  const {assets,plan}=await gerarPublicacao(fileURLToPath(new URL('../dist',import.meta.url)));
- const archivos=['mapa-repaso.js','mapa-repaso-arte.js','mapa-repaso-datos.js','mapa-repaso.css'];
+ const archivos=['mapa-repaso.js','mapa-repaso-arte.js','mapa-repaso-datos.js','mapa-repaso.css',
+  'mapa-simular.js','mapa-simular-datos.js','mapa-simular-arte.js','mapa-simular-huesped.js','mapa-simular.css','mapa-explorar.js','mapa-explorar.css'];
  for(const [k,d] of Object.entries(repasos)){
   archivos.push('mapa-repaso-'+k+'.js',...d.imagenes.map(id=>personajes.get(id).imagen));
  }

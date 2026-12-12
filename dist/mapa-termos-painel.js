@@ -1,6 +1,6 @@
-import {cantoTermos} from './mapa-termos-canto.js?v=canto-1';
+import {cantoTermos} from './mapa-termos-canto.js?v=sistema-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
-import {arteTermo} from './mapa-termos-arte.js?v=termos-1';
+import {arteTermo} from './mapa-termos-arte.js?v=sistema-1';
 import {icon} from './mapa-icones.js';
 
 const chave='atlas-mapa-termos-1';
@@ -40,6 +40,13 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape}){
   if(!pendente)return;
   const salvo=pendente;pendente=null;
   if(livro().current===salvo.pagina)agendar(salvo.t);
+ }
+ // Abrir una ilustración a pedido no suma usos ni reactiva las miniaturas automáticas.
+ function ilustrar(n,tipo){
+  const t=indice.rever(n);
+  if(t&&indice.oculto(t.id))return '';
+  if(tipo)return arteTermo(tipo);
+  return t?arte(t):'';
  }
  function rever(n,alvo){
   if(n&&!pendente)agendar(indice.rever(n),alvo);
@@ -124,5 +131,5 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape}){
   ocultar.onclick=()=>{persistiu(indice.ocultar(atual.id));canto.atualizar();marcar()};
   listar();escolher(atual);
  }
- return {atualizar,escrever,redesenhou,rever,apagar,abrir,limpar};
+ return {atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar};
 }

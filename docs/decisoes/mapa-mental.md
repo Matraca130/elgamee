@@ -104,7 +104,7 @@ Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula 
 
 Selecione um tópico e toque na estrela **Essencial** para ampliar a palavra. Um pequeno planeta com a estrela acompanha o título sobre uma órbita fina violeta. O centro usa a própria órbita. A luz em movimento respeita a pausa, a opção de órbita e a preferência de movimento reduzido. Se a palavra também estiver em **Memória**, o texto, a órbita, a estrela e o marcador ficam turquesa. A lista de Memória mostra uma estrela turquesa ao lado da palavra. As marcas funcionam em qualquer ordem e continuam distintas com as animações pausadas. Toque novamente na estrela para remover apenas o destaque. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
 
-As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita e os destaques usam o relógio da página para manter a continuidade durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
+As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita central usa o relógio da página. O satélite da palavra marcada faz um arco só ao receber uma estrela ou uma nova seleção e fica parado durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
 
 ### Animações dos termos
 
@@ -371,6 +371,14 @@ O seletor e a galeria mantêm o agrupamento por nome. Um estágio inequívoco na
 - [Chagas](../../dist/mapa-mental.html?repaso=chagas) usa os três estágios de Trypanosoma cruzi e a vinchuca. [Cenas](../../dist/mapa-repaso-chagas.js) de transmissão, formas, diagnóstico por fase e investigação congênita.
 - [Hidatidosis](../../dist/mapa-mental.html?repaso=hidatidosis) usa o adulto e o cisto de Echinococcus granulosus. [Cenas](../../dist/mapa-repaso-hidatidosis.js) do hospedeiro definitivo, ingestão de ovos, cisto fértil e ultrassonografia.
 
-A seleção usa o levantamento do Banco de preguntas de Microbiología, UNLP, segundo parcial, p. 1 e pp. 15–17. Cada um apareceu em 4 dos 14 blocos identificados em 12 comissões. Os links de referência clínica estão no diálogo. Para repetir uma tomada, chame quadro com o tema, índice de 0 a 3, tempo normalizado e os retratos por ID. Cada cena dura 8 segundos. Com movimento reduzido, o desenho começa parado em 78% da cena e o aluno pode iniciar a reprodução.
+A seleção usa o levantamento do Banco de preguntas de Microbiología, UNLP, segundo parcial, p. 1 e pp. 15–17. Cada um apareceu em 4 dos 14 blocos identificados em 12 comissões. Os links de referência clínica estão no diálogo. Para repetir uma tomada, chame quadro com o tema, índice de 0 a 3, tempo normalizado e os retratos por ID. Cada cena dura 8 segundos. Com movimento reduzido, o desenho começa parado em 97% da cena e o aluno pode iniciar a reprodução.
 
 Conferir com node --test tests/mapa-repaso.test.mjs tests/mapa-estadios.test.mjs tests/mapa-publicacao.test.mjs. No navegador, pesquisar amastigota, abrir a revisão, pausar em Fases, passar a Preguntame, revelar a resposta e conferir o retorno à busca. Repetir em Hidatidosis e conferir a camada germinativa e os protoescólices em Quiste.
+
+### Simular e explorar
+
+**Simular** abre dezoito casos de [Chagas e hidatidose](../../dist/mapa-simular-datos.js). O aluno escolhe uma hipótese e pode mudar apenas a condição de entrada. O resultado anterior permanece para comparação. **Otro caso** volta a ocultar a resposta. O reprodutor para em oito segundos no simulador e em 32 segundos na animação completa. O caso de pele íntegra e o de vísceras inacessíveis deixam a barreira em cena. A via habitual fica a um clique.
+
+**Explorar** abre as conexões do termo selecionado. A ordem só é inferida de sequências e setas de ciclo. **Anticipar** oculta as respostas a cada passo. O [exemplo de larvas](../../dist/mapa-mental.html?explorar=larvas) usa a oncosfera hexacanta do gênero Echinococcus. A larva genérica na miniatura do mapa se desloca da cabeça à cauda e para. A exploração não cria nem altera fichas.
+
+Conferir com `node --test tests/mapa-simular.test.mjs tests/mapa-explorar.test.mjs tests/mapa-termos-arte.test.mjs`. Na revisão de Chagas, manter a busca direta ao mudar de aguda para crônica e depois para recém-nascido. Em hidatidose, impedir o acesso do cão às vísceras e conferir a interrupção da via. Reabrir o mapa e conferir a seleção e a miniatura.

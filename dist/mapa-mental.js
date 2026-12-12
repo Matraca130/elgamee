@@ -1,5 +1,6 @@
-import {animacoesTermos} from './mapa-termos-painel.js?v=canto-1';
 import {barraMapa} from './mapa-barra.js?v=canto-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=sistema-1';
+import {explorarPalabra} from './mapa-explorar.js?v=sistema-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
@@ -38,9 +39,9 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=libres-1';
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=essencial-1';
-import {esRepaso} from './mapa-repaso-datos.js';
-import {abrirRepaso,botonRepaso} from './mapa-repaso.js';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=parasitos-1';
+import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=sistema-1';
+import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=sistema-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=sistema-1';
 import {createMapSync} from './mapa-sync.js?v=essencial-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=canto-1';
@@ -897,7 +898,8 @@ function positionActions(continua=false){
    icon('history')+(q.n.errorInicial?'Corregir':'Me equivoqué')+'</button>';
   const otra=draft?'<button type="button" data-do="otra" class="'+(draft.desde===undefined?'otra-palabra':'otra-etapa')+'" lang="es" title="Guardar y seguir escribiendo al mismo nivel">'+icon('plus')+(draft.desde===undefined?'Otra palabra':'Etapa')+'</button>':'';
   const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
-  const html=otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+  const explorar=draft?'':'<button type="button" data-do="explorar" lang="es" aria-haspopup="dialog" title="Explorar las conexiones de esta palabra">'+icon('flow')+'Explorar</button>';
+  const html=explorar+otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
   if(html!==conteudoBarra){selection.innerHTML=html;conteudoBarra=html}
   alvoBarra=q;
   selection.classList.toggle('se-lateral',!!q.etapa&&!draft);
@@ -939,11 +941,22 @@ function positionActions(continua=false){
  if(at<top+alto)at=py+q.h/2*z+alto+10;
  colocar(clamp(px,boundary,w-boundary),clamp(at,alto,h-60));
 }
+// El satélite sólo recorre su arco al marcar o volver a elegir una palabra.
+function reaccionOrbita(el){
+ if(!el?.classList.contains('pulse')||!board.matches('.fx-active.fx-orbit'))return;
+ el.classList.add('arco-activo');
+}
+nodes.addEventListener('animationend',e=>{
+ if(e.animationName==='map-satellite')e.target.closest('.node')?.classList.remove('arco-activo');
+});
 function choose(id){
  clearEdge();
  borrado.cancelar();
  board.classList.remove('from-memory');
- if(id&&id!==chosen)movimento.reagir(graph?.map.get(id)?.el);
+ if(id&&id!==chosen){
+  const el=graph?.map.get(id)?.el;
+  movimento.reagir(el);reaccionOrbita(el);
+ }
  chosen=id;
  if(id&&tool==='select'){rapido.escolher(page(),selected());indicarDestino()}
  memory.draw();
@@ -1593,12 +1606,17 @@ function ajustarTexto(accion,directo){
  // La selección por círculos ya se restaura en render.
  if(varias&&!paginaMarcada){setTool('multi');multi.definir(ids)}
  // O próprio título já responde ao gesto, sem uma segunda chuva de faíscas.
- if(estrella&&elegidas[0].pulse&&!varias)followWord(ancla);
+ if(estrella&&elegidas[0].pulse&&!varias){followWord(ancla);reaccionOrbita(graph?.map.get(ancla)?.el)}
  if(directo)return;
  const barra=varias?$('#tamano-varias'):selection;
  const clave=estrella?'pulse':'texto-'+accion;
  const boton=barra.querySelector('[data-do="'+clave+'"]:enabled')||barra.querySelector('button:enabled');
  boton?.focus({preventScroll:true});
+}
+function explorarEn(pagina,id,arte=termos.ilustrar){
+ const tema=temaDeFicha(pagina);
+ explorarPalabra({pagina,id,animar:board.classList.contains('fx-active')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,arte,
+  repaso:tema?()=>abrirRepaso(tema):null});
 }
 function act(key,anchor){
  const n=selected();
@@ -1617,6 +1635,7 @@ function act(key,anchor){
   case 'erase-edge':edgeAction(true);break;
   case 'edit-edge':edgeAction(false);break;
   case 'error':corregirPalabra(n);break;
+  case 'explorar':if(n&&!draft)explorarEn(page(),n.id);break;
   case 'multi':iniciarMultiple();break;
   case 'menu':menu(anchor);break;
   case 'help':help();break;
@@ -2548,6 +2567,35 @@ const repasoInicial=consultaInicial.get('repaso');
 if(esRepaso(repasoInicial)){
  abrirRepaso(repasoInicial)?.addEventListener('close',()=>{
   consultaInicial.delete('repaso');
+  window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
+ },{once:true});
+}else if(consultaInicial.get('explorar')==='larvas'){
+ // Ejemplo aislado. No se agrega al libro, a la sesión ni al índice de términos.
+ const forma=(id,title,note)=>({id,parent:'humano',title,note});
+ const etapa=(id,lugar,infectante=false)=>({id,lugar,infectante,hospedador:'Humano · intermediario accidental'});
+ const ciclo={
+  etapas:[etapa('huevo','Intestino delgado',true),etapa('larvas','Pared intestinal'),
+   etapa('higado','Hígado'),etapa('pulmon','Pulmón'),etapa('quiste','Tejidos')],
+  enlaces:[
+   {de:'huevo',a:'larvas',texto:'Eclosión'},
+   {de:'larvas',a:'higado',texto:'Por la circulación portal'},
+   {de:'larvas',a:'pulmon',texto:'Por la circulación pulmonar'},
+   {de:'higado',a:'quiste',texto:'Desarrollo en el hígado'},
+   {de:'pulmon',a:'quiste',texto:'Desarrollo en el pulmón'}
+  ]
+ };
+ explorarEn({nodes:[
+  {id:'humano',title:'Hidatidosis en el ser humano',note:'Ejemplo del recorrido de Echinococcus granulosus en un hospedador accidental.',ciclo},
+  forma('huevo','Huevo ingerido','Los huevos del parásito pueden llegar a la boca en agua, alimentos o manos contaminadas.'),
+  forma('larvas','Larvas','En la hidatidosis, la oncosfera es una larva de seis ganchos que atraviesa la pared intestinal.'),
+  forma('higado','Hígado','Es la localización más frecuente del quiste hidatídico.'),
+  forma('pulmon','Pulmón','La oncosfera también puede llegar al tejido pulmonar.'),
+  forma('quiste','Quiste hidatídico','En el humano se desarrolla la forma larvaria en los tejidos. No se eliminan huevos en las heces.')
+ ]},'larvas',n=>termos.ilustrar(n,({
+  huevo:'huevoTaenido',larvas:'oncosfera',higado:'figado',pulmon:'pulmoes',quiste:'hidatide'
+ })[n.id]));
+ document.getElementById('explorar-palabra')?.addEventListener('close',()=>{
+  consultaInicial.delete('explorar');
   window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
  },{once:true});
 }else if(cicloInicial){

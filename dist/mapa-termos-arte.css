@@ -6,6 +6,7 @@ svg.mt-art{display:block;width:100%;height:100%;pointer-events:none}
 .mt-art .mt-art-casca{transform-origin:31px 48px;animation:mt-art-casca 1.28s cubic-bezier(.23,.65,.31,1) both}
 .mt-art .mt-art-nascer{transform-origin:49px 59px;animation:mt-art-nascer 1.44s cubic-bezier(.22,.62,.24,1) both}
 .mt-art .mt-art-onda{animation:mt-art-onda 1.62s ease-in-out both}
+.mt-art .mt-art-tracao{animation:mt-art-tracao 1.21s cubic-bezier(.3,.04,.27,1) backwards}
 .mt-art .mt-art-girar{animation:mt-art-girar 1.46s cubic-bezier(.2,.58,.3,1) both}
 .mt-art .mt-art-encaixar{animation:mt-art-encaixar 1.18s cubic-bezier(.25,.08,.26,1) both}
 .mt-art .mt-art-pulso{transform-box:fill-box;transform-origin:center;animation:mt-art-pulso 1.04s cubic-bezier(.35,0,.3,1) both}
@@ -41,6 +42,13 @@ svg.mt-art{display:block;width:100%;height:100%;pointer-events:none}
  28%{d:path("M15 61C32 25 43 7 60 46S81 78 104 32")}
  69%{d:path("M15 61C14 22 42 5 52 42S98 109 104 32")}
 }
+@keyframes mt-art-tracao{
+ from{stroke-dashoffset:var(--mt-inicio)}
+}
+.mt-art .mt-art-sair{animation:mt-art-sair 1.38s cubic-bezier(.3,.06,.24,1) backwards}
+.mt-art .mt-art-hexacanto{animation:mt-art-hexacanto 1.24s cubic-bezier(.3,.06,.24,1) backwards}
+@keyframes mt-art-sair{from{transform:translate(-27px,8px) rotate(-50deg) scale(.48);opacity:.34}}
+@keyframes mt-art-hexacanto{from{transform:scale(.45);opacity:.28}}
 @keyframes mt-art-girar{
  0%{transform:rotate(-42deg) scale(.9)}
  73%{transform:rotate(4deg) scale(1.02)}

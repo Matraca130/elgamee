@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {arteTermo} from '../dist/mapa-termos-arte.js';
 
-const tipos='pulmoes ovo larva cisto oocisto bradizoito taquizoito anticorpo mosquito sangue dna rna figado intestino microscopio viral livre'.split(' ');
+const tipos='oncosfera huevoTaenido hidatide pulmoes ovo larva cisto oocisto bradizoito taquizoito anticorpo mosquito sangue dna rna figado intestino microscopio viral livre'.split(' ');
 const css=readFileSync(new URL('../dist/mapa-termos-arte.css',import.meta.url),'utf8');
 
 test('cada miniatura tem desenho próprio, autocontido e repetível no mesmo documento',()=>{
@@ -31,6 +31,24 @@ test('as duas formas crescentes têm ritmos diferentes e o RNA ondula em um úni
  const fios=[...arteTermo('rna').matchAll(/<path d="([^"]+)"[^>]*class="mt-art-onda"/g)];
  assert.ok(fios.length>1);
  assert.equal(new Set(fios.map(m=>m[1])).size,1);
+});
+
+test('a larva avança uma vez da cabeça à cauda e para na pose estática',()=>{
+ const svg=arteTermo('larva');
+ assert.doesNotMatch(svg,/mt-art-onda|mt-art-pulso|mt-art-respirar/);
+ const partes=[...svg.matchAll(/<path d="([^"]+)"[^>]*stroke-dashoffset="(-?\d+)" class="mt-art-tracao" style="--mt-inicio:(-?\d+);animation-delay:(\d+)ms"/g)];
+ assert.ok(partes.length>=6);
+ assert.equal(new Set(partes.map(p=>p[1])).size,1);
+ const atrasos=new Map();
+ for(const [, ,fim,inicio,atraso] of partes){
+  assert.ok(+fim<+inicio&&+fim>=-100);
+  if(atrasos.has(+inicio))assert.equal(atrasos.get(+inicio),+atraso);
+  atrasos.set(+inicio,+atraso);
+ }
+ const tempos=[...atrasos].sort(([a],[b])=>a-b).map(([,tempo])=>tempo);
+ assert.equal(tempos[0],0);
+ assert.ok(tempos.length>=6&&tempos.slice(1).every((tempo,i)=>tempo>tempos[i]));
+ assert.match(css,/@keyframes mt-art-tracao\{\s*from\{stroke-dashoffset:var\(--mt-inicio\)\}\s*\}/);
 });
 
 test('tipo e semente externos não podem criar marcação ou estilos',()=>{
