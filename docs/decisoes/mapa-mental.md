@@ -222,7 +222,11 @@ O navegador guarda as alterações enquanto está sem conexão e tenta reenviar 
 
 ## Erro e correção no mapa
 
-Selecione a palavra e use **Me equivoqué** para corrigir seu título ou a nota. O mapa preenche a folha de baixo com a resposta que estava escrita. A de cima recebe a correção. **Marcar para después** deixa a resposta inicial em vermelho e mostra **Por corregir** até a revisão. Um clique na folha de baixo reabre o par completo. **Quitar marca** conserva o valor atual. Desfazer e refazer incluem a marca e a correção na mesma operação.
+Selecione uma palavra e clique em **Me equivoqué**. Digite a resposta sobre a primeira tentativa e confirme com ✓ ou Enter. **Después** permite deixar o erro pendente. Clique em **Por corregir** ou na folha de cima para corrigir de novo. **Nota** abre a comparação do texto completo da anotação. A folha vermelha de baixo mostra a primeira tentativa e abre a comparação. **Quitar marca** conserva a resposta atual. Desfazer e refazer incluem a marca e a correção na mesma operação.
+
+Para aproveitar uma resposta já escrita, use **Elegir del mapa** e clique na palavra correta da mesma página. Uma linha verde pontilhada liga as duas palavras. O ícone de corrente localiza a referência mesmo em um ramo recolhido. O estudante pode voltar ao rascunho com **Volver** ou cancelar sem salvar com Esc. A referência fica separada das setas, dos grupos e dos ciclos.
+
+O campo opcional `correccionId` guarda o destino e o título recebe uma cópia da resposta escolhida. Renomear o destino mantém a resposta que o aluno registrou. Apagar o destino ou usar **Desvincular palabra** mantém as duas folhas. Uma nova correção manual do título substitui o vínculo. Ao copiar, o vínculo acompanha a cópia quando os dois extremos estão presentes. A sincronização conserva versões separadas em caso de ambiguidade.
 
 O campo opcional `errorInicial` do nó guarda somente a primeira versão de `title` ou `note` para cada marca. A resposta vigente continua no título ou na nota que o restante do mapa usa. Corrigir outra vez mantém a primeira tentativa. A aprovação de uma sugestão de título ou nota na revisão de sessão segue a mesma regra. Apenas abrir a revisão ou dispensar uma sugestão mantém o mapa intacto. A marca é independente da bandeira de Memória e de Olvidos.
 

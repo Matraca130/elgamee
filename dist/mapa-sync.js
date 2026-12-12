@@ -121,7 +121,10 @@ function acrescentar(base,local,remote,renomeados){
  const marcados=new Set([...(local.olvidos||[]),...(remote.olvidos||[])].map(item=>item.topic));
  // A escolha do pai também determina a qual ramo pertence uma marca.
  for(const {nodes} of [local,remote]){
-  for(const n of nodes)if(n.ciclo)for(const etapa of n.ciclo.etapas)marcados.add(etapa.id);
+  for(const n of nodes){
+   if(n.ciclo)for(const etapa of n.ciclo.etapas)marcados.add(etapa.id);
+   if(n.correccionId)marcados.add(n.correccionId);
+  }
   for(let i=nodes.length-1;i>=n;i--)if(marcados.has(nodes[i].id))marcados.add(nodes[i].parent);
  }
  const chave=({id,...node})=>JSON.stringify(node);
@@ -239,6 +242,12 @@ function conciliar(base,local,remote){
   else delete merged.completo;
   nodes.push(merged);
  }
+ // Uma palavra recém-criada pode ter sido unificada com a do outro aparelho.
+ // O destino pode estar depois da correção na árvore.
+ if(renomeados.size)nodes.forEach((n,i)=>{
+  const destino=renomeados.get(n.correccionId);
+  if(destino)nodes[i]={...n,correccionId:destino};
+ });
  const result={...pages[mapa],nodes,study:pages[tempo].study,explanation:pages[texto].explanation,
   memory:m.memory,memorySplit:m.memorySplit,memoryDual:m.memoryDual};
  result.links=result.links.map(link=>{
@@ -249,6 +258,7 @@ function conciliar(base,local,remote){
  const parents=new Map(nodes.map(n=>[n.id,n.parent]));
  for(const n of nodes){
   if(n.parent!=null&&!seen.has(n.parent))return;
+  if(n.correccionId&&(!parents.has(n.correccionId)||n.id===n.correccionId))return;
   if(n.ciclo?.etapas.some(e=>parents.get(e.id)!==n.id))return;
   const depth=n.parent==null?0:seen.get(n.parent)+1;
   if(depth>150)return;
