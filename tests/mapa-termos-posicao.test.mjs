@@ -145,7 +145,7 @@ test('pausa mantém a figura estática e as preferências de exibição ocultam 
  assert.ok(!caixa.classList.contains('mt-estatico'));
  indice.ocultar(indice.rever({title:'Ovo'}).id);
  canto.atualizar();mostrar('Huevo');
- assert.ok(caixa.hidden&&faixas.classList.contains('mt-reserva'));
+ assert.ok(caixa.hidden&&!faixas.classList.contains('mt-reserva'));
  mostrar('Larva');
  assert.ok(!caixa.hidden);
  indice.alternar();canto.atualizar();

@@ -108,9 +108,11 @@ As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e
 
 ### Animações dos termos
 
-O mapa mantém uma única miniatura no canto superior direito. Ela fica visível até o mapa reconhecer outra palavra. Deixe o ponteiro por um instante sobre uma palavra para atualizar a miniatura sem selecionar o tópico. No editor do ciclo, ela aparece no cabeçalho.
+O mapa mantém uma única miniatura na lateral mais próxima, à altura da palavra reconhecida. Ela fica visível até o mapa reconhecer outra palavra. Deixe o ponteiro por um instante sobre uma palavra para atualizar a miniatura sem selecionar o tópico. No editor do ciclo, ela aparece no cabeçalho.
 
-Passe o mouse sobre a miniatura para ampliá-la no próprio canto. Ao retirar o ponteiro, ela volta ao tamanho original. Também dá para ampliar pelo toque ou teclado. Para recolher a imagem, pressione **Esc** ou retome o trabalho no mapa.
+Para fixar a miniatura, arraste-a para a esquerda ou a direita na altura que preferir. O navegador guarda o lado e a altura. Para voltar ao modo automático, abra a bolinha de atalhos e escolha **Animações → Acompanhar a palavra**.
+
+Passe o mouse sobre a miniatura para ampliá-la na lateral, deixando o centro livre. Ao retirar o ponteiro, ela volta ao tamanho original. Também dá para ampliar pelo toque ou teclado. Para recolher a imagem, pressione **Esc** ou retome o trabalho no mapa.
 
 Na bolinha de atalhos, [**Animações**](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?animacoes=1) abre a galeria para repetir, ocultar ou restaurar cada miniatura sem apagar a palavra ou a anotação. No mapa, a animação se repete ao clicar na palavra e ao confirmar sua exclusão. A pausa em **Efeitos** e a preferência de movimento reduzido do dispositivo suspendem o movimento.
 

@@ -2,13 +2,25 @@
 #ba-menu [data-ba=termos]{color:#abf8e8;background:#19373e}
 #ba-menu [data-ba=termos] svg{color:#8cf3de}
 #fx-termos{width:100%;justify-content:flex-start;color:#b9f6e9;background:#20393f;margin-top:9px}
-/* A miniatura fica fora do plano do mapa e não altera o espaço de escrita. */
-main #pages.mt-reserva:not(.tm-livre){right:54px}
+/* A posição acompanha o conteúdo, sem participar do zoom ou do layout dos nós. */
 main>.mt-canto{
- position:absolute;top:7px;right:10px;z-index:6;
+ position:absolute;left:var(--mt-x,calc(100% - 62px));top:var(--mt-y,calc(50% - 24px));
+ z-index:6;width:52px;height:48px;
 }
-body.tl-sem-topo:not(.map-immersive) main>.mt-canto{right:64px}
-body.map-immersive main>.mt-canto{top:75px}
+main>.mt-canto .mt-mini{cursor:grab;touch-action:none;padding:1px 3px 5px}
+main>.mt-canto .mt-mini::after{
+ content:"";position:absolute;bottom:4px;left:calc(50% - 1px);height:2px;width:2px;
+ border-radius:50%;background:currentColor;box-shadow:4px 0,-4px 0;opacity:.65
+}
+main>.mt-canto.mt-fixa .mt-mini{color:#80e6da;border-color:#6bcebc94}
+main>.mt-canto.mt-arrastando .mt-mini{cursor:grabbing;border-color:#9ef2e0}
+main>.mt-canto[data-lado=esquerda] .mt-previa{right:auto;left:var(--mt-recuo,0)}
+main>.mt-canto[data-lado=direita] .mt-previa{right:var(--mt-recuo,0)}
+main>.mt-canto.mt-acima .mt-previa{top:auto;bottom:calc(100% + 6px)}
+main>.mt-canto .mt-previa{width:var(--mt-largura,144px)}
+#mt-seguir{border:1px solid #3e4a64;margin:5px 0 8px;font-size:.86rem}
+#mt-seguir[aria-pressed=true]{background:#1e393b;color:#a3f2df;border-color:#34726e}
+#mt-seguir[aria-pressed=false] svg{display:none}
 #board:is(.dragging,.fx-interacting,.fx-hidden)~.mt-canto .mt-art *{animation-play-state:paused}
 body.tl-movendo .mt-canto{visibility:hidden}
 .mt-canto{width:46px;height:44px;user-select:none;-webkit-user-select:none}
@@ -35,12 +47,6 @@ body.tl-movendo .mt-canto{visibility:hidden}
 #bio-ciclo .bc-insignia:has(.mt-canto:not([hidden])){display:grid;background:none;border:0;position:relative;z-index:3}
 .bc-insignia:has(.mt-canto:not([hidden]))>svg{display:none}
 .bc-insignia .mt-previa{left:0;right:auto}
-@container map (max-width:590px){
- main>.mt-canto{right:6px;top:4px;width:44px}
- main #pages.mt-reserva:not(.tm-livre){right:50px}
-}
-@container map (max-height:460px){main>.mt-canto{top:0}}
-@media(max-width:780px),(max-height:530px){body.map-immersive main>.mt-canto{top:60px}}
 @media(prefers-reduced-motion:no-preference){
  .mt-canto:not(.mt-estatico) .mt-previa{animation:mt-ampliar .14s ease-out}
  @keyframes mt-ampliar{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
