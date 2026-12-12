@@ -220,6 +220,52 @@ async function handleMapBook(request,env){
  }catch{return progressResponse({error:'unavailable'},503)}
 }
 
+// A tela tem sua própria revisão. Alterar barras nunca grava o livro nem
+// estende a permissão dos dispositivos vinculados à conta.
+function validMapDisplay(value){
+ const id=key=>isText(key,80)&&/^[a-z0-9-]+$/.test(key);
+ const list=items=>Array.isArray(items)&&items.length<=128&&items.every(item=>isText(item,80));
+ if(!isRecord(value)||value.v!==1||!id(value.ativo)||!isRecord(value.perfis)||
+    Object.keys(value).some(k=>!['v','ativo','perfis','anterior'].includes(k))||
+    (value.anterior!==undefined&&!id(value.anterior))||Object.keys(value.perfis).length>12)return false;
+ return Object.entries(value.perfis).every(([key,p])=>{
+  if(!id(key)||!isRecord(p)||!isText(p.nome,128)||
+     ![p.ocultos,p.fixos,p.ordem].every(list)||!isRecord(p.posicoes)||Object.keys(p.posicoes).length>32)return false;
+  if(p.painel!==undefined&&(!isRecord(p.painel)||!Object.entries(p.painel).every(
+    ([k,n])=>['largura','altura'].includes(k)&&Number.isFinite(n)&&n>=0&&n<=1)))return false;
+  return Object.entries(p.posicoes).every(([name,pos])=>isText(name,80)&&isRecord(pos)&&
+    [pos.x,pos.y,pos.scale].every(n=>n===undefined||Number.isFinite(n)));
+ });
+}
+async function handleMapDisplay(request,env){
+ const userId=request.headers.get('oai-authenticated-user-id');
+ if(!userId||request.headers.has(deviceHeader))return progressResponse({error:'sign_in_required'},401);
+ if(!['GET','PUT'].includes(request.method))return progressResponse({error:'method_not_allowed'},405);
+ if(!env.DB)return progressResponse({error:'unavailable'},503);
+ try{
+  if(request.method==='GET'){
+   const row=await env.DB.prepare('SELECT preferences, revision FROM map_display WHERE user_id=?').bind(userId).first();
+   return progressResponse({userId,revision:row?.revision??0,valor:row?JSON.parse(row.preferences):null});
+  }
+  const origin=request.headers.get('Origin');
+  if(origin&&origin!==new URL(request.url).origin)return progressResponse({error:'invalid_origin'},403);
+  const {data,status}=await mapRequestBody(request,48*1024+1024);
+  if(status)return progressResponse({error:status===413?'too_large':'invalid_json'},status);
+  if(!isRecord(data)||!Number.isSafeInteger(data.revision)||data.revision<0||!validMapDisplay(data.valor))
+   return progressResponse({error:'invalid_preferences'},400);
+  if(data.userId!==userId)return progressResponse({error:'account_changed'},403);
+  const json=JSON.stringify(data.valor);
+  if(new TextEncoder().encode(json).length>48*1024)return progressResponse({error:'too_large'},413);
+  const result=data.revision===0?
+   await env.DB.prepare('INSERT INTO map_display (user_id,preferences,revision) VALUES (?,?,1) ON CONFLICT(user_id) DO NOTHING')
+    .bind(userId,json).run():
+   await env.DB.prepare('UPDATE map_display SET preferences=?,revision=revision+1 WHERE user_id=? AND revision=?')
+    .bind(json,userId,data.revision).run();
+  if(!result.meta.changes)return progressResponse({error:'conflict'},409);
+  return progressResponse({userId,revision:data.revision+1});
+ }catch{return progressResponse({error:'unavailable'},503)}
+}
+
 const mapTools=[
  {
   name:'ler_pergunta_mapa',title:'Ler pergunta do mapa',
@@ -324,6 +370,7 @@ export default {
   const {pathname:path,search}=new URL(request.url);
   if(path==='/api/progresso')return handleProgress(request,env);
   if(path==='/api/mapa-chat')return handleMapChat(request,env);
+  if(path==='/api/mapa-tela')return handleMapDisplay(request,env);
   if(path==='/api/mapas')return handleMapBook(request,env);
   if(path.startsWith('/api/mapas/vinculo/'))return handleMapDevice(request,env,path.slice('/api/mapas/vinculo/'.length));
   if(path==='/mcp')return handleMapMcp(request,env);

@@ -1,0 +1,109 @@
+/* A personalização tem visibilidade própria. Os estados hidden das ferramentas
+   de seleção, correção e sequência continuam sob controle do mapa. */
+body .tl-oculto,body .tl-vazia:not(.zoom:has(#aviso-cruce:not([hidden]))),
+:is(.tl-ordenada,.tl-parcial)>.hair{display:none!important}
+body .zoom.tl-vazia{border:0;padding:0;box-shadow:none}
+body>header{padding-right:max(60px,calc(51px + env(safe-area-inset-right)));overflow-x:auto;scrollbar-width:none}
+body>header>*:not(.space){flex-shrink:0}
+body>header.tl-ordenada .space{flex:0}
+body>header.tl-ordenada>:not(.space){margin-inline:2px}
+#pages.tl-ordenada>.space{order:20}
+#pages.tl-ordenada>.tiny-shelf{order:21}
+.tl-fixo{box-shadow:inset 0 -2px #b8a0ff99}
+body.tl-foco #hint,body.tl-foco #mini{display:none!important}
+#tela-controles{display:contents}
+#tela-canto,#tela-painel{
+ --tl-roxo:#c4b4ff;--tl-linha:#31394e;--tl-fraco:#aab6ce;
+ position:fixed;right:max(14px,env(safe-area-inset-right));z-index:26;
+}
+#tela-canto{top:max(14px,env(safe-area-inset-top));display:flex;gap:5px}
+#tela-canto button{height:40px;background:#1a2032;color:#d5dbef;border:1px solid #343c55;border-radius:11px}
+#tela-canto #tela-abrir{width:40px;padding:0}
+#tela-canto button:hover,#tela-canto button[aria-expanded=true]{color:#e8e1ff;background:#332b52;border-color:#6f60a5}
+#tela-canto .tl-aviso:after{content:"";position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ffc780}
+#tela-canto #tela-concluir{background:#6146c7;color:white;border-color:#9b85f8;padding-inline:15px;box-shadow:var(--shadow)}
+#tela-canto #tela-sair{padding-inline:12px}
+body.tl-sem-topo #pages:not(.tm-livre){padding-right:64px}
+#tela-painel{
+ --tl-y:max(64px,calc(env(safe-area-inset-top) + 48px));
+ top:var(--tl-y);width:min(364px,calc(100vw - 22px));max-height:calc(100dvh - var(--tl-y) - max(12px,env(safe-area-inset-bottom)));
+ color:#edf1ff;background:#151a29;border:1px solid #3b435c;border-radius:18px;
+ box-shadow:0 12px 48px #01030b80,0 2px 6px #0004;
+ display:flex;flex-direction:column;isolation:isolate;overflow:auto;
+ overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#525c7a transparent;
+}
+#tela-painel.tl-esquerda{left:max(12px,env(safe-area-inset-left));right:auto}
+#tela-painel .tl-linha{display:flex;align-items:center;gap:7px}
+#tela-painel h2{font-size:1.08rem;letter-spacing:-.02em;font-weight:640;flex:1;margin:0}
+#tela-painel button{font-size:.885rem;min-height:34px;min-width:32px;padding:5px 7px;gap:6px}
+#tela-painel button:hover:enabled{background-color:#30384f;color:white}
+#tela-painel button.primary:hover{background:#7b60e1}
+#tela-painel button svg,#tela-painel label svg{width:18px;height:18px;flex:none}
+#tela-painel .tl-topo{padding:11px 11px 8px 17px;border-bottom:1px solid var(--tl-linha);gap:2px}
+#tela-conteudo{padding:0 15px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#505b75 transparent}
+#tela-painel .tl-sub{padding:7px 0 4px;gap:2px;font-size:.9rem}
+#tela-painel .tl-sub strong{flex:1;font-weight:600}
+#tela-painel .tl-sub button{color:var(--tl-roxo)}
+#tela-perfis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:13px}
+#tela-perfis button{background:#1d2436;border:1px solid #30394f;color:#c3cde3}
+#tela-perfis button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tela-perfis button[aria-pressed=true]{background:#392f5c;color:#ede6ff;border-color:#9884e5}
+#tela-painel .tl-barra{border-top:1px solid var(--tl-linha);padding-top:13px;gap:4px}
+#tela-painel .tl-barra label{display:flex;align-items:center;position:relative;flex:1;min-width:0}
+#tela-painel .tl-barra label svg{position:absolute;right:9px;pointer-events:none;color:var(--tl-roxo)}
+#tela-painel select,#tela-painel input[type=text]{appearance:none;min-width:0;width:100%;font-size:.915rem;font-weight:550;background:#101523;color:#ebeffd;border:1px solid #3a445f;padding:7px 28px 7px 10px;border-radius:9px}
+#tela-painel #tela-todas{color:var(--tl-roxo)}
+#tela-painel p,#tela-estado{font-size:.825rem;line-height:1.4;color:var(--tl-fraco);margin:9px 0}
+#tela-lista{max-height:min(31dvh,280px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#505b75 transparent}
+#tela-painel .tl-item{display:flex;align-items:center;border-radius:8px;padding:2px 0;gap:2px;color:#dbe2f6}
+#tela-painel .tl-item:hover{background:#1c2436}
+#tela-painel .tl-item .tl-rotulo{color:inherit;flex:1;justify-content:start;text-align:left;font-weight:500;line-height:1.3}
+#tela-painel .tl-item[data-visivel=false]{color:#9da9c4}
+#tela-painel .tl-item .tl-pega{cursor:grab;touch-action:none;color:#939fb7}
+#tela-painel .tl-pega svg{stroke-width:3.6}
+#tela-painel .tl-item.tl-arrastando{background:#3b3157}
+#tela-painel .tl-item.tl-soltar{box-shadow:inset 0 0 0 1.5px #b7a4ff}
+#tela-painel .tl-pin svg{transform:rotate(35deg)}
+#tela-painel .tl-pin[aria-pressed=true]{color:#cfbeff;background:#382e55}
+#tela-painel .tl-pin[aria-pressed=true] svg{fill:#9581d3}
+#tela-painel .tl-olho[aria-pressed=true]{color:#78e0cd}
+#tela-painel .tl-tamanho{border-top:1px solid var(--tl-linha);padding:10px 0;gap:10px;font-size:.875rem}
+#tela-escala{flex:1;min-width:45px;accent-color:#b8a3ff;cursor:pointer}
+#tela-painel output{min-width:4ch;text-align:right;color:var(--tl-roxo);font-variant-numeric:tabular-nums}
+#tela-painel .tl-rodape{border-top:1px solid var(--tl-linha);padding:11px 15px 9px}
+#tela-painel .tl-rodape .tl-linha{justify-content:space-between}
+#tela-painel .tl-rodape button{min-height:38px}
+#tela-painel #tela-mover{padding-inline:13px}
+#tela-painel #tela-estado{margin:7px 0 0;text-align:center;overflow-wrap:anywhere}
+#tela-painel:has(#tela-info:not([hidden])) #tela-estado{margin:0}
+#tela-form,#tela-confirmar{padding:9px 0 12px;font-size:.9rem}
+#tela-confirmar .tl-linha{justify-content:flex-end}
+#tela-painel #tela-nome{padding-right:6px;font-size:1rem}
+#tela-form label,#tela-confirmar span{display:block;margin-bottom:7px;overflow-wrap:anywhere}
+@media(max-width:780px),(max-height:530px){
+ #tela-canto{top:max(7px,env(safe-area-inset-top));right:8px}
+ #tela-painel{--tl-y:max(54px,calc(env(safe-area-inset-top) + 44px));right:10px}
+ #tela-painel button{min-height:37px}
+}
+@media(max-height:530px){
+ #tela-canto{top:4px}
+ #tela-painel{--tl-y:49px}
+ #tela-conteudo{flex-shrink:0;overflow:visible}
+ #tela-painel .tl-topo{position:sticky;top:0;background:#151a29;z-index:1}
+ #tela-lista{max-height:none}
+}
+@media(max-width:420px){
+ #tela-painel{width:calc(100vw - 16px);right:8px}
+ #tela-painel.tl-esquerda{left:8px}
+ #tela-lado{display:none}
+}
+body.map-immersive:not(.bar-visible) main #pages,body.map-immersive:not(.bar-visible)>header{visibility:hidden}
+body.map-immersive.bar-visible>header{padding-right:185px}
+body>header:not(.tm-livre){padding-right:max(60px,calc(51px + env(safe-area-inset-right)))}
+main #pages .tiny-shelf button[hidden]{display:none!important}
+body.tl-movendo>header:not(.tm-livre){padding-right:max(144px,calc(139px + env(safe-area-inset-right)))}
+body.tl-movendo.tl-sem-topo #pages:not(.tm-livre){padding-right:144px}
+@media(max-width:550px){
+ body:not(.focus)>header [data-do=redo]:not(.tl-oculto),body:not(.focus)>header [data-do=undo]:not(.tl-oculto){display:inline-flex}
+ body:not(.focus)>header .brand.tl-fixo{display:inline-flex}
+}

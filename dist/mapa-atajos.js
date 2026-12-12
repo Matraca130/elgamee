@@ -12,9 +12,9 @@ export function destinoDelBoton(p,id,etapa){
 }
 
 // Medidas de pantalla. El botón conserva el tamaño incluso en un mapa alejado.
-export function ubicarAtajos(rect,w,h,derecha,area,otros){
- const x=(rect.left+rect.right)/2,y=(rect.top+rect.bottom)/2;
- const izq=[rect.left-w-4,y-h/2],der=[rect.right+4,y-h/2];
+export function ubicarAtajos(rect,w,h,derecha,area,otros,ancla=rect,eje=h/2){
+ const x=(ancla.left+ancla.right)/2,y=(ancla.top+ancla.bottom)/2;
+ const izq=[rect.left-w-4,y-eje],der=[rect.right+4,y-eje];
  const lugares=[derecha?der:izq,derecha?izq:der,[x-w/2,rect.bottom+5],[x-w/2,rect.top-h-5]];
  let mejor,costo=Infinity;
  for(const [a,b] of lugares){
@@ -44,13 +44,20 @@ export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstacu
   if(barra.dataset.id===id)return;
   barra.dataset.id=id;
   const destino=destinoDelBoton(p,id,true),detalle=destino&&destino.padre!==n;
+  const grupo=el.classList.contains('gv-destino');
+  barra.classList.toggle('grupo',grupo);
+  if(grupo)barra.style.setProperty('--gv-saida',el.style.getPropertyValue('--gv-saida'));
+  else barra.style.removeProperty('--gv-saida');
+  const columna=grupo&&!destino;
+  barra.classList.toggle('columna',columna);
   paso.hidden=!destino;
-  mas.hidden=!!destino&&!detalle;
+  mas.hidden=!grupo&&!!destino&&!detalle;
   const titulo=(b,texto)=>{
    b.title=texto;b.setAttribute('aria-label',texto+' · '+n.title);
   };
   titulo(asa,'Clic para seleccionar o arrastrá para mover');
-  titulo(mas,detalle?'Agregar detalle':'Agregar palabra clave');
+  titulo(mas,grupo?'Adicionar palavra ao grupo':detalle?'Agregar detalle':'Agregar palabra clave');
+  if(grupo)mas.title=mas.getAttribute('aria-label');
   titulo(paso,detalle?'Insertar etapa a continuación':'Agregar etapa al final');
   barra.hidden=false;
   const area=board.getBoundingClientRect(),r=el.getBoundingClientRect();
@@ -59,11 +66,17 @@ export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstacu
   for(const b of el.querySelectorAll('.fold,.flag,.miss-node')){
    const t=b.getBoundingClientRect();
    rect.left=Math.min(rect.left,t.left);rect.right=Math.max(rect.right,t.right);
+   if(grupo){rect.top=Math.min(rect.top,t.top);rect.bottom=Math.max(rect.bottom,t.bottom)}
   }
+  const ancla=grupo?el.querySelector('.gv-linha')?.getBoundingClientRect():undefined;
   const limites={left:area.left+4,top:area.top+4,right:area.right-4,bottom:area.bottom-4};
   const otros=obstaculos(id,area);
+  // La tecla + queda a la altura del nombre, con el asa debajo.
+  // En el lado que apunta al centro suele haber más espacio libre.
+  const derecha=el.classList.contains('right')||!n.parent;
+  const eje=columna?mas.offsetTop+mas.offsetHeight/2:barra.offsetHeight/2;
   const {left,top}=ubicarAtajos(rect,barra.offsetWidth,barra.offsetHeight,
-   el.classList.contains('right')||!n.parent,limites,otros);
+   columna?!derecha:derecha,limites,otros,ancla,eje);
   barra.style.left=left-area.left+'px';barra.style.top=top-area.top+'px';
   barra.classList.toggle('antes',left<rect.left);
  }
@@ -83,6 +96,7 @@ export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstacu
   const id=barra.dataset.id;
   if(boton===asa){if(!e.detail)seleccionar(id);return}
   const destino=destinoDelBoton(page(),id,boton===paso);
+  if(destino&&boton===mas&&barra.classList.contains('grupo'))destino.noGrupo=true;
   ocultar();
   if(destino)crear(destino);
  });

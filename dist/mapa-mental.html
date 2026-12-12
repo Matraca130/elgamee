@@ -23,10 +23,13 @@
 <link rel="stylesheet" href="./mapa-revisar.css">
 <link rel="stylesheet" href="./mapa-errores.css?v=corregir-1">
 <link rel="stylesheet" href="./mapa-grupo-visual.css?v=nome-1">
-<link rel="stylesheet" href="./mapa-contorno.css">
+<link rel="stylesheet" href="./mapa-contorno.css?v=entrar-1">
 <link rel="stylesheet" href="./mapa-tamano.css">
-<link rel="stylesheet" href="./mapa-atajos.css">
-<script type="module" src="./mapa-mental.js?v=pasillos-1"></script>
+<link rel="stylesheet" href="./mapa-atajos.css?v=entrar-1">
+<link rel="stylesheet" href="./mapa-barra.css?v=1">
+<link rel="stylesheet" href="./mapa-tela-mover.css">
+<link rel="stylesheet" href="./mapa-tela.css">
+<script type="module" src="./mapa-mental.js?v=edicao-1"></script>
 </head>
 <body>
 <header>
@@ -89,6 +92,20 @@
  </div>
  <div id="time-log" hidden></div>
 </section>
+<button id="bar-reveal" type="button" hidden aria-label="Mostrar barra do mapa" title="Mostrar controles" data-i="more"></button>
+<section id="map-picker" class="map-flyout" hidden aria-label="Trocar de mapa">
+ <div class="map-picker-nav">
+  <button data-do="personajes" title="Elegir microorganismo" aria-haspopup="dialog" lang="es"><i data-i="host"></i>Personajes</button>
+  <button data-do="list" title="Mis mapas" aria-haspopup="dialog" lang="es"><i data-i="layout"></i>Mis mapas</button>
+ </div>
+ <div id="map-grid"></div>
+ <button id="bar-rename" type="button"><i data-i="edit"></i>Editar título</button>
+</section>
+<section id="bar-options" class="map-flyout" hidden aria-label="Opções e atalhos do mapa">
+ <div class="bar-heading"><strong>Atalhos</strong><span>Fixar na barra</span></div>
+ <div id="bar-choices"></div>
+ <button id="bar-page" type="button"><i data-i="note"></i>Opções da página</button>
+</section>
 <div class="space-map"><main>
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="stars" aria-hidden="true"></div>
@@ -101,19 +118,23 @@
   <div id="multi-marco" aria-hidden="true" hidden></div>
  </div>
  <div id="pages">
-  <button type="button" data-do="volver" lang="es" aria-label="Volver" title="Volver a la ficha o galería anterior">Volver</button>
-  <button data-do="personajes" class="elenco" title="Elegir microorganismo" aria-label="Personajes · Elegir microorganismo" aria-haspopup="dialog" lang="es"><img src="./personajes-estudio/influenza-a.webp" alt="" width="25" height="25"><span>Personajes</span></button>
-  <button data-do="list" class="mis-mapas" lang="es" aria-label="Mis mapas" title="Mis mapas" aria-haspopup="dialog">
-   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Mis mapas</span>
-  </button>
-  <nav id="tabs" aria-label="Minhas páginas"></nav>
-  <button class="new" data-do="new" title="Nova página"><i data-i="plus"></i><span>Nova página</span></button>
+  <button type="button" data-do="volver" lang="es" aria-label="Volver" title="Volver a la ficha o galería anterior"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg><span>Volver</span></button>
+  <nav id="tabs" aria-label="Minhas páginas">
+   <button id="map-current" type="button" class="tab" aria-current="page" aria-controls="map-picker" aria-expanded="false">
+    <span class="current-face"></span><span class="name"></span>
+    <svg class="bar-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+   </button>
+  </nav>
   <div class="space"></div>
   <div class="tiny-shelf">
-   <button id="fx-open" type="button" aria-label="Efeitos" title="Efeitos do mapa" aria-expanded="false" aria-controls="fx-panel"><i data-i="orbit"></i><span>Efeitos</span></button>
-   <button data-do="keywords" title="Alternar palavras-chave e notas" aria-pressed="true"><i data-i="eye"></i><span>Palavras-chave</span></button>
-   <button data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
-   <button data-do="full" title="Tela cheia" data-i="full"></button>
+   <button data-shortcut="keywords" data-do="keywords" title="Alternar palavras-chave e notas" aria-pressed="true"><i data-i="eye"></i><span>Palavras-chave</span></button>
+   <button data-shortcut="search" data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
+   <button data-shortcut="focus" id="bar-focus" type="button" title="Modo foco" aria-pressed="false" data-i="fit"></button>
+   <button data-shortcut="list" data-do="list" hidden lang="es" title="Mis mapas" aria-haspopup="dialog" data-i="layout"></button>
+   <button data-shortcut="new" data-do="new" hidden title="Nova página" data-i="plus"></button>
+   <button data-shortcut="effects" id="fx-open" hidden type="button" aria-label="Efeitos" title="Efeitos do mapa" aria-expanded="false" aria-controls="fx-panel"><i data-i="orbit"></i></button>
+   <button data-shortcut="full" data-do="full" hidden title="Tela cheia" data-i="full"></button>
+   <button id="bar-more" type="button" title="Atalhos e opções do mapa" aria-controls="bar-options" aria-expanded="false" data-i="more"></button>
   </div>
  </div>
  <div id="hint" hidden></div>

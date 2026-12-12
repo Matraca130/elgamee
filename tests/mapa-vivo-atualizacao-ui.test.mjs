@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {painelComputador} from '../dist/mapa-vivo.js';
+import {painelComputador,observarEdicao} from '../dist/mapa-vivo.js';
 import {ofrecerPlan} from '../dist/mapa-plan.js';
 
 function simular(t,ambiente){
@@ -102,6 +102,24 @@ test('a reconexão só consulta o iniciador local e aceita quedas de rede',async
  assert.deepEqual(eventos.map(e=>e.tipo),['online']);
  await eventos[0].fn();
  assert.deepEqual(pedidos,[['/atualizacao/verificar','POST','mapa']]);
+});
+
+test('o painel distingue a edição aberta da edição pronta e avisa só uma vez',async t=>{
+ const box=elemento(),avisos=[];
+ let verificar,limpou=false;
+ const estado={estado:'pronta',atual:1000,edicao:'abcd1234abcd',preparada:'abcd1234abce',disponivel:2000};
+ simular(t,{document:{createElement:elemento,querySelector:()=>null,addEventListener(){},removeEventListener(){}},
+  setTimeout:()=>1,clearTimeout(){},setInterval:fn=>{verificar=fn;return 1},clearInterval:()=>{limpou=true},
+  fetch:async url=>Response.json(url==='/sincronizar/estado'?{conectado:false}:estado)});
+ const parar=observarEdicao(msg=>avisos.push(msg));
+ await verificar();await verificar();
+ assert.equal(avisos.length,1);
+ assert.match(avisos[0],/Ctrl\+C/);
+ await painelComputador(box);
+ const {small,p}=box.filhos[1].campos;
+ assert.match(small.textContent,/abcd1234abcd.*Pronta.*abcd1234abce/);
+ assert.match(p.textContent,/mesmo atalho/);
+ parar();assert.equal(limpou,true);
 });
 
 test('a consulta em andamento para quando a caixa de salvamento fecha',async t=>{

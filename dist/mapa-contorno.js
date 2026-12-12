@@ -141,6 +141,7 @@ export function molduras(graph,indice,compact){
    const b=margem(caixas.get(q),4);
    if(toca(f.a,b))fora.push(b);
   }
+  f.recortes=fora;
   Object.assign(f,contorno(f.a,fora));
   if(f.baixo&&f.alca){
    const x=(f.a.l+f.a.r)/2,y=f.a.b;

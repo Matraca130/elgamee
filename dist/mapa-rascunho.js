@@ -1,12 +1,18 @@
 import {esCiclo} from './mapa-ciclo-plantillas.js';
 import {continuarSecuencia} from './mapa-secuencia-modelo.js';
 import {find,makeNode,setOlvido} from './mapa-modelo.js';
+import {gruposVisuais} from './mapa-grupo-visual.js';
 
 // O nó só existe na apresentação enquanto o usuário está escrevendo.
 // Assim, sincronização, exportação, memória e histórico nunca recebem tópicos vazios.
-export function iniciarRascunho(p,parent,at=null,desde){
+export function iniciarRascunho(p,parent,at=null,desde,noGrupo=false){
  const node=makeNode({...p,nodes:[...p.nodes]},{...parent},'Palavra-chave');
  if(at&&!parent.parent)node.side=at.x<0?-1:1;
+ // O + do grupo cria uma palavra avulsa no grupo, mesmo se houver um ciclo.
+ if(noGrupo){
+  node.agrupado=true;
+  return {pageId:p.id,parentId:parent.id,node,at};
+ }
  // Um ramo novo chamado Ciclo começa em cadeia. Listas antigas ficam
  // intactas até que se confirme a ordem em Secuencia.
  if(!at&&desde===undefined&&(parent.ciclo||esCiclo(parent)&&!p.nodes.some(n=>n.parent===parent.id)))desde='';
@@ -34,13 +40,25 @@ export function projetarRascunho(p,draft){
 // palabra al final de la secuencia de la misma página.
 const origen=(parent,draft)=>parent.ciclo?.etapas.some(e=>e.id===draft.desde)?draft.desde:'';
 const icons={'Morfologia':'scope','Ciclo biológico':'cycle','Transmissão':'flow','Hospedeiros':'host'};
+
+// Antes da primeira inclusão explícita em um "Grupo N" antigo, registrar os
+// membros que a tela já reconhece. Grupos mistos mantêm seus filhos avulsos.
+export function marcarMembrosDoGrupo(p,parent){
+ const grupo=gruposVisuais(p.nodes).destinos.get(parent.id);
+ if(!grupo)return false;
+ for(const membro of grupo.ramos)if(!membro.agrupado)membro.agrupado=true;
+ return true;
+}
+
 export function confirmarRascunho(p,draft,word){
  const title=word.trim();
  if(!valido(p,draft)||!title||title.length>120)return null;
  const parent=find(p,draft.parentId);
  const {id,dx,dy,side}=draft.node;
  const icon=Object.hasOwn(icons,title)?icons[title]:'flow';
+ if(draft.node.agrupado)marcarMembrosDoGrupo(p,parent);
  const child=makeNode(p,parent,title,'',{id,icon,side,dx,dy});
+ if(draft.node.agrupado)child.agrupado=true;
  if(draft.desde!==undefined)continuarSecuencia(p,parent,child,origen(parent,draft));
  if(draft.node.forgot)child.forgot=true;
  if(draft.missed)setOlvido(p,child,true);
