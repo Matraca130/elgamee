@@ -7,9 +7,35 @@ export const palettes={
  pastel:{title:'Pastel',tones:['#d2bcff','#9ef5e9','#ffaec2','#ffdaa1','#abcfff','#eff9ae','#f5bdf9','#aff5bb']},
  classic:{title:'Clássica',tones:colors}
 };
+const modos={
+ branch:['Por ramo','Cada tema tem sua cor. As novas palavras herdam a cor do ramo.'],
+ keywords:['Após o tema','Os temas mantêm suas cores. A primeira palavra abaixo de cada tema é o nível 1.'],
+ level:['Por nível','Todos os temas têm a mesma cor. Cada nível seguinte recebe outra cor.']
+};
+// O livro mantém os pais antes dos filhos. A profundidade considera apenas
+// essa árvore, mesmo quando há atalhos, sequências ou ramos recolhidos.
+export function coresDoMapa(nodes,mode){
+ const indices=new Map(),niveis=new Map();
+ for(const n of nodes){
+  const nivel=n.parent===null?0:niveis.get(n.parent)+1;
+  niveis.set(n.id,nivel);
+  const automatico=mode==='level'?nivel>0:mode==='keywords'&&nivel>1;
+  indices.set(n.id,automatico?(nivel-1)%colors.length:n.color);
+ }
+ return indices;
+}
+function amostra(mode){
+ const linha=(y,tema)=>{
+  const cores=mode==='branch'?[tema,tema,tema]:[mode==='level'?0:tema,1,2];
+  return cores.map((c,i)=>'<rect x="'+(15+i*19)+'" y="'+(y-3.5)+'" width="14" height="7" rx="3.5" fill="var(--map-color-'+c+')"/>').join('');
+ };
+ return '<svg viewBox="0 0 68 30" aria-hidden="true"><path d="M6 15 Q9 7 15 7H62 M6 15 Q9 23 15 23H62" fill="none" stroke="#9599b7" stroke-width="1.5"/>'+
+  '<circle cx="5" cy="15" r="4" fill="#f1f2ff"/>'+linha(7,0)+linha(23,3)+'</svg>';
+}
 export function appearance(raw){
  const value=raw&&typeof raw==='object'?raw:{};
  const state={palette:typeof value.palette==='string'&&Object.hasOwn(palettes,value.palette)?value.palette:'neon',shape:value.shape==='card'?'card':'pill'};
+ state.colorMode=typeof value.colorMode==='string'&&Object.hasOwn(modos,value.colorMode)?value.colorMode:'branch';
  for(const key of ['motion','stars','flow','orbit'])state[key]=value[key]!==false;
  return state;
 }
@@ -37,7 +63,7 @@ export function branchLight(path,color,index,primary){
  const delay=(index*1.67+(primary ? .95 : 2.6))%duration;
  return '<i class="'+(primary?'comet':'speck')+'" style="--c:'+color+';animation-duration:'+duration+'s;animation-delay:calc(var(--map-phase,0ms) - '+delay+'s);offset-path:path(\''+path+'\')"></i>';
 }
-export function installEffects(board){
+export function installEffects(board,onColorMode){
  const byId=id=>document.getElementById(id);
  const open=byId('fx-open'),panel=byId('fx-panel'),colorsBox=byId('fx-colors');
  const play=byId('fx-play'),media=matchMedia('(prefers-reduced-motion: reduce)');
@@ -46,6 +72,9 @@ export function installEffects(board){
  };
  let state=read();
  byId('stars').innerHTML=sky();
+ byId('fx-modes').innerHTML=Object.entries(modos).map(([key,[title,tip]])=>
+  '<button type="button" data-color-mode="'+key+'" title="'+tip+'">'+amostra(key)+title+'</button>'
+ ).join('');
  colorsBox.innerHTML=Object.entries(palettes).map(([key,{title,tones}])=>
   '<button type="button" data-palette="'+key+'"><span aria-hidden="true">'+
    tones.slice(0,5).map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+title+'</button>'
@@ -56,6 +85,10 @@ export function installEffects(board){
   palettes[state.palette].tones.forEach((c,i)=>style.setProperty('--map-color-'+i,c));
   board.dataset.palette=state.palette;
   board.dataset.shape=state.shape;
+  const anterior=board.dataset.colorMode;
+  board.dataset.colorMode=state.colorMode;
+  for(const btn of panel.querySelectorAll('[data-color-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.colorMode===state.colorMode));
+  byId('fx-mode-tip').textContent=modos[state.colorMode][1];
   for(const [name,on] of Object.entries({active,flow,orbit,stars}))board.classList.toggle('fx-'+name,on);
   open.classList.toggle('fx-on',active);
   for(const btn of panel.querySelectorAll('[data-palette]'))btn.setAttribute('aria-pressed',String(btn.dataset.palette===state.palette));
@@ -68,6 +101,7 @@ export function installEffects(board){
    btn.setAttribute('aria-checked',String(state[btn.dataset.layer]));
    btn.disabled=!active;
   }
+  if(anterior&&anterior!==state.colorMode)onColorMode?.();
  }
  function save(){
   paint();
@@ -97,8 +131,9 @@ export function installEffects(board){
  panel.addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(!btn||btn.disabled)return;
-  const {palette,shape,layer}=btn.dataset;
-  if(palette)state.palette=palette;
+  const {palette,shape,layer,colorMode}=btn.dataset;
+  if(colorMode)state.colorMode=colorMode;
+  else if(palette)state.palette=palette;
   else if(shape)state.shape=shape;
   else if(layer)state[layer]=!state[layer];
   else if(btn===play)state.motion=!state.motion;
