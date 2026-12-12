@@ -2,6 +2,7 @@ import {layout} from './mapa-modelo.js';
 import {cruza} from './mapa-recorrido.js';
 import {axes,edgePort,naturalSide,opposite,vertical} from './mapa-trazos.js';
 import {etiqueta,radio} from './mapa-espacio.js';
+import {leerTamano} from './mapa-tamano.js';
 
 // Un pegado puede sumar varias etiquetas antes de volver a medir el DOM.
 // Al recibir su primer hijo, una hoja se contrae al ancho de su texto.
@@ -11,11 +12,13 @@ function medidas(p,graph,compact){
  return new Map(p.nodes.map(n=>{
   const anterior=graph.map.get(n.id),hasKids=parents.has(n.id);
   const q=anterior?.n?.title===n.title?anterior:null;
-  const textWidth=(n.title?.length||1)*(compact?10:9);
+  const factor=leerTamano(n.textSize)/100;
+  const textWidth=(n.title?.length||1)*(compact?10:9)*factor;
+  const ancho=compact?width:width*Math.max(1,factor);
   const folded=hasKids&&n.parent&&n.parent!==root.id;
   const w=folded&&!q?.kids?.length&&!n.note&&!n.image&&!n.errorInicial
-   ?Math.min(width,Math.max(18,textWidth)):q?.w||width;
-  const h=q?.h||Math.max(compact?42:50,Math.ceil(textWidth/width)*23+6);
+   ?Math.min(ancho,Math.max(18,textWidth)):q?.w||ancho;
+  const h=q?.h||Math.max(compact?42:50,Math.ceil(textWidth/ancho)*23*factor+6);
   return [n.id,{w,h}];
  }));
 }
