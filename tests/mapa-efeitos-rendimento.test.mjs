@@ -159,7 +159,10 @@ test('luminosidade e cenário ficam salvos mesmo em pausa e não reorganizam o m
  painel.querySelectorAll=s=>s==='[data-luz]'?alternativas:s==='[data-layer]'?[universo]:[];
  const clicar=btn=>eventos.get('click')({target:{closest:()=>btn}});
  media.matches=true;
- const estado=installEffects(board,()=>assert.fail('não muda medidas nem títulos'));
+ const mudancas=[];
+ const estado=installEffects(board,()=>assert.fail('não muda medidas nem títulos'),(luz,cenario)=>{
+  mudancas.push([luz,cenario,documento.body.dataset.luz]);
+ });
  assert.equal(documento.body.dataset.luz,'escuro');
  assert.ok(classes.has('fx-universo'));
  assert.equal(universo.disabled,false);
@@ -173,6 +176,7 @@ test('luminosidade e cenário ficam salvos mesmo em pausa e não reorganizam o m
  clicar(universo);
  assert.ok(!classes.has('fx-universo'));
  assert.equal(universo['aria-checked'],'false');
+ assert.deepEqual(mudancas,[[true,false,'medio'],[true,false,'claro'],[false,true,'claro']]);
  const reaberto=installEffects(board);
  assert.equal(reaberto.luz,'claro');
  assert.equal(reaberto.universo,false);

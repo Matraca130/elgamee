@@ -134,7 +134,7 @@ export function branchLight(path,color,index,primary){
  const classe=(primary?'comet':'speck')+(index>=(primary?5:3)?' fx-extra':'');
  return '<i class="'+classe+'" style="--c:'+color+';animation-duration:'+duration+'s;animation-delay:calc(var(--map-phase,0ms) - '+delay+'s);offset-path:path(\''+path+'\')"></i>';
 }
-export function installEffects(board,onStyle){
+export function installEffects(board,onStyle,onScene){
  const byId=id=>document.getElementById(id);
  const open=byId('fx-open'),panel=byId('fx-panel'),colorsBox=byId('fx-colors');
  const play=byId('fx-play'),media=matchMedia('(prefers-reduced-motion: reduce)');
@@ -201,6 +201,8 @@ export function installEffects(board,onStyle){
    const medir=anterior.sizeMode!==state.sizeMode||Object.keys(tamanhos).some(k=>state.sizes[k]!==anterior.sizes[k]);
    const colorir=anterior.colorMode!==state.colorMode||anterior.baseColor!==state.baseColor;
    if(medir||colorir)onStyle?.(medir,colorir);
+   const luzMudou=anterior.luz!==state.luz,cenarioMudou=anterior.universo!==state.universo;
+   if(luzMudou||cenarioMudou)onScene?.(luzMudou,cenarioMudou);
   }
   anterior={...state,sizes:{...state.sizes}};
  }
