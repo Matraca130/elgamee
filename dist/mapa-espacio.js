@@ -74,9 +74,15 @@ function libre(q,b,p,centro,ocupadas,manual){
 export function separarMapa(g,compact=false){
  const centro=g.visible[0],ocupadas=[],fijos=new Set(),desplazados=new Map();
  const manual=q=>!!(q.n.dx||q.n.dy);
+ // Después de soltar un conjunto, respetar también las posiciones relativas
+ // de sus detalles al pasar al otro lado del centro.
+ const bloque=new Set();
+ for(const q of g.visible){
+  if(q.emGrupo&&manual(q)||bloque.has(g.map.get(q.n.parent)))bloque.add(q);
+ }
  for(let i=g.visible.length-1;i>0;i--){
   const q=g.visible[i];
-  if(q.etapa||manual(q)||fijos.has(q)){
+  if(q.etapa||manual(q)||bloque.has(q)||fijos.has(q)){
    fijos.add(q);fijos.add(g.map.get(q.n.parent));
   }
  }
@@ -92,7 +98,7 @@ export function separarMapa(g,compact=false){
    const anterior=p.kids[q.etapa-2];
    if(!manual(anterior))q.y=Math.max(q.y,anterior.y+(anterior.h+q.h)/2+36);
   }
-  if(p&&p!==centro&&!q.etapa&&!manual(q)){
+  if(p&&p!==centro&&!q.etapa&&!manual(q)&&!bloque.has(q)){
    const salida=direction(q),auto=salida==='auto';
    // Al cruzar el centro con una rama, orientar toda su columna hacia fuera.
    if(auto&&(!compact||p.n.parent!==centro.n.id)&&(q.x-p.x)*(p.x-centro.x)<0)q.x=2*p.x-q.x;
