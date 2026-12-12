@@ -3,6 +3,8 @@ import {caja,ruta,trazo} from './mapa-recorrido.js';
 import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js';
+import {reagrupar} from './mapa-reagrupar-modelo.js';
+import {abrirGrupo} from './mapa-reagrupar.js';
 import {editorCiclo} from './mapa-ciclo.js';
 import {esCiclo} from './mapa-ciclo-plantillas.js';
 import {tempoDeEstudo} from './mapa-tempo.js';
@@ -402,7 +404,9 @@ function positionActions(){
  const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
  const routes=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)||page().links.some(l=>l.a===q.n.id||l.b===q.n.id)?
   '<button class="route-open" data-do="routes" title="Trazado de ramas" lang="es">'+icon('tree')+'Ramas</button>':'';
- selection.innerHTML=pin+(draft?'':routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ const agrupar=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)?
+  '<button class="group-open" data-do="agrupar" title="Agrupar ramas (G)" lang="es">'+icon('folder')+'Agrupar</button>':'';
+ selection.innerHTML=pin+(draft?'':agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.hidden=false;
  const boundary=selection.offsetWidth/2+5;
@@ -661,6 +665,7 @@ function help(){
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
+  <p>Selecione um tema e toque em <b>Agrupar</b> ou pressione <kbd>G</kbd>. Marque os ramos e escolha o destino ou escreva o nome de um novo grupo. Para mover apenas um ramo, segure <kbd>Shift</kbd> e arraste até outro tema. Use Desfazer para voltar.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
@@ -683,6 +688,11 @@ function menu(anchor,local=false){
  pop.style.top=clamp(a.bottom+5,8,innerHeight-pop.offsetHeight-8)+'px';
 }
 
+function guardarGrupo(p,ids,opciones){
+ if(p!==page())throw Error('El mapa cambió. Volvé a elegir las ramas.');
+ commit(()=>{chosen=reagrupar(p,ids,opciones).id});
+ notify('Ramas agrupadas en «'+selected().title+'».');
+}
 function act(key,anchor){
  const n=selected();
  pop.hidden=true;
@@ -709,6 +719,13 @@ function act(key,anchor){
   case 'redo':rewind(false);break;
   case 'add':quick();break;
   case 'routes':editRoute(n);break;
+  case 'agrupar':{
+   if(!n||draft)break;
+   titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
+   const p=page();
+   abrirGrupo({p,n,modal,box,escape,guardar:(ids,opciones)=>guardarGrupo(p,ids,opciones)});
+   break;
+  }
   case 'pin-draft':
    if(draft){draft.missed=!draft.missed;positionActions()}
    break;
@@ -844,7 +861,8 @@ board.addEventListener('pointerdown',e=>{
  }
  const n=tool!=='hand'&&!e.button&&el?find(page(),el.dataset.id):null;
  const edge=tool==='select'&&!e.button&&!memory.lists.isPicking()?edgeList[e.target.dataset.edge]:null;
- gesture={pt,id:e.pointerId,drag:false,n,edge,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
+ gesture={pt,id:e.pointerId,drag:false,n,edge,mover,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -859,22 +877,44 @@ board.addEventListener('pointermove',e=>{
  pointers.set(e.pointerId,{x:g.pt.x+dx,y:g.pt.y+dy});
  if(!g.drag&&Math.hypot(dx,dy)<5)return;
  if(!g.drag){
-  g.drag=true;recent=null;autoFit=false;
+  g.drag=true;recent=null;if(!g.mover)autoFit=false;
   flushTitle();board.classList.add('dragging');
-  if(g.n){
+  if(g.mover){
+   g.excluidos=descendants(g.mover,g.n.id);
+   g.excluidos.add(g.n.parent);
+  }else if(g.n){
    g.before=JSON.stringify(book);
    g.ramo=arrasteRamo(graph,g.n,compact,drawEdges);
   }
   if(chosen)choose(null);
  }
- if(g.ramo){
+ if(g.mover){
+  g.destino?.classList.remove('group-target');
+  g.destino=destinoGrupo(g,e);
+  g.destino?.classList.add('group-target');
+  $('#hint').hidden=false;
+  $('#hint').textContent=g.destino?'Soltá para mover a «'+find(g.mover,g.destino.dataset.id).title+'»':'Soltá sobre otro tema para mover la rama';
+ }else if(g.ramo){
   g.ramo.mover(dx/view.z,dy/view.z);
  }else{
   view.x=g.view.x+dx;view.y=g.view.y+dy;transform();
  }
 });
+function destinoGrupo(g,e){
+ const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('#nodes .node');
+ if(el&&!g.excluidos.has(el.dataset.id)&&find(g.mover,el.dataset.id))return el;
+}
 function finishDrag(g,e){
  board.classList.remove('dragging');
+ if(g.mover){
+  g.destino?.classList.remove('group-target');
+  $('#hint').hidden=true;
+  const el=e?.type==='pointerup'&&destinoGrupo(g,e);
+  if(el){
+   try{guardarGrupo(g.mover,[g.n.id],{destino:el.dataset.id})}catch(err){notify(err.message)}
+  }
+  return;
+ }
  if(!g.ramo)return;
  const mudou=e?.type==='pointerup'?
   g.ramo.soltar((e.clientX-g.clientX)/view.z,(e.clientY-g.clientY)/view.z):g.ramo.soltar();
@@ -947,6 +987,7 @@ document.addEventListener('keydown',e=>{
  if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
  if(!pop.hidden)return;
  let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
+ if(!ctrl&&k==='g'&&tool==='select'&&selected()&&!gesture)action='agrupar';
  if(!ctrl&&k==='f2'&&tool==='select'){
   e.preventDefault();titles.start(selected()||root());return;
  }
