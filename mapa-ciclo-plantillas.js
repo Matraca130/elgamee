@@ -1,11 +1,18 @@
 import {rootOf,find,page,makeNode} from './mapa-modelo.js';
-import {agregarEtapas} from './mapa-ciclo-modelo.js';
+import {agregarEtapas,conectarEtapas} from './mapa-ciclo-modelo.js';
 
 // Los textos describen el paso de una etapa a la siguiente, incluido el retorno.
 const humano='Humano · definitivo';
 const fila=(titulo,lugar,texto,hospedador=humano,marca='')=>({
  titulo,lugar,hospedador,texto,infectante:marca==='i',diagnostica:marca==='d'
 });
+// En las plantillas ramificadas, cada flecha usa los números de las tarjetas.
+// El orden de lectura por sí solo no indica qué destinos son posibles.
+const etapa=(titulo,lugar,hospedador,marca)=>fila(titulo,lugar,'',hospedador,marca);
+const accidental='Humano · intermediario accidental';
+const vector='Vinchuca · vector';
+const definitivo='Perro · definitivo';
+const intermediario='Oveja · intermediaria';
 export const plantillas={
  ascaris:{
   nombre:'Ascaris lumbricoides',personaje:'ascaris-lumbricoides-adulto',alias:'Ascáride',
@@ -31,21 +38,73 @@ export const plantillas={
    fila('Larva','Intestino delgado','Migración al colon y maduración'),
    fila('Adultos en la mucosa','Ciego y colon ascendente','Puesta y eliminación')
   ]
+ },
+ chagas:{
+  nombre:'Trypanosoma cruzi',personaje:'trypanosoma-cruzi-tripomastigota',alias:'Chagas',
+  fuente:'https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html',
+  etapas:[
+   etapa('Tripomastigota metacíclico','Heces',vector,'i'),
+   etapa('Piel lesionada','Lesión cutánea','Humano'),
+   etapa('Conjuntiva','Mucosa ocular','Humano'),
+   etapa('Amastigota','Interior de la célula','Humano'),
+   etapa('Tripomastigota sanguíneo','Sangre','Humano','d'),
+   etapa('Epimastigota','Intestino medio',vector)
+  ],
+  enlaces:[
+   [1,2,'Entrada por una lesión'],[1,3,'Entrada por una mucosa'],
+   [2,4,'Ingreso en células cercanas'],[3,4,'Ingreso en células cercanas'],
+   [4,5,'Diferenciación y paso a la sangre'],[5,4,'Invasión de otra célula'],
+   [5,6,'Paso al vector y diferenciación'],[6,1,'Diferenciación en el intestino posterior']
+  ]
+ },
+ hidatidosis:{
+  nombre:'Echinococcus granulosus',personaje:'echinococcus-granulosus-adulto',alias:'Hidatidosis',
+  fuente:'https://www.cdc.gov/dpdx/echinococcosis/index.html',
+  etapas:[
+   etapa('Adulto en el perro','Intestino delgado',definitivo),
+   etapa('Huevos','Heces del perro','Ambiente','i'),
+   etapa('Huevo ingerido','Intestino delgado',accidental),
+   etapa('Larvas','Pared intestinal',accidental),
+   etapa('Hígado','Tejido hepático',accidental),
+   etapa('Quiste hidatídico','Tejidos',accidental,'d'),
+   etapa('Pulmón','Tejido pulmonar',accidental),
+   etapa('Oncosfera en la oveja','Pared intestinal',intermediario),
+   etapa('Quiste fértil ovino','Vísceras',intermediario),
+   etapa('Protoescólices','Intestino delgado',definitivo)
+  ],
+  enlaces:[
+   [1,2,'Eliminación con las heces'],[2,3,'Ingestión accidental'],[3,4,'Eclosión de la oncosfera'],
+   [4,5,'Por la circulación portal'],[4,7,'Por la circulación pulmonar'],
+   [5,6,'Desarrollo en el hígado'],[7,6,'Desarrollo en el pulmón'],
+   [2,8,'Ingestión y eclosión en la oveja'],[8,9,'Desarrollo en las vísceras'],
+   [9,10,'El perro ingiere vísceras con quistes fértiles'],[10,1,'Maduración']
+  ]
  }
 };
+// La vista previa y la ficha editable comparten el recorrido, nunca sus IDs.
+export function aplicarPlantilla(p,ancla,modelo){
+ const ids=agregarEtapas(p,ancla,modelo.etapas,'','cerrado');
+ if(modelo.enlaces){
+  ancla.ciclo.enlaces=[];
+  for(const [de,a,texto] of modelo.enlaces)conectarEtapas(ancla,ids[de-1],ids[a-1],texto);
+ }
+ return ids;
+}
 export function ejemplo(modelo){
  const p=page(modelo.nombre);
  p.personaje=modelo.personaje;
  const ancla=makeNode(p,rootOf(p),'Ciclo biológico');
- agregarEtapas(p,ancla,modelo.etapas,'','cerrado');
+ aplicarPlantilla(p,ancla,modelo);
  return {p,ancla};
 }
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 export function plantillaDe(p){
  if(p.libre===true)return;
- const nombre=normal(p.personaje||rootOf(p).title);
+ const nombre=normal(p.personaje||rootOf(p).title).replaceAll('-',' ');
  if(/\b(ascaris|ascaride|ascariasis)\b/.test(nombre))return 'ascaris';
  if(/\b(trichuris|tricocefalo|whipworm|tricuriasis|trichuriasis)\b/.test(nombre))return 'trichuris';
+ if(/\b(chagas|(?:tr[yi]panosoma|t\.?)\s+cruzi)\b/.test(nombre))return 'chagas';
+ if(/\b(hidatidosis|hidatidose|(?:echinococcus|e\.?)\s+granulosus)\b/.test(nombre))return 'hidatidosis';
 }
 export const esCiclo=n=>!!n.ciclo||/^ciclo(?: biologico| de vida| vital)?$/.test(normal(n.title));
 export function ramaCiclo(p,n){

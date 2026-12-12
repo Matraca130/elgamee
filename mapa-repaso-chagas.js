@@ -5,7 +5,7 @@ const rampa=(t,desde,hasta)=>{
  const f=Math.min(1,Math.max(0,(t-desde)/(hasta-desde)));
  return f*f*(3-2*f);
 };
-export function chagas(c,i,t,images){
+export function chagas(c,i,t,images,clave=''){
  // La animación es función de t, incluso cuando se recorre hacia atrás.
  // Las señales avanzan una sola vez y se asientan antes del cuadro final.
  const paso=(desde,hasta)=>rampa(t,desde,hasta);
@@ -100,7 +100,49 @@ export function chagas(c,i,t,images){
    forma('M-17 -17 L-12 -11 M17 -17 L12 -11',null,'#fff5c2',8);
   });
  }
- if(i===0){
+ function contacto(){
+  const ojo=clave==='ojo',sana=clave==='sana';
+  const llega=paso(.16,.57),final=paso(.57,.86);
+  lente(155,157,114,grad(43,228,'#2e5b66','#111e36'),agua,()=>{
+   tripomastigota(149+20*paso(0,.33),157,.84,-.3*(1-llega),paso(0,.7));
+  });
+  rotulo('Tripomastigota',155,309,agua,25);
+  rotulo('metacíclico',155,342,blanco,25);
+  rotulo(ojo?'Conjuntiva':sana?'Piel intacta':'Rascado',552,36,oro,30);
+  if(ojo){
+   forma('M355 212Q555 59 750 212Q552 353 355 212Z',grad(133,150,'#dbe7fb','#fff9e3','#fa9f93'),'#ef958e',9);
+   oval(580,209,66,66,grad(143,132,'#245571','#57d5c4'),tinta,4);
+   oval(580,209,33,33,tinta);oval(559,190,12,12,blanco);
+   forma('M357 212Q397 182 428 174Q391 218 430 250Q398 243 357 212Z','#e48185','#893b5a',3);
+   camino('M377 197Q426 163 478 153',124,final,oro);
+  }else{
+   const capa=sana?'M351 185H752':'M351 185H516L546 261L578 185H752';
+   forma(capa+'V290H351Z',grad(185,105,'#ffa580','#b84969','#653251'),'#803b55',4);
+   for(let fila=0;fila<2;fila++)for(let k=0;k<7;k++){
+    if(k===3&&!sana)continue;
+    const x=381+k*56,y=222+fila*42;
+    oval(x,y,25,15,'#ffb79766','#792c4a80',3);oval(x-5,y,8,5,'#74294ab0');
+   }
+   forma(capa,null,'#702949',22);forma(capa,null,'#ffcb93',13);
+   if(sana)camino('M350 175H752',404,final,agua);
+  }
+  // El contacto termina sobre la piel sana. La ruta ocular usa otra
+  // superficie y nunca muestra una herida o una entrada por la piel.
+  const x=ojo?408:546,y=ojo?188:155;
+  const u=1-llega,X=246*u*u+2*404*u*llega+x*llega*llega,Y=94*u*u+2*34*u*llega+y*llega*llega;
+  if(llega>0)forma('M246 94Q'+(246*u+404*llega)+' '+(94*u+34*llega)+' '+X+' '+Y,null,oro,4);
+  const descenso=ojo?12:sana?0:69;
+  if(descenso)camino('M'+x+' '+y+'v'+descenso,descenso+1,final,oro);
+  if(llega>0)tripomastigota(X,Y+descenso*final,.27*paso(.16,.28),.1+.7*llega,paso(.18,.78));
+  if(sana)intensidad(final,()=>{
+   oval(546,239,28,28,'#512135',blanco,4);
+   forma('M530 223L562 255M562 223L530 255',null,'#ffb39c',7);
+  });
+  intensidad(final,()=>rotulo(ojo?'Posible entrada ocular':sana?'Sin entrada por esa piel':'Posible entrada cutánea',552,330,agua,26));
+ }
+ if(i===0&&['sana','lesion','ojo'].includes(clave)){
+  contacto();
+ }else if(i===0){
   // Una lente señala el intestino del vector y la otra amplía la deposición.
   // Ningún cambio de rótulo borra la comparación de las formas.
   forma('M-5 234Q90 224 230 244T815 229V400H-5Z',grad(226,170,'#ffbd85','#c4566c','#54325a'));

@@ -1,3 +1,5 @@
+import {conPista} from './mapa-firma-pistas.js';
+
 // Claves visuales de los siete ciclos. La cámara permanece fija para que se
 // pueda seguir una transición concreta incluso al arrastrar la barra de tiempo.
 const tau=Math.PI*2,tinta='#221933',marfil='#fff4d8',nieve='#f6ffff';
@@ -271,7 +273,11 @@ const dibujos={
  zika,
  'virus-andes':andes
 };
-export function firma(c,id,t,caso={},images){
+export function firma(c,id,t,caso={},images,miniatura=false){
+ if(!['dengue-1','fiebre-amarilla','zika','virus-andes'].includes(id))return motivo(c,id,t,caso,images);
+ conPista(c,id,t,caso,miniatura,()=>motivo(c,id,t,caso,images));
+}
+function motivo(c,id,t,caso={},images){
  if(!Object.hasOwn(dibujos,id))return;
  c.save();c.lineJoin=c.lineCap='round';
  const b=brocha(c,t);

@@ -5,7 +5,7 @@ const tripomastigota='trypanosoma-cruzi-tripomastigota';
 const adulto='echinococcus-granulosus-adulto';
 export const repasos={
  chagas:{
-  titulo:'Chagas', especie:'Trypanosoma cruzi', portada:tripomastigota,
+  tema:'chagas',titulo:'Chagas', especie:'Trypanosoma cruzi', portada:tripomastigota,
   imagenes:[tripomastigota,'trypanosoma-cruzi-amastigota','trypanosoma-cruzi-epimastigota','triatoma-infestans'],
   paginas:'15–16',
   fuentes:[
@@ -25,7 +25,7 @@ export const repasos={
   ]
  },
  hidatidosis:{
-  titulo:'Hidatidosis', especie:'Echinococcus granulosus', portada:adulto,
+  tema:'hidatidosis',titulo:'Hidatidosis', especie:'Echinococcus granulosus', portada:adulto,
   imagenes:[adulto,'echinococcus-granulosus-quiste-hidatidico'],
   paginas:'17',
   fuentes:[

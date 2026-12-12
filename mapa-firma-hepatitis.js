@@ -1,3 +1,5 @@
+import {conPista} from './mapa-firma-pistas.js';
+
 // Escala común de las cinco láminas. Cada pose depende sólo del avance.
 const PI=Math.PI, TAU=2*PI;
 const paso=(t,a,b)=>{
@@ -239,7 +241,10 @@ function provirus(c,t) {
   }
 }
 
-export function firma(c,id,t,caso,images) {
+export function firma(c,id,t,caso,images,miniatura=false){
+ conPista(c,id,t,caso,miniatura,()=>motivo(c,id,t,caso,images));
+}
+function motivo(c,id,t,caso,images){
   const u=Math.max(0,Math.min(1,t/.94));
   c.save();c.lineJoin='round';c.lineCap='round';
   switch (id) {

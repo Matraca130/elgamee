@@ -9,7 +9,7 @@ button.dg-vivo canvas,.dg-signo,.dg-firma{position:relative;display:block;width:
 .dg-vivo .dg-signo{position:absolute;inset:1%;border:1px solid #c3b2ff8a;border-radius:50%;width:98%;height:98%}
 .dg-vivo i{position:absolute;bottom:0;right:-1px;display:grid;place-items:center;font:700 12px/1 system-ui;
  width:19px;height:19px;letter-spacing:0;border-radius:50%;background:#393760;color:white;border:1px solid #8a7fcb}
-.dg-vivo[data-encontrado=caso] i,.dg-vivo[data-encontrado=aula] i{background:#80ebd4;color:#071e2a;border-color:#d7fff5}
+.dg-vivo[data-encontrado=temas] i,.dg-vivo[data-encontrado=caso] i,.dg-vivo[data-encontrado=aula] i{background:#80ebd4;color:#071e2a;border-color:#d7fff5}
 button.dg-vivo:focus-visible,button.dg-vivo:hover:enabled{background:#121e39;box-shadow:0 0 0 2px #7fe5db,0 4px 27px #3ebca854}
 .dg-vivo[data-animar=false] .mt-art *{animation:none!important}
 .mt-mini .dg-firma{width:40px;height:40px}
@@ -71,6 +71,16 @@ button.dg-vivo:focus-visible,button.dg-vivo:hover:enabled{background:#121e39;box
 .dg-selector{gap:9px;margin:13px 0 14px}
 #dg-practica .dg-selector select{display:block;flex:1;width:0;min-width:0;color:#e9eeff;min-height:40px;border-radius:10px;padding:6px 9px;background:#1e2a44;border:1px solid #344568;font-size:14px}
 .dg-otro{color:#cfbeff;white-space:nowrap;background:#2c2950;font-size:14px}
+#dg-practica .dg-coincidencias h3{min-height:0;font-size:17px;margin:4px 0 12px}
+.dg-opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:7px;
+ max-height:min(245px,35dvh);overflow:auto;overscroll-behavior:contain;padding:3px;scrollbar-width:thin}
+#dg-practica .dg-opciones button{
+ min-height:45px;text-align:left;justify-content:flex-start;background:#1c3147;color:#b8f8ec;
+ font-size:14px;font-weight:600;border:1px solid #3f7179;border-radius:12px;padding:9px 12px;overflow-wrap:anywhere
+}
+#dg-practica .dg-opciones button:hover:enabled,#dg-practica .dg-opciones button:focus-visible{
+ background:#244e59;color:#fff;border-color:var(--dg-teal);outline:2px solid var(--dg-teal);outline-offset:0
+}
 .dg-bandas{display:flex;flex-wrap:wrap;gap:1px 12px;margin-bottom:10px;border-bottom:1px solid #33415c}
 .dg-bandas button{padding:6px 2px;border-bottom:2px solid transparent;border-radius:0;font-size:14px;color:#bdc9df}
 .dg-bandas button[aria-pressed=true]{color:var(--dg-teal);border-bottom-color:var(--dg-teal)}

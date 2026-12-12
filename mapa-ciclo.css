@@ -60,7 +60,8 @@
 .bc-existentes{margin-top:9px;max-height:140px;overflow:auto}
 .bc-existentes div{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}
 .bc-existentes button{border:1px solid #534c7d;color:#dbcfff;overflow-wrap:anywhere}
-.bc-modelos{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+.bc-modelos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+.bc-modelos button span{min-width:0;overflow-wrap:anywhere}
 .bc-modelos button{border:1px solid #414966;background:linear-gradient(120deg,#232d46,#171c2f);border-radius:15px;padding:15px 10px;justify-content:start;text-align:left;gap:10px}
 #bio-ciclo .bc-modelos button:hover{border-color:var(--turquesa);background:#202f43}
 .bc-modelos strong,.bc-modelos em{display:block}
@@ -69,7 +70,9 @@
 .bc-modelos img{flex:none;width:26%;max-width:82px;object-fit:contain;filter:drop-shadow(0 3px 7px #01061380)}
 .bc-cuerpo{flex:1;display:grid;min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(310px,28%,354px)}
 .bc-trabajo{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
-.bc-sub{flex:none;justify-content:space-between;border-bottom:1px solid #283048;padding:5px 20px;min-height:47px;background:#111829;color:#bac6dd;font-size:.9rem}
+.bc-sub{flex:none;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid #283048;padding:5px 20px;min-height:47px;background:#111829;color:#bac6dd;font-size:.9rem}
+.bc-sub>span{flex:1 1 145px}
+.bc-sub select{width:129px;padding:6px;min-height:36px;border:1px solid #42516e;border-radius:9px;background:var(--panel);color:#d5dcf4;cursor:pointer;text-overflow:ellipsis}
 #bio-ciclo .bc-sub button{color:var(--turquesa);background:#1a393c;min-height:35px;flex:none}
 .bc-mapa,.bc-lateral{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#475272 transparent;scrollbar-width:thin}
 .bc-mapa{flex:1;position:relative;min-height:180px;overflow-x:hidden;overscroll-behavior-y:auto}
@@ -130,7 +133,9 @@
  .bc-lateral{flex:none;overflow:visible;border-left:0;border-top:1px solid var(--borde);padding:14px 18px 34px}
  .bc-mapa{overscroll-behavior:auto}
  .bc-estado{display:none}
- .bc-sub{padding-inline:12px;font-size:.865rem}
+ .bc-sub{padding-inline:12px;font-size:.865rem;gap:6px}
+ .bc-sub>span{flex-basis:100%}
+ #bio-ciclo .bc-sub :is(button,select){min-height:42px}
  .bc-insignia{display:none}
  .bc-modelos{grid-template-columns:1fr}
  .bc-modelos img{max-width:63px}
@@ -149,6 +154,9 @@
  .bc-cab .space{display:none}
  .bc-tit{flex:1}
  .bc-cab button[data-bc=repaso] svg{display:none}
+ .bc-sub select{flex:1 1 106px;min-width:0}
+ .bc-sub button.bc-recorrer{font-size:.86rem;gap:4px}
+ .bc-sub button.bc-recorrer svg{display:none}
  .bc-entrada .primary svg{display:none}
  .bc-acciones{gap:5px}
  #bio-ciclo .bc-acciones button{padding-inline:4px}

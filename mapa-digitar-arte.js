@@ -1,3 +1,4 @@
+import {conIndicio} from './mapa-pistas-parasitos.js';
 import {cargarTema,cargarFirma,entradas} from './mapa-curso-indice.js';
 
 // Una luz recorre un segmento por grafema. La órbita y la escena tienen
@@ -136,14 +137,17 @@ function estadoBase(texto,hallazgo,anterior){
  return {n,antes:separa(anterior).length,letra,tema,eje,caso,acento};
 }
 async function completar(d){
+ let caso;
  if(d.tema==='chagas')d.firma=(c,t)=>chagas(c,t,d.eje,d.caso);
  else if(d.tema==='hidatidosis')d.firma=(c,t)=>hidatidosis(c,t,d.eje,d.caso);
  else if(d.tema){
   const [datos,arte]=await buscar(d.tema);
-  const caso=datos.grupos[d.eje]?.casos[d.caso]||datos.grupos[0].casos[0];
+  caso=datos.grupos[d.eje]?.casos[d.caso]||datos.grupos[0].casos[0];
   const imagenes={};
-  d.firma=(c,t)=>arte.firma(c,d.tema,t,caso,imagenes);
+  d.firma=(c,t)=>arte.firma(c,d.tema,t,caso,imagenes,true);
  }
+ if(d.firma&&entradas.get(d.tema).grupo!=='Virus')
+  d.firma=conIndicio(d,caso);
  return d;
 }
 export function prepararTrazo(texto,hallazgo,anterior=''){

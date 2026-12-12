@@ -17,7 +17,7 @@ function moteado(){
  for(let j=0;j<2900;j++)ecos[j%3].rect(azar()*440-220,azar()*328,1+azar()*5,1+azar());
  return ecos;
 }
-export function hidatidosis(c,i,t,images){
+export function hidatidosis(c,i,t,images,claveCaso=''){
  c.save();
  const marco=new Path2D();marco.rect(0,0,800,380);c.clip(marco);
  c.lineCap='round';c.lineJoin='round';c.textBaseline='middle';
@@ -157,8 +157,9 @@ export function hidatidosis(c,i,t,images){
  }
  function migracion(){
   // Las dos vías de ingreso convergen en el mismo esquema intestinal.
+  const agua=claveCaso==='agua';
   const viajes=[];
-  for(const j of [0,1]){
+  for(const j of agua?[1]:[0,1]){
    const f=tramo(t,.02+.095*j,.24+.095*j);
    const g=tramo(t,.24+.095*j,.425+.045*j);
    const a=ruta([65,184,145,j?230:60,245,j?252:96],f,oro);
@@ -167,12 +168,19 @@ export function hidatidosis(c,i,t,images){
   }
   huevo(65,184,49);rotulo('Huevo',65,263,oro);
   c.save();c.translate(245,65);
-  for(const u of [-1,1])oval(u*45,5,20,10,'#b47678',tinta,3,-u*.38);
-  oval(0,8,33,36,'#d19886');
-  for(let n=0;n<5;n++)bola(n*15-30,-30+2*(n-2)**2,15,blanco,null);
-  for(const u of [-1,1])bola(u*15,5,4,tinta,null);
-  forma('M-7 21L0 26L7 21M0 26V32',null,tinta,4);c.restore();
-  rotulo('Ovino',245,135);rotulo('Intermediario',245,167,menta);
+  if(agua){
+   forma('M-46 -44H46L34 48H-34Z','#b8ecff42','#b1dfed',4);
+   forma('M-37 -14Q-18 -23 1 -14T37 -14L30 43H-30Z','#328dd5',null);
+   huevo(0,14,19,true,.4*tramo(t,0,.28));
+  }else{
+   for(const u of [-1,1])oval(u*45,5,20,10,'#b47678',tinta,3,-u*.38);
+   oval(0,8,33,36,'#d19886');
+   for(let n=0;n<5;n++)bola(n*15-30,-30+2*(n-2)**2,15,blanco,null);
+   for(const u of [-1,1])bola(u*15,5,4,tinta,null);
+   forma('M-7 21L0 26L7 21M0 26V32',null,tinta,4);
+  }
+  c.restore();
+  rotulo(agua?'Agua':'Ovino',245,135);rotulo(agua?'contaminada':'Intermediario',245,167,menta);
   forma('M202 297Q202 260 245 260T288 297Z',luz(245,267,45,'#98ffff','#3486bf'));
   bola(245,244,27,'#edab89');
   forma('M218 248Q206 213 244 212Q278 211 272 244Q259 243 253 230Q241 243 218 248Z','#563a52');
@@ -242,6 +250,19 @@ export function hidatidosis(c,i,t,images){
   rotulo('Quiste hidatídico',189,349,menta);
   // Un fragmento de víscera con quiste llega a la boca. El perro recibe
   // los protoescólices de esa víscera, nunca los huevos de la primera escena.
+  if(claveCaso==='barrera'){
+   // Con la barrera puesta, ni la línea ni la pieza cruzan al perro.
+   const f=tramo(t,.49,.78),tope=tramo(t,.73,.88);
+   higado(461,267,.64,45);perro(712,270,.79);
+   const x=515+62*f;
+   forma('M515 257H'+x,null,oro,5);
+   forma('M'+(x-12)+' 247L'+x+' 257L'+(x-12)+' 267',null,oro,5);
+   forma('M598 208V303',null,tinta,19);forma('M598 208V303',null,menta,10);
+   bola(598,257,14+10*tope,'#52263f',blanco,3);
+   forma('M587 246L609 268M587 268L609 246',null,'#ffb59b',6);
+   rotulo('Sin acceso',473,349);rotulo('Perro',712,349,oro);
+   return;
+  }
   const f=tramo(t,.575,.895),bocado=tramo(t,.73,.865)-tramo(t,.87,.955);
   const [x,y]=ruta([446,270,600,205,712,294],f,oro);
   higado(477,270,.64,45);
@@ -290,6 +311,12 @@ export function hidatidosis(c,i,t,images){
   forma('M0 0V335',null,menta,4);
   c.restore();
   rotulo('Ecografía',548,27);rotulo('Quiste con vesículas hijas',548,351,oro);
+  if(claveCaso==='suero'){
+   c.save();c.globalAlpha=tramo(t,.55,.8);
+   forma('M26 18H205Q217 18 217 30V87Q217 99 205 99H26Q14 99 14 87V30Q14 18 26 18Z','#202f49',oro,3);
+   rotulo('Serología',116,43,blanco);rotulo('negativa',116,75,oro);
+   c.restore();
+  }
  }
  [intestino,migracion,corte,ecografia][i]();
  c.restore();
