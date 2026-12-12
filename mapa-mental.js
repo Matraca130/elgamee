@@ -4,8 +4,9 @@ import {elegirSalida} from './mapa-auto-salida.js';
 import {arrasteRamo} from './mapa-arraste.js';
 import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
 import {conexiones,apuntar} from './mapa-enlaces.js';
-import {openRoutes} from './mapa-trazos-panel.js';
-import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=secuencia-1';
+import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
+import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
+import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
 import {reagrupar} from './mapa-reagrupar-modelo.js';
 import {abrirGrupo} from './mapa-reagrupar.js';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
@@ -17,7 +18,7 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
-import {createMapSync} from './mapa-sync.js?v=vivo-1';
+import {createMapSync} from './mapa-sync.js?v=flechas-1';
 import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js';
@@ -30,10 +31,10 @@ import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=vivo-1';
 import {conPlan,abrirCopia} from './mapa-plan.js?v=vivo-1';
-import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=flechas-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=secuencia-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=flechas-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -258,6 +259,7 @@ function reflow(fit,anchorId){
   el.classList.toggle('vertical-exit',kids.some(k=>vertical(k.n.route?.exit)));
   q.inline=kids.length>0&&kids.every(k=>k.n.route?.exit&&k.n.route.exit!=='auto'&&k.n.route.exit!==(n.side===1?'right':'left'));
   el.classList.toggle('fold-inline',q.inline);
+  el.classList.toggle('no-line',!!n.route?.hidden);
   q.nested=!!parent?.n.parent&&parent.n.parent!==root().id;
   el.classList.toggle('nested',q.nested);
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
@@ -269,6 +271,46 @@ const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a}
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
 const trazos=conexiones(paths,board);
 let edgeList=[];
+const edgeBar=$('#edge-actions');
+let selectedEdge=null;
+function clearEdge(){
+ if(!selectedEdge)return;
+ selectedEdge=null;edgeBar.hidden=true;
+ paths.querySelector('.edge-selected')?.classList.remove('edge-selected');
+}
+function selectEdge(edge){
+ const info=identificarFlecha(page(),edge),index=edgeList.indexOf(edge);
+ if(!info||index<0)return;
+ const {origen,destino,manual}=info;
+ recent=null;choose(null);board.focus({preventScroll:true});
+ selectedEdge=edge;
+ paths.querySelector('[data-edge="'+index+'"]').classList.add('edge-selected');
+ const label=edgeBar.querySelector('output');
+ const corto=s=>s.length>19?s.slice(0,18)+'…':s;
+ const sep=manual?' ⇢ ':' → ';
+ label.textContent=corto(origen.title)+sep+corto(destino.title);
+ label.title=origen.title+sep+destino.title;
+ edgeBar.querySelector('[data-do="edit-edge"]').textContent=edge.item.ciclo?'Editar ciclo':'Trazado';
+ edgeBar.hidden=false;
+}
+function edgeAction(erase){
+ const edge=selectedEdge;
+ if(!edge)return;
+ clearEdge();board.focus({preventScroll:true});
+ const p=page(),info=identificarFlecha(p,edge);
+ if(!info)return;
+ const {origen,destino,manual,ancla}=info;
+ if(!erase){
+  if(edge.item.ciclo)ciclos.abrir(find(p,edge.node));
+  else editRoute(origen,manual||destino);
+  return;
+ }
+ commit(()=>quitarFlecha(p,edge),false);
+ if($('#saved').classList.contains('warn'))return;
+ const aparte=ancla&&p.links.some(({a,b})=>a===origen.id&&b===destino.id||a===destino.id&&b===origen.id);
+ notify(aparte?'Flecha borrada. Se conserva la conexión manual.':
+  manual||ancla?'Flecha borrada. Podés deshacer con Ctrl+Z o ⌘Z.':'Línea oculta. Usá Conectar para volver a mostrarla.');
+}
 function editRoute(node,link){
  if(!node)return;
  const p=page();
@@ -284,11 +326,12 @@ function editRoute(node,link){
  }});
 }
 function drawEdges(){
+ clearEdge();
  const lights=[];trazos.inicio();
  edgeList=[];
- function target(d,node,item,col){
+ function target(d,node,item,col,punta){
   const i=edgeList.push({d,node,item,col})-1;
-  if(redrawLights)trazos.objetivo(d,i);
+  if(redrawLights)trazos.objetivo(punta?d+' '+punta:d,i);
  }
  let primary=0,secondary=0;
  const redrawLights=!board.classList.contains('dragging');
@@ -297,6 +340,7 @@ function drawEdges(){
  graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
+  if(n.route?.hidden)continue;
   if(q.etapa){
    // Los demás pasos reciben únicamente las flechas reales del recorrido.
    if(q.etapa===1){
@@ -380,7 +424,7 @@ function drawEdges(){
   const col=retorno?'#cfb1ff':'#7cebd9';
   trazos.lineaRama(d,col,2.9,.98,'se-flecha');
   trazos.lineaRama(punta,col,3.3,1,'se-punta');
-  target(d,de,{ciclo:ancla},col);
+  target(d,de,{ciclo:ancla,de,a},col,punta);
   pares.add(de+'>'+a);
  }
  for(const link of page().links){
@@ -485,6 +529,7 @@ function positionActions(){
  selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
 }
 function choose(id){
+ clearEdge();
  borrado.cancelar();
  board.classList.remove('from-memory');
  chosen=id;memory.draw();
@@ -492,6 +537,7 @@ function choose(id){
  positionActions();
 }
 function setTool(next){
+ clearEdge();
  if(next!=='link')apunte.cancelar();
  if(next==='multi'||tool==='multi'){
   multi.modo(next==='multi');
@@ -669,11 +715,13 @@ const borrado=borradoDoble({
 });
 function borrarSeleccion(control){
  if(draft||gesture||memory.lists.isPicking())return;
+ if(selectedEdge){edgeAction(true);return}
  if(tool==='multi')borrado.pulsar(page(),multi.seleccion(page()),control);
  else if(tool==='select'&&graph?.map.get(chosen)?.el)borrado.pulsar(page(),selected(),control);
 }
 window.addEventListener('blur',borrado.cancelar);
 document.addEventListener('pointerdown',e=>{
+ if(!edgeBar.contains(e.target))clearEdge();
  if(!e.target.closest('[data-do="delete"]'))borrado.cancelar();
 },true);
 document.addEventListener('keydown',e=>{
@@ -806,6 +854,7 @@ function chat(request){
 }
 function help(){
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
+  <p>Clique na linha e em <b>Borrar flecha</b> ou pressione <kbd>Delete</kbd> uma vez. As palavras e notas ficam no lugar. Em um ramo, a linha fica oculta. Para mostrá-la outra vez, use <b>Conectar</b> nos mesmos tópicos. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> desfaz a alteração.</p>
   <p>Para apagar várias palavras de uma vez, escolha <b>Várias</b> ou use <kbd>Shift</kbd> + clique. Clique nas palavras para marcar ou desmarcar, ou arraste um retângulo em volta delas. Confira a quantidade e toque duas vezes em <b>Apagar</b>. O tema central fica protegido.</p>
   <p>Para apagar uma palavra ou um ramo, pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes ou toque duas vezes na lixeira. O primeiro toque mostra os subtópicos afetados. Confirme em até três segundos ou use <kbd>Esc</kbd> para cancelar. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> restaura o ramo.</p>
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
@@ -862,6 +911,8 @@ function act(key,anchor){
  if(tool==='multi'&&!['delete','less','more','reset','full','select'].includes(key))setTool('select');
  if(['add','edit','reuse','organize','chat','rename'].includes(key))setTool('select');
  switch(key){
+  case 'erase-edge':edgeAction(true);break;
+  case 'edit-edge':edgeAction(false);break;
   case 'multi':iniciarMultiple();break;
   case 'menu':menu(anchor);break;
   case 'help':help();break;
@@ -980,6 +1031,12 @@ function tap(n,fold=false){
   if(!first||first===n){choose(n.id);setTool('link');return}
   const directo=first.parent===n.id?first:n.parent===first.id?n:null;
   if(directo){
+   if(directo.route?.hidden){
+    choose(null);setTool('select');
+    commit(()=>mostrarRama(directo),false);
+    trazos.mostrar(first.id,n.id,directo.id);
+    notify('Línea restaurada.');return;
+   }
    trazos.mostrar(first.id,n.id,directo.id);
    notify('Esses tópicos já estão ligados pelo ramo. Escolha outro destino.');return;
   }
@@ -1135,13 +1192,7 @@ function endGesture(e){
   return;
  }
  if(g.sumar){iniciarMultiple(g.n);return}
- if(g.edge){
-  recent=null;
-  const {node,item}=g.edge;
-  if(item?.ciclo)ciclos.abrir(find(page(),node));
-  else editRoute(find(page(),node),typeof item==='string'?find(page(),item):item);
-  return;
- }
+ if(g.edge){selectEdge(g.edge);return}
  if(memory.lists.isPicking()&&!g.n){memory.lists.cancel();recent=null;return}
  if(tool==='select'&&!g.fold)memory.lists.light(g.n?.id,true);
  if(tool==='select'&&g.n&&g.title){
@@ -1187,6 +1238,7 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node'))return;
+ if(selectedEdge&&e.key==='Escape'){e.preventDefault();clearEdge();board.focus({preventScroll:true});return}
  if(tool==='multi'){
   if(e.key==='Escape'){e.preventDefault();setTool('select');board.focus({preventScroll:true});return}
   if(['Enter',' '].includes(e.key)&&e.target.closest('.node')){

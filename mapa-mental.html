@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d101a">
 <title>Mapa mental · Atlas Viral</title>
-<link rel="stylesheet" href="./mapa-mental.css?v=vivo-1">
+<link rel="stylesheet" href="./mapa-mental.css?v=flechas-1">
 <link rel="stylesheet" href="./mapa-chat.css?v=plan-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css">
 <link rel="stylesheet" href="./mapa-caderno.css">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="./mapa-secuencia.css">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
-<script type="module" src="./mapa-mental.js?v=vivo-1"></script>
+<script type="module" src="./mapa-mental.js?v=flechas-1"></script>
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -100,6 +100,12 @@
  </div>
  <div id="hint" hidden></div>
  <div id="selection" hidden></div>
+ <div id="edge-actions" class="shelf" lang="es" role="toolbar" aria-label="Flecha seleccionada" hidden>
+  <output aria-live="polite"></output>
+  <button data-do="edit-edge">Trazado</button>
+  <button data-do="erase-edge" title="Borrar solo esta flecha (Delete o ⌫)"><i data-i="trash"></i>Borrar flecha</button>
+  <button data-do="select" title="Cancelar (Esc)" aria-label="Cancelar selección de flecha" data-i="close"></button>
+ </div>
  <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
   <output aria-live="polite"></output>
   <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
