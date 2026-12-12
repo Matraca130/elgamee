@@ -1,0 +1,88 @@
+/* As barras são reposicionadas pelo mapa. Só a opacidade entra na
+   abertura, sem mudar as caixas usadas pelo toque ou pelo arraste. */
+@media (prefers-reduced-motion:no-preference){
+ body:has(#board.fx-active:not(.fx-hidden)){
+  --gesto-curva:cubic-bezier(.2,.72,.24,1);
+  --gesto-toque:95ms;
+  --gesto-abrir:150ms;
+ }
+}
+
+/* A pausa também interrompe o movimento dos menus que já tinham efeitos. */
+body:has(#board) #ba-menu:not([hidden]),
+body:has(#board) .map-chat[open]{animation:none}
+body.map-immersive:has(#board) > header,
+body.map-immersive:has(#board) main #pages{transition-duration:var(--gesto-abrir,0s)}
+
+@media (prefers-reduced-motion:no-preference){
+ body:has(#board.fx-active:not(.fx-hidden)) :is(
+  dialog[open],#ba-menu,#recall,.map-flyout,#tela-painel,#time-panel,#fx-panel,
+  #popup,#memo-pop,#teclas-nodo,#selection,#edge-actions,#multi-bar,#tramo-bar,
+  #atajos-nodo,#notice,#hint,#wire-hint,#aviso-cruce
+ ):not([hidden]){
+  transition:opacity var(--gesto-abrir) var(--gesto-curva);
+  @starting-style{opacity:.25}
+ }
+
+ /* Os botões continuam sob o ponteiro. Só o desenho responde ao toque. */
+ body:has(#board.fx-active:not(.fx-hidden)) :is(
+  header,.shelf,#pages,#selection,#ba-menu,#atajos-nodo,dialog,#tramo-bar,#multi-bar,#edge-actions,
+  #tela-painel,#time-panel,#fx-panel,#recall,.map-flyout,#popup,#teclas-nodo
+ ) button:enabled{
+  transition:background-color .12s ease-out,color .12s ease-out,opacity var(--gesto-toque);
+ }
+ body:has(#board.fx-active:not(.fx-hidden)) :is(
+  header,.shelf,#pages,#selection,#ba-menu,#atajos-nodo,dialog,#tramo-bar,#multi-bar,#edge-actions,
+  #tela-painel,#time-panel,#fx-panel,#recall,.map-flyout,#popup,#teclas-nodo
+ ) button:enabled:active{opacity:.75}
+
+ /* Limitar o efeito aos ícones diretos. Miniatura, retratos e ilustrações
+    nas galerias têm escalas próprias. */
+ body:has(#board.fx-active:not(.fx-hidden)) :is(
+  header,.shelf,#pages,#selection,#ba-area,#atajos-nodo,.map-flyout,.tm-alca
+ ) button:enabled{
+  & > svg,& > i[data-i] > svg{
+   transition:scale .14s var(--gesto-curva),transform .14s var(--gesto-curva);
+  }
+  &:focus-visible > svg,&:focus-visible > i[data-i] > svg{scale:1.08}
+  @media (hover:hover) and (pointer:fine){
+   &:hover > svg,&:hover > i[data-i] > svg{scale:1.08}
+  }
+  &:active > svg,&:active > i[data-i] > svg{scale:.88;transition-duration:65ms}
+ }
+
+ /* A bolinha e as alças acompanham o dedo sem interpolar left ou top.
+    A opacidade volta ao normal ao soltar ou cancelar. */
+ body:has(#board.fx-active:not(.fx-hidden)) :is(#ba-botao,#ex-flotante){
+  transition:opacity var(--gesto-toque) ease-out;
+ }
+ body:has(#board.fx-active:not(.fx-hidden)) #ba-botao.arrastando > svg{scale:.84}
+ body:has(#board.fx-active:not(.fx-hidden)) :is(.tm-alca,#tela-painel .tl-item){
+  transition:background-color .12s ease-out,border-color .12s ease-out;
+ }
+ #board.fx-active:not(.fx-hidden) .gc-grupo .gc-alca rect{transition:fill .1s ease-out}
+ #board.fx-active:not(.fx-hidden) .gc-grupo .gc-alca path{transition:stroke .1s ease-out}
+
+ /* O círculo e o número pertencem ao gesto, não à criação do nó. Uma
+    seleção em lote não inicia uma animação de entrada por palavra. */
+ #board.fx-active:not(.fx-hidden):is(.ba-marcando,.tr-activo) .node:not(.center,.draft)::after{
+  transition:background-color .1s ease-out,border-color .1s ease-out,scale .13s var(--gesto-curva);
+ }
+ #board.fx-active:not(.fx-hidden).ba-marcando .node.multi-elegida:not(.center)::after,
+ #board.fx-active:not(.fx-hidden).tr-activo .node[data-tr-paso]:not([data-tr-previa])::after{
+  scale:1.07;
+ }
+ /* A lista é refeita só quando os passos mudam. Destacar apenas o último. */
+ body:has(#board.fx-active:not(.fx-hidden)) #tramo-bar .tr-pasos button:last-child{
+  @starting-style{opacity:.45}
+ }
+}
+
+/* O modo pausado conserva a cor, os símbolos e o indicador de cruzamento. */
+#board:is(:not(.fx-active),.fx-hidden) .node.g-recebido,
+#board:is(:not(.fx-active),.fx-hidden) .node.gv-confirmado .gv-pasta::after,
+#board:is(:not(.fx-active),.fx-hidden) .node.gv-adicionado .gv-linha{animation:none}
+#board:is(:not(.fx-active),.fx-hidden) .wire-flash{visibility:hidden}
+body:has(#board:not(.fx-active)) :is(button,.ce-arte img,.ag-caja,.miss-node,.map-chat summary svg){transition:none}
+body:has(#board:is(.fx-hidden,:not(.fx-active))) :is(.mt-efeito,#mt-amostra) .mt-art *{animation:none}
+.mt-efeito{contain:layout style;isolation:isolate}

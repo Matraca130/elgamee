@@ -1,6 +1,6 @@
 # Atlas Viral
 
-Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O criador autorizou de forma contínua a integração no GitHub do Atlas Viral e a publicação das entregas jogáveis no Site oficial. Entregue as animações e suas prévias em alta resolução e confira a nitidez pelo endereço que o jogador usa.
+Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de entrega do GitHub ao Site oficial](docs/decisoes/entrega-jogavel.md). O criador mantém a autorização para enviar e integrar código, testes e documentação do Atlas Viral em `Matraca130/elgamee` e publicar cada entrega jogável no Site oficial e no GitHub Pages. Mantenha o Pages na última edição publicada, preserve as demais prévias e exclua mapas pessoais, cópias personalizadas e credenciais. Entregue as animações e suas prévias em alta resolução e confira a nitidez pelo endereço que o jogador usa.
 
 - O jogador escolhe uma rota de vírus ou parasito. Os vírus atravessam arenas do corpo e evoluem a partir das características de cada capítulo. O linfócito é uma defesa do hospedeiro. No rancho de Chagasico, o personagem é inspirado no parasito Trypanosoma cruzi.
 - Mantenha os cursos na mesma página e no mesmo motor de arena. Reaproveite interface, controles, câmera, combate, escolhas e animações. Dê a cada rota o terreno, a aparência e as evoluções que fazem parte do seu ciclo.
@@ -54,6 +54,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 - Entregue cada caminho como uma partida completa. Implemente repouso, movimento, esquiva, ataques, reação ao impacto e transições em todas as formas previstas. Jogue da entrada do curso à tela de conclusão com as habilidades equipadas e registre quais controles foram testados.
 
 ## Mapa mental
+
+Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.
 
 Na [bolinha de atalhos](docs/decisoes/mapa-mental.md#bolinha-de-atalhos), mantenha **Juntar** disponível no modo foco e permita agrupar palavras de ramos diferentes sem uma ligação prévia. Preserve os subtópicos e registre o agrupamento inteiro em uma ação de Desfazer.
 

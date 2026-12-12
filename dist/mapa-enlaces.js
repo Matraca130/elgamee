@@ -83,10 +83,10 @@ export function conexiones(paths,board){
 // Captura independiente del arrastre de ramas. Sin origen se puede tocar o
 // arrastrar desde un tema. Con origen se puede apuntar antes de hacer clic.
 export function apuntar({board,guia,activo,origen,grafo,elegir,mundo}){
- let pulsado=null,destino=null,frame=null;
+ let pulsado=null,destino=null,frame=null,previa;
  function limpiar(){
   destino?.classList.remove('wire-target');destino=null;
-  guia.removeAttribute('d');
+  previa=null;guia.removeAttribute('d');
   if(frame!=null)cancelAnimationFrame(frame);
   frame=null;
  }
@@ -106,7 +106,9 @@ export function apuntar({board,guia,activo,origen,grafo,elegir,mundo}){
    destino?.classList.remove('wire-target');destino=el;
    destino?.classList.add('wire-target');
   }
-  const {x,y}=mundo(e);
+  if(b?.box&&previa?.desde===a.box&&previa.ate===b.box&&previa.rutas===g.rutas)return;
+  previa=b?.box?{desde:a.box,ate:b.box,rutas:g.rutas}:null;
+  const {x,y}=b?.box||mundo(e);
   const fin=b?.box||{x,y,l:x,r:x,t:y,b:y};
   actualizar(guia,b&&g.rutas?g.rutas.enlace(a.box,fin).d:trazo(ruta(a.box,fin,b?g.cajas:[])));
  }

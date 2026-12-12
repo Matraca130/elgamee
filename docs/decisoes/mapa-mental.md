@@ -114,6 +114,14 @@ O mapa usa desenhos próprios em SVG. *Löffler* e variantes como *Loafer* mostr
 
 O navegador relê as páginas ativas para reconhecer os termos. As preferências e os contadores ficam no dispositivo. O índice persistente guarda os identificadores dos termos sem copiar os textos. O reconhecimento e a geração das miniaturas funcionam localmente, sem transmitir dados.
 
+### Gestos e fluidez
+
+Ao selecionar uma palavra, marcá-la como essencial, mudar o tamanho ou sinalizar uma dúvida, o próprio título dá uma resposta breve. Ao criar ou remover uma conexão, observe o traçado. O contorno que aparece depois de uma exclusão é temporário e não contém uma cópia do texto. Digitar ou cancelar um rascunho deixa o cursor estável.
+
+Arrastar, usar a roda do mouse, fazer pinça e percorrer o minimapa atualizam a posição a cada quadro. A barra de ações e o desenho do minimapa são reaproveitados. O zoom por botão e o enquadramento têm uma transição de 165 ms que pode ser interrompida pelo próximo gesto. Ao mover um ramo, a decoração pausa até o fim do gesto.
+
+A partir de 80 nós visíveis ou de 13 estrelas, o mapa conserva os marcadores e limita o brilho animado aos pontos em uso, com até oito luzes nos ramos. **Pausar** e a preferência de movimento reduzido mantêm a resposta direta aos gestos. Os testes de interação e de efeitos ficam em `tests/mapa-movimento.test.mjs` e `tests/mapa-efeitos-rendimento.test.mjs`.
+
 ### Onda de conclusão
 
 Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda. Em **Cursada**, **Lo sé** acende uma onda menor sobre o retrato visível e mantém a marca de nome independente da conclusão dos temas.
