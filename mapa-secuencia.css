@@ -1,0 +1,54 @@
+#selection .se-abrir,#selection .se-sumar{font-size:.83rem;gap:4px;font-weight:650;padding-inline:8px;color:#a0f2e1;background:#194044}
+#selection .se-sumar{background:#a0f2e1;color:#132c35}
+#selection .se-abrir:hover,#selection .se-sumar:hover{background:#26605f;color:white}
+#secuencia{overflow-wrap:anywhere}
+.se-origen{display:flex;gap:4px;background:#101423;padding:4px;border-radius:12px}
+.se-origen button{flex:1}
+.se-origen [aria-pressed=true]{background:#323052;color:#ede8ff}
+.se-cabeza{margin:7px 0 6px;min-height:35px}
+.se-cabeza strong{font-size:.96rem}
+#se-todas{color:#b8adff;font-size:.83rem}
+#se-filas{display:grid;gap:7px;max-height:min(43dvh,454px);overflow:auto;overscroll-behavior:contain}
+.se-fila{display:flex;align-items:center;background:#101624;border:1px solid #313a52;border-radius:11px;padding-right:3px}
+.se-fila:has(:checked){background:#192b38;border-color:#305154}
+#box .se-fila label,#box #se-cierre{display:flex;align-items:center;gap:9px;margin:0;padding:7px 9px;flex:1;line-height:1.36;min-height:41px;cursor:pointer}
+#box .se-fila label:has(:checked){color:#eef6ff}
+#box .se-fila input,#box #se-cierre input{flex:none;width:16px;height:16px;accent-color:#81ebd0;padding:0;margin:0}
+#box .se-fila label:has(input:disabled){cursor:default}
+#box .se-fila input:disabled{display:none}
+.se-num{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#324056;color:#b3becf;font-weight:700;font-size:.81rem}
+.se-fila:has(:checked) .se-num{background:#254c52;color:#9ff6e5}
+.se-fila button{font-size:1.13rem;min-width:34px;color:#c2c9e0}
+.se-ayuda{color:#b6c2db;margin-top:10px;font-size:.855rem;line-height:1.42}
+#box #se-cierre{padding:8px 0 0;color:#aae4dd}
+#se-error{color:#ffbec9;font-size:.9rem}
+#box:has(#secuencia) .actions{margin-top:12px}
+@media(max-width:480px){#box:has(#secuencia){padding:14px}.se-fila button{min-width:32px}#box .se-fila label{gap:6px;padding:7px}}
+#board .node.etapa-mapa:is(.leaf,.branch):is(.left,.right){
+ width:250px;max-width:250px;min-height:52px;padding:8px 59px 8px 42px;
+ text-align:left;background:color-mix(in srgb,var(--c) 8%,#11172c);
+ border:1.5px solid color-mix(in srgb,var(--c) 56%,#31354a);border-radius:13px;
+ box-shadow:0 3px 12px #04071633;justify-content:center
+}
+#board .node.etapa-mapa:before{display:none}
+#board .node.etapa-mapa .bc-orden{display:grid;place-items:center;position:absolute;left:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;font-size:.9rem;color:#0b1621;background:var(--c);font-weight:800}
+#board .node.etapa-mapa .label{width:100%;justify-content:start;gap:5px}
+#board .node.etapa-mapa:is(.left,.right):is(.nested,.leaf,.branch) .miss-node{right:26px;left:auto;top:50%}
+#board .node.etapa-mapa:is(.left,.right):is(.nested,.leaf,.branch) .flag{right:0;left:auto;top:50%}
+#board .node.etapa-mapa.selected{outline-offset:2px}
+#board.compact .node.etapa-mapa:is(.leaf,.branch):is(.left,.right){width:202px;max-width:202px;padding:7px 50px 7px 34px}
+#board.compact .node.etapa-mapa .bc-orden{width:22px;height:22px;left:5px}
+#board.compact .node.etapa-mapa strong{font-size:1rem}
+#board.compact .node.etapa-mapa:is(.left,.right):is(.nested,.leaf,.branch) .miss-node{right:21px;left:auto;top:50%}
+#board.compact .node.etapa-mapa:is(.left,.right):is(.nested,.leaf,.branch) .flag{right:-3px;left:auto;top:50%}
+#paths .se-punta{stroke-linecap:round;stroke-linejoin:round}
+#bio-ciclo .bc-ordenar{background:#244246;color:#a4fae7;flex:none}
+#bio-ciclo .bc-oferta{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.9rem;line-height:1.5;padding:12px;margin:10px 0;background:#152839;border:1px solid #29515c;border-radius:12px}
+#bio-ciclo .bc-oferta strong{overflow-wrap:anywhere}
+
+#selection.se-lateral{max-width:min(332px,calc(100% - 12px))}
+#selection.se-lateral .se-sumar{order:-2}
+#selection.se-lateral .se-abrir{order:-1}
+#bio-ciclo .bc-sub:has(.bc-ordenar){flex-wrap:wrap}
+#bio-ciclo .bc-sub:has(.bc-ordenar) span{flex:1 1 135px}
+@media(min-height:820px){#se-filas{max-height:min(51dvh,490px)}}

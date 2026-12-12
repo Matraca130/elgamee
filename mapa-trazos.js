@@ -8,13 +8,19 @@ export function direction(q){
 // Refleja el lado de los descendientes al cambiar de izquierda a derecha.
 // Es una proyección de pantalla. Al restablecer se recupera el mapa original.
 export function orientedPage(p){
- if(!p.nodes.some(n=>n.route?.exit==='right'||n.route?.exit==='left'))return p;
- const inherited=new Map();
+ if(!p.nodes.some(n=>n.ciclo||n.route?.exit==='right'||n.route?.exit==='left'))return p;
+ const inherited=new Map(),etapas=new Map();
+ const primera=p.nodes[0].ciclo?.etapas[0]?.id;
+ const ladoInicial=primera&&p.nodes.find(n=>n.id===primera)?.side;
  return {...p,nodes:p.nodes.map(n=>{
+  // Una secuencia puede reunir temas principales de lados opuestos. La
+  // antigua salida al padre no debe separar una etapa del resto de la columna.
   const exit=n.route?.exit;
-  const side=exit==='left'?-1:exit==='right'?1:inherited.get(n.parent);
+  const side=etapas.get(n.id)||(exit==='left'?-1:exit==='right'?1:inherited.get(n.parent));
+  for(const e of n.ciclo?.etapas??[])etapas.set(e.id,side||n.side||ladoInicial);
   if(!side)return n;
   inherited.set(n.id,side);
+  if(etapas.has(n.id)&&n.route)return {...n,side,route:undefined};
   return side===n.side?n:{...n,side};
  })};
 }
@@ -22,7 +28,7 @@ export function orientedPage(p){
 // Primero se miden las ramas interiores. Solo se mueven las que tienen una
 // salida explícita. Los desplazamientos del usuario siguen siendo relativos.
 export function placeRoutes(visible,compact){
- if(!visible.some(q=>direction(q)!=='auto'))return;
+ if(!visible.some(q=>q.etapa||direction(q)!=='auto'))return;
  const bounds=q=>({l:q.x-q.w/2,r:q.x+q.w/2,t:q.y-q.h/2,b:q.y+q.h/2});
  const extend=(b,c)=>{b.l=Math.min(b.l,c.l);b.r=Math.max(b.r,c.r);b.t=Math.min(b.t,c.t);b.b=Math.max(b.b,c.b)};
  const boxes=new Map(),byId=new Map(visible.map(q=>[q.n.id,q]));
@@ -45,6 +51,8 @@ export function placeRoutes(visible,compact){
    const span=b=>vert?b.r-b.l:b.b-b.t;
    const width=kids.reduce((w,q)=>w+span(boxes.get(q)),gap*(kids.length-1));
    let start=(vert?p.x:p.y)-width/2;
+   // Mantener el corredor vertical de la secuencia libre de anotaciones.
+   if(vert&&p.etapa)start=p.x+p.n.side*(p.anchoEtapa/2+48)-(p.n.side<0?width:0);
    for(const q of kids){
     const b=boxes.get(q);
     let dx=vert?start-b.l:p.x+sx*(p.w/2+space)-(sx>0?b.l:b.r);

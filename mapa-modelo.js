@@ -1,4 +1,4 @@
-import {direction,placeRoutes,orientedPage} from './mapa-trazos.js';
+import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=secuencia-1';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
@@ -290,57 +290,86 @@ export function layout(p,sizes,compact=false){
   const parent=map.get(item.n.parent);
   if(parent&&!parent.n.collapsed)parent.kids.push(item);
  }
- // A sequência do ciclo pode mudar sem reorganizar os IDs na sincronização.
- for(const {n,kids} of map.values())if(n.ciclo&&kids.length){
-  const ids=new Set(n.ciclo.etapas.map(e=>e.id));
-  let i=0;
-  for(const [j,item] of kids.entries())if(ids.has(item.n.id)){
-   kids[j]=map.get(n.ciclo.etapas[i++].id);
-  }
+ // La columna se proyecta en el orden del ciclo sin reordenar los datos.
+ // Los demás temas quedan juntos, fuera de la trayectoria de las flechas.
+ const gap=compact?12:21,stepGap=36,returnSpace=38;
+ for(const q of map.values())if(q.n.ciclo&&q.kids.length){
+  const etapas=q.n.ciclo.etapas.map(e=>map.get(e.id));
+  const ancho=etapas.reduce((a,k)=>Math.max(a,k.w),0);
+  etapas.forEach((k,i)=>{k.etapa=i+1;k.anchoEtapa=ancho});
+  q.kids=etapas.concat(q.kids.filter(k=>!k.etapa));
  }
- const gap=compact?12:21;
- const sum=(list,g)=>list.reduce((a,b)=>a+b.block,0)+Math.max(0,list.length-1)*g;
+ const after=(q,g)=>q.etapa?stepGap:g;
+ const sum=(list,g)=>list.reduce((a,b,i)=>a+b.block+(i===0?0:after(list[i-1],g)),0);
  let oriented=false;
  function measure(q){
-  if(direction(q)!=='auto')oriented=true;
+  // En las columnas se resuelven los arrastres al final, igual que en
+  // las rutas explícitas. Al mover un paso, los demás quedan inmóviles.
+  if(q.etapa||direction(q)!=='auto')oriented=true;
   q.kids.forEach(measure);
-  q.block=Math.max(q.h,sum(q.kids,gap));
+  const lateral=q.etapa?q.kids.filter(k=>!vertical(direction(k))):q.kids;
+  q.span=sum(lateral,gap);
+  q.block=Math.max(q.h,q.span);
+  // Las notas verticales se ubican con placeRoutes. No deben empujar
+  // los detalles laterales hacia las etapas vecinas.
+  if(lateral.length!==q.kids.length){
+   const alto=q.kids.reduce((h,k)=>vertical(direction(k))?Math.max(h,k.block):h,0);
+   if(alto)q.block+=2*(alto+(compact?78:92));
+  }
  }
  const visible=[];
  function position(q,x,y){
-  // Las salidas explícitas se calculan sobre la distribución inicial.
-  // Sus desplazamientos manuales se aplican al final en placeRoutes.
   q.x=x+(oriented?0:q.n.dx||0);
   q.y=y+(oriented?0:q.n.dy||0);
   visible.push(q);
  }
  function place(q,x,y){
   position(q,x,y);
-  let top=q.y-sum(q.kids,gap)/2;
+  let top=q.y-q.span/2;
+  const rim=q.etapa?q.anchoEtapa/2+returnSpace:q.w/2;
   for(const c of q.kids){
-   place(c,q.x+q.n.side*(q.w/2+c.w/2+(q.n.parent===root.n.id?63:compact?67:78)),top+c.block/2);
-   top+=c.block+gap;
+   const distance=c.etapa?104:q.n.parent===root.n.id?63:compact?67:78;
+   place(c,q.x+q.n.side*(rim+(c.anchoEtapa??c.w)/2+distance),top+c.block/2);
+   if(!q.etapa||!vertical(direction(c)))top+=c.block+after(c,gap);
   }
  }
  measure(root);
  position(root,0,0);
  if(compact){
-  // A two-column overview on phones keeps each label upright and tappable.
-  let top=root.y+root.h/2+32;
-  for(let i=0;i<root.kids.length;i+=2){
+  // Las etapas del centro ocupan una sola columna, sin alternar de lado.
+  // Para los demás temas se mantiene la vista de dos columnas del celular.
+  let top=root.y+root.h/2+(root.kids[0]?.etapa?stepGap:32);
+  let i=0;
+  for(;root.kids[i]?.etapa;i++){
+   const q=root.kids[i];
+   place(q,root.x,top+q.block/2);
+   top+=q.block+stepGap;
+  }
+  for(;i<root.kids.length;i+=2){
    const pair=root.kids.slice(i,i+2);
    let bottom=top;
+   const first=visible.length;
+   let split;
    for(const [j,branch] of pair.entries()){
+    if(j)split=visible.length;
     const x=root.x+(pair.length===1?0:j===0?-112:112);
     position(branch,x,top+branch.h/2);
-    let start=branch.y+branch.h/2+12;
+    let start=branch.y+branch.h/2+(branch.kids[0]?.etapa?stepGap:12);
     for(const child of branch.kids){
      // Keep the incoming point aligned when a parent contracts to its text width.
-     const offset=child.kids.length||child.n.collapsed?child.n.side*(child.w/2-78):0;
+     const offset=!child.etapa&&(child.kids.length||child.n.collapsed)?child.n.side*(child.w/2-78):0;
      place(child,branch.x+offset,start+child.block/2);
-     start+=child.block+gap;
+     start+=child.block+after(child,gap);
     }
     bottom=Math.max(bottom,start);
+   }
+   // Un tema con detalles puede crecer hacia la otra columna. Reservar
+   // también el margen de retorno, incluso con ramas de ancho desigual.
+   if(split&&oriented&&visible.slice(first).some(q=>q.etapa)){
+    const right=visible.slice(first,split).reduce((r,q)=>Math.max(r,q.x+q.w/2+(q.etapa?returnSpace:0)),-Infinity);
+    const left=visible.slice(split).reduce((l,q)=>Math.min(l,q.x-q.w/2-(q.etapa?returnSpace:0)),Infinity);
+    const shift=Math.max(0,(right+38-left)/2);
+    for(let j=first;j<visible.length;j++)visible[j].x+=j<split?-shift:shift;
    }
    top=bottom+18;
   }
@@ -350,15 +379,16 @@ export function layout(p,sizes,compact=false){
    const pitch=list.length===2?78:42;
    let y=root.y-sum(list,pitch)/2;
    for(const q of list){
-    place(q,root.x+side*(159+q.w/2),y+q.block/2);
-    y+=q.block+pitch;
+    place(q,root.x+side*(159+(q.anchoEtapa??q.w)/2),y+q.block/2);
+    y+=q.block+after(q,pitch);
    }
   }
  }
  if(oriented)placeRoutes(visible,compact);
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  for(const q of visible){
-  left=Math.min(left,q.x-q.w/2);right=Math.max(right,q.x+q.w/2);
+  const rim=q.etapa?q.anchoEtapa/2+returnSpace:q.w/2;
+  left=Math.min(left,q.x-rim);right=Math.max(right,q.x+rim);
   top=Math.min(top,q.y-q.h/2);bottom=Math.max(bottom,q.y+q.h/2);
  }
  return {visible,map,oriented,bounds:{left,right,top,bottom,w:right-left,h:bottom-top}};

@@ -50,7 +50,7 @@ export const esCiclo=n=>!!n.ciclo||/^ciclo(?: biologico| de vida| vital)?$/.test
 export function ramaCiclo(p,n){
  if(n?.ciclo)return n;
  const padre=n&&find(p,n.parent);
- if(padre?.ciclo?.etapas.some(et=>et.id===n.id))return padre;
+ if(padre&&(padre.ciclo?.etapas.some(et=>et.id===n.id)||!padre.ciclo&&esCiclo(padre)))return padre;
  if(n?.parent&&esCiclo(n))return n;
  return p.nodes.find(t=>t.ciclo)||p.nodes.find(t=>t.parent===rootOf(p).id&&esCiclo(t));
 }
