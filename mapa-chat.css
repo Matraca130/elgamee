@@ -91,6 +91,7 @@ dialog.map-chat {
 .map-chat .mc-review {
   border-left: 2px solid var(--accent); padding-left: 12px; color: #cec4f1; margin: 0 0 18px;
 }
+.map-chat .mc-destino { margin:-3px 2px 12px; color:#d1c8ed; }
 .map-chat .mc-small { margin: 8px 0 0; color: var(--muted); }
 .map-chat .mc-status { margin: 8px 0 0; color: #cfbcff; }
 .map-chat .mc-status:empty { display: none; }
@@ -153,6 +154,7 @@ dialog.map-chat {
 .map-chat .mc-plugin{padding:12px 0}
 @media(max-width:440px){
  .map-chat .mc-body{padding-inline:14px}
+ .map-chat .mc-bar .mc-primary{padding-inline:10px}
  .map-chat .mc-quick{gap:5px}
  .map-chat .mc-quick button{padding-inline:8px}
 }

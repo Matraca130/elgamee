@@ -65,3 +65,18 @@
 #nodes .node.rs-aviso .title-text{color:#ff929f;text-decoration:underline wavy #ff7889;text-underline-offset:.27em}
 #nodes .node.rs-aviso{outline:2px solid #f87084;outline-offset:5px;box-shadow:0 0 23px #ff546533}
 @media(max-width:520px){.rs-corpo{padding:16px}.rs-topo{padding:11px 16px}.rs-rodape{gap:4px;padding-inline:10px}}
+.rs-lista .rs-ajuda{font-size:.9375rem;color:#cbd3e7;line-height:1.48;margin:9px 0 20px}
+.rs-origem span:first-child{min-width:0;overflow-wrap:anywhere}
+.rs-origem [role=timer]{flex:none}
+.rs-prever[open]{margin-bottom:16px;max-height:30dvh;overflow:auto}
+.rs-prever[open] p{margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:.925rem}
+.rs-outras button,.rs-link,.rs-login{color:#cfc0ff;display:flex;justify-content:center;text-align:center;align-items:center;min-height:42px;width:100%;font-size:.9375rem}
+.rs-outras button{justify-content:flex-start;background:#202639;margin:6px 0}
+.rs-link:hover,.rs-login:hover{text-decoration:underline}
+.rs-conversa textarea{resize:vertical;width:100%;border:1px solid #47516b;padding:12px;border-radius:10px;background:#101523;line-height:1.45}
+.rs-conversa textarea[readonly]{font-size:.9rem}
+.rs-envio{display:flex;gap:10px;flex-wrap:wrap}
+.rs-envio>*{flex:1 1 145px;width:auto;min-height:44px}
+.rs-envio a{border:1px solid #51476f;border-radius:10px}
+.rs-invalid{color:#ffb1b5;margin:8px 0}
+.rs-repetir+.primary,.rs-conversa textarea+.rs-repetir{margin-top:10px}

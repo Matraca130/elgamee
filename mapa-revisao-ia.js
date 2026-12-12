@@ -100,9 +100,9 @@ function reunir(item,partes){
  return {item,estado,motivo,correcao};
 }
 
-export async function revisarItens(itens,{consultar,signal,progresso,pequeno=false}){
+export async function revisarItens(itens,{consultar,signal,progresso,pequeno=false,conversa=false}){
  signal?.throwIfAborted();
- const maximo=pequeno?6000:64000,quantidade=pequeno?4:20;
+ const maximo=conversa?20000:pequeno?6000:64000,quantidade=conversa?40:pequeno?4:20;
  const contagem=new Map(),lotes=[],resultados=[];
  for(const item of itens)contagem.set(item.id,(contagem.get(item.id)??0)+1);
  let feitos=0;
@@ -129,13 +129,13 @@ export async function revisarItens(itens,{consultar,signal,progresso,pequeno=fal
  }
  const incompletos=new Set();
  let avaliados=0,interrupcao='';
- for(const lote of lotes){
+ for(const [indice,lote] of lotes.entries()){
   signal?.throwIfAborted();
   const dados=lote.map(p=>p.dados);
   let resposta;
   if(!interrupcao){
    try{
-    resposta=await consultar({pergunta,contexto:contexto(dados),signal});
+    resposta=await consultar({pergunta,contexto:contexto(dados),signal,lote:indice+1,lotes:lotes.length});
    }catch(erro){
     signal?.throwIfAborted();
     if(erro?.name==='AbortError'||!avaliados)throw erro;
