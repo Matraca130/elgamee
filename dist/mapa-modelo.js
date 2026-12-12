@@ -1,4 +1,4 @@
-import {placeRoutes,orientedPage} from './mapa-trazos.js';
+import {direction,placeRoutes,orientedPage} from './mapa-trazos.js';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
@@ -300,14 +300,22 @@ export function layout(p,sizes,compact=false){
  }
  const gap=compact?12:21;
  const sum=(list,g)=>list.reduce((a,b)=>a+b.block,0)+Math.max(0,list.length-1)*g;
+ let oriented=false;
  function measure(q){
+  if(direction(q)!=='auto')oriented=true;
   q.kids.forEach(measure);
   q.block=Math.max(q.h,sum(q.kids,gap));
  }
  const visible=[];
- function place(q,x,y){
-  q.x=x+(q.n.dx||0);q.y=y+(q.n.dy||0);
+ function position(q,x,y){
+  // Las salidas explícitas se calculan sobre la distribución inicial.
+  // Sus desplazamientos manuales se aplican al final en placeRoutes.
+  q.x=x+(oriented?0:q.n.dx||0);
+  q.y=y+(oriented?0:q.n.dy||0);
   visible.push(q);
+ }
+ function place(q,x,y){
+  position(q,x,y);
   let top=q.y-sum(q.kids,gap)/2;
   for(const c of q.kids){
    place(c,q.x+q.n.side*(q.w/2+c.w/2+(q.n.parent===root.n.id?63:compact?67:78)),top+c.block/2);
@@ -315,8 +323,7 @@ export function layout(p,sizes,compact=false){
   }
  }
  measure(root);
- root.x=root.n.dx||0;root.y=root.n.dy||0;
- visible.push(root);
+ position(root,0,0);
  if(compact){
   // A two-column overview on phones keeps each label upright and tappable.
   let top=root.y+root.h/2+32;
@@ -325,8 +332,7 @@ export function layout(p,sizes,compact=false){
    let bottom=top;
    for(const [j,branch] of pair.entries()){
     const x=root.x+(pair.length===1?0:j===0?-112:112);
-    branch.x=x+(branch.n.dx||0);branch.y=top+branch.h/2+(branch.n.dy||0);
-    visible.push(branch);
+    position(branch,x,top+branch.h/2);
     let start=branch.y+branch.h/2+12;
     for(const child of branch.kids){
      // Keep the incoming point aligned when a parent contracts to its text width.
@@ -349,11 +355,11 @@ export function layout(p,sizes,compact=false){
    }
   }
  }
- placeRoutes(visible,compact);
+ if(oriented)placeRoutes(visible,compact);
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  for(const q of visible){
   left=Math.min(left,q.x-q.w/2);right=Math.max(right,q.x+q.w/2);
   top=Math.min(top,q.y-q.h/2);bottom=Math.max(bottom,q.y+q.h/2);
  }
- return {visible,map,bounds:{left,right,top,bottom,w:right-left,h:bottom-top}};
+ return {visible,map,oriented,bounds:{left,right,top,bottom,w:right-left,h:bottom-top}};
 }

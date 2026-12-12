@@ -110,6 +110,10 @@ A opção **Lo sé** não cria uma página nem completa seus oito temas. As marc
 
 ### Saída e forma das linhas
 
+Com **Conectar** ou **L**, toque nos dois tópicos ou arraste do primeiro ao segundo. A guia verde mostra o percurso antes de soltar. Repetir o primeiro toque conserva a origem. Ao apontar para uma ligação direta da árvore, o ramo é realçado e a ferramenta espera outro destino. Repetir o par de uma ligação pontilhada a remove. **Esc** cancela a escolha.
+
+Com as duas opções em **Auto**, a ligação pontilhada e os ramos reposicionados procuram uma reta entre as bordas próximas. Se uma palavra ficar no caminho, a linha tenta contorná-la com cantos arredondados. O arraste atualiza a posição do ramo e as linhas no quadro de animação. A posição final é gravada em uma única ação de desfazer. A distribuição de saídas explícitas é calculada antes de aplicar os deslocamentos manuais para evitar que o pai salte quando se solta o filho.
+
 Um toque na linha abre **Trazado de ramas** para essa ligação. Ao selecionar o tópico, **Ramas** permite escolher uma ligação ou todas as saídas diretas. A direção explícita posiciona a subárvore acima, abaixo, à esquerda ou à direita. Os deslocamentos manuais continuam relativos. Ligações entre tópicos preservam as posições. O botão **Restablecer** seguido de **Aplicar** recupera o traçado automático. As opções de saída e estilo ficam no campo opcional `route` do filho ou da ligação. O livro e os identificadores continuam os mesmos.
 
 ## Ciclo biológico

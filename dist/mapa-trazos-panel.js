@@ -4,7 +4,7 @@ import {readRoute} from './mapa-modelo.js';
 const exits=[['auto','Auto','M3 12h18M12 3v18M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3M12 3 9 6m3-3 3 3M12 21l-3-3m3 3 3-3'],
  ['top','Arriba','M12 21V3M5 10l7-7 7 7'],['bottom','Abajo','M12 3v18M5 14l7 7 7-7'],
  ['left','Izquierda','M21 12H3M10 5l-7 7 7 7'],['right','Derecha','M3 12h18M14 5l7 7-7 7']];
-const styles=[['curve','Curva','M2 19C13 19 11 5 22 5'],['z','En Z','M2 19h10V5h10'],['straight','Recta','M2 19L22 5']];
+const styles=[['auto','Auto','M2 18h3q4 0 4-4V9q0-4 4-4h9'],['curve','Curva','M2 19C13 19 11 5 22 5'],['z','En Z','M2 19h10V5h10'],['straight','Recta','M2 19L22 5']];
 const choices=(key,items)=>items.map(([value,label,d])=>
  `<button type="button" data-field="${key}" data-value="${value}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${label}</button>`).join('');
 
@@ -44,7 +44,7 @@ export function openRoutes({p,node,link,modal,box,save}){
  const buttons=panel.querySelectorAll('[data-field]');
  function draw(){
   for(const b of buttons){
-   const active=b.dataset.field==='exit'?exit:style==='auto'?'curve':style;
+   const active=b.dataset.field==='exit'?exit:style;
    b.setAttribute('aria-pressed',String(active===b.dataset.value));
   }
   const side=axes[exit]?exit:'right',[dx,dy]=axes[side],v=vertical(side);
@@ -52,8 +52,11 @@ export function openRoutes({p,node,link,modal,box,save}){
   const origin=[160-dx*83,50-dy*33];
   const point=([x,y],r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`;
   const ends=(count===1?[1]:[-1,1]).map(k=>[160+dx*83+(v?k*55:0),50+dy*33+(v?0:k*25)]);
-  panel.querySelector('.route-preview').innerHTML=ends.map(pt=>`<path d="${routePath(origin,pt,side,style)}"/>${point(pt,5)}`).join('')+point(origin,8);
+  const ajustable=exit==='auto'&&style==='auto';
+  const directo=ajustable&&items.every(item=>!item.parent||item.dx||item.dy);
+  panel.querySelector('.route-preview').innerHTML=ends.map(pt=>`<path d="${routePath(origin,pt,side,directo?'straight':style)}"/>${point(pt,5)}`).join('')+point(origin,8);
   panel.querySelector('#route-hint').textContent=exit===null||style===null?'Varias opciones en uso':
+   ajustable?'Al mover los temas, la línea busca un camino corto y libre.':
    exit==='auto'?'Salida automática':items[0].parent?'La rama se acomoda al lado elegido.':'Los temas conservan su posición.';
  }
  function select(){

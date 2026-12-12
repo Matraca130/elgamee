@@ -228,7 +228,7 @@ body.focus header{display:none}
 }
 #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target:hover{stroke:#beacff28;stroke-width:12}
 #paths path{stroke-linejoin:round}
-#board .leaf.routed:before{display:none}
+#board .leaf.routed:before,#board .leaf.wire-auto:before{display:none}
 #board .leaf.routed:not(:has(.fold)) .miss-node{left:calc(100% + 2px);right:auto;top:50%}
 #board .leaf.routed:not(:has(.fold)) .flag{left:calc(100% + 30px);right:auto;top:50%}
 #board .leaf.routed.left:not(:has(.fold)) .miss-node{right:calc(100% + 2px);left:auto}
@@ -258,3 +258,13 @@ body.focus header{display:none}
 #board .leaf.vertical-exit .fold{box-shadow:0 0 0 2px #0d1024}
 #board.compact .node.leaf.routed.nested.left:not(:has(.fold)) .miss-node{right:calc(100% + 2px)}
 #board.compact .node.leaf.routed.nested.left:not(:has(.fold)) .flag{right:calc(100% + 30px)}
+/* A conexão permanece visível enquanto o brilho percorre o novo traço. */
+#paths .map-wire,#paths .wire-guide{
+ stroke:#d2c2ff;stroke-width:2.3;stroke-dasharray:6 5;vector-effect:non-scaling-stroke;
+}
+#paths .wire-guide{stroke:#8df9e3;stroke-dasharray:4 5}
+#paths .wire-flash{stroke:#fff;stroke-width:4;stroke-dasharray:1;opacity:0;pointer-events:none}
+#board.linking .node.wire-target{outline:2px solid #8df9e3;outline-offset:4px}
+#board.linking .node.selected{outline:2px solid #c8b2ff;outline-offset:4px}
+#board.linking .node button{pointer-events:none}
+#board.linking .title-text{cursor:crosshair}
