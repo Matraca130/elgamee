@@ -16,7 +16,26 @@
 .rs-topo h2{margin:0;font-size:1.25rem;font-weight:650;letter-spacing:-.025em}
 .rs-topo .rs-fechar{font:1.6rem/1 system-ui;padding:4px 8px}
 .rs-corpo{overflow:auto;overscroll-behavior:contain;padding:20px;flex:1;scrollbar-width:thin;overflow-wrap:anywhere}
-.rs-status{font-size:1.08rem;font-weight:650}
+#rs-abrir[data-alerta]{color:#ffbc95;background:#372624;border-color:#976049;position:relative}
+#rs-abrir[data-alerta]::after{content:"!";position:absolute;right:-4px;top:-5px;border-radius:50%;background:#ffbd8b;color:#331b16;font:bold 14px/17px system-ui;width:17px}
+.rs-status{--tom:#c4cde3;--fundo:#20283b;--borda:#404a65;padding:14px 16px;border:1px solid var(--borda);border-radius:14px;background:var(--fundo);margin-bottom:16px}
+.rs-status[data-tipo=ativo]{--tom:#c8baff;--fundo:#26213f;--borda:#5c5181}
+.rs-status[data-tipo=sucesso]{--tom:#93efd2;--fundo:#142f31;--borda:#32645d}
+.rs-status:is([data-tipo=parcial],[data-tipo=ativar]){--tom:#ffcf87;--fundo:#30281f;--borda:#775c38}
+.rs-status[data-tipo=falha]{--tom:#ffa6ac;--fundo:#351f2a;--borda:#84404e}
+.rs-origem{display:flex;justify-content:space-between;gap:8px;color:#d9deee;font-size:.875rem;font-weight:550;font-variant-numeric:tabular-nums}
+.rs-aviso-ia{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px 8px;align-items:start;margin-top:9px;color:var(--tom)}
+.rs-aviso-ia strong{font-size:1.125rem;line-height:1.32;letter-spacing:-.015em}
+.rs-aviso-ia i,.rs-aviso-ia svg{width:23px;height:23px;display:block}
+.rs-detalhe{font-size:1rem;line-height:1.45;color:#f3f4fa;grid-column:2}
+.rs-detalhe:empty,.rs-totais:empty{display:none}
+.rs-totais{font-size:1rem;font-weight:600;line-height:1.45;margin-bottom:12px}
+.rs-lista>.primary,.rs-repetir{width:100%;min-height:42px}
+.rs-repetir{border:1px solid #5c547b;color:#e0d7ff;background:#282540}
+@media(prefers-reduced-motion:no-preference){
+ .rs-status[data-tipo=ativo] .rs-aviso-ia i{animation:rs-girar 1.5s linear infinite}
+}
+@keyframes rs-girar{to{transform:rotate(360deg)}}
 .rs-painel p{line-height:1.55;font-size:1rem;margin:12px 0;white-space:pre-wrap}
 .rs-texto,.rs-caminho,.rs-painel small,.rs-painel summary{color:#bac4dd}
 .rs-painel summary{cursor:pointer;color:#c9bbff;font-size:.95rem;margin:14px 0}

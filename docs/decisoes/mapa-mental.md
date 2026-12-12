@@ -174,7 +174,7 @@ O campo opcional personaje da página identifica o retrato no catálogo e comple
 
 ### Trocar de microorganismo no modo foco
 
-O menu do título atual usa as unidades do índice de **GP Cursada Microbiología** (página 3 do PDF). Em **Virus**, o aluno escolhe 07 Respiratorios, 08 Hepatitis, 09 VIH, 10 Herpesvirus ou 11 Arbovirosis y zoonosis. Em **Parásitos**, escolhe 12 Intestinales, 13 Tisulares, 14 Zoonóticos ou 15 Ectoparásitos. Posicionar o mouse sobre uma unidade mostra o intervalo de páginas do PDF. O menu usa os mesmos nomes e formas da galeria. Os vetores acompanham o tema correspondente. A busca na primeira tela também aceita siglas. **Volver** ou Esc volta um nível.
+O menu do título atual usa as unidades do índice de **GP Cursada Microbiología** (página 3 do PDF). As duas áreas aparecem juntas, sem uma tela de capas. Basta clicar na unidade. Em **Virus**, o aluno escolhe 07 Respiratorios, 08 Hepatitis, 09 VIH, 10 Herpesvirus ou 11 Arbovirosis y zoonosis. Em **Parásitos**, escolhe 12 Intestinales, 13 Tisulares, 14 Zoonóticos ou 15 Ectoparásitos. A unidade atual fica destacada e o número ao lado do nome indica quantos mapas estão salvos. Posicionar o mouse sobre uma unidade mostra o intervalo de páginas do PDF. O menu usa os mesmos nomes e formas da galeria. Os vetores acompanham o tema correspondente. A busca na primeira tela também aceita siglas. **Volver** ou Esc volta um nível.
 
 Os mapas salvos aparecem primeiro. O identificador do personagem determina a unidade. Para páginas livres, o seletor reconhece nomes, siglas e títulos coletivos como **UNCINARIAS**. Títulos sem correspondência ficam em **Otros mapas**. Se o mesmo nome tiver várias páginas ou formas, o botão mostra a quantidade e abre a escolha por página. Cada uma conserva seu próprio identificador. A navegação só lê as fichas de trabalho e **Crear ficha** usa a mesma operação da galeria. **Mis mapas** continua dando acesso a todas as páginas. A edição do título e a troca de mapa permanecem na mesma tela.
 
@@ -182,7 +182,7 @@ Os mapas salvos aparecem primeiro. O identificador do personagem determina a uni
 
 A entrada **Personajes** abre **Cursada** como galeria. A primeira tela reúne Intestinales, Tisulares, Zoonóticos e Ectoparásitos em Parasitología. Virología tem Respiratorios, Hepatitis, VIH, Herpesvirus e Arbovirus y hantavirus. Cada grupo mostra retratos e a quantidade de nomes aprendidos. **Volver** ou Esc retorna ao ponto da galeria em que o aluno estava. A busca também encontra o nome diretamente, sem exigir a escolha de uma unidade. **Ver todas las fichas** abre os retratos da cursada juntos.
 
-**Mis mapas** abre as páginas salvas em cartões, inclusive páginas livres e títulos personalizados. **Lista** é uma opção temporária. Ao reabrir o seletor, a galeria volta a ser a vista inicial. O seletor usa as mesmas páginas, formas e marcas de progresso. Abrir a galeria ou mudar a vista não cria fichas.
+**Mis mapas** mostra as mesmas unidades do seletor da barra, apenas quando há páginas salvas. A busca percorre todas as páginas na tela de grupos e limita os resultados à unidade escolhida dentro dela. **Lista** é uma opção temporária. Ao reabrir o seletor, os grupos voltam a ser a vista inicial. O seletor usa as mesmas páginas, formas e marcas de progresso. Abrir a galeria ou mudar a vista não cria fichas.
 
 A seleção de 46 nomes segue as videoaulas do segundo parcial de GP Cursada Microbiología, pp. 125–299. É um recorte de estudo. As famílias de carrapatos ficam identificadas e não contam como espécies. O botão **Todos** mantém os 128 desenhos e as fichas anteriores. A mesma espécie em dois estágios vale uma vez em Cursada.
 
@@ -289,6 +289,12 @@ O campo opcional `correccionId` guarda o destino e o título recebe uma cópia d
 O campo opcional `errorInicial` do nó guarda somente a primeira versão de `title` ou `note` para cada marca. A resposta vigente continua no título ou na nota que o restante do mapa usa. Corrigir outra vez mantém a primeira tentativa. A aprovação de uma sugestão de título ou nota na revisão de sessão segue a mesma regra. Apenas abrir a revisão ou dispensar uma sugestão mantém o mapa intacto. A marca é independente da bandeira de Memória e de Olvidos.
 
 ## Revisar sessão
+
+O painel identifica a IA e mostra a verificação de acesso, a espera e o recebimento da resposta. Só conta um item depois de validar todas as partes. **Revisão concluída** indica que todos os itens receberam uma avaliação, inclusive os que exigem correção ou conferência. Se faltarem respostas, a revisão fica parcial. Se nenhuma for válida, o painel avisa que nenhum item foi avaliado. O alerta no botão permanece após fechar o painel até a próxima tentativa.
+
+Depois de 20 segundos sem atividade, o painel avisa sobre a demora. A verificação inicial tem prazo de 30 segundos. Cada consulta pode ficar até três minutos sem atividade. O recebimento de partes da resposta ou o progresso do download renova esse prazo. Uma falha posterior preserva os itens já avaliados. A repetição depende de um clique e abrange o escopo escolhido.
+
+Em **Memória → Revisar tudo**, preparar a pergunta, enviar ao ChatGPT e receber uma resposta no mapa são etapas independentes. Se o envio for externo, o aviso indica onde ler a resposta.
 
 O botão **Revisar sessão** envia para avaliação as alterações textuais desta aba desde a abertura ou desde **Nova sessão**. O registro atravessa recargas na aba e a primeira abertura da cópia pessoal em um navegador vazio. Ele guarda assinaturas dos valores e ignora movimentos, rascunhos vazios, reversões e textos que chegaram apenas pela sincronização. **Revisar ficha inteira** inclui o conteúdo já existente da ficha atual.
 

@@ -2,7 +2,7 @@
 
 Revisado em 12 de dezembro de 2026.
 
-- **[Trocar de mapa](../../dist/mapa-mental.html)**. Clique no título atual, escolha **Virus** ou **Parásitos** e abra uma unidade da [GP Cursada](../decisoes/mapa-mental.md#trocar-de-microorganismo-no-modo-foco). A busca também aceita siglas e títulos salvos.
+- **[Trocar de mapa](../../dist/mapa-mental.html)**. Clique no título atual e escolha diretamente **Intestinales**, **Zoonóticos** ou outra unidade da [GP Cursada](../decisoes/mapa-mental.md#trocar-de-microorganismo-no-modo-foco). **Mis mapas** usa os mesmos grupos. A busca na barra também aceita siglas e títulos salvos.
 
 - **[Linhas do mapa](../decisoes/mapa-mental.md#saída-e-forma-das-linhas).** As sequências reservam o espaço entre os passos. Se um cruzamento persistir, **Ver** no aviso junto ao zoom mostra onde mover o ramo ou ajustar o traçado.
 
@@ -12,7 +12,7 @@ Revisado em 12 de dezembro de 2026.
 
 - **[Erros no mapa](../../dist/mapa-mental.html).** Com **Me equivoqué**, escreva a resposta por cima do primeiro erro ou use **Elegir del mapa** para aproveitar outra palavra da ficha. A corrente localiza a referência. A folha vermelha mantém a primeira tentativa. [Como corrigir e desvincular](../decisoes/mapa-mental.md#erro-e-correção-no-mapa).
 
-- **[Revisar sessão](../../dist/mapa-mental.html).** O botão revisa o conteúdo alterado na aba e destaca as propostas em vermelho. Cada correção requer **OK**. Os iniciadores do Mac e do Windows preparam o Node.js no primeiro uso. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
+- **[Revisar sessão](../../dist/mapa-mental.html).** O painel mostra qual IA está em uso, o tempo de espera e quantos itens receberam uma avaliação válida. Avisa quando a IA está indisponível ou a revisão ficou parcial. Cada correção em vermelho requer **OK**. Em **Memória → Revisar tudo**, o aviso indica se a pergunta aguarda envio ou se a resposta será recebida fora do mapa. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
 
 - **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. Use **Sincronizar com o site** para vincular os mapas à sua conta e acompanhar as edições nos dois sentidos. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).
 

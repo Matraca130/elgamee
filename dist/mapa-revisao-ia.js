@@ -13,6 +13,7 @@ const pergunta = [
 const pendente=motivo=>({estado:'pendente',motivo,correcao:null});
 const incompleto='A IA não devolveu uma avaliação válida para este item.';
 const contexto=itens=>JSON.stringify({itens});
+export const limitePlano=erro=>erro?.limit===true||erro?.status===429||erro?.code==='subscription_sharing_usage_limit_exceeded';
 
 // Fragmentos de um mesmo id vão em chamadas separadas. O orçamento considera
 // aspas, quebras de linha e demais caracteres escapados no JSON final.
@@ -114,7 +115,7 @@ export async function revisarItens(itens,{consultar,signal,progresso,pequeno=fal
    fragmentar(item,maximo):[];
   if(!blocos.length){
    partes.push(pendente(!unico?'Identificador ausente ou repetido.':'Não foi possível enviar o conteúdo completo deste item.'));
-   feitos++;continue;
+   continue;
   }
   for(const dados of blocos){
    let lote=lotes.at(-1);
@@ -126,7 +127,7 @@ export async function revisarItens(itens,{consultar,signal,progresso,pequeno=fal
    lote.push(parte);partes.push(parte);
   }
  }
- if(feitos)progresso?.(feitos,itens.length);
+ const incompletos=new Set();
  let avaliados=0,interrupcao='';
  for(const lote of lotes){
   signal?.throwIfAborted();
@@ -139,8 +140,8 @@ export async function revisarItens(itens,{consultar,signal,progresso,pequeno=fal
     signal?.throwIfAborted();
     if(erro?.name==='AbortError'||!avaliados)throw erro;
     // Preserve o que já foi avaliado e não consuma outras consultas após a falha.
-    interrupcao=erro?.status===429||erro?.code==='subscription_sharing_usage_limit_exceeded'?
-     'A revisão parou no limite de uso do plano.':'A consulta foi interrompida. Tente revisar este item mais tarde.';
+    interrupcao=limitePlano(erro)?'A revisão parou no limite de uso do plano.':
+     erro?.name==='TimeoutError'?'A IA demorou demais para responder.':'A consulta foi interrompida. Tente revisar este item mais tarde.';
    }
   }
   signal?.throwIfAborted();
@@ -150,7 +151,9 @@ export async function revisarItens(itens,{consultar,signal,progresso,pequeno=fal
    const valor=interrupcao?pendente(interrupcao):avaliar(d,porId.get(d.id));
    Object.assign(parte,valor,{texto:d.texto});
    if(valor.estado!=='pendente')avaliados++;
-   if(d.parte===d.partes)feitos++;
+   else incompletos.add(d.id);
+   // Um item só conta quando todas as partes têm avaliações válidas.
+   if(d.parte===d.partes&&!incompletos.has(d.id))feitos++;
   }
   progresso?.(feitos,itens.length);
  }

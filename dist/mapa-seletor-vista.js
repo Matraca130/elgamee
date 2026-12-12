@@ -1,14 +1,26 @@
-import {indiceDeMapas,buscarEnIndice} from './mapa-seletor.js';
+import {indiceDeMapas,buscarEnIndice,gruposDelIndice} from './mapa-seletor.js?v=grupos-1';
 import {personajes,progreso} from './mapa-estudio.js';
 import {rootOf} from './mapa-modelo.js';
 import {icon} from './mapa-icones.js';
 
 const escapar=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const cantidad=n=>n===1?'1 mapa':n+' mapas';
-const caratulas={
- virus:['influenza-a','hepatitis-b'],parasitos:['ascaris-lumbricoides-adulto','toxoplasma-gondii-taquizoito']
-};
 const imagen=id=>'<img src="./'+personajes.get(id).imagen+'" alt="" draggable="false">';
+
+// Las dos áreas se ven a la vez. El primer clic ya abre la unidad.
+export function portadaMapas(grupos,actual){
+ const areas=new Map();
+ for(const {id,area,titulo,paginas,referencia,numero} of grupos){
+  if(!areas.has(area))areas.set(area,[]);
+  const n=paginas.length,activo=paginas.some(p=>p.id===actual);
+  const ayuda=referencia?numero+' · '+titulo+' · '+referencia:titulo;
+  areas.get(area).push(`<button type="button" class="mp-grupo" data-bloque="${id}" title="${ayuda}"
+   aria-label="${titulo}${n?', '+cantidad(n):''}" ${activo?'aria-current="true"':''}>
+   <span>${titulo}</span>${n?'<b>'+n+'</b>':''}</button>`);
+ }
+ return [...areas].map(([area,botones])=>`<section class="mp-area">
+  ${area?'<h3>'+area+'</h3>':''}<div>${botones.join('')}</div></section>`).join('');
+}
 
 // La ruta sólo vive mientras esté abierto el selector. Cada paso conserva
 // la posición y el botón de origen, incluso tras una búsqueda.
@@ -16,27 +28,10 @@ export function selectorRapido(picker,{paginas,actual,retrato}){
  const grid=picker.querySelector('#map-grid'),busca=picker.querySelector('#map-find');
  const ruta=picker.querySelector('.map-route'),volver=ruta.querySelector('button');
  const pila=[];
- let indice;
- function portada(){
-  const areas=indice.areas.map(a=>{
-   const desde=a.unidades[0].numero,hasta=a.unidades.at(-1).numero;
-   return `<button type="button" class="map-area ${a.id}" data-area="${a.id}">
-    <span class="map-portraits">${caratulas[a.id].map(imagen).join('')}</span>
-    <strong>${a.titulo}</strong><small>Unidades ${desde}–${hasta}</small>
-   </button>`;
-  }).join('');
-  const otros=indice.otros.reduce((n,i)=>n+i.paginas.length,0);
-  return areas+(otros?`<button type="button" class="map-row map-other" data-area="otros">
-   ${icon('folder')}Otros mapas<small>${otros}</small></button>`:'');
- }
- function unidades(area){
-  return area.unidades.map(u=>{
-   const n=u.items.reduce((n,x)=>n+x.paginas.length,0);
-   const retrato=u.items.find(x=>x.ficha)?.ficha;
-   return `<button type="button" class="map-row" data-unit="${u.id}" title="${u.referencia}">
-    <span class="map-number">${u.numero}</span><strong>${u.titulo}</strong>
-    ${n?'<small>'+cantidad(n)+'</small>':''}${retrato?imagen(retrato):''}</button>`;
-  }).join('');
+ let indice,grupos;
+ function actualizarIndice(){
+  indice=indiceDeMapas(paginas());
+  grupos=gruposDelIndice(indice);
  }
  function tarjeta(item){
   const {nombre,ficha,paginas}=item,p=paginas[0],n=paginas.length;
@@ -67,16 +62,14 @@ export function selectorRapido(picker,{paginas,actual,retrato}){
    const item=indice.items.find(x=>x.id===paso.copies);
    if(!item){pila.pop();return render()}
    titulo=item.nombre;tipo='rows';html=opciones(item);
-  }else if(paso?.unit||paso?.area==='otros'){
-   const unidad=indice.areas.flatMap(a=>a.unidades).find(u=>u.id===paso.unit);
-   titulo=unidad?unidad.numero+' · '+unidad.titulo:'Otros mapas';
-   tipo='items';html=(unidad?.items||indice.otros).map(tarjeta).join('');
-  }else if(paso?.area){
-   const area=indice.areas.find(a=>a.id===paso.area);
-   titulo=area.titulo;tipo='rows';html=unidades(area);
+  }else if(paso?.unit){
+   const unidad=grupos.find(u=>u.id===paso.unit);
+   if(!unidad){pila.pop();return render()}
+   titulo=unidad.numero?unidad.numero+' · '+unidad.titulo:unidad.titulo;
+   tipo='items';html=unidad.items.map(tarjeta).join('');
   }else if(busca.value.trim()){
    tipo='items';html=buscarEnIndice(indice,busca.value).map(tarjeta).join('');
-  }else html=portada();
+  }else html=portadaMapas(grupos,actual());
   busca.parentElement.hidden=!!paso;ruta.hidden=!paso;
   ruta.querySelector('strong').textContent=titulo;
   grid.dataset.view=tipo;
@@ -103,18 +96,18 @@ export function selectorRapido(picker,{paginas,actual,retrato}){
  };
  return {
   abrir(){
-   pila.length=0;busca.value='';indice=indiceDeMapas(paginas());render();
+   pila.length=0;busca.value='';actualizarIndice();render();
   },
   actualizar(){
    const scroll=grid.scrollTop,i=[...grid.querySelectorAll('button')].indexOf(document.activeElement);
-   indice=indiceDeMapas(paginas());render();grid.scrollTop=scroll;if(i>=0)enfocar(i);
+   actualizarIndice();render();grid.scrollTop=scroll;if(i>=0)enfocar(i);
   },
   atras,
   navegar(btn){
    if(btn===volver)return atras();
-   const {area,unit,copies}=btn.dataset;
-   if(!area&&!unit&&!copies)return false;
-   pila.push({area,unit,copies,scroll:grid.scrollTop,indice:[...grid.querySelectorAll('button')].indexOf(btn)});
+   const {bloque:unit,copies}=btn.dataset;
+   if(!unit&&!copies)return false;
+   pila.push({unit,copies,scroll:grid.scrollTop,indice:[...grid.querySelectorAll('button')].indexOf(btn)});
    render();enfocar();return true;
   }
  };

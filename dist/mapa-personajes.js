@@ -1,3 +1,5 @@
+import {indiceDeMapas,gruposDelIndice} from './mapa-seletor.js?v=grupos-1';
+import {portadaMapas} from './mapa-seletor-vista.js?v=grupos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';
 import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js';
 import {agrupaciones} from './mapa-agrupaciones-panel.js';
@@ -201,7 +203,19 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
   $('.ce-grupos').hidden=modo==='mapas';
   if(modo==='todos')atlas();
   else if(modo==='mapas'){
-   grid.innerHTML=buscarMapas(mapas(),input.value).map(x=>tarjetaMapa(x,actualId(),retrato)).join('');
+   const guardados=mapas();
+   const unidades=gruposDelIndice(indiceDeMapas(guardados.map(x=>x.p))).filter(g=>g.paginas.length);
+   const unidad=unidades.find(g=>g.id===bloque);
+   if(!unidad)bloque='';
+   ruta.hidden=!unidad;
+   ruta.querySelector('strong').textContent=unidad?.titulo||'';
+   if(!unidad&&!lista&&!input.value.trim())grid.innerHTML=portadaMapas(unidades,actualId());
+   else{
+    const seleccion=unidad&&new Set(unidad.paginas);
+    const visibles=seleccion?guardados.filter(x=>seleccion.has(x.p)):guardados;
+    grid.innerHTML=buscarMapas(visibles,input.value).map(x=>tarjetaMapa(x,actualId(),retrato)).join('');
+    if(lista&&!unidad&&!input.value.trim())vista.innerHTML=icon('layout')+'Grupos';
+   }
   }else foco();
   $('.ce-vacio').hidden=!!(grid.childElementCount||$('.ce-extras'));
   scroller.scrollTop=scroll;
