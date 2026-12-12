@@ -46,8 +46,8 @@
 <link rel="stylesheet" href="./mapa-galaxia-nodos.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-paineis.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-ciclos.css?v=espacio-1">
-<link rel="stylesheet" href="./mapa-menu-seleccion.css?v=raton-1">
-<script type="module" src="./mapa-mental.js?v=profundidad-1"></script>
+<link rel="stylesheet" href="./mapa-menu-seleccion.css?v=iconos-1">
+<script type="module" src="./mapa-mental.js?v=iconos-1"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
 </head>
 <body>
@@ -211,8 +211,10 @@
  <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
   <output aria-live="polite"></output>
   <div id="tamano-varias"></div>
-  <button type="button" id="raton-palabras" hidden lang="es" aria-label="Palabras" title="Agregar palabras en este tema"><i data-i="flow"></i>Palabras</button>
-  <button type="button" id="raton-flecha" hidden lang="es"><i data-i="link"></i>Conectar</button>
+  <button type="button" data-raton="agrupar" aria-label="Agrupar" data-i="folder"></button>
+  <button type="button" data-raton="pulse" aria-label="Essencial" aria-pressed="false" data-i="star"></button>
+  <button type="button" data-raton="conectar" aria-label="Conectar" data-i="link"></button>
+  <button type="button" data-raton="subciclo" aria-label="Adicionar subciclo" aria-haspopup="dialog" data-i="orbit"></button>
   <button type="button" id="ba-limpar" class="ba-rapida">Limpar</button>
   <button type="button" id="ba-juntar" class="ba-rapida" disabled>Juntar</button>
   <button data-do="tramo-multi" aria-label="Secuencia" lang="es" title="Crear una secuencia con las palabras marcadas" hidden><i data-i="cycle"></i>Secuencia</button>
@@ -230,7 +232,7 @@
     <button id="g-mover" hidden><i data-i="folder"></i>Agrupar aqui</button>
    </div>
   </div>
-  <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i><span id="raton-borrar" aria-live="polite">Apagar</span></button>
+  <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
   <button data-do="select" title="Sair da seleção (Esc)" data-i="close"></button>
  </div>
  <div id="tramo-bar" class="shelf" lang="es" role="toolbar" aria-label="Crear secuencia" hidden>

@@ -6,7 +6,7 @@ Revisado em 12 de dezembro de 2026.
 
 - **[Atalhos do mapa](../../dist/mapa-mental.html)**. Pare o mouse sobre uma palavra, uma etapa ou uma das palavras marcadas. O menu oferece ações para a seleção atual e permite entrar em ciclos e subciclos. [Como usar](../decisoes/mapa-mental.md#ações-junto-da-palavra).
 
-- **[Seleção com o botão direito](../../dist/mapa-mental.html)**. Arraste um retângulo ou clique nas palavras para marcar e desmarcar. Ao soltar, use o menu junto ao cursor para agrupar, ajustar o texto, destacar, conectar ou apagar.
+- **[Seleção com o botão direito](../../dist/mapa-mental.html)**. Arraste um retângulo ou clique nas palavras para marcar e desmarcar. Ao soltar, o mapa mantém o zoom e mostra quatro ícones junto ao cursor para agrupar, marcar como essencial, conectar ou adicionar um subciclo.
 
 - **[Setas pontilhadas](../../dist/mapa-mental.html)**. Passe o mouse sobre uma palavra e clique na corrente laranja no canto superior direito. Toque em cada destino e use **Listo** ou **Esc** para terminar. [Como funciona](../decisoes/mapa-mental.md#saída-e-forma-das-linhas).
 

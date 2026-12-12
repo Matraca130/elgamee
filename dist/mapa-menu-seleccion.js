@@ -1,3 +1,22 @@
+import {impedimentoFlecha} from './mapa-modelo.js?v=atajos-2';
+
+// Los cuatro iconos conservan su posición aunque cambie la selección.
+// Una etapa solo puede recibir un subciclo propio, nunca el de otra rama.
+export function accionesRaton(p,grafo,ids){
+ const nodos=ids.map(id=>grafo.map.get(id));
+ const validos=nodos.length>0&&nodos.every(q=>q?.n.parent&&q.el);
+ const etapa=validos&&nodos.length===1&&!!nodos[0].etapa;
+ const estrellas=nodos.filter(q=>q?.n.pulse).length;
+ return {
+  agrupar:validos&&!nodos.some(q=>q.etapa),
+  pulse:validos,
+  conectar:validos&&(ids.length===1||ids.length===2&&!impedimentoFlecha(p,...ids)),
+  subciclo:etapa,
+  abrir:etapa&&!!nodos[0].n.ciclo,
+  marcado:!estrellas?'false':estrellas===nodos.length?'true':'mixed'
+ };
+}
+
 // El tablero y la barra comparten el origen de main. Las medidas del puntero
 // y de los títulos ya incluyen el zoom, así que se comparan en el viewport.
 function posiciones(punto,inicio,fin,tamano){
