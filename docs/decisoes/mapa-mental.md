@@ -26,6 +26,12 @@ Selecione um tópico e toque na estrela **Brilho contínuo** para manter a ideia
 
 As luzes seguem as curvas desenhadas no mapa, com até dez trajetos principais e oito secundários. A órbita e os destaques usam o relógio da página para manter a continuidade durante a digitação. Os efeitos não alteram as coordenadas de leitura e não recebem cliques. Os testes ficam em `tests/mapa-efeitos.test.mjs`.
 
+### Onda de conclusão
+
+Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda. Em **Cursada**, **Lo sé** acende uma onda menor sobre o retrato visível e mantém a marca de nome independente da conclusão dos temas.
+
+O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e 0,84 s no catálogo. O desenho acompanha o centro do retrato, fica atrás dos tópicos e usa uma só camada temporária. Pausar as animações ou usar movimento reduzido impede o efeito. A repetição não altera o histórico nem as marcações. O teste de ciclo de vida fica em `tests/mapa-plasma.test.mjs`.
+
 ## ChatGPT
 
 O usuário escolhe incluir o ramo, a página ou somente a pergunta. O fluxo de cópia abre o ChatGPT, com opção de salvar o endereço da conversa localmente. Nos clientes que expõem o envio à conversa, aparece uma ação direta. O ditado usa reconhecimento de voz do navegador quando disponível. O microfone só inicia por ação do usuário.
