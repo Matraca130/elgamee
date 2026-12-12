@@ -28,7 +28,7 @@ export function seleccionMultiple({board,grafo,barra,marco,cancelar,aoMudar,perm
   ids=siguientes;
   total.textContent=ids.size===0?'Clique nas palavras ou arraste':ids.size===1?'1 selecionada':ids.size+' selecionadas';
   boton.disabled=!ids.size;
-  barra.querySelector('[data-do="tramo-multi"]').hidden=ids.size!==2||!!barra.classList?.contains('g-ativo');
+  barra.querySelector('[data-do="tramo-multi"]').hidden=ids.size<2||!!barra.classList?.contains('g-ativo');
   if(agrupar)agrupar.disabled=!ids.size;
   aoMudar?.(ids,!!arrastre);
  }

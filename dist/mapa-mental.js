@@ -1,6 +1,7 @@
+import {navegacionMapa} from './mapa-volver.js';
 import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
 import {atajosDelMapa} from './mapa-atajos.js';
-import {controleAbas} from './mapa-abas.js';
+import {controleAbas} from './mapa-abas.js?v=ficha-1';
 import {limpiarPares} from './mapa-pares.js';
 import {abrirRevisao} from './mapa-revisar-painel.js';
 import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1';
@@ -24,22 +25,22 @@ import {agruparVarias} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais,sinalGrupo,realceGrupos,resumoGrupo} from './mapa-grupo-visual.js';
 import {grupoNoMapa} from './mapa-reagrupar.js?v=agrupar-3';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
-import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js';
+import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
 import {editorCiclo} from './mapa-ciclo.js?v=continuidad-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=versoes-1';
-import {abasDoMapa,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=tamano-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=galeria-1';
-import {createMapSync} from './mapa-sync.js?v=abas-1';
+import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=ficha-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=galeria-2';
+import {createMapSync} from './mapa-sync.js?v=ficha-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=continuidad-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
-import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
+import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=continuidad-1';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=ficha-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
 import {memoria} from './mapa-memoria.js?v=pares-1';
@@ -91,7 +92,7 @@ let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFi
 let originals,loadError=false,toastTimer,miniProjection,sync;
 const historyStack=[],future=[],sizes=new Map();
 const page=()=>book.pages.find(p=>p.id===book.current),root=()=>rootOf(page()),selected=()=>find(page(),chosen);
-const rapido=destinoRapido();
+const rapido=destinoRapido(),navegacion=navegacionMapa();
 function indicarDestino(){
  const alvo=rapido.obter(page()),botao=$('.tools .add');
  const destino=alvo.parent?' em «'+alvo.title+'»':' no centro';
@@ -108,7 +109,7 @@ try{
  originals=localStorage.getItem(KEY);
  // Una copia del ZIP solo inicia un navegador vacío. Las ediciones posteriores prevalecen.
  if(conPlan&&!originals)originals=await abrirCopia();
- book=originals?readBook(JSON.parse(originals)):initial();
+ book=originals?leerTrabajo(JSON.parse(originals)):initial();
 }catch{book=initial();loadError=true}
 let lecturaPendiente;
 const abas=controleAbas({key:KEY,initial:originals,protegida:temConversaLocal});
@@ -125,15 +126,15 @@ const sessaoRevisao=criarSessao(book);
 // reemplazar la copia local. Posponer el dibujo hasta terminar el gesto.
 function guardarLocal(actual){
  const estado=$('#saved');
- const unido=abas.save(actual);
+ const unido=abas.save(guardadoLocal(actual));
  clearTimeout(lecturaPendiente);lecturaPendiente=null;
  if(estado.dataset.falhaLocal){
   delete estado.dataset.falhaLocal;
   mostrarEstado('local','Salvo neste navegador');
  }
  if(!unido)return actual;
- if(unido.conflicts)notify('Se conservaron ambas versiones. Podés revisarlas en la pestaña.');
- return unido.book;
+ if(unido.conflicts)notify('Se conservaron ambos cambios. Revisá Recuperar apuntes en el menú de guardado o la lista de páginas.');
+ return libroDeTrabajo(unido.book,actual.pages);
 }
 function falloLocal(){
  const status=$('#saved');
@@ -171,7 +172,7 @@ if(!estatico)try{
  if(!retomadaMapa.ultima(book)&&sessionStorage.getItem(inicio)===JSON.stringify(book))hadLocal=false;
  else sessionStorage.removeItem(inicio);
 }catch{}
-const initialBook=JSON.stringify(book);
+const initialBook=JSON.stringify(libroCompleto(book));
 const timer=tempoDeEstudo({page,book:()=>book,save:()=>persist(false),notify});
 persist(false);
 function remember(before,correcao){
@@ -203,10 +204,13 @@ for(const event of ['pointerup','pointercancel'])document.addEventListener(event
  if(pendingTitle)requestAnimationFrame(flushTitle);
 });
 function commit(change,fit=true,defer=false,anchorId,correcao){
- const before=JSON.stringify(book),oldPage=page();
+ const before=JSON.stringify(book),oldPage=page(),oldChosen=chosen;
  change();
  limpiarPares(page());
- if(oldPage!==page())suspendStudy(oldPage);
+ if(oldPage!==page()){
+  if(book.pages.includes(oldPage))navegacion.guardarFicha(oldPage.id,oldChosen,autoFit?null:view,board);
+  suspendStudy(oldPage);
+ }
  if(before!==JSON.stringify(book)){remember(before,correcao);persist()}
  if(defer){pendingTitle=true;pendingAnchor=anchorId}else render(fit,anchorId);
 }
@@ -214,24 +218,39 @@ function rewind(back){
  const [from,to]=back?[historyStack,future]:[future,historyStack];
  if(!from.length)return;
  memory.stop();
- const previous=book.current,answers=new Map(book.pages.map(p=>[p.id,p.explanation]));
+ const previous=book.current,answers=new Map(libroCompleto(book).pages.map(p=>[p.id,p.explanation]));
  const registro=from.pop(),next=JSON.parse(registro.before??registro);
  const alvo=registro.correcao;
  const reverter=alvo&&answers.get(alvo.id)===alvo.esperado;
- const proximoTexto=reverter?next.pages.find(p=>p.id===alvo.id)?.explanation:undefined;
- restoreStudyAfterUndo(book,next);
+ const proximoTexto=reverter?libroCompleto(next).pages.find(p=>p.id===alvo.id)?.explanation:undefined;
+ restoreStudyAfterUndo(libroCompleto(book),libroCompleto(next));
  if(book.repaso)next.repaso=book.repaso;
  const anterior=JSON.stringify(book);
  to.push(reverter?{before:anterior,correcao:{id:alvo.id,esperado:proximoTexto}}:anterior);
  book=next;chosen=null;
  // O histórico do mapa não desfaz o texto ou o ditado que veio depois.
- for(const p of book.pages)if(answers.has(p.id)&&!(reverter&&p.id===alvo.id))p.explanation=answers.get(p.id);
+ for(const p of libroCompleto(book).pages)if(answers.has(p.id)&&!(reverter&&p.id===alvo.id))p.explanation=answers.get(p.id);
  setTool('select');persist();render(autoFit||previous!==book.current);
 }
-function openPage(id){
+function openPage(id,origen,retorno){
  titles.finish(true);memory.stop();
- if(book.current!==id)suspendStudy(page());
- book.current=id;chosen=null;setTool('select');persist();render(true);
+ if(book.current!==id){
+  if(!retorno)navegacion.guardarFicha(book.current,chosen,autoFit?null:view,board);
+  suspendStudy(page());
+ }
+ navegacion.registrar(origen);
+ book.current=id;chosen=null;setTool('select');persist();
+ if(retorno?.vista){view=retorno.vista;autoFit=false}
+ render(!retorno?.vista);
+ if(retorno?.elegido&&graph.map.get(retorno.elegido)?.el)choose(retorno.elegido);
+}
+function volver(){
+ titles.finish(true);
+ const destino=navegacion.volver(book,board);
+ if(destino.tipo==='personajes')fichas.abrir('clase',destino);
+ else if(destino.tipo==='lista')fichas.abrir('mapas',destino);
+ else if(destino.tipo==='mapa')openPage(destino.id,null,destino);
+ else search(destino);
 }
 function celebrarFicha(aprendido=false){
  const p=page();
@@ -239,30 +258,29 @@ function celebrarFicha(aprendido=false){
   ondaBranca(board,nodes.querySelector('.center .halo'));
  }
 }
-// Mantener la versión elegida al ir a otra pestaña y volver en esta sesión.
-const escolhas=new Map();
 const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
- mapas:()=>abasDoMapa(book,escolhas),actual:()=>book.current,retrato,
- abrirMapa:id=>{
+ mapas:()=>book.pages.map(p=>({p,versoes:[p]})),actual:()=>book.current,retrato,
+ abrirMapa:(id,origen)=>{
   if(!book.pages.some(p=>p.id===id)){notify('El mapa cambió. Volvé a abrir Mis mapas.');return}
-  openPage(id);celebrarFicha();
+  openPage(id,origen);celebrarFicha();
  },
  celebrar:(alvo,dialog)=>ondaBranca(board,alvo,dialog),
  registrar:(clave,valor)=>{
   book.repaso={...book.repaso,[clave]:valor};
   persist();
- },elegir:(id,aprendido)=>{
- titles.finish(true);memory.stop();chosen=null;setTool('select');
- const existente=abasDoMapa(book,escolhas).find(({p})=>p.personaje===id)?.p;
- if(existente){openPage(existente.id);celebrarFicha(aprendido);return}
+ },elegir:(id,aprendido,origen)=>{
+ titles.finish(true);memory.stop();setTool('select');
+ const existente=book.pages.find(p=>p.personaje===id);
+ if(existente){openPage(existente.id,origen);celebrarFicha(aprendido);return}
  const p=fichaNueva(id);
- if(book.pages.some(q=>q.id===p.id))p.id=uid();
- commit(()=>{book.pages.push(p);book.current=p.id;sessaoRevisao.receber(book)});
+ if(libroCompleto(book).pages.some(q=>q.id===p.id))p.id=uid();
+ commit(()=>{book.pages.push(p);book.current=p.id;chosen=null;sessaoRevisao.receber(book)});
+ navegacion.registrar(origen);
  if(aprendido)celebrarFicha(true);
  notify('Agregá tus palabras con + y marcá cada tema al terminar.');
 }});
-// O nome continua editável. A indicação de versão nunca é gravada no título.
-function rotulosDeVersao(paginas=book.pages){
+// Páginas livres podem ter o mesmo nome sem pertencer ao mesmo personagem.
+function rotulosDePagina(paginas=book.pages){
  const grupos=new Map(),labels=new Map();
  for(const p of paginas){
   const name=rootOf(p).title.trim().toLowerCase();
@@ -282,16 +300,11 @@ function renderTabs(){
  fichas.actualizar();
  document.title=root().title+' · Mapa mental · Atlas Viral';
  const ativa=page();
- if(ativa.personaje)escolhas.set(ativa.personaje,ativa.id);
- const abas=abasDoMapa(book,escolhas),labels=rotulosDeVersao(abas.map(a=>a.p));
- tabs.innerHTML=abas.map(({p,versoes})=>{
-  const tab=`<button data-id="${p.id}" class="tab" ${p===ativa?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${labels.has(p)?'<small class="map-version">'+labels.get(p)+'</small>':''}${p===ativa?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`;
-  if(versoes.length===1)return tab;
-  const titulo='Ver '+versoes.length+' versiones de '+escape(rootOf(p).title);
-  return `<div class="tab-set">${tab}<button type="button" lang="es" class="versions" data-versions="${p.personaje}" title="${titulo}" aria-label="${titulo}">${icon('pages')}${versoes.length} versiones</button></div>`;
+ const labels=rotulosDePagina();
+ tabs.innerHTML=book.pages.map(p=>{
+  return `<button data-id="${p.id}" class="tab" ${p===ativa?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${labels.has(p)?'<small class="map-version">'+labels.get(p)+'</small>':''}${p===ativa?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`;
  }).join('');
- const aba=tabs.querySelector('[aria-current]');
- (aba?.closest('.tab-set')||aba)?.scrollIntoView({inline:'nearest',block:'nearest'});
+ tabs.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
 }
@@ -376,7 +389,7 @@ function refreshPoints(id){
 }
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
- if(tool==='multi'&&!grupo.vigente())setTool('select');
+ if((tool==='tramo'&&!tramo.vigente())||(tool==='multi'&&!grupo.vigente()))setTool('select');
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
@@ -909,7 +922,7 @@ function newPage(duplicate=false){
    const title=$('#title').value.trim();if(!title)return false;
    const src=book.pages.find(p=>p.id===$('#source').value);
    const p=copyPage(src,title,$('#mode').value);
-   chosen=null;setTool('select');commit(()=>{book.pages.push(p);book.current=p.id});
+   setTool('select');commit(()=>{book.pages.push(p);book.current=p.id;chosen=null});
   },'Criar página');
  $('#mode').onchange=e=>$('#sourceWrap').hidden=e.target.value==='empty';
 }
@@ -942,11 +955,12 @@ board.addEventListener('pointerover',e=>{
 });
 board.addEventListener('pointerleave',()=>grupo.prever());
 const tramo=tramoEnMapa({
- board,barra:$('#tramo-bar'),page,commit,notify,editar:secuencia,salir:()=>setTool('select')
+ board,barra:$('#tramo-bar'),page,grupos:()=>grupos,commit,editar:secuencia,salir:()=>setTool('select'),
+ notify:msg=>{if(!$('#saved').dataset.falhaLocal)notify(msg)}
 });
-function iniciarTramo(n=null){
+function iniciarTramo(ids=[]){
  titles.finish(true);flushTitle();memory.lists.cancel();recent=null;
- choose(null);setTool('tramo');tramo.activar(n);
+ choose(null);setTool('tramo');tramo.activar(ids);
 }
 function iniciarMultiple(n){
  const previo=selected();
@@ -1007,97 +1021,116 @@ function erasePage(){
  const n=root(),p=page();
  if(book.pages.length===1){notify('Crie outra página antes de excluir a última.');return}
  const size=descendants(p,n.id).size-1;
- modal('Excluir página?',`<p>Remover <b>${escape(n.title)}</b>${size?' e '+size+' subtópico'+(size===1?'':'s'):''}? Você pode desfazer esta ação.</p>`,()=>{
+ const hayResguardo=book.resguardos?.some(q=>q.personaje===p.personaje);
+ modal('Excluir página?',`<p>Remover <b>${escape(n.title)}</b>${size?' e '+size+' subtópico'+(size===1?'':'s'):''}? Você pode desfazer esta ação.</p>${hayResguardo?'<p lang="es">Un apunte anterior quedará como ficha de trabajo.</p>':''}`,()=>{
+  if(p!==page()){notify('La ficha cambió. Volvé a abrir el menú.');return}
   suspendStudy(p);
   chosen=null;commit(()=>{
    const index=book.pages.indexOf(p);book.pages.splice(index,1);book.current=book.pages[Math.max(0,index-1)].id;
+   if(hayResguardo)book=libroDeTrabajo(libroCompleto(book),book.pages);
   });
  },'Excluir',true);
 }
-function verVersoes(personaje){
- const grupo=abasDoMapa(book,escolhas).find(({p})=>p.personaje===personaje);
- if(!grupo)return;
- const {p,versoes}=grupo,ativa=book.current===p.id;
- const repetidas=ativa?copiasDaFicha(book,temConversaLocal):new Set();
- const todas=versoes.map((q,i)=>{
-  const nome=escape(rootOf(q).title);
-  const marca=ativa&&q===p?'Abierta':repetidas.has(q.id)?'Mismos apuntes':'';
-  return `<button type="button" data-versao="${q.id}" ${ativa&&q===p?'aria-current="page"':''}>
-   ${retrato(q)}<span><strong>${i+1} · ${nome}</strong><small>${resumoVersao(q)}</small>
-   ${marca?'<small class="version-current">'+marca+'</small>':''}</span></button>`;
+function verResguardos(){
+ const lista=book.resguardos||[];
+ const filas=lista.map(p=>{
+  const muestra=p.explanation||p.nodes.find(n=>n.note)?.note||p.memory?.find(m=>m.text)?.text||
+   p.nodes.filter(n=>n.parent&&n.parent!==rootOf(p).id).slice(-4).map(n=>n.title).join(' · ');
+  return `<button type="button" data-resguardo="${p.id}">${retrato(p)}
+   <span><strong>${escape(rootOf(p).title)}</strong><small>${resumoVersao(p)}</small>
+   ${muestra?'<small>'+escape(muestra.slice(0,110))+'</small>':''}</span></button>`;
  }).join('');
- modal('Versiones de la ficha',`<div lang="es"><p>Elegí cuál abrir. Todas tus versiones se conservan en una sola pestaña.</p>
-  <div class="results version-list">${todas}</div>
-  ${repetidas.size?`<button type="button" id="version-clean" class="version-clean">${icon('pages')}Revisar copias con los mismos apuntes (${repetidas.size})</button>`:''}</div>`);
- box.querySelector('.version-list').onclick=e=>{
-  const b=e.target.closest('[data-versao]');if(!b)return;
-  const q=book.pages.find(q=>q.id===b.dataset.versao&&q.personaje===personaje);
-  box.close();
-  if(q)openPage(q.id);else notify('La ficha cambió. Volvé a abrir las versiones.');
- };
- if(repetidas.size)$('#version-clean').onclick=()=>{
-  if(book.current!==p.id){box.close();notify('La ficha cambió. Volvé a abrir las versiones.');return}
-  const numeros=versoes.flatMap((q,i)=>repetidas.has(q.id)?[i+1]:[]).join(', ');
-  modal('¿Unir las copias?',`<p lang="es">Se conserva la versión ${versoes.indexOf(p)+1} de <b>${escape(rootOf(p).title)}</b>. Se retiran ${repetidas.size===1?'la versión':'las versiones'} ${numeros}.</p>
-   <p lang="es">Tienen los mismos apuntes, marcas e historial. Solo pueden cambiar la posición de las palabras y las ramas plegadas. Podés usar Deshacer para recuperarlas.</p>`,
-   confirmarUniao(copiasDaFicha,repetidas,'Copias reunidas. Se conservó la versión abierta.'),'Unir copias');
+ modal('Recuperar apuntes',`<div lang="es"><p>Estos apuntes quedaron guardados aparte. Elegí uno para revisarlo antes de usarlo.</p>
+  <div class="results resguardos">${filas}</div><button type="button" id="regresar-copias">Volver</button></div>`);
+ $('#regresar-copias').onclick=backup;
+ box.querySelector('.resguardos').onclick=e=>{
+  const id=e.target.closest('[data-resguardo]')?.dataset.resguardo;
+  if(!id)return;
+  const ficha=lista.find(p=>p.id===id);
+  const activa=book.pages.find(p=>p.personaje===ficha.personaje);
+  if(!book.resguardos?.includes(ficha)||!activa){backup();return}
+  const vista=outline(ficha,rootOf(ficha).id);
+  modal('¿Usar estos apuntes?',`<div lang="es"><p>La ficha actual de <b>${escape(rootOf(activa).title)}</b> quedará guardada acá. Podés recuperarla cuando quieras.</p>
+   <details open><summary>${resumoVersao(ficha)}</summary><div class="vista-apuntes">${escape(vista)}
+${escape(ficha.explanation)}
+${escape(ficha.memory.map(m=>m.text).filter(Boolean).join('\n'))}</div></details>
+   <button type="button" id="volver-resguardos">Volver</button></div>`,()=>{
+    if(!book.resguardos?.includes(ficha)||!book.pages.includes(activa)){
+     notify('La ficha cambió. Revisá los apuntes nuevamente.');backup();return false;
+    }
+    memory.stop();setTool('select');
+    commit(()=>{suspendStudy(activa);recuperarFicha(book,ficha);chosen=null});
+    notify('Ficha recuperada. Podés deshacer el cambio.');
+   },'Usar esta ficha');
+  $('#volver-resguardos').onclick=verResguardos;
  };
 }
-function search(){
+function search(anterior){
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  modal('Buscar nos mapas',`<input type="search" id="query" aria-label="Buscar" placeholder="Tópico ou palavra das notas"><div id="hits" class="results"></div>`);
  const fill=()=>{
-  const query=clean($('#query').value.trim()),results=[],abas=abasDoMapa(book,escolhas);
-  const labels=rotulosDeVersao();
-  const coincide=n=>clean(n.title+' '+n.note).includes(query);
-  for(const {p,versoes} of abas){
-   // Un resultado por palabra compartida. Las notas diferentes siguen disponibles.
-   const vistas=new Set();
-   for(const q of [p,...versoes.filter(q=>q!==p)])for(const n of q.nodes){
-    if(!coincide(n))continue;
-    const clave=JSON.stringify([n.id,n.parent,n.title,n.note]);
-    if(vistas.has(clave))continue;
-    vistas.add(clave);results.push({p:q,n});
+  const query=clean($('#query').value.trim()),results=[],labels=rotulosDePagina();
+  for(const p of book.pages){
+   for(const n of p.nodes){
+    if(clean(n.title+' '+n.note).includes(query))results.push({p,n});
    }
   }
   $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}${labels.has(p)?' · '+labels.get(p):''}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
   $('#hits').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
-   const {p,n}=results[+b.dataset.hit];box.close();
+   const origen={tipo:'busqueda',texto:$('#query').value,scroll:$('#hits').scrollTop};
+   const {p,n}=results[+b.dataset.hit];
+   if(!book.pages.includes(p)){fill();return}
+   box.close();
    for(let at=find(p,n.parent);at;at=find(p,at.parent))at.collapsed=false;
-   openPage(p.id);
+   openPage(p.id,origen);
    choose(n.id);const item=graph.map.get(n.id);
    if(view.z<.95){
     const f=frame();view={x:f.cx-item.x,y:f.cy-item.y,z:1};autoFit=false;transform();
    }
   };
  };
+ if(anterior)$('#query').value=anterior.texto||'';
  $('#query').oninput=fill;fill();
+ if(anterior)$('#hits').scrollTop=anterior.scroll||0;
  box.querySelector('form').onsubmit=e=>{e.preventDefault();$('#hits button')?.click()};
 }
 function confirmarUniao(calcular,selecionadas,mensagem){
  const ativa=book.current;
  return ()=>{
-  const atuais=calcular(book,temConversaLocal);
+  const atuais=calcular(libroCompleto(book),temConversaLocal);
   if(ativa!==book.current||atuais.size!==selecionadas.size||[...atuais].some(id=>!selecionadas.has(id))){
    notify('Os mapas mudaram. Confira as cópias novamente.');backup();return false;
   }
-  commit(()=>{book.pages=book.pages.filter(p=>!atuais.has(p.id))},false);
+  commit(()=>{
+   const completo=libroCompleto(book);
+   completo.pages=completo.pages.filter(p=>!atuais.has(p.id));
+   book=libroDeTrabajo(completo,book.pages);
+  },false);
   notify(mensagem);
  };
 }
 function backup(){
- const repetidas=copiasIguais(book,temConversaLocal);
- const posicoes=outrasPosicoes(book,temConversaLocal);
+ const completo=libroCompleto(book);
+ const repetidas=copiasIguais(completo,temConversaLocal);
+ const posicoes=outrasPosicoes(completo,temConversaLocal);
+ const iguales=copiasDaFicha(completo,temConversaLocal);
  const resumo=repetidas.size?
   `<button type="button" id="unify">${icon('pages')}Revisar cópias idênticas (${repetidas.size})</button>`:
   posicoes.size?'':`<p class="map-clean">${icon('check')} Nenhuma cópia idêntica para unir.</p>`;
  modal('Salvamento e cópias',`<section class="mv-conta" id="mv-conta"></section>
   <div class="results">
+  ${book.resguardos?.length?`<button type="button" lang="es" id="resguardos">${icon('history')}Recuperar apuntes</button>`:''}
   <button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button>
   <button type="button" id="import">${icon('upload')}Importar mapas</button>
   ${resumo}
+  ${iguales.size&&!posicoes.size&&!repetidas.size?`<button type="button" lang="es" id="copias-ficha">${icon('pages')}Revisar copias con los mismos apuntes</button>`:''}
   ${posicoes.size?`<button type="button" id="unify-layout">${icon('pages')}Revisar outras posições desta ficha (${posicoes.size})</button>`:''}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
+ if($('#resguardos'))$('#resguardos').onclick=verResguardos;
+ if($('#copias-ficha'))$('#copias-ficha').onclick=()=>{
+  modal('¿Unir las copias?',`<p lang="es">Se conserva la ficha abierta de <b>${escape(root().title)}</b> y se retiran ${iguales.size} copias con los mismos apuntes, marcas e historial. Solo cambian la posición o las ramas plegadas. Podés deshacerlo.</p>`,
+   confirmarUniao(copiasDaFicha,iguales,'Copias reunidas.'),'Unir copias');
+ };
  const painel=$('#mv-conta');
  if(conPlan)void painelComputador(painel,{parar:()=>{
   sync?.stop();
@@ -1110,14 +1143,14 @@ function backup(){
    confirmarUniao(outrasPosicoes,posicoes,'Disposição da ficha aberta mantida.'),'Manter esta disposição');
  };
  if(repetidas.size)$('#unify').onclick=()=>{
-  const lista=book.pages.filter(p=>repetidas.has(p.id));
+  const lista=completo.pages.filter(p=>repetidas.has(p.id));
   modal('Unir cópias idênticas?',`<p>Uma página de cada grupo vai ficar no mapa. As páginas com anotações diferentes, sessões em andamento ou conversas locais ficam separadas.</p>
    <ul>${lista.map(p=>'<li>'+escape(rootOf(p).title)+'</li>').join('')}</ul>
    <p>Você pode desfazer com Ctrl+Z.</p>`,
    confirmarUniao(copiasIguais,repetidas,'Cópias idênticas reunidas.'),'Unir cópias');
  };
  $('#download').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(studyBackup(book),null,2)],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify(studyBackup(guardadoLocal(book)),null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='Atlas-Viral-Mapas.json';link.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
  };
@@ -1129,13 +1162,19 @@ $('#file').onchange=async e=>{
  try{
   if(file.size>10000000)throw Error();
   const data=JSON.parse(await file.text());
-  const {novas,ignoradas,repaso}=importarPaginas(book,data);
+  const {novas,ignoradas,repaso}=importarPaginas(libroCompleto(book),data);
   if(repaso){
    book.repaso={...book.repaso,...repaso};
    if(!novas.length){persist();notify('Revisão dos nomes atualizada. As páginas já estavam no mapa.');return}
   }
   if(!novas.length){notify('Tudo atualizado. Essas páginas já estão no mapa.');return}
-  chosen=null;commit(()=>{book.pages.push(...novas);book.current=novas[0].id});
+  const formas=new Set(book.pages.map(p=>p.personaje).filter(Boolean));
+  const primera=novas.find(p=>!formas.has(p.personaje));
+  chosen=null;commit(()=>{
+   const completo=libroCompleto(book);
+   book=libroDeTrabajo({...completo,pages:[...completo.pages,...novas],current:primera?.id??completo.current},book.pages);
+  });
+  if(!primera){notify('Apuntes importados. Podés verlos en Recuperar apuntes.');return}
   notify(novas.length+' página(s) importada(s).'+(ignoradas?' '+ignoradas+' já estavam no mapa.':''));
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
 };
@@ -1144,7 +1183,7 @@ function chat(request){
  const n=selected()||root(),p=page();
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,pending:request?.pending,truncated:request?.truncated,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
-  page:p,selectedId:n.id,current:page,notify,setup:request?.setup,backup:()=>studyBackup(book),
+  page:p,selectedId:n.id,current:page,notify,setup:request?.setup,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
@@ -1191,7 +1230,7 @@ function revisarSessao(){
  titles.finish(true);flushTitle();memory.stop();memory.lists.cancel();setTool('select');
  const anterior={...view},ajustar=autoFit;
  const painel=abrirRevisao({
-  sessao:sessaoRevisao,livro:()=>book,pagina:page,backup:()=>studyBackup(book),
+  sessao:sessaoRevisao,livro:()=>book,pagina:page,backup:()=>studyBackup(guardadoLocal(book)),
   configurar:()=>requestAnimationFrame(()=>chat({setup:true})),
   alterar:(item,novo)=>{
    const explicacao=item.campo==='explicacao';
@@ -1217,7 +1256,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
-  <p>Na barra inferior, clique em <b>Secuencia</b> e marque os dois extremos. Passe o mouse sobre a segunda palavra para conferir os passos numerados. O clique liga o trecho inteiro na ordem salva. Para escolher cada etapa, toque em <b>Editar lista</b> após marcar uma palavra. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
+  <p>Em <b>Secuencia</b>, clique nas palavras na ordem desejada. Clique de novo para retirar uma palavra. Use <b>Todo el grupo</b> para marcar o conjunto ou traga a seleção de <b>Várias</b>. Confira os números e clique em <b>Conectar</b>. Para ligar um trecho pelos extremos, escolha <b>Intervalo</b>. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
   <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
@@ -1262,18 +1301,24 @@ function guardarGrupo(p,ids,opciones){
  for(const item of [destino,...g.ramos])graph.map.get(item.id)?.el?.classList.add('g-recebido');
  if(!$('#saved').dataset.falhaLocal)notify(resumoGrupo(g));
 }
-function secuencia(n){
+function secuencia(n,marcadas){
  if(!n||draft)return;
  titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
  const p=page();
- ordenarEnMapa({p,n,box,modal,escape,guardar:(ancla,ids,cerrar)=>{
+ let confirmado=false;
+ if(marcadas)box.addEventListener('close',()=>{
+  if(!confirmado&&page()===p)iniciarTramo(marcadas);
+ },{once:true});
+ ordenarEnMapa({p,n,box,modal,escape,marcadas,guardar:(ancla,ids,cerrar)=>{
   if(p!==page()||find(p,ancla.id)!==ancla)throw Error('El mapa cambió. Volvé a abrir Secuencia.');
   if(!ids.length){
+   confirmado=true;
    box.addEventListener('close',()=>{if(p===page())quick(ancla,null,'')},{once:true});
    return;
   }
   commit(()=>{ordenarSecuencia(p,ancla,ids,cerrar);chosen=null});
-  notify(ids.length===1?'Primera etapa lista. Tocá + Etapa para seguir.':ids.length+' etapas conectadas en orden.');
+  confirmado=true;
+  if(!$('#saved').dataset.falhaLocal)notify(ids.length===1?'Primera etapa lista. Tocá + Etapa para seguir.':ids.length+' etapas conectadas en orden.');
  }});
 }
 function ajustarTexto(accion){
@@ -1294,11 +1339,11 @@ function act(key,anchor){
  pop.hidden=true;
  if(key.startsWith('texto-')){ajustarTexto(key.slice(6));return}
  if(key==='tramo-multi'&&tool==='multi'){
-  const marcados=multi.seleccion(page());
-  if(marcados.length===2){iniciarTramo(marcados[0]);tramo.elegir(marcados[1])}
+  const ids=multi.marcadas();
+  if(ids.length>=2)iniciarTramo(ids);
   return;
  }
- if(tool==='tramo'&&!['less','more','reset','full','select'].includes(key))setTool('select');
+ if(tool==='tramo'&&!['less','more','reset','full','fit','select'].includes(key))setTool('select');
  if(tool==='multi'&&!['agrupar','delete','less','more','reset','full','select','mini'].includes(key))setTool('select');
  if(['add','edit','reuse','organize','chat','rename'].includes(key))setTool('select');
  switch(key){
@@ -1308,6 +1353,7 @@ function act(key,anchor){
   case 'multi':iniciarMultiple();break;
   case 'menu':menu(anchor);break;
   case 'help':help();break;
+  case 'volver':volver();break;
   case 'list':fichas.abrir('mapas');break;
   case 'personajes':fichas.abrir();break;
   case 'ciclo':{
@@ -1331,7 +1377,7 @@ function act(key,anchor){
   case 'tramo':iniciarTramo();break;
   case 'secuencia':
    if(!n||!n.parent||esCiclo(n))secuencia(n);
-   else iniciarTramo(n);
+   else iniciarTramo([n.id]);
    break;
   case 'siguiente':{
    if(!n||draft)break;
@@ -1431,8 +1477,6 @@ document.addEventListener('click',e=>{
  act(btn.dataset.do,btn);
 });
 tabs.onclick=e=>{
- const botao=e.target.closest('[data-versions]');
- if(botao){titles.finish(true);verVersoes(botao.dataset.versions);return}
  const tab=e.target.closest('.tab');if(!tab)return;
  if(e.target.closest('.kebab')){if(pop.hidden)menu(tab,true);else pop.hidden=true;return}
  if(tab.dataset.id!==book.current){openPage(tab.dataset.id);celebrarFicha();return}
@@ -1621,7 +1665,7 @@ board.addEventListener('pointerdown',e=>{
  const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
  const sumar=tool==='select'&&n?.parent&&(e.shiftKey||e.ctrlKey||e.metaKey);
  const campo=e.target.closest('[data-error-field]')?.dataset.errorField;
- gesture={pt,asa:!!atajo,id:e.pointerId,drag:false,n,edge,bloco,mover,sumar,campo,frente:!!e.target.closest('.error-cara'),intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ gesture={pt,asa:!!atajo,id:e.pointerId,drag:false,n,edge,bloco,mover,sumar,campo,frente:!!e.target.closest('.error-cara'),carpeta:!!e.target.closest('.gv-pasta'),intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -1699,7 +1743,7 @@ function endGesture(e){
  if(g.drag){finishDrag(g,e);return}
  if(e.type!=='pointerup'||tool==='hand')return;
  if(tool==='corregir'){correccion.cancelar();return}
- if(tool==='tramo'){tramo.elegir(g.n);return}
+ if(tool==='tramo'){tramo.elegir(g.n,g.carpeta);return}
  if(g.marco){
   if(tool==='multi'){
    if(grupo.ativo())grupo.clicar(g.n,g.intervalo);else multi.alternar(g.n);
@@ -1785,6 +1829,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();setTool('select');board.focus({preventScroll:true});return}
   if(['Enter',' '].includes(e.key)&&e.target.closest('.node')){
    e.preventDefault();if(!e.repeat)tramo.elegir(find(page(),e.target.closest('.node').dataset.id));return;
+  }
+  if(e.key==='Enter'&&!e.target.closest('button,a')){
+   e.preventDefault();if(!e.repeat)tramo.confirmar();return;
   }
   if(e.key==='Enter'||e.key==='F2')return;
  }
@@ -1987,9 +2034,10 @@ const ciclos=editorCiclo({
   editar();persist();
  },
  abrirFicha:(destino,id)=>{
-  if(destino){openPage(destino.id);return}
+  const existente=destino||book.pages.find(p=>p.personaje===id);
+  if(existente){openPage(existente.id);return}
   const p=fichaNueva(id);
-  if(book.pages.some(q=>q.id===p.id))p.id=uid();
+  if(libroCompleto(book).pages.some(q=>q.id===p.id))p.id=uid();
   memory.stop();chosen=null;setTool('select');
   commit(()=>{book.pages.push(p);book.current=p.id});
  },
@@ -2027,13 +2075,17 @@ function incorporarOtraAba(evento,retomar=false){
   return;
  }
  try{
-  const latest=abas.read(evento);
+  const latest=abas.read(evento,otro=>{
+   // Sólo cambia la navegación. No reiniciar el editor ni el historial.
+   if(JSON.stringify({...otro,current:book.current})===JSON.stringify(readBook(libroCompleto(book))))return true;
+   return !sync||sync.refletir(otro);
+  });
   if(!latest)return;
   const actual=retomar&&retomadaMapa.ultima(latest);
   if(actual)latest.current=actual.id;
   else if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
-  if(JSON.stringify(latest)===JSON.stringify(readBook(book)))return;
-  refreshBook(latest);sync?.changed();
+  if(JSON.stringify(latest)===JSON.stringify(readBook(libroCompleto(book))))return;
+  refreshBook(libroDeTrabajo(latest,book.pages));
  }catch{notify('Não foi possível recuperar a última ficha salva neste navegador.')}
 }
 window.addEventListener('storage',e=>{
@@ -2048,13 +2100,14 @@ sync=estatico?null:createMapSync({
  emUso:retomadaMapa.emUso,
  fetchImpl:conPlan?solicitarMapa:fetch,
  paused:()=>desconectado,
- getBook:()=>book,
+ getBook:()=>libroCompleto(book),
  canWriteMeta:()=>!$('#saved').dataset.falhaLocal,
  movendo:()=>!!lecturaPendiente||!!gesture?.n||!!gesture?.bloco||apunte.ocupado()||pendingTitle,
  editando:()=>!!draft||!!correccion.origen()||(box.open&&!!box.querySelector('#secuencia,#error-panel'))||
   !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
   !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),
  setBook:next=>{
+  next=libroDeTrabajo(next,book.pages);
   try{next=guardarLocal(next)}catch{falloLocal()}
   retomadaMapa.receber(book.current,next);
   refreshBook(next);

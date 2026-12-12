@@ -1,85 +1,124 @@
-import {detectarTramo,aplicarTramo} from './mapa-tramo.js?v=grupos-1';
+import {detectarTramo,aplicarTramo,aplicarSeleccion,grupoSecuencia} from './mapa-tramo.js?v=varias-2';
 import {find} from './mapa-modelo.js?v=grupos-1';
 
-export function tramoEnMapa({board,barra,page,commit,notify,salir,editar}){
- const aviso=barra.querySelector('output'),lista=barra.querySelector('.tr-lista');
- const volver=barra.querySelector('.tr-reiniciar');
- // Una actualización puede reemplazar tanto los objetos como las etiquetas.
- // Conservar la elección por ID y calcular el recorrido sobre el mapa vigente.
- let paginaId,inicioId,sobre,marcas=[];
+export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}){
+ const $=selector=>barra.querySelector(selector);
  const visible=id=>document.getElementById('n-'+id);
- function vigente(){
-  if(!paginaId)return false;
-  if(page().id!==paginaId){salir();return false}
-  if(inicioId&&(!find(page(),inicioId)||!visible(inicioId))){
-   salir();notify('El primer extremo ya no está visible. Volvé a elegir el recorrido.');
-   return false;
-  }
-  return true;
- }
+ const aviso=$('output'),lista=$('.tr-lista'),volver=$('.tr-reiniciar');
+ const todo=$('.tr-grupo'),conectar=$('.tr-conectar'),intervalo=$('.tr-intervalo');
+ let pagina,ids=[],marcas=[],grupo=[],extremos=false,sobre=null;
  function limpiar(){
-  for(const el of marcas)delete el.dataset.trPaso;
+  for(const el of marcas){
+   delete el.dataset.trPaso;
+   el.removeAttribute('aria-pressed');
+  }
   marcas=[];
  }
- function pintar(ids){
+ function pintar(pasos){
   limpiar();
-  ids.forEach((id,i)=>{
+  pasos.forEach((id,i)=>{
    const el=visible(id);
-   if(el){el.dataset.trPaso=i+1;marcas.push(el)}
+   if(el){
+    el.dataset.trPaso=i+1;
+    el.setAttribute('aria-pressed','true');
+    marcas.push(el);
+   }
   });
  }
  function mostrar(){
   sobre=null;
-  const inicio=find(page(),inicioId);
-  lista.hidden=volver.hidden=!inicio;
-  if(!inicio){
-   limpiar();aviso.textContent='Elegí una palabra del recorrido';
-   return;
-  }
-  pintar([inicio.id]);
-  aviso.textContent='«'+inicio.title+'» · Elegí el otro extremo';
+  pintar(ids);
+  const n=ids.length,indice=grupos();
+  const hermanos=n?indice.filhos.get(find(pagina,ids[0]).parent):[];
+  const nivel=new Set(hermanos?.map(t=>t.id));
+  volver.hidden=!n;
+  intervalo.hidden=n>1;
+  intervalo.setAttribute('aria-pressed',String(extremos));
+  lista.hidden=!n||extremos||!ids.every(id=>nivel.has(id));
+  grupo=grupoSecuencia(pagina,indice,ids);
+  todo.hidden=extremos||grupo.length<2||grupo.length===n;
+  todo.textContent='Todo el grupo ('+grupo.length+')';
+  if(!todo.hidden)todo.title='Seleccionar las palabras de «'+find(pagina,find(pagina,grupo[0]).parent).title+'» en el orden guardado';
+  conectar.hidden=extremos||n<2;
+  conectar.textContent='Conectar ('+n+')';
+  conectar.setAttribute('aria-label',conectar.textContent);
+  aviso.textContent=extremos?(n?'Elegí el otro extremo':'Elegí el primer extremo'):
+   !n?'Marcá las palabras en orden':n===1?'1 marcada · Elegí la siguiente':n+' marcadas · Seguí o conectá';
  }
- function activar(n){
-  paginaId=page().id;inicioId=n?.id;
+ function activar(iniciales=[]){
+  // Los accesos antiguos pasan un nodo o null para elegir dos extremos.
+  pagina=page();extremos=!Array.isArray(iniciales);
+  ids=extremos?(iniciales?[iniciales.id]:[]):[...iniciales];
   board.classList.add('tr-activo');barra.hidden=false;
-  if(!vigente())return;
+  if(!disponible())return;
   mostrar();board.focus({preventScroll:true});
  }
  function cancelar(){
-  limpiar();inicioId=sobre=paginaId=null;barra.hidden=true;
+  limpiar();ids=[];grupo=[];sobre=pagina=null;extremos=false;barra.hidden=true;
   board.classList.remove('tr-activo');
  }
- function elegir(n){
-  if(!vigente()||!n)return;
-  const pagina=page(),fin=n.id;
-  if(!find(pagina,fin)||!visible(fin)){mostrar();return}
-  if(!inicioId||fin===inicioId){
-   inicioId=fin===inicioId?null:fin;mostrar();return;
+ // Mantener los números al redibujar la misma página. No reutilizar una
+ // selección si se eliminó una palabra o se movió a otro tema al sincronizar.
+ function vigente(){
+  const actual=page();
+  if(!pagina||pagina.id!==actual.id)return false;
+  if(ids.some(id=>!find(actual,id)||find(actual,id).parent!==find(pagina,id)?.parent))return false;
+  pagina=actual;
+  return true;
+ }
+ // La visibilidad sólo se comprueba después de reconstruir las etiquetas.
+ // Un grupo entero puede incluir hijos que ya estaban plegados al marcarlo.
+ function disponible(){
+  if(!pagina)return false;
+  if(!vigente()){salir();return false}
+  if(ids.some(id=>!visible(id)&&(extremos||marcas.some(el=>el.dataset.id===id)))){
+   salir();notify('Una palabra marcada ya no está visible. Volvé a elegir el recorrido.');
+   return false;
   }
+  return true;
+ }
+ function confirmar(fin){
+  if(!disponible())return;
+  if(fin&&(!find(pagina,fin)||!visible(fin))){mostrar();return}
+  if(!fin&&ids.length<2)return;
   let tramo;
   sobre=null;
   try{
-   commit(()=>{tramo=aplicarTramo(pagina,inicioId,fin)});
+   commit(()=>{tramo=fin?aplicarTramo(pagina,ids[0],fin):aplicarSeleccion(pagina,ids)});
   }catch(err){mostrar();notify(err.message);return}
-  const {ancla,ids}=tramo;
-  salir();
-  board.focus({preventScroll:true});
-  notify(ids.length+' etapas en «'+ancla.title+'» · '+find(page(),ids[0]).title+' → '+find(page(),ids.at(-1)).title);
+  salir();board.focus({preventScroll:true});
+  notify(tramo.ids.length+' etapas conectadas en «'+tramo.ancla.title+'».');
+ }
+ function elegir(n,carpeta=false){
+  if(!n||!disponible())return;
+  n=find(pagina,n.id);
+  if(!n||!visible(n.id)){mostrar();return}
+  if(extremos&&ids.length&&ids[0]!==n.id)return confirmar(n.id);
+  if(!extremos&&!n.parent&&ids.length)return notify('El título central no es una etapa.');
+  if(!extremos&&(carpeta||!n.parent)){
+   const miembros=grupoSecuencia(pagina,grupos(),[n.id]);
+   if(miembros.length<2)return notify('Elegí al menos dos palabras del grupo.');
+   ids=miembros;
+  }else if(ids.includes(n.id))ids=ids.filter(id=>id!==n.id);
+  else ids.push(n.id);
+  mostrar();
  }
  function repintar(){
-  if(!vigente())return;
-  const pagina=page();
-  if(!sobre||sobre===inicioId||!visible(sobre)||!find(pagina,sobre)){mostrar();return}
+  if(!disponible())return;
+  const id=sobre;
+  mostrar();
+  if(!extremos||!ids.length||!id||id===ids[0]||!visible(id)||!find(pagina,id))return;
+  sobre=id;
   try{
-   const {ids}=detectarTramo(pagina,inicioId,sobre);
-   pintar(ids);
-   aviso.textContent=ids.length+' etapas · '+find(pagina,ids[0]).title+' → '+find(pagina,ids.at(-1)).title;
+   const tramo=detectarTramo(pagina,ids[0],id);
+   pintar(tramo.ids);
+   aviso.textContent=tramo.ids.length+' etapas · '+find(pagina,tramo.ids[0]).title+' → '+find(pagina,tramo.ids.at(-1)).title;
   }catch{
-   pintar([inicioId]);aviso.textContent='Elegí otro extremo del mismo ramo';
+   pintar(ids);aviso.textContent='Elegí otro extremo de la misma rama';
   }
  }
  function anticipar(e){
-  if(!inicioId||e.buttons)return;
+  if(!extremos||!ids.length||e.buttons)return;
   const id=e.target.closest('.node')?.dataset.id;
   if(sobre===id)return;
   sobre=id;repintar();
@@ -87,10 +126,14 @@ export function tramoEnMapa({board,barra,page,commit,notify,salir,editar}){
  board.addEventListener('pointerover',anticipar);
  board.addEventListener('focusin',anticipar);
  board.addEventListener('pointerleave',()=>{if(sobre)mostrar()});
- volver.onclick=()=>activar(null);
+ volver.onclick=()=>activar();
+ intervalo.onclick=()=>{extremos=!extremos;mostrar()};
+ todo.onclick=()=>{ids=grupo;mostrar();board.focus({preventScroll:true})};
+ conectar.onclick=()=>confirmar();
  lista.onclick=()=>{
-  if(!inicioId||!vigente())return;
-  const n=find(page(),inicioId);salir();editar(n);
+  if(!ids.length||!disponible())return;
+  const n=find(pagina,ids[0]),seleccion=ids.length>1?ids:undefined;
+  salir();editar(n,seleccion);
  };
- return {activar,cancelar,elegir,repintar};
+ return {activar,cancelar,elegir,confirmar,vigente,repintar};
 }

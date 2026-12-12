@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {page,makeNode,rootOf,readBook,find} from '../dist/mapa-modelo.js';
+import {gruposVisuais} from '../dist/mapa-grupo-visual.js';
 import {tramoEnMapa} from '../dist/mapa-tramo-vista.js';
 
 function mapa(t){
  let p=page('Prueba');
  const pasos=['A','B','C'].map(titulo=>makeNode(p,rootOf(p),titulo));
- const controles={output:{},'.tr-lista':{},'.tr-reiniciar':{}};
+ const control=()=>({setAttribute(){},removeAttribute(){}});
+ const controles=Object.fromEntries(['output','.tr-lista','.tr-reiniciar','.tr-intervalo','.tr-conectar','.tr-grupo'].map(k=>[k,control()]));
  const barra={querySelector:s=>controles[s]};
  const eventos={},avisos=[],guardados=[],ediciones=[];
  const board={classList:{add(){},remove(){}},focus(){},addEventListener:(k,fn)=>eventos[k]=fn};
@@ -14,7 +16,7 @@ function mapa(t){
  const original=Object.getOwnPropertyDescriptor(globalThis,'document');
  t.after(()=>original?Object.defineProperty(globalThis,'document',original):delete globalThis.document);
  Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:id=>elementos.get(id)}});
- const tramo=tramoEnMapa({board,barra,page:()=>p,notify:m=>avisos.push(m),
+ const tramo=tramoEnMapa({board,barra,page:()=>p,grupos:()=>gruposVisuais(p.nodes),notify:m=>avisos.push(m),
   salir:()=>tramo.cancelar(),editar:n=>ediciones.push(n),
   commit:fn=>{
    fn();
@@ -23,7 +25,7 @@ function mapa(t){
   }
  });
  function render(oculto){
-  elementos=new Map(p.nodes.filter(n=>n.id!==oculto).map(n=>['n-'+n.id,{dataset:{id:n.id}}]));
+  elementos=new Map(p.nodes.filter(n=>n.id!==oculto).map(n=>['n-'+n.id,{...control(),dataset:{id:n.id}}]));
   tramo.repintar();
  }
  render();
@@ -36,7 +38,7 @@ function mapa(t){
 
 test('la secuencia atraviesa un redibujado y una actualización antes del segundo clic',t=>{
  const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
- tramo.activar(null);tramo.elegir(a);
+ tramo.activar();ui.controles['.tr-intervalo'].onclick();tramo.elegir(a);
  ui.render();
  assert.deepEqual(ui.marcas(),[1,undefined,undefined]);
  ui.sobre(c);
@@ -57,7 +59,7 @@ test('la secuencia atraviesa un redibujado y una actualización antes del segund
 
 test('un segundo clic sobre el mismo ID desmarca y Editar lista usa el nodo vigente',t=>{
  const ui=mapa(t),{tramo,pasos:[a,b]}=ui;
- tramo.activar(a);
+ tramo.activar([a.id]);
  const nueva=ui.actualizar();
  tramo.elegir(find(nueva,a.id));
  assert.ok(ui.controles['.tr-lista'].hidden);
@@ -93,3 +95,27 @@ for(const razon of ['cambio de página','eliminación','rama plegada']){
   assert.ok(ui.marcas().every(x=>x===undefined));
  });
 }
+
+test('la selección manual conserva todas las marcas tras una actualización y conecta en orden de clic',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar([c.id,a.id]);
+ const actual=ui.actualizar(p=>find(p,c.id).title='Nuevo final');
+ assert.deepEqual(ui.marcas(),[2,undefined,1]);
+ tramo.elegir(b);
+ ui.render();
+ assert.deepEqual(ui.marcas(),[2,3,1]);
+ assert.equal(ui.guardados.length,0);
+ ui.controles['.tr-conectar'].onclick();
+ assert.equal(ui.guardados.length,1);
+ assert.deepEqual(rootOf(actual).ciclo.etapas.map(e=>e.id),[c.id,a.id,b.id]);
+});
+
+test('mover una de las palabras seleccionadas a otra rama cancela sin conectar',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar([a.id,b.id,c.id]);
+ ui.actualizar(p=>find(p,c.id).parent=b.id);
+ assert.equal(ui.barra.hidden,true);
+ assert.ok(ui.marcas().every(x=>x===undefined));
+ tramo.confirmar();
+ assert.equal(ui.guardados.length,0);
+});

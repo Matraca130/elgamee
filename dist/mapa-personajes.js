@@ -239,7 +239,9 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
  scroller.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
   const {marca,ver,ficha,practicar,mapa}=btn.dataset;
-  if(mapa){dialog.close();abrirMapa(mapa);return}
+  const regreso=()=>({tipo:modo==='mapas'?'lista':'personajes',modo,bloque,grupo,
+   texto:input.value,estado:estado.value,scroll:scroller.scrollTop,origen});
+  if(mapa){const desde=regreso();dialog.close();abrirMapa(mapa,desde);return}
   if(btn.dataset.bloque){
    origen=scroller.scrollTop;bloque=btn.dataset.bloque;
    dibujar();grid.querySelector('.ce-ficha')?.focus({preventScroll:true});return;
@@ -262,20 +264,26 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
    }
   }else if(ficha){
    const aprendido=!!btn.closest('.ce-nombre.sabido');
-   dialog.close();elegir(ficha,aprendido);
+   const desde=regreso();dialog.close();elegir(ficha,aprendido,desde);
   }
  };
  dialog.addEventListener('click',e=>{
   if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}
  });
  return {
-  abrir(vista){
+  abrir(vista,anterior){
    dialog.showModal();
    if(vista==='agrupaciones')cambiar('agrupar','extras');
-   else cambiar(vista==='mapas'?'mapas':'clase');
+   else{
+    cambiar(vista==='mapas'?'mapas':anterior?.modo==='todos'?'todos':'clase');
+    if(anterior){
+     bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
+     input.value=anterior.texto||'';estado.value=anterior.estado||'';dibujar();
+    }
+   }
    if(modo==='agrupar')$('.ce-modos [data-modo=agrupar]').focus({preventScroll:true});
    else{
-    scroller.scrollTop=0;
+    scroller.scrollTop=anterior?.scroll||0;
     if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
    }
   },

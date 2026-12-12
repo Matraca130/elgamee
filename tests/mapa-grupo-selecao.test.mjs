@@ -94,3 +94,15 @@ test('Intervalo pelo mouse antecipa o trecho e inclui só os dois extremos e o q
  assert.deepEqual(multi.marcadas(),['b']);
  assert.ok(!classe('d','g-proxima')&&!classe('b','g-ancora'));
 });
+
+test('Várias mantiene Secuencia al marcar más de dos palabras, también después de desmarcar',()=>{
+ const {multi,$,nodes:[,a,b,c,d]}=mapa();
+ const boton=$('[data-do="tramo-multi"]');
+ multi.alternar(c);
+ assert.equal(boton.hidden,true);
+ for(const n of [a,d,b,b]){
+  multi.alternar(n);
+  assert.equal(boton.hidden,false);
+ }
+ assert.deepEqual(multi.marcadas(),['c','a','d']);
+});
