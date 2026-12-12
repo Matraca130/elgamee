@@ -60,6 +60,10 @@ Clique fora para confirmar. **Enter** confirma e abre outro no mesmo nível. **T
 
 O modo inicial mostra palavras-chave. A bandeira ou M guarda um ponto de estudo em Memória. Em Memória, a lista prioriza o ramo atual. Selecione uma expressão na anotação ou em um trecho de PDF e use **Guardar seleção na Memória** para sinalizar uma palavra. O ícone de imagem permite desenhar, colar, carregar, editar ou remover a figura do tópico. Desenhos e explicações entram na cópia dos mapas. Ao duplicar para estudar de novo, as marcas e a explicação começam vazias.
 
+O atalho **E** abre Explicación rápida com o texto da página. **Al mapa** ou Ctrl/⌘ + Enter usa o trecho selecionado ou reconhece termos do vocabulário local em toda a explicação. **K** abre o campo Palabras clave. Enter inclui o lote e mantém o foco para continuar. O campo aceita vírgulas, ponto e vírgula ou uma palavra por linha. O mapa escolhe o destino com base nos nomes, nas notas, no contexto e nos temas da ficha. Sem relação conhecida, usa o centro. O lote inteiro pode ser desfeito sem apagar a explicação. A entrada rápida preserva as marcas de Memória e Olvidos e evita repetir títulos na página. A criação manual continua disponível para repetir um título em outro ramo.
+
+Ao inserir uma palavra, o mapa avalia as saídas livres da linha. Preserva a bifurcação natural quando ela está livre, respeita os deslocamentos manuais e compara as quatro direções quando há obstáculos. Em **huevo**, as palavras **corticado** e **descorticado** ficam no mesmo nível mesmo quando a palavra pai vem por último no lote.
+
 A explicação escrita ou ditada em português ou espanhol acompanha o mapa na sincronização por conta. O ditado depende do serviço de voz do navegador. **Revisar tudo** identifica termos que não reconheceu na tentativa sem atribuir nota. A preparação da mensagem reúne tópicos, notas, conexões, marcações, explicação e até doze trechos relacionados com o nome do PDF e a página física. A pesquisa aceita sinônimos em português e espanhol. O pedido exige que a IA sinalize quando não houver evidência. Em mensagens extensas, o painel indica se houve corte e aguarda envio manual.
 
 ### Olvidos

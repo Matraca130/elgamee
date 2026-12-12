@@ -1,3 +1,4 @@
+import {explicacionRapida} from './mapa-explicar.js';
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js';
 import {icon} from './mapa-icones.js';
 import {rootOf} from './mapa-modelo.js';
@@ -66,6 +67,7 @@ export function memoria(options){
    source.value='';
   }
   if(speech.value!==(p.explanation||''))speech.value=p.explanation||'';
+  rapida.draw();
   if($('#lists').hidden)return;
   const opened=$('#rec-target details[open]')?.dataset.node===n.id;
   const kids=p.nodes.filter(a=>a.parent===n.id);
@@ -82,27 +84,31 @@ export function memoria(options){
    const b=label('button',child.title,'cue'+(child.forgot?' marked':''));b.title=child.forgot?'Retirar da Memória':'Guardar na Memória';b.onclick=()=>mark(child);$('#cues').append(b);
   }
  }
- function toggle(open,section='lists'){
+ function toggle(open,section='lists',focus='#speech'){
+  const quick=section==='rapida';
   const isMiss=section==='olvidos';
   const wasHidden=memory.hidden;
   const viewingMisses=!$('#olvidos').hidden;
-  open??=wasHidden||isMiss!==viewingMisses;
+  open??=wasHidden||isMiss!==viewingMisses||quick!==rapida.abierta();
+  rapida.modo(!!open&&quick);
   memory.hidden=!open;
   if(!open){stop();lists.close()}else{
    if(section!=='explain')stop();
-   $('#rec-nav').hidden=isMiss;
-   $('#rec-heading').textContent=isMiss?'Olvidos':'Memória';
-   $('#rec-icon').innerHTML=icon(isMiss?'doubt':'flag');
+   $('#rec-nav').hidden=isMiss||quick;
+   $('#rec-heading').textContent=quick?'Explicación rápida':isMiss?'Olvidos':'Memória';
+   $('#rec-icon').innerHTML=icon(quick?'pen':isMiss?'doubt':'flag');
    memory.classList.toggle('review-misses',isMiss);
-   memory.setAttribute('aria-label',isMiss?'Olvidos':'Memória e revisão');
-   $('#rec-close').title=isMiss?'Cerrar Olvidos':'Fechar memória';
+   memory.setAttribute('aria-label',quick?'Explicación rápida':isMiss?'Olvidos':'Memória e revisão');
+   $('#rec-close').title=quick?'Cerrar explicación':isMiss?'Cerrar Olvidos':'Fechar memória';
    $('#rec-close').setAttribute('aria-label',$('#rec-close').title);
-   lists.setSection(section);
+   lists.setSection(quick?'explain':section);
+   if(quick)$('#miss-tools').hidden=true;
   }
-  $('.memory-btn').setAttribute('aria-expanded',String(open&&!isMiss));
+  $('.memory-btn').setAttribute('aria-expanded',String(open&&!isMiss&&!quick));
   $('#miss-open').setAttribute('aria-expanded',String(open&&isMiss));
   document.body.classList.toggle('rec-open',open);draw();
   if(open===wasHidden)fit();
+  if(open&&quick)$(focus).focus();
  }
  $('#rec-close').onclick=()=>toggle(false);
  function quoteList(results){
@@ -164,13 +170,14 @@ export function memoria(options){
   catch{status.textContent='Não foi possível remover os textos.'}
  };
  database('readonly',s=>s.get('indice')).then(value=>{if(value&&!docs.length){docs=validate({type:'atlas-fontes-v1',docs:value});menu()}}).catch(()=>{status.textContent='Conecte seus PDFs para esta sessão.'});
- function saveAnswer(){page().explanation=speech.value;$('#check-words').hidden=true;msg.textContent='';save()}
+ function saveAnswer(){page().explanation=speech.value;$('#ex-extract').disabled=!speech.value.trim();$('#check-words').hidden=true;msg.textContent='';save()}
  speech.oninput=saveAnswer;
  function stop(){
   const old=recording;recording=null;old?.stop();
-  $('#talk span').textContent='Explicar tudo';$('#talk').classList.remove('recording');$('#interim').textContent='';
+  $('#talk span').textContent=rapida.abierta()?'Dictar':'Explicar tudo';$('#talk').classList.remove('recording');$('#interim').textContent='';
  }
  if(!Speech){$('#talk').hidden=true;speech.placeholder='Escreva ou use o ditado do teclado para explicar a página.'}
+ const rapida=explicacionRapida(options,toggle);
  $('#talk').onclick=()=>{
   if(recording){stop();return}
   try{
@@ -187,10 +194,10 @@ export function memoria(options){
     $('#interim').textContent=interim;speech.scrollTop=speech.scrollHeight;
     if(speech.value.length>15500){speech.value=speech.value.slice(0,16000);saveAnswer();stop();msg.textContent='Limite próximo de 16 mil caracteres. Revise esta parte antes de continuar.'}
    };
-   rec.onerror=()=>{if(recording===rec)msg.textContent='Ditado indisponível. Confira o acesso ao microfone ou use o teclado.'};
+   rec.onerror=()=>{if(recording===rec)msg.textContent=rapida.abierta()?'Revisá el permiso del micrófono o usá el teclado.':'Ditado indisponível. Confira o acesso ao microfone ou use o teclado.'};
    rec.onend=()=>{if(recording===rec){recording=null;stop()}};
-   rec.start();recording=rec;msg.textContent='';$('#talk span').textContent='Parar gravação';$('#talk').classList.add('recording');
-  }catch{stop();msg.textContent='Microfone indisponível. Use o teclado para ditar ou digitar.'}
+   rec.start();recording=rec;msg.textContent='';$('#talk span').textContent=rapida.abierta()?'Detener':'Parar gravação';$('#talk').classList.add('recording');
+  }catch{stop();msg.textContent=rapida.abierta()?'No se pudo iniciar el dictado. Podés usar el teclado.':'Microfone indisponível. Use o teclado para ditar ou digitar.'}
  };
  $('#review').onclick=()=>{
   if(recording&&$('#interim').textContent.trim()){
