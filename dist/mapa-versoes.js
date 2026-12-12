@@ -1,5 +1,5 @@
 import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=puntos-1';
-import {readBook} from './mapa-modelo.js?v=puntos-1';
+import {readBook} from './mapa-modelo.js?v=niveles-1';
 
 // Uma aba por forma do catálogo. Páginas livres e cópias intencionais
 // sem personagem continuam independentes, mesmo com o mesmo título.

@@ -33,6 +33,25 @@ test('La cursada agrupa estadios y serotipos, mantiene los alias ES/PT y abre la
  }
 });
 
+test('El nivel se elige por nombre y solo la comprensión completa suma en Parciales',()=>{
+ const id='ascaris-lumbricoides-adulto';
+ const ficha=completa('ascaris-lumbricoides-huevo'),antes=structuredClone(ficha);
+ const clase=plan=>plan.clases.find(c=>c.id===id);
+ assert.equal(clase(planDeEstudio([])).nivel,0);
+ assert.equal(clase(planDeEstudio([ficha])).nivel,3);
+ for(const [nivel,marca] of [false,1,2,true].entries()){
+  for(const paginas of [[],[ficha]]){
+   const plan=planDeEstudio(paginas,{[id]:marca});
+   assert.equal(clase(plan).nivel,nivel);
+   assert.equal(clase(plan).sabe,nivel===3);
+   for(const pregunta of ['geohelmintos','loffler','monoxenos']){
+    assert.equal(consigna(plan,pregunta).hechos,nivel===3?1:0);
+   }
+  }
+ }
+ assert.deepEqual(ficha,antes);
+});
+
 test('Solo las consignas activas con déficit agregan nombres a la cola',()=>{
  const plan=planDeEstudio([]);
  const faltan={cestodos:2,trematodos:2,apicomplejos:3,libres:2};

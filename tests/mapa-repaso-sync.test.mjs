@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {page,readBook,uid} from '../dist/mapa-modelo.js';
-import {createMapSync,mergeBooks} from '../dist/mapa-sync.js';
+import {createMapSync,mergeBooks,snapshot} from '../dist/mapa-sync.js';
+import {studyBackup} from '../dist/mapa-tempo-paginas.js';
+import {guardadoLocal,leerTrabajo} from '../dist/mapa-versoes.js';
 
 const libro=()=>readBook({v:1,pages:[{...page('Curso'),id:'repaso'}]});
 
@@ -17,6 +19,16 @@ test('El respaldo conserva marcas explícitas y descarta claves y valores invál
  }
 });
 
+test('Al reabrir y exportar, solo los personajes admiten los dos niveles intermedios',()=>{
+ const marcas={'vih-1':1,'vih-2':2,'hepatitis-a':false,'hepatitis-b':true,'incluir-triatominos':false};
+ const repaso={...marcas,'incluir-cestodos':2,'genero-taenia':1,'andes-central-plata':2,otro:1,
+  'hepatitis-c':3,'dengue-1':0,adenovirus:1.5,rinovirus:'2'};
+ const guardado=guardadoLocal({...libro(),repaso});
+ const abierto=leerTrabajo(JSON.parse(JSON.stringify(guardado)));
+ assert.deepEqual(abierto.repaso,marcas);
+ assert.deepEqual(readBook(JSON.parse(JSON.stringify(studyBackup(abierto)))).repaso,marcas);
+});
+
 test('Al combinar libros anteriores y actuales se mantienen los nombres sin duplicar fichas',()=>{
  const anterior=libro(),actual={...anterior,repaso:{taenia:false,giardia:true}};
  for(const [a,b] of [[anterior,actual],[actual,anterior],[actual,{...anterior,repaso:{taenia:true}}]]){
@@ -25,6 +37,20 @@ test('Al combinar libros anteriores y actuales se mantienen los nombres sin dupl
   assert.deepEqual(book,actual);
  }
  assert.deepEqual(mergeBooks({},anterior,anterior,uid).book,anterior);
+});
+
+test('El cambio de un solo dispositivo prevalece y dos cambios simultáneos conservan el nivel menor',()=>{
+ const base=libro(),con=marca=>({...base,repaso:{'vih-1':marca}});
+ for(const [antes,a,b,esperado] of [
+  [1,1,true,true],[true,2,true,2],[2,false,2,false],[false,1,2,1],
+  [true,1,2,1],[1,2,true,2],[1,false,true,false],[undefined,1,true,1]
+ ]){
+  const {base:comun}=snapshot(antes===undefined?base:con(antes));
+  for(const [local,remoto] of [[a,b],[b,a]]){
+   const {book}=mergeBooks(comun,con(local),con(remoto),uid);
+   assert.deepEqual(book,con(esperado));
+  }
+ }
 });
 
 test('La cuenta combina cambios en nombres distintos y en el mapa sin escrituras repetidas',async t=>{
@@ -52,9 +78,11 @@ test('La cuenta combina cambios en nombres distintos y en el mapa sin escrituras
  assert.deepEqual(b.local.repaso,a.local.repaso);
  a.local.repaso.taenia=false;
  a.local.repaso.ascaris=true;
+ a.local.repaso['vih-1']=1;
  a.local.pages[0].nodes[0].title='Mis apuntes';
  b.local.repaso.giardia=true;
  b.local.repaso['triatominos-activo']=true;
+ b.local.repaso['vih-2']=2;
  await a.sync.syncNow();
  await b.sync.syncNow();
  await a.sync.syncNow();
@@ -63,7 +91,7 @@ test('La cuenta combina cambios en nombres distintos y en el mapa sin escrituras
  for(const d of [a,b]){
   assert.equal(d.sync.status(),'account');
   assert.deepEqual(d.avisos,[]);
-  assert.deepEqual(d.local.repaso,{ascaris:true,giardia:true,taenia:false,'triatominos-activo':true});
+  assert.deepEqual(d.local.repaso,{ascaris:true,giardia:true,taenia:false,'triatominos-activo':true,'vih-1':1,'vih-2':2});
   assert.equal(d.local.pages.length,1);
   assert.equal(d.local.pages[0].nodes[0].title,'Mis apuntes');
  }
@@ -71,10 +99,10 @@ test('La cuenta combina cambios en nombres distintos y en el mapa sin escrituras
 
 test('El respaldo recupera marcas aunque todas las páginas ya estén, sin pisar decisiones locales',async()=>{
  const {importarPaginas}=await import('../dist/mapa-unificar.js');
- const local={...libro(),repaso:{taenia:false}};
- const respaldo={...structuredClone(local),repaso:{taenia:true,giardia:true}};
+ const local={...libro(),repaso:{taenia:false,'vih-1':1}};
+ const respaldo={...structuredClone(local),repaso:{taenia:true,giardia:true,'vih-1':true,'vih-2':2}};
  const r=importarPaginas(local,respaldo);
  assert.equal(r.novas.length,0);
- assert.deepEqual(r.repaso,{giardia:true});
- assert.equal(local.repaso.taenia,false);
+ assert.deepEqual(r.repaso,{giardia:true,'vih-2':2});
+ assert.deepEqual(local.repaso,{taenia:false,'vih-1':1});
 });

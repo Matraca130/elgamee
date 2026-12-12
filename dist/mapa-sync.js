@@ -1,5 +1,5 @@
-import {chaveTrecho,readBook,readRoute,remapCiclo} from './mapa-modelo.js?v=puntos-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=puntos-1';
+import {chaveTrecho,readBook,readRoute,remapCiclo,nivelRepaso} from './mapa-modelo.js?v=niveles-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=niveles-1';
 import {paresValidos} from './mapa-pares.js';
 import {fichaNueva,personajes} from './mapa-estudio.js?v=puntos-1';
 import {LIMITE as maxPuntos} from './mapa-puntos-libres-modelo.js';
@@ -60,8 +60,10 @@ function mergeRepaso(base={},local={},remote={}){
   const a=local[id],b=remote[id];
   // Uma versão antiga pode omitir a marca. Para desmarcar, o cliente grava false.
   if(a===undefined||b===undefined||a===b)return [id,a??b];
-  // Sem base comum e com opiniões opostas, manter o nome para revisar.
-  return [id,a===base[id]?b:b===base[id]?a:false];
+  if(a===base[id])return [id,b];
+  if(b===base[id])return [id,a];
+  // Se ambos mudaram a mesma marca, conservar o menor nível para revisão.
+  return [id,nivelRepaso(a)<nivelRepaso(b)?a:b];
  }));
 }
 export function snapshot(book){
