@@ -2,8 +2,22 @@
 
 Ao passar o mouse sobre um tópico, clique em **+** para escrever um filho. Clique nos seis pontos para selecionar o tópico ou arraste por eles para mover o ramo. Os controles procuram espaço livre perto da palavra e mantêm o tamanho na tela ao mudar o zoom. Durante a criação, **+ Otra palabra** confirma o texto e inicia outra palavra no mesmo nível. O ícone de teclado permite preencher o campo com o mouse. No teclado, **Otra** continua e **Listo** encerra a escrita.
 
-Em uma etapa numerada, **+ Etapa** insere o próximo passo e o **+** simples abre um detalhe. No título da sequência, **+ Etapa** acrescenta ao final. As palavras adicionadas em lote com destino explícito no título também seguem a sequência. Ao recarregar a mesma aba, **Secuencia** recupera a ordem das marcações pendentes se as palavras continuarem visíveis nos respectivos ramos. **Conectar** confirma a seleção. Sair do modo descarta as marcações pendentes.
+## Sequências livres
+
+Desde 12 de dezembro de 2026, **Secuencia** salva cada alteração no livro a partir do primeiro ponto. É possível alternar entre **Una a una**, **Arrastrar** e **Intervalo** no mesmo percurso. Os passos podem pertencer a grupos diferentes. O mapa preserva os ramos, os ciclos e as posições das palavras. **Todo el grupo** reúne os membros do grupo. **En columna** abre a conversão em ciclo quando todos os passos têm o mesmo pai. Veja o [guia dos gestos](mapa-mental.md#sequência-no-mapa).
+
+Cada clique que muda a sequência gera uma entrada no histórico. **Listo** fecha a barra e mantém o percurso. Para continuar, abra o seletor de sequências da página ou clique em uma seta e escolha **Editar secuencia**. A aba usa `sessionStorage` para lembrar qual percurso e modo reabrir depois de uma recarga.
+
+O campo opcional `secuencias` de cada página guarda uma lista de percursos. Cada percurso tem um `id` próprio e uma lista ordenada `ids` de tópicos distintos da página. Um ponto já basta para salvar. A cópia da página remapeia os identificadores. A cópia de um ramo leva apenas os trechos consecutivos internos. Ao excluir um ramo, o mapa retira os pontos excluídos e descarta os percursos vazios.
+
+**Guardado local** confirma a gravação no navegador. Se ela falhar, a barra mostra **Sin guardar**. O Site oficial e a edição de computador vinculada indicam **Sincronizado** quando a conta confirma a gravação. O GitHub Pages guarda os mapas no navegador. A sincronização reúne edições de percursos independentes e preserva as duas versões quando há mudanças incompatíveis no mesmo percurso.
+
+## Escrita de etapas do ciclo
+
+Em uma etapa da coluna, **+ Etapa** insere o próximo passo e o **+** simples abre um detalhe. No título do ciclo, **+ Etapa** acrescenta ao final. As palavras adicionadas em lote com destino explícito no título também seguem a sequência.
 
 O texto de uma etapa em andamento tem uma cópia temporária por aba em `sessionStorage`. O editor de ciclos conserva também o ponto de inserção do texto ainda não enviado. Quando o navegador permite, a aba recupera o rascunho depois de uma interrupção. O livro recebe cada etapa confirmada e mantém o histórico por palavra. **Esc** no campo do mapa cancela a palavra atual.
 
-Cada aba compara a cópia local com a última versão que leu ou salvou. Se outra aba gravou durante um gesto ou uma edição, o mapa reúne as mudanças compatíveis antes de substituir a cópia. As versões incompatíveis ficam disponíveis em **Recuperar apuntes**. Eventos atrasados de armazenamento e confirmações de revisões antigas da conta não devem substituir a versão mais recente. Uma falha de gravação local mantém o aviso de exportação. As verificações estão em `tests/mapa-abas.test.mjs`, `tests/mapa-atajos.test.mjs`, `tests/mapa-ciclo-borrador.test.mjs` e `tests/mapa-tramo-vista.test.mjs`.
+## Gravação entre abas
+
+Cada aba compara a cópia local com a última versão que leu ou salvou. Se outra aba gravou durante um gesto ou uma edição, o mapa reúne as mudanças compatíveis antes de substituir a cópia. As versões incompatíveis das fichas ficam disponíveis em **Recuperar apuntes**. Eventos atrasados de armazenamento e confirmações de revisões antigas da conta não devem substituir a versão mais recente. Uma falha de gravação local mantém o aviso de exportação. As verificações estão em `tests/mapa-abas.test.mjs`, `tests/mapa-atajos.test.mjs`, `tests/mapa-ciclo-borrador.test.mjs`, `tests/mapa-tramo-vista.test.mjs`, `tests/mapa-secuencia-arrastre.test.mjs` e `tests/mapa-secuencias-datos.test.mjs`.

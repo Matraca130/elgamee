@@ -36,9 +36,9 @@ export function cruza(a,b,c,margen=6){
 function puertos(a){
  return {l:punto(a.l,a.y),r:punto(a.r,a.y),t:punto(a.x,a.t),b:punto(a.x,a.b)};
 }
-export function ruta(a,b,cajas=[],interferencias){
+export function ruta(a,b,cajas=[],interferencias,rodear=false){
  // Un mismo enlace se ve igual desde cualquiera de sus dos extremos.
- if(a.x>b.x||a.x===b.x&&a.y>b.y)return ruta(b,a,cajas,interferencias).reverse();
+ if(a.x>b.x||a.x===b.x&&a.y>b.y)return ruta(b,a,cajas,interferencias,rodear).reverse();
  const p=puertos(a),q=puertos(b);
  const [u,v]=a.x<=b.x?[p.r,q.l]:[p.l,q.r];
  const [j,k]=a.y<=b.y?[p.b,q.t]:[p.t,q.b];
@@ -121,6 +121,16 @@ export function ruta(a,b,cajas=[],interferencias){
      const paso=16*Math.sign(k.y-j.y),y=j.y+paso,z=k.y-paso;
      probar([j,punto(j.x,y),punto(x,y),punto(x,z),punto(k.x,z),k]);
     }
+   }
+  }
+  // En dos columnas opuestas puede haber palabras debajo de un solo
+  // extremo. Salir por fuera de esa columna deja el tronco intacto.
+  if(rodear&&!libre&&horizontal){
+   const x=l-16,z=r+16;
+   for(const [lado,y] of [['t',t-16],['b',f+16]]){
+    probar([p.l,punto(x,a.y),punto(x,y),punto(b.x,y),q[lado]]);
+    probar([p[lado],punto(a.x,y),punto(z,y),punto(z,b.y),q.r]);
+    probar([p.l,punto(x,a.y),punto(x,y),punto(z,y),punto(z,b.y),q.r]);
    }
   }
   if(libre||prev===bloqueos.size)break;

@@ -38,6 +38,11 @@ export function pontosRelacionados(p,n){
   if(de===alvo.id)links.add(a);
   if(a===alvo.id)links.add(de);
  }
+ for(const {ids} of p.secuencias??[]){
+  const i=ids.indexOf(alvo.id);
+  if(i>0)links.add(ids[i-1]);
+  if(i>=0&&i+1<ids.length)links.add(ids[i+1]);
+ }
  for(const item of p.nodes){
   if(vistos.has(item.id))continue;
   if(item.parent===n.id)filhos.push(item);
@@ -108,6 +113,11 @@ export function removeBranch(p,id){
  p.nodes=p.nodes.filter(n=>!ids.has(n.id));
  for(const n of p.nodes)if(ids.has(n.correccionId))delete n.correccionId;
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
+ if(p.secuencias){
+  for(const s of p.secuencias)s.ids=s.ids.filter(id=>!ids.has(id));
+  p.secuencias=p.secuencias.filter(s=>s.ids.length);
+  if(!p.secuencias.length)delete p.secuencias;
+ }
  for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
  limpiarPares(p);
  if(p.olvidos){
@@ -138,6 +148,21 @@ export function remapCiclo(ciclo,key){
   enlaces:ciclo.enlaces.map(e=>({...e,de:key(e.de),a:key(e.a)}))
  };
 }
+// Uma cópia ou consulta de ramo só inclui trechos consecutivos dentro dele.
+// Omitir um ponto externo não pode criar uma seta entre os seus vizinhos.
+function* trechosDaSequencia(p,ramo){
+ for(const {ids} of p.secuencias??[]){
+  let trecho=[];
+  for(const id of ids){
+   if(ramo.has(id))trecho.push(id);
+   else{
+    if(trecho.length>1)yield trecho;
+    trecho=[];
+   }
+  }
+  if(trecho.length>1||trecho.length===1&&ids.length===1)yield trecho;
+ }
+}
 export function copyBranch(from,id,to,parent){
  const ids=descendants(from,id), fork=new Map();
  const source=from.nodes.filter(n=>ids.has(n.id));
@@ -151,6 +176,8 @@ export function copyBranch(from,id,to,parent){
   fork.set(n.id,ent);
  }
  for(const {a,b,route} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id,...routeFields(route)});
+ const trechos=[...trechosDaSequencia(from,ids)];
+ for(const trecho of trechos)(to.secuencias??=[]).push({id:uid(),ids:trecho.map(id=>fork.get(id).id)});
  for(const n of source){
   const ent=fork.get(n.id);
   if(n.ciclo)ent.ciclo=remapCiclo(n.ciclo,key=>fork.get(key).id);
@@ -175,6 +202,7 @@ export function copyPage(src,name,mode){
    if(route)n.route=route;else delete n.route;
   }
   out.links=out.links.map(({a,b,route})=>({a:ids.get(a),b:ids.get(b),...routeFields(route)}));
+  if(src.secuencias)out.secuencias=src.secuencias.map(s=>({id:uid(),ids:s.ids.map(id=>ids.get(id))}));
   rootOf(out).title=name;
   Object.assign(out,freshMemory(),{explanation:''});
   return out;
@@ -213,6 +241,9 @@ export function outline(p,id){
    (etapa?.detalhes?' ('+etapa.detalhes+')':'')+(n.note?' — '+n.note:''));
  }
  for(const line of flechas)rows.push(line);
+ for(const trecho of trechosDaSequencia(p,tree))if(trecho.length>1){
+  rows.push('Secuencia · '+trecho.map(id=>byId.get(id).title).join(' → '));
+ }
  for(const {a,b} of p.links)if(tree.has(a)&&tree.has(b))rows.push(byId.get(a).title+' ↔ '+byId.get(b).title);
  return rows.join('\n');
 }
@@ -252,6 +283,17 @@ export function readBook(data){
    if(n.errorInicial?.title&&n.errorInicial.title!==n.title&&ids.has(id)&&id!==n.id)n.correccionId=id;
   });
   const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
+  // As sequências livres usam os IDs da página, inclusive o centro. O
+  // primeiro passo já faz parte do livro, mesmo antes da primeira seta.
+  if(p.secuencias!==undefined&&!Array.isArray(p.secuencias))bad();
+  const caminhos=new Set(),secuencias=Array.from(p.secuencias??[],s=>{
+   const id=key(s?.id);
+   if(caminhos.has(id)||!Array.isArray(s.ids)||!s.ids.length||s.ids.length>ids.size)bad();
+   const passos=[...s.ids];
+   if(passos.some(passo=>!ids.has(passo))||new Set(passos).size!==passos.length)bad();
+   caminhos.add(id);
+   return {id,ids:passos};
+  });
   // Os ciclos são grafos dirigidos sobre os filhos. A árvore continua acíclica.
   if(p.nodes.some(n=>n.ciclo!==undefined)){
    const parents=new Map(nodes.map(n=>[n.id,n.parent]));
@@ -301,7 +343,8 @@ export function readBook(data){
    olvidos.push({topic,text});
   }
   return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
-   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),...(olvidos.length?{olvidos}:{})};
+   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),
+   ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{})};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  const repaso=readRepaso(data.repaso);

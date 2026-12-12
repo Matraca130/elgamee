@@ -53,52 +53,60 @@
 #bio-ciclo .bc-sub:has(.bc-ordenar) span{flex:1 1 135px}
 @media(min-height:820px){#se-filas{max-height:min(51dvh,490px)}}
 
-/* La selección sigue abierta hasta confirmar. El intervalo es opcional. */
+/* La secuencia libre se guarda con cada cambio. */
 .shelf.tools .tr-abrir,#multi-bar [data-do=tramo-multi]{background:#19323e;color:#95edff;gap:5px}
 .shelf.tools .add.tem-destino{background:#2e2849;color:#e6deff}
 .shelf.tools .add span{max-width:9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tramo-bar{left:50%;transform:translateX(-50%);gap:6px;width:max-content;max-width:calc(100% - 16px);border-color:#387c83;z-index:5;flex-wrap:wrap;justify-content:center}
-#tramo-bar output{min-width:0;max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px;font-size:.94rem;color:#e9faff}
-#tramo-bar button{flex:none;min-height:39px;white-space:nowrap}
-#tramo-bar .tr-modo{font-weight:650;font-size:.9rem;color:#89e6df;padding-left:8px}
-#tramo-bar .tr-lista{color:#d6dfef}
-#tramo-bar .tr-grupo,#tramo-bar .tr-intervalo[aria-pressed=true]{background:#23454f;color:#bbfcf6}
-#tramo-bar .tr-conectar{background:#94efdb;color:#0c3033;font-weight:700;padding-inline:14px}
+#tramo-bar{left:50%;transform:translateX(-50%);gap:5px;width:min(696px,calc(100% - 16px));border-color:#3f666f;z-index:5;flex-wrap:wrap;justify-content:center;background:#111c2df7;padding:7px 9px 5px}
+#tramo-bar button,#tramo-bar select{min-height:39px;white-space:nowrap;font-size:.9rem}
+#tramo-bar .tr-metodos{flex:1;display:flex;gap:3px;padding:3px;border-radius:11px;background:#0b1321}
+#tramo-bar .tr-metodos button{flex:1;gap:5px;padding:6px 9px}
+#tramo-bar [aria-pressed=true]{color:#beffef;background:#204441;box-shadow:inset 0 0 0 1px #48867c}
+#tramo-bar svg{width:17px;height:17px}
+#tramo-bar .tr-rutas{background:#1a2a40;color:#d2e4fc;border-radius:9px;border:1px solid #384c67;padding:5px 7px;max-width:146px;min-width:78px;text-overflow:ellipsis}
+#tramo-bar .tr-conectar{background:#94efdb;color:#0c3033;font-weight:700;padding-inline:16px}
 #tramo-bar .tr-conectar:hover{background:#c4fff2}
-#tramo-bar .tr-grupo:hover{background:#2d5e66}
-#tramo-bar .tr-intervalo[aria-pressed=true]{box-shadow:inset 0 0 0 1px #81e5d3}
-#tramo-bar .tr-reiniciar{color:#b7cbe3}
+#tramo-bar .tr-detalle{display:flex;align-items:center;justify-content:center;min-width:0;flex-basis:100%;gap:5px}
+#tramo-bar .tr-detalle button{min-height:34px;font-size:.875rem;padding:4px 6px;color:#bcd3ef}
+#tramo-bar .tr-detalle button:hover{background:#284059;color:white}
+#tramo-bar .tr-detalle .tr-borrar:hover{background:#552d40;color:#ffc3cd}
+#tramo-bar output{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;font-size:.875rem;color:#e1f4ff}
+#tramo-bar .tr-estado{font-size:.81rem;white-space:nowrap;color:#91e4c8;margin-right:auto}
+#tramo-bar .tr-estado.tr-error{color:#ffaf89}
 #board.tr-activo,#board.tr-activo .node,#board.tr-activo .node .title-text{cursor:crosshair}
-#board.tr-activo .node button,#board.tr-activo #paths .edge-target{pointer-events:none}
+#board.tr-activo .node button,#board.tr-activo .node .memory-point,#board.tr-activo #paths .edge-target{pointer-events:none!important}
 #board.tr-activo .node:hover{outline:2px dashed #b9dff9;outline-offset:3px}
 #board.tr-activo .node[data-tr-paso]{outline:2px solid #80eed2;outline-offset:3px;background-color:#133c40;box-shadow:0 0 20px #69e7cb38}
-#board.tr-activo .node[data-tr-paso]::after{
- content:attr(data-tr-paso);pointer-events:none;position:absolute;top:-12px;left:-12px;z-index:4;
- display:grid;place-items:center;min-width:24px;padding-inline:4px;height:24px;border-radius:13px;
- background:#95f5dc;box-shadow:0 0 0 2px #142930;font-size:.86rem;font-weight:750;color:#092d32
+#board .node[data-secuencia]::after,#board.tr-activo .node[data-tr-paso]::after{
+ content:attr(data-secuencia);pointer-events:none;position:absolute;top:-10px;left:-9px;z-index:4;
+ display:grid;place-items:center;min-width:22px;padding-inline:3px;height:22px;border-radius:13px;
+ background:var(--tr-color,#95f5dc);box-shadow:0 0 0 2px #142930;font-size:.86rem;font-weight:750;color:#092d32
 }
+#board.tr-activo .node[data-tr-paso]::after{content:attr(data-tr-paso);background:#94efdb}
+#board.tr-activo .node[data-secuencia]:not([data-tr-paso])::after{display:none}
 #board.tr-activo .node[data-tr-paso] .bc-orden{visibility:hidden}
+#paths .tr-linea{stroke-dasharray:7 4}
+#tramo-bar:not([hidden])~#notice{bottom:138px}
 @container map (max-width:1190px){.shelf.tools .add span{max-width:6.4rem}.tools .ciclo-abrir span{display:none}}
 @container map (max-width:1100px){.shelf.tools .add span:not(:only-child){max-width:5rem}.shelf.tools .hair{display:none}}
 @container map (max-width:1030px){.tools .tr-abrir span,.shelf.tools .add:not(.tem-destino) span{display:none}}
 @container map (max-width:1170px){
- #tramo-bar .tr-modo{display:none}
- #tramo-bar:not([hidden])~.zoom{bottom:84px}
-}
-@container map (max-width:995px){
+ #tramo-bar:not([hidden])~.zoom{bottom:126px}
  #tramo-bar:not([hidden])~#mini{display:none}
 }
-@container map (max-width:740px){
- #tramo-bar{gap:4px;max-width:min(510px,calc(100% - 12px))}
- #tramo-bar output{width:100%;text-align:center}
- #tramo-bar:not([hidden])~.zoom{bottom:111px}
-}
 @container map (max-width:810px){.shelf.tools .add span{display:none}}
-@container map (max-width:550px){
- #tramo-bar{gap:3px}
- #tramo-bar output{font-size:.875rem;max-width:100%}
- #tramo-bar button{font-size:.875rem;padding:6px}
- #tramo-bar .tr-conectar{padding-inline:10px}
- #tramo-bar:not([hidden])~.zoom{bottom:148px}
+@container map (max-width:700px){
+ #tramo-bar{width:min(466px,calc(100% - 12px));gap:4px;padding:5px}
+ #tramo-bar .tr-metodos{flex-basis:100%}
+ #tramo-bar .tr-metodos button{padding:4px}
+ #tramo-bar .tr-rutas{flex:1;max-width:none}
+ #tramo-bar .tr-detalle{gap:3px;flex-wrap:wrap}
+ #tramo-bar output{white-space:normal;text-align:center;flex:auto}
+ #tramo-bar .tr-estado{margin-right:0}
+ #tramo-bar:not([hidden])~.zoom{bottom:185px}
  #multi-bar:has([data-do=tramo-multi]:not([hidden])) output{font-size:.875rem}
+}
+@container map (max-width:380px){
+ #tramo-bar .tr-metodos i{display:none}
+ #tramo-bar .tr-metodos button{font-size:.875rem}
 }

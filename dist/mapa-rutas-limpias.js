@@ -1,4 +1,4 @@
-import {cruza,ruta,trazo} from './mapa-recorrido.js?v=pasillos-1';
+import {cruza,ruta,trazo} from './mapa-recorrido.js?v=libres-1';
 
 // Aproximar únicamente los comandos que emite el mapa. Así se pueden
 // reservar también las curvas y las flechas sin medir el SVG en cada arrastre.
@@ -120,10 +120,10 @@ export function planDeRutas(cajas){
   return cajas.find(c=>c!==a&&c!==b&&z.l<c.r+margen&&z.r>c.l-margen&&z.t<c.b+margen&&z.b>c.t-margen&&
    puntos.some((p,k)=>k&&cruza(puntos[k-1],p,c,margen)));
  }
- function calcular({a,b},contar){
+ function calcular({a,b},contar,rodear=false){
   // ruta normaliza los extremos de izquierda a derecha.
   const alReves=a.x>b.x||a.x===b.x&&a.y>b.y;
-  return ruta(a,b,cajas,(p,obstaculos)=>contar(alReves?p.slice().reverse():p,obstaculos));
+  return ruta(a,b,cajas,(p,obstaculos)=>contar(alReves?p.slice().reverse():p,obstaculos),rodear);
  }
  function resolver(){
   // Primero la diagonal que corta varias ramas. El orden visual no depende
@@ -144,11 +144,11 @@ export function planDeRutas(cajas){
    linea.camino=camino;linea.d=trazo(camino);
   }
  }
- function enlace(a,b,reservar=false){
-  const linea={a,b},puntos=calcular(linea,(p,c)=>cruces(linea,p,c));
+ function enlace(a,b,reservar=false,rodear=false){
+  const linea={a,b},puntos=calcular(linea,(p,c)=>cruces(linea,p,c),rodear);
   const d=trazo(puntos);
   if(reservar)trazos.push(guardar({a,b,d,camino:puntos},puntos));
-  return {d,fin:puntos.at(-1)};
+  return {d,fin:puntos.at(-1),puntos};
  }
  // Se comprueba el dibujo final, no el número de choques previo al
  // desvío. La punta pertenece a su flecha y los troncos comunes son válidos.

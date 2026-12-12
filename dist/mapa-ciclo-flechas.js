@@ -8,7 +8,7 @@ function borde(q){
  return {x,y,l:x-w/2,r:x+w/2,t:y-h/2,b:y+h/2,pliegue};
 }
 
-function punta(puntos,compact){
+export function punta(puntos,compact){
  const {x,y}=puntos.at(-1),p=puntos.at(-2);
  const dx=x-p.x,dy=y-p.y,largo=Math.hypot(dx,dy)||1;
  const escala=Math.min((compact?7:8)/largo,.72);

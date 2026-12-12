@@ -224,15 +224,21 @@ Com a linha selecionada, **Trazado** abre **Trazado de ramas** e **Editar ciclo*
 
 ### Sequência no mapa
 
-O mapa mostra uma linha do tema até a primeira etapa e setas entre as etapas, na mesma ordem e com os mesmos desvios do editor. Os passos formam uma coluna numerada. A volta à primeira etapa só aparece se houver uma seta de retorno. Ao tocar na seta, o editor abre o passo de origem. As anotações e as subramificações continuam ligadas ao passo que as contém.
+Abra **Secuencia** ou pressione **S**. Se já selecionou uma palavra, **S** começa por ela. Você pode ligar palavras da mesma página, inclusive o centro, cruzar grupos e misturar níveis. Os números e as setas mostram a ordem. As palavras continuam nos seus ramos e nas posições escolhidas.
 
-Em **Secuencia**, marque as palavras na ordem desejada. Cada clique acrescenta uma etapa. Clicar de novo retira a palavra e renumera as demais. É possível escolher palavras não consecutivas do mesmo tema ou uma cadeia de passos aninhados. Clique em **Conectar** para salvar o conjunto. **Desfazer** reverte a operação inteira. **Várias** também leva a seleção para **Secuencia**, com dois ou mais itens, inclusive por retângulo.
+- **Una a una** permite clicar nas palavras na ordem desejada. Clique de novo em uma delas para retirá-la e renumerar as demais.
+- **Arrastrar** permite passar o mouse ou o dedo sobre as palavras sem soltar. Cada palavra entra uma vez, na ordem do percurso. Também é possível começar a arrastar em **Una a una**.
+- **Intervalo** permite clicar na primeira e na última palavra. Passe o mouse sobre o destino para conferir a prévia. Na mesma coluna de um grupo, entram as palavras intermediárias no sentido dos cliques. Entre um tópico e um descendente, entra o caminho direto. Entre grupos independentes, a seta liga os dois extremos.
 
-**Todo el grupo** seleciona os membros do contorno em ordem salva, sem incluir o título ou os detalhes de cada palavra. Também funciona clicando diretamente na etiqueta da pasta. Em um ramo sem contorno, o botão seleciona os subtópicos do título ou as palavras do mesmo nível. Para mudar a ordem, use **Editar lista**. A lista recebe os passos marcados na ordem dos cliques e mantém as etapas preexistentes do ciclo.
+Com **Todo el grupo**, a sequência passa a incluir os membros do contorno na ordem salva. Em **Una a una**, clicar na etiqueta da pasta também acrescenta seus membros. Em um ramo sem contorno, o botão reúne os subtópicos do título ou as palavras do mesmo nível. Para aproveitar uma seleção de **Várias**, marque duas ou mais palavras, inclusive por retângulo, e escolha **Secuencia**.
 
-Para ligar os extremos, use **Intervalo**. Passe o mouse sobre a segunda palavra para conferir o trecho e clique para conectar. O intervalo segue a ordem salva das palavras ou das etapas do ciclo. Entre um antepassado e um descendente, somente as palavras no caminho viram etapas do mesmo tema. Detalhes laterais continuam ligados às respectivas palavras.
+O mapa salva desde o primeiro clique. Cada clique que altera a sequência entra no histórico de **Desfazer**. **Guardado local** confirma a cópia no navegador. **Sin guardar** avisa que a gravação falhou. No Site oficial, o indicador **Sincronizado** confirma a cópia na conta. **Listo** apenas fecha a barra.
 
-Para editar uma lista manualmente, clique em **Editar lista** depois de marcar a primeira palavra, ou use **Secuencia** nas ações do título do ciclo. Desmarque o que ficar fora da sequência e use as setas para subir ou descer os itens. **Conectar en orden** cria as ligações usando os próprios tópicos e alinha os passos. É possível desfazer a operação de uma vez. **Ordenar** no editor abre a mesma lista.
+Retome uma sequência no seletor da barra ou clique numa seta e escolha **Editar secuencia**. Use **+ Nueva** para começar outra. **Quitar el último paso** retira o último ponto. **Borrar flecha** separa o percurso e conserva os trechos que ainda têm setas. **Eliminar secuencia** apaga o percurso inteiro e mantém as palavras.
+
+Se todos os passos têm o mesmo tópico pai, **En columna** permite convertê-los em etapas de um ciclo. Na lista, revise a ordem com as setas, mantenha as etapas já existentes e confirme em **Conectar en orden**. A conversão substitui a sequência livre pela coluna numerada e pode ser desfeita de uma vez. **Ordenar** no editor do ciclo abre a mesma lista.
+
+Na coluna, o mapa mostra uma linha do tema até a primeira etapa e setas entre as etapas, na mesma ordem e com os mesmos desvios do editor. A volta à primeira etapa só aparece se houver uma seta de retorno. Ao selecionar a seta e escolher **Editar ciclo**, o editor abre o passo de origem. As anotações e as subramificações continuam ligadas ao passo que as contém. Veja [como o mapa salva as sequências livres](mapa-sequencias.md).
 
 Num ramo novo chamado *Ciclo* ou *Ciclo biológico*, digitar subtópicos já cria uma sequência. Dentro de uma etapa, **+ Etapa** intercala o próximo passo sem quebrar o caminho existente. **Enter** continua a sequência, **Tab** cria um detalhe e **Esc** descarta a palavra em edição. Ao digitar, só a prévia recebe a nova seta até a palavra ser confirmada. As listas antigas não são convertidas sem confirmação.
 
