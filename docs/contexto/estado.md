@@ -1,6 +1,6 @@
 # Estado do Atlas Viral
 
-Revisado em 11 de dezembro de 2026.
+Revisado em 12 de dezembro de 2026.
 
 - **[Versões do mapa](../../dist/mapa-mental.html).** Cada forma, como Ascaris Adulto, tem uma aba com acesso às versões anteriores. A sincronização reconhece envios sem resposta e a ficha inicial vazia. **Versiones** permite conferir e unir cópias iguais com opção de desfazer.
 
@@ -14,7 +14,7 @@ Revisado em 11 de dezembro de 2026.
 
 - **[Agrupar ramos](../../dist/mapa-mental.html).** **Agrupar** ou **G** permite marcar palavras direto no mapa, arrastar um retângulo ou aproveitar a seleção de **Várias**. Use **Daqui em diante** para as próximas palavras do ramo ou **Intervalo** para indicar os extremos com o mouse. **Novo grupo** mostra uma miniatura com nome automático. **Usar existente** permite clicar no destino. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
 
-- **[Sequência no mapa](../../dist/mapa-mental.html).** Selecione uma palavra ou o tema da lista e use **Secuencia → Conectar en orden** para transformar ramos em etapas numeradas. Cada seta leva ao próximo passo no próprio mapa. Use **+ Etapa** para inserir um passo e **Enter** para continuar. [Guia da sequência](../decisoes/mapa-mental.md#sequência-no-mapa).
+- **[Sequência no mapa](../../dist/mapa-mental.html).** Em **Secuencia**, clique nas palavras em ordem ou use **Todo el grupo** e confirme em **Conectar**. A seleção de **Várias** também funciona com mais de duas palavras. **Intervalo** liga os passos entre dois extremos. Cada seta leva ao próximo passo no próprio mapa. Use **+ Etapa** para inserir um passo e **Enter** para continuar. [Guia da sequência](../decisoes/mapa-mental.md#sequência-no-mapa).
 
 - **[Ciclo biológico](../../dist/mapa-mental.html?ciclo=1).** As etapas do ciclo são subtópicos do mapa. É possível colar sequências, criar bifurcações e praticar com os nomes ocultos. As prévias de Ascaris e Trichuris são opcionais. [Uso e armazenamento](../decisoes/mapa-mental.md#ciclo-biológico).
 
