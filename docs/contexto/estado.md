@@ -8,7 +8,7 @@ Revisado em 12 de dezembro de 2026.
 
 - **[Efeitos do mapa](../../dist/mapa-mental.html?efeitos=1)**. Combine cores e tamanhos sem alterar a ficha. **Tons do ramo** clareia a cor de cada tema conforme os tópicos se afastam do centro. **Por nível** usa a mesma cor para temas e muda a cor nos níveis seguintes. Os controles de tamanho ajustam todos os títulos juntos ou separam temas, palavras e detalhes. [Opções e preferências](../decisoes/mapa-mental.md#cores-formas-e-animações).
 
-- **[Animações dos termos](../decisoes/mapa-mental.md#animações-dos-termos)**. A miniatura fica na lateral mais próxima, à altura da palavra. Passe o mouse sobre a imagem para ampliá-la ou arraste-a para escolher o lado e a altura. O navegador guarda essa posição. Para voltar ao modo automático, abra a bolinha e escolha **Animações → Acompanhar a palavra**. No editor do ciclo, a miniatura fica no cabeçalho.
+- **[Animações dos termos](../decisoes/mapa-mental.md#animações-dos-termos)**. A miniatura fica na lateral mais próxima, à altura da palavra. Toque nela para estudar. A galeria abre [28 aulas com 95 perguntas e 14 consignas de parciais](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?aula=temas). Passe o mouse sobre a imagem para ampliá-la ou arraste-a para escolher o lado e a altura. O navegador guarda essa posição. Para voltar ao modo automático, abra a bolinha e escolha **Animações → Acompanhar a palavra**. No editor do ciclo, a miniatura fica no cabeçalho.
 
 - **[Pontos essenciais](../decisoes/mapa-mental.md#tamanho-do-título)**. A estrela amplia e destaca o título em um clique. Também funciona com várias palavras de uma vez. Na bolinha, **Ver essenciais** reúne os títulos grandes por ramo, mesmo com o mapa afastado.
 

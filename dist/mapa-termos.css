@@ -82,3 +82,8 @@ body.tl-movendo .mt-canto{visibility:hidden}
  #mt-revisao .mt-acoes button{font-size:.8rem;padding:5px 7px}
  #mt-repetir svg{display:none}
 }
+.mt-interativa .mt-previa{pointer-events:auto}
+.mt-interativa .mt-previa::before{content:"";position:absolute;bottom:100%;height:9px;left:0;right:0}
+.mt-interativa .mt-previa button{margin-top:5px;width:100%;background:#254955;color:#aaffdc}
+.mt-interativa .mt-mini[aria-expanded=true]{cursor:zoom-in}
+.mt-interativa.mt-acima .mt-previa::before{bottom:auto;top:100%}

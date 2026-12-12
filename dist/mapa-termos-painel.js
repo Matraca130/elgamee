@@ -1,7 +1,9 @@
 import {projetarPalavra} from './mapa-termos-lateral.js?v=lateral-1';
-import {cantoTermos} from './mapa-termos-canto.js?v=lateral-1';
+import {cantoTermos} from './mapa-termos-canto.js?v=aulas-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
-import {arteTermo} from './mapa-termos-arte.js?v=sistema-1';
+import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
+import {abrirAula} from './mapa-aula.js';
+import {reconhecerTermo} from './mapa-aulas.js';
 import {icon} from './mapa-icones.js';
 
 const chave='atlas-mapa-termos-1';
@@ -9,13 +11,17 @@ const arte=t=>arteTermo(t.tipo,t.id);
 const contar=t=>t.total?t.total+(t.total===1?' tópico':' tópicos'):'Exemplo';
 const buscar=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 
-export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista}){
+export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,repaso}){
  const indice=indiceTermos({ler:()=>localStorage.getItem(chave),gravar:s=>localStorage.setItem(chave,s)});
  const movimento=()=>board.classList.contains('fx-active');
  const reduzido=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  const atualizar=()=>indice.carregar(livro().pages);
  atualizar();
- const canto=cantoTermos({board,indice,no,podeEspiar,vista});
+ const consultar=n=>reconhecerTermo(n,indice.rever(n));
+ const expandir=t=>abrirAula(t,{animar:movimento(),repaso});
+ const estudar=(n,tipo)=>expandir(['huevoTaenido','oncosfera','hidatide'].includes(tipo)?
+  {tipo,nome:n.title,aula:'hidatide'}:consultar(n)||{tipo,nome:n.title});
+ const canto=cantoTermos({board,indice,no,podeEspiar,vista,rever:consultar,expandir});
  let quadro,pendente,pagina=livro().current;
  function limpar(){
   cancelAnimationFrame(quadro);pendente=null;
@@ -32,7 +38,7 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista}){
  }
  function escrever(n,anterior,alvo,adiar=false){
   if(!n)return;
-  const t=indice.confirmar(n,anterior);
+  const t=reconhecerTermo(n,indice.confirmar(n,anterior));
   if(adiar&&t)pendente={t,pagina:livro().current,id:n.id};
   else agendar(t,alvo,{id:n.id});
  }
@@ -44,17 +50,17 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista}){
  }
  // Abrir una ilustración a pedido no suma usos ni reactiva las miniaturas automáticas.
  function ilustrar(n,tipo){
-  const t=indice.rever(n);
+  const t=consultar(n);
   if(t&&indice.oculto(t.id))return '';
   if(tipo)return arteTermo(tipo);
   return t?arte(t):'';
  }
  function rever(n,alvo){
-  if(n&&!pendente)agendar(indice.rever(n),alvo,{id:n.id});
+  if(n&&!pendente)agendar(consultar(n),alvo,{id:n.id});
  }
  function apagar(ramos){
   for(const n of ramos){
-   const t=indice.rever(n);
+   const t=consultar(n);
    if(t&&!indice.oculto(t.id)){
     const {graph,view}=vista();
     agendar(t,null,{anterior:projetarPalavra(graph.map.get(n.id),view)});break;
@@ -66,19 +72,21 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista}){
   const itens=indice.carregar(livro().pages,true,livro().current);
   modal('Animações de palavras',`<div id="mt-revisao">
    <div class="mt-foco">
-    <div id="mt-amostra" aria-hidden="true"></div>
+    <button type="button" id="mt-amostra" aria-label="Estudar animação"></button>
     <div class="mt-info">
      <small id="mt-contagem"></small><h3 id="mt-nome" aria-live="polite"></h3>
      <div class="mt-acoes">
+      <button type="button" id="mt-estudar">Estudar</button>
       <button type="button" id="mt-repetir">${icon('play')}Repetir</button>
       <button type="button" id="mt-ocultar"></button>
      </div>
     </div>
    </div>
+   <button id="mt-aulas" type="button">Todas as aulas e questões de parcial</button>
    <label class="mt-modo"><input type="checkbox" id="mt-auto"> Mostrar a miniatura na lateral</label>
    <button type="button" id="mt-seguir" aria-pressed="false">${icon('check')} Acompanhar a palavra</button>
    <small id="mt-aviso" role="status"></small>
-   <p>Passe o mouse sobre uma palavra para ver a miniatura. Toque na imagem para ampliar ou arraste para fixar o lado e a altura. Novos termos ganham uma animação na terceira vez que você os escreve.</p>
+   <p>Passe o mouse sobre uma palavra para ver a miniatura. Toque na miniatura para explorar a cena e responder. Arraste para fixar o lado e a altura. Palavras livres ganham um cartão na terceira vez que você as escreve.</p>
    ${itens.length>18?'<input type="search" id="mt-busca" placeholder="Buscar termo" aria-label="Buscar termo">':''}
    <div id="mt-lista"></div></div>`);
   const el=id=>document.getElementById('mt-'+id);
@@ -138,9 +146,11 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista}){
    escolher(itens[botao.dataset.termo]);
   };
   if(el('busca'))el('busca').oninput=()=>{limite=36;listar()};
+  el('amostra').onclick=el('estudar').onclick=()=>expandir(atual);
+  el('aulas').onclick=()=>expandir('temas');
   repetir.onclick=()=>escolher(atual);
   ocultar.onclick=()=>{persistiu(indice.ocultar(atual.id));canto.atualizar();marcar()};
   listar();escolher(atual);
  }
- return {reposicionar:canto.lateral.reposicionar,atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar};
+ return {reposicionar:canto.lateral.reposicionar,atualizar,escrever,redesenhou,rever,ilustrar,apagar,abrir,limpar,expandir,estudar};
 }
