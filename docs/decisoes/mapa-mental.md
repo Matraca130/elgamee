@@ -142,6 +142,10 @@ O navegador relê as páginas ativas para reconhecer os termos. As preferências
 
 ### Gestos e fluidez
 
+Em **Efeitos → Luminosidade**, o mapa começa em **Escuro**. Experimente **Médio** e **Claro** sem mudar sua paleta. O navegador guarda a escolha para todos os mapas abertos nele. Cada dispositivo e endereço mantém sua preferência.
+
+Com **Buraco negro e galáxias**, o disco se alinha ao centro do halo e duas espirais ficam atrás dos ramos. A imagem do mapa aparece como um pequeno satélite. Desligue essa opção para voltar ao retrato original. Em pausa ou com movimento reduzido, o céu fica estático e a luminosidade continua disponível.
+
 Em **Efeitos → Efeitos cósmicos ao criar e apagar**, ative ou desative as transições de edição. Um cometa percorre a ligação do ramo e uma órbita se abre ao redor do tema. Uma palavra forma uma constelação. Um detalhe ganha uma pequena espiral, uma etapa recebe um traço de luz e um ponto livre pulsa. O identificador define o ritmo, a inclinação e o desenho das estrelas, sem consultar o texto. A cor acompanha o ramo. Ao confirmar uma exclusão, a luz se desfaz na posição que o título ocupava.
 
 O mapa compara os identificadores salvos, inclusive os dos ramos recolhidos. Abertura de página, sincronização, rascunho cancelado e mudança de visibilidade não simulam uma edição. Enter e Tab conservam o efeito na nova posição da palavra. Em lote, cada título faz sua transição. Até quatro constelações aparecem por vez, ou duas no mapa denso. Confira a troca de rascunhos, o zoom e os limites em `tests/mapa-cosmos.test.mjs` e `tests/mapa-efeitos-rendimento.test.mjs`.

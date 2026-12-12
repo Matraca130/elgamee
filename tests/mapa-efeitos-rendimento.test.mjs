@@ -17,7 +17,7 @@ function simular(t){
  }
  const cosmos=elemento(),poeira=elemento();
  const board={id:'board',classList,dataset:{},querySelector:k=>({'#cosmos':cosmos,'#poeira':poeira})[k]};
- const documento={hidden:false,timeline:{currentTime:700},body:{style},addEventListener:ouvir,
+ const documento={hidden:false,timeline:{currentTime:700},body:{style,dataset:{}},addEventListener:ouvir,
   getElementById(id){
    if(!alvos.has(id))alvos.set(id,{classList,dataset:{},addEventListener:ouvir,setAttribute(){},querySelectorAll:()=>[]});
    return alvos.get(id);
@@ -145,4 +145,42 @@ test('aba oculta, pausa, movimento reduzido e opção Cosmos cancelam partícula
   assert.equal(saidas.size,0);
   alterar(false);board.observar();
  }
+});
+
+test('luminosidade e cenário ficam salvos mesmo em pausa e não reorganizam o mapa',t=>{
+ const {documento,media,board,classes,eventos}=simular(t);
+ const mem=new Map(),alternativas=['escuro','medio','claro'].map(luz=>({
+  dataset:{luz},setAttribute(k,v){this[k]=v}
+ }));
+ localStorage.getItem=k=>mem.get(k);
+ localStorage.setItem=(k,v)=>mem.set(k,v);
+ const painel=documento.getElementById('fx-panel');
+ const universo={dataset:{layer:'universo'},setAttribute(k,v){this[k]=v}};
+ painel.querySelectorAll=s=>s==='[data-luz]'?alternativas:s==='[data-layer]'?[universo]:[];
+ const clicar=btn=>eventos.get('click')({target:{closest:()=>btn}});
+ media.matches=true;
+ const estado=installEffects(board,()=>assert.fail('não muda medidas nem títulos'));
+ assert.equal(documento.body.dataset.luz,'escuro');
+ assert.ok(classes.has('fx-universo'));
+ assert.equal(universo.disabled,false);
+ assert.ok(!classes.has('fx-active'));
+ for(const btn of alternativas){
+  clicar(btn);
+  assert.equal(estado.luz,btn.dataset.luz);
+  assert.equal(documento.body.dataset.luz,btn.dataset.luz);
+  assert.deepEqual(alternativas.filter(a=>a['aria-pressed']==='true'),[btn]);
+ }
+ clicar(universo);
+ assert.ok(!classes.has('fx-universo'));
+ assert.equal(universo['aria-checked'],'false');
+ const reaberto=installEffects(board);
+ assert.equal(reaberto.luz,'claro');
+ assert.equal(reaberto.universo,false);
+ const [chave]=mem.keys();
+ mem.set(chave,JSON.stringify({luz:'desconhecida',palette:'pastel'}));
+ eventos.get('storage')({key:chave});
+ assert.equal(reaberto.luz,'escuro');
+ assert.equal(reaberto.palette,'pastel');
+ assert.equal(reaberto.universo,true);
+ assert.ok(classes.has('fx-universo'));
 });

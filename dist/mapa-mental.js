@@ -1,3 +1,5 @@
+import {horizonteMapa,centroDoHalo} from './mapa-horizonte.js';
+import {galaxiasMapa} from './mapa-galaxias.js';
 import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
@@ -64,7 +66,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
-import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=cosmos-1';
+import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-1';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,outline,readBook,layout} from './mapa-modelo.js?v=niveles-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
@@ -80,6 +82,7 @@ const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths')
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
 const movimento=movimentoMapa(board,plane,paths);
+const montarHorizonte=horizonteMapa(),situarGalaxias=galaxiasMapa($('#galaxias'));
 const pintura=porQuadro(()=>transform(false,true));
 let coresVisiveis=new Map(),niveis=new Map(),medicaoPendente;
 function prepararEstilos(lista){
@@ -535,6 +538,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
   return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${marcaEssencial(n)}</div>`;
  }).join('');
+ montarHorizonte(nodes.querySelector('.center .halo'));
  paintPoints();
  syncPhase(nodes);
  sizes.clear();
@@ -573,6 +577,8 @@ function reflow(fit,anchorId){
   }
  }
  separarMapa(graph,compact,frame());
+ const centro=graph.visible[0];
+ situarGalaxias(centroDoHalo(centro,centro.el.querySelector('.halo')),compact);
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const q of graph.visible){
   const {n,el,x,y}=q,parent=graph.map.get(n.parent);

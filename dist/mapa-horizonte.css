@@ -1,0 +1,56 @@
+/* Todo o desenho fica fora do fluxo. O nome e os botões continuam no nó. */
+.horizonte{display:none;position:absolute;inset:0;pointer-events:none;user-select:none}
+#board.fx-universo .center .halo{
+ overflow:visible;background:none;border-color:transparent;outline:none;box-shadow:none
+}
+#board.fx-universo .center .halo:before,#board.fx-universo .center .halo:after{display:none!important;animation:none!important}
+#board.fx-universo .center .halo>.thumb.livre{display:none}
+#board.fx-universo .center .halo>:is(.thumb,.custom){
+ position:absolute;left:-10%;top:-9%;width:41%;height:41%;object-fit:contain;
+ border:1px solid #c5cfffaa;border-radius:50%;overflow:hidden;pointer-events:none;
+ background:radial-gradient(circle at 32% 27%,#45426a,#101224 79%);
+ box-shadow:0 0 0 3px #080b22ad,0 0 18px #a39cff48
+}
+#board.fx-universo .horizonte{display:block;--largura:185%}
+#board.fx-universo.compact .horizonte{--largura:151%}
+#board.fx-universo.compact .center .halo>:is(.thumb,.custom){left:-14%;top:-9%;width:43%;height:43%}
+.horizonte canvas,.horizonte:before,.horizonte:after,.disco-fio{
+ position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:var(--largura);height:auto;max-width:none
+}
+.horizonte:not(.pronto):before{
+ content:'';width:calc(var(--largura) * .32);aspect-ratio:1;border-radius:50%;
+ background:linear-gradient(-11deg,#02020a 27%,#8973ff 30%,#fff 32%,#ffceb7 33%,#010107 39%);
+ box-shadow:0 0 1px 2px #fff,0 0 8px 3px #9396ff,0 0 28px #b577ff
+}
+.horizonte:after{
+ content:'';width:calc(var(--largura) * .347);aspect-ratio:1;border-radius:50%;
+ background:conic-gradient(transparent,#fffdf6 21%,transparent 22% 59%,#ffd1bc 76%,transparent 77%);
+ mask:radial-gradient(closest-side,transparent 89%,black 91%,transparent 95%);
+ animation:horizonte-lente 12s linear infinite paused
+}
+/* A meia elipse projetada acompanha só a face do disco à frente da sombra. */
+.disco-fio{
+ width:calc(var(--largura) * .83);aspect-ratio:1;
+ transform:translate(-50%,-50%) rotate(-10.9deg) scaleY(.16);
+ clip-path:inset(50% 0 0);opacity:.8
+}
+.disco-fio:before,.disco-fio:after{
+ content:'';position:absolute;inset:0;border-radius:50%;
+ background:conic-gradient(transparent 13%,#fff 24%,transparent 25% 59%,#fff5d1 73%,transparent 74%);
+ mask:radial-gradient(closest-side,transparent 85%,#000 89%,transparent 92%,#000 98%,transparent);
+ animation:disco-faisca 4.8s linear infinite paused
+}
+.disco-fio:after{inset:5%;animation-duration:3.2s;animation-direction:reverse}
+@keyframes horizonte-lente{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes disco-faisca{to{transform:rotate(360deg)}}
+#board.fx-universo .center:is(.selected,:hover,:focus-visible) .horizonte{
+ filter:drop-shadow(0 0 6px #af99ff85)
+}
+#board.fx-universo .center:focus-visible .halo{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-universo.fx-orbit.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) .horizonte:after,
+ #board.fx-universo.fx-orbit.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) .disco-fio:before,
+ #board.fx-universo.fx-orbit.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) .disco-fio:after{
+  animation-play-state:running;animation-delay:var(--map-phase,0ms)
+ }
+}
