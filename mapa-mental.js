@@ -17,7 +17,8 @@ import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-pagin
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
 import {createMapSync} from './mapa-sync.js';
-import {tituloDireto} from './mapa-titulo.js';
+import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
+import {borradoDoble,teclaBorrar} from './mapa-borrar.js';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=secuencia-1';
 import {memoria} from './mapa-memoria.js?v=raton-1';
@@ -170,6 +171,7 @@ function renderTabs(){
  $('[data-do=redo]').disabled=!future.length;
 }
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
+ borrado.cancelar();
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
@@ -454,6 +456,7 @@ function positionActions(){
  selection.style.top=clamp(at,selection.offsetHeight,h-60)+'px';
 }
 function choose(id){
+ borrado.cancelar();
  board.classList.remove('from-memory');
  chosen=id;memory.draw();
  for(const el of nodes.children)el.classList.toggle('selected',el.dataset.id===id);
@@ -588,16 +591,46 @@ function reuse(){
  const fill=()=>$('#branch').innerHTML=src().nodes.slice(1).map(n=>`<option value="${n.id}">${escape(n.title)}${n.parent===rootOf(src()).id?'':' · '+escape(find(src(),n.parent).title)}</option>`).join('');
  $('#source').onchange=fill;fill();
 }
-function erase(n){
- const isRoot=n===root(),p=page();
- if(isRoot&&book.pages.length===1){notify('Crie outra página antes de excluir a última.');return}
+const borrado=borradoDoble({
+ avisar(n,cantidad,control){
+  const gesto=control==='papelera'?'Tocá otra vez la papelera':'Volvé a pulsar '+(control==='Delete'?'Delete':'⌫');
+  const hijos=cantidad?' y '+cantidad+(cantidad===1?' subtema':' subtemas'):'';
+  const nombre=n.title.length>50?n.title.slice(0,49)+'…':n.title;
+  notify(gesto+' para borrar «'+nombre+'»'+hijos+'. Esc cancela.');
+  for(const el of [graph.map.get(n.id).el,selection,$('#notice'),$('#map-title-editor')])
+   el.classList.add('borrar-pendiente');
+ },
+ limpiar(){
+  if($('#notice').classList.contains('borrar-pendiente'))$('#notice').hidden=true;
+  for(const el of $$('.borrar-pendiente'))el.classList.remove('borrar-pendiente');
+ },
+ borrar(p,n){
+  titles.finish(false);chosen=null;recent=null;
+  commit(()=>removeBranch(p,n.id),autoFit);
+  board.focus({preventScroll:true});
+  if(!$('#saved').classList.contains('warn'))notify('Borrado. Podés deshacer con Ctrl+Z o ⌘Z.');
+ }
+});
+function borrarSeleccion(control){
+ if(tool!=='select'||draft||gesture||memory.lists.isPicking()||!graph?.map.get(chosen)?.el)return;
+ borrado.pulsar(page(),selected(),control);
+}
+window.addEventListener('blur',borrado.cancelar);
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#selection [data-do="delete"]'))borrado.cancelar();
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Delete'&&e.key!=='Backspace'||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)borrado.cancelar();
+},true);
+document.addEventListener('input',borrado.cancelar,true);
+function erasePage(){
+ const n=root(),p=page();
+ if(book.pages.length===1){notify('Crie outra página antes de excluir a última.');return}
  const size=descendants(p,n.id).size-1;
- modal(isRoot?'Excluir página?':'Excluir tópico?',`<p>Remover <b>${escape(n.title)}</b>${size?' e '+size+' subtópico'+(size===1?'':'s'):''}? Você pode desfazer esta ação.</p>`,()=>{
-  if(isRoot)suspendStudy(p);
+ modal('Excluir página?',`<p>Remover <b>${escape(n.title)}</b>${size?' e '+size+' subtópico'+(size===1?'':'s'):''}? Você pode desfazer esta ação.</p>`,()=>{
+  suspendStudy(p);
   chosen=null;commit(()=>{
-   if(isRoot){
-    const index=book.pages.indexOf(p);book.pages.splice(index,1);book.current=book.pages[Math.max(0,index-1)].id;
-   }else removeBranch(p,n.id);
+   const index=book.pages.indexOf(p);book.pages.splice(index,1);book.current=book.pages[Math.max(0,index-1)].id;
   });
  },'Excluir',true);
 }
@@ -710,6 +743,7 @@ function chat(request){
 }
 function help(){
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
+  <p>Para apagar uma palavra ou um ramo, pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes ou toque duas vezes na lixeira. O primeiro toque mostra os subtópicos afetados. Confirme em até três segundos ou use <kbd>Esc</kbd> para cancelar. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> restaura o ramo.</p>
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
@@ -761,7 +795,7 @@ function secuencia(n){
 function act(key,anchor){
  const n=selected();
  pop.hidden=true;
- if(['add','edit','delete','reuse','organize','chat','rename'].includes(key))setTool('select');
+ if(['add','edit','reuse','organize','chat','rename'].includes(key))setTool('select');
  switch(key){
   case 'menu':menu(anchor);break;
   case 'help':help();break;
@@ -778,7 +812,7 @@ function act(key,anchor){
   case 'new':newPage();break;
   case 'duplicate':newPage(true);break;
   case 'rename':editNode(root());break;
-  case 'deletepage':erase(root());break;
+  case 'deletepage':erasePage();break;
   case 'chat':chat();break;
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;
@@ -825,7 +859,7 @@ function act(key,anchor){
   case 'keywords':keywords=!keywords;updateMode();try{localStorage.setItem('atlas-somente-palavras',keywords?'1':'0')}catch{}render(true);break;
   case 'image':if(n)abrirImagem({image:n.image||'',save:url=>commit(()=>{n.image=url})});break;
   case 'edit':editNode(n||root());break;
-  case 'delete':if(n?.parent)erase(n);break;
+  case 'delete':borrarSeleccion('papelera');break;
   case 'reuse':reuse();break;
   case 'link':
    titles.finish(true);memory.lists.cancel();recent=null;
@@ -1058,6 +1092,11 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
+ if(titles.seleccionInicial(e.target,chosen)&&selected()?.parent&&['Delete','Backspace'].includes(e.key)){
+  if(e.repeat||teclaBorrar(e))e.preventDefault();
+  if(teclaBorrar(e))borrarSeleccion(e.key);
+  return;
+ }
  if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node'))return;
  if(tool==='link'&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
   e.preventDefault();tap(find(page(),e.target.closest('.node').dataset.id));return;
@@ -1072,7 +1111,8 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
  if(!pop.hidden)return;
- let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'e':'rapida','k':'claves','v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
+ if(teclaBorrar(e)){e.preventDefault();borrarSeleccion(e.key);return}
+ let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'e':'rapida','k':'claves','v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','?':'help'}[k]);
  if(!ctrl&&k==='s'&&tool==='select'&&selected()&&!gesture)action='secuencia';
  if(!ctrl&&k==='g'&&tool==='select'&&selected()&&!gesture)action='agrupar';
  if(!ctrl&&k==='f2'&&tool==='select'){

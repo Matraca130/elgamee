@@ -60,7 +60,16 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
   if(value&&value!==original)save(n,value,defer);
   if(!tab&&key==='Tab')addChild?.(n);
  }
+ // Sólo la selección automática de un título recién abierto admite
+ // el atajo del mapa. Al colocar el cursor, vuelve a ser edición normal.
+ function seleccionInicial(target,id){
+  return target===input&&!!active&&!active.tab&&!active.create&&!active.touched&&
+   active.id===id&&active.pageId===page().id&&input.value===active.original&&
+   input.selectionStart===0&&input.selectionEnd===input.value.length;
+ }
+ input.onpointerdown=()=>{if(active)active.touched=true};
  input.onkeydown=e=>{
+  if(active&&!['Delete','Backspace'].includes(e.key))active.touched=true;
   if(e.isComposing||!['Enter','Escape','Tab'].includes(e.key))return;
   e.preventDefault();e.stopPropagation();
   finish(e.key!=='Escape',false,e.shiftKey&&e.key==='Tab'?'ShiftTab':e.key);
@@ -69,10 +78,10 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild}){
  // Efeitos e a marca de memória do rascunho não interrompem a digitação.
  const effects=el=>el?.closest?.('#fx-open,#fx-panel,[data-do=pin-draft]');
  input.onblur=e=>{if(!effects(e?.relatedTarget))finish(true)};
- input.oninput=place;
+ input.oninput=()=>{if(active)active.touched=true;place()};
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.
  document.addEventListener('pointerdown',e=>{if(active&&e.target!==input&&!effects(e.target))finish(true,true)},true);
  window.addEventListener('pagehide',()=>finish(true));
  tabs.addEventListener('scroll',place);
- return {start,place,finish};
+ return {start,place,finish,seleccionInicial};
 }
