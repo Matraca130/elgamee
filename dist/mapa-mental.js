@@ -11,12 +11,12 @@ import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=tamano-1';
 import {leerTamano,cambiarTamano,controlesTamano} from './mapa-tamano.js';
-import {separarMapa,colocarBarra} from './mapa-espacio.js?v=contorno-1';
+import {separarMapa,colocarBarra} from './mapa-espacio.js?v=pasillos-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js';
-import {caja} from './mapa-recorrido.js?v=cruces-1';
-import {planDeRutas} from './mapa-rutas-limpias.js';
+import {caja} from './mapa-recorrido.js?v=pasillos-1';
+import {planDeRutas} from './mapa-rutas-limpias.js?v=pasillos-1';
 import {conexiones,apuntar} from './mapa-enlaces.js?v=cruces-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
 import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
@@ -40,7 +40,7 @@ import {tituloDireto} from './mapa-titulo.js?v=continuidad-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=ficha-1';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=continuidad-3';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
 import {memoria} from './mapa-memoria.js?v=niveis-1';
@@ -201,8 +201,11 @@ const tecladoDirecto=tecladoRaton({host:panelTeclas,words:campoDirecto,
 function ubicarTeclas(){
  if(!tecladoDirecto.isOpen()||campoDirecto.hidden)return;
  const r=campoDirecto.getBoundingClientRect();
- const abajo=innerHeight-r.bottom>=r.top;
- panelTeclas.style.top=(abajo?innerHeight-panelTeclas.offsetHeight-8:8)+'px';
+ const alto=panelTeclas.offsetHeight;
+ const margen=board.getBoundingClientRect().top+8;
+ const abajo=innerHeight-r.bottom>=r.top-margen;
+ const arriba=Math.max(6,Math.min(margen+62,r.top-alto-12));
+ panelTeclas.style.top=(abajo?innerHeight-alto-8:arriba)+'px';
  panelTeclas.style.left=clamp((r.left+r.right-panelTeclas.offsetWidth)/2,6,innerWidth-panelTeclas.offsetWidth-6)+'px';
 }
 // Uma reconstrução durante pointerdown removeria a aba ou o botão que receberá o clique.
@@ -479,7 +482,7 @@ function reflow(fit,anchorId){
    graph=layout(presented,sizes,compact);
   }
  }
- separarMapa(graph,compact);
+ separarMapa(graph,compact,frame());
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const q of graph.visible){
   const {n,el,x,y}=q,parent=graph.map.get(n.parent);
@@ -571,7 +574,7 @@ function drawEdges(){
  const plan=graph.rutas=planDeRutas(graph.cajas),ramas=[],enlaces=[];
  const flechas=flechasCiclo(graph,compact),pares=new Set();
  for(const {de,a,d,punta} of flechas){
-  plan.fija(d);plan.fija(punta);
+  plan.fija(d,graph.map.get(de).box,graph.map.get(a).box,punta);
   pares.add(de+'>'+a);
  }
  for(const link of page().links){
@@ -581,7 +584,7 @@ function drawEdges(){
   if(!m?.box||!n?.box)continue;
   const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
   const d=route&&routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style);
-  if(d)plan.fija(d);
+  if(d)plan.fija(d,m.box,n.box);
   enlaces.push({link,m,n,d});
  }
  function tronco(pr,s,color){
@@ -600,7 +603,7 @@ function drawEdges(){
    // Los demás pasos reciben únicamente las flechas reales del recorrido.
    if(q.etapa===1){
     const d=entradaCiclo(pr,q,graph.cajas);
-    plan.fija(d,pr.box);
+    plan.fija(d,pr.box,q.box);
     trazos.lineaRama(d,col,2.6,.9,'se-entrada',n.id);
     target(d,n.id,{ciclo:pr.n.id},col);
    }
@@ -650,7 +653,7 @@ function drawEdges(){
    const end=x-s*(w/2+port);
    d=standard([joint,pr.y],[end,y],lateral,curve(joint,pr.y,end,y));
   }
-  const linea=(route||top&&d)?plan.fija(d,pr.box):plan.rama(pr.box,q.box,d);
+  const linea=route?plan.fija(d,pr.box,q.box):plan.rama(pr.box,q.box,d);
   ramas.push({q,pr,top,linea,membro,col,corPai});
  }
  plan.resolver();
@@ -698,10 +701,37 @@ function drawEdges(){
  }
  trazos.fin(redrawLights);
  if(redrawLights){
+  plan.incluirTrazos(graph.bounds);
+  mostrarCruce(plan.aviso());
   const layer=$('#lights');
   layer.innerHTML=lights.join('');syncPhase(layer);
  }
 }
+// El aviso queda fuera del plano para que se pueda leer con cualquier zoom.
+const avisoCruce=$('#aviso-cruce');
+function mostrarCruce(punto){
+ graph.conflicto=punto;
+ avisoCruce.hidden=!punto;
+ if(!punto)return;
+ const texto=punto.tipo==='texto'?'Línea sobre una palabra':'Cruce de líneas';
+ const label=avisoCruce.querySelector('span');
+ avisoCruce.querySelector('button').setAttribute('aria-label',texto+'. Ver en el mapa');
+ if(label.textContent!==texto)label.textContent=texto;
+}
+avisoCruce.querySelector('button').onclick=()=>{
+ const punto=graph.conflicto;
+ if(!punto)return;
+ const {cx,cy}=frame(),z=Math.max(view.z,1);
+ autoFit=false;
+ view={x:cx-punto.x*z,y:cy-punto.y*z,z};
+ transform();
+ const marca=$('#marca-cruce');
+ marca.style.left=cx+'px';marca.style.top=cy+'px';
+ marca.getAnimations().forEach(a=>a.cancel());
+ marca.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],{duration:1900});
+ board.focus({preventScroll:true});
+};
+avisoCruce.querySelector('button:last-child').onclick=()=>{avisoCruce.hidden=true};
 function frame(){
  const panel=$('dialog.map-chat[open],dialog.rs-painel[open]');
  const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
@@ -772,7 +802,7 @@ function positionActions(){
  const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
  selection.innerHTML=otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
- selection.classList.toggle('se-lateral',!!q.etapa);
+ selection.classList.toggle('se-lateral',!!q.etapa&&!draft);
  selection.hidden=false;
  const ancho=selection.offsetWidth,alto=selection.offsetHeight,boundary=ancho/2+5;
  const colocar=(centro,at)=>{
@@ -783,9 +813,18 @@ function positionActions(){
   // El control para seguir escribiendo queda al lado del campo incluso
   // cuando otra rama haría saltar la barra completa al extremo del mapa.
   const margen=Math.max(q.h*z/2,22)+10;
-  const at=py-margen>=top+alto?py-margen:py+margen+alto;
-  selection.style.left=clamp(px,boundary,w-boundary)+'px';
-  selection.style.top=clamp(at,top+alto,h-6)+'px';
+  const centro=clamp(px,boundary,w-boundary);
+  const opciones=[py-margen,py+margen+alto].filter(v=>v>=top+alto&&v<=h-bottom);
+  const libre=at=>!graph.espacios.some(r=>x+r.l*z<centro+boundary&&x+r.r*z>centro-boundary&&
+   y+r.t*z<at&&y+r.b*z>at-alto);
+  const lugar=opciones.find(libre);
+  if(lugar!==undefined||!q.etapa)colocar(centro,lugar??opciones[0]??clamp(py-margen,top+alto,h-6));
+  else{
+   const lado=px+q.w*z/2+ancho+20<w?1:-1;
+   const cx=px+lado*(q.w*z/2+boundary+9);
+   if(cx>boundary&&cx<w-boundary)colocar(cx,py+alto/2);
+   else colocar(centro,opciones[0]??clamp(py-margen,top+alto,h-6));
+  }
   return;
  }
  if(q.etapa){
@@ -974,9 +1013,9 @@ const tramo=tramoEnMapa({
  board,barra:$('#tramo-bar'),page,grupos:()=>grupos,commit,editar:secuencia,salir:()=>setTool('select'),
  notify:msg=>{if(!$('#saved').dataset.falhaLocal)notify(msg)}
 });
-function iniciarTramo(ids=[]){
+function iniciarTramo(ids=[],intervalo=false){
  titles.finish(true);flushTitle();memory.lists.cancel();recent=null;
- choose(null);setTool('tramo');tramo.activar(ids);
+ choose(null);setTool('tramo');tramo.activar(ids,intervalo);
 }
 function iniciarMultiple(n){
  const previo=selected();
@@ -2152,6 +2191,9 @@ if(!loadError&&!location.search){
    guardarEtapa();titles.place();positionActions();
    notify('Recuperé la etapa en curso. Hacé clic afuera para guardarla o usá Esc para descartarla.');
   }
+ }else{
+  const marcas=tramo.recuperar();
+  if(marcas)iniciarTramo(marcas.ids,marcas.extremos);
  }
 }
 if(!loadError)sync?.start();

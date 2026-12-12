@@ -331,3 +331,10 @@ body.focus header{display:none}
 .resguardos small{padding-top:3px}
 #box .vista-apuntes{overflow:auto;max-height:37dvh;white-space:pre-wrap;overflow-wrap:anywhere;background:#111626;border-radius:12px;padding:12px;line-height:1.5;margin:10px 0}
 #box :is(#regresar-copias,#volver-resguardos){color:#c8b6ff;padding:7px 0}
+
+#aviso-cruce{position:absolute;bottom:calc(100% + 8px);right:0;display:flex;align-items:center;max-width:calc(100cqw - 24px);width:max-content;background:#251f22;color:#ffda9a;border:1px solid #976c41;border-radius:12px;box-shadow:var(--shadow);padding:2px}
+#aviso-cruce button{color:inherit;font-size:.875rem;padding:5px 8px}
+#aviso-cruce b{padding-left:4px;color:#fff4dd;text-decoration:underline;text-underline-offset:3px}
+#aviso-cruce button:last-child{flex:none;color:#dbc2ad}
+#marca-cruce{position:absolute;pointer-events:none;opacity:0;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffd18a;box-shadow:0 0 12px #ffb05177}
+#board.dragging~.zoom #aviso-cruce{visibility:hidden}
