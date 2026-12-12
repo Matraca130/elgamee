@@ -265,7 +265,7 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
  const r=new Map(remote.pages.map(p=>[p.id,p]));
  local=alinharNovas(base||{},local,r,protegida);
  const l=new Map(local.pages.map(p=>[p.id,p]));
- const pages=[];let conflicts=0;
+ const pages=[];let conflicts=0,current=local.current;
  for(const id of new Set([...Object.keys(base||{}),...l.keys(),...r.keys()])){
   if(id===REPASO)continue;
   const lp=l.get(id),rp=r.get(id),before=base?.[id]??null,lh=fingerprint(lp),rh=fingerprint(rp);
@@ -279,20 +279,28 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
   conflicts++;
   if(rp)pages.push(rp);
   if(lp){
-   if(rp){pages.push({...lp,id:uid()})}
+   if(rp){
+    const copia={...lp,id:uid()};
+    pages.push(copia);
+    if(current===id)current=copia.id;
+   }
    else pages.push(lp);
   }
  }
  // A interface exige uma página; em conflito de exclusão mantenha a versão existente.
  if(!pages.length)pages.push(...remote.pages);
  const repaso=mergeRepaso(base?.[REPASO],local.repaso,remote.repaso);
- return {book:{v:1,pages,current:pages.some(p=>p.id===local.current)?local.current:pages[0].id,...(repaso?{repaso}:{})},conflicts};
+ if(!pages.some(p=>p.id===current)){
+  current=pages.find(p=>p.id===remote.current)?.id??pages[0].id;
+ }
+ return {book:{v:1,pages,current,...(repaso?{repaso}:{})},conflicts};
 }
 
 export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida,movendo,
- fetchImpl=fetch,paused=()=>false,editando=()=>false,localKey=META}){
+ fetchImpl=fetch,paused=()=>false,editando=()=>false,emUso=()=>false,localKey=META}){
  const poll=2000,doc=globalThis.document,win=globalThis.window;
  let meta=null,started=false,running=false,blocked=false,stopped=false,timer,mode='connecting';
+ let primeira=true;
  let full=true,dirtySince=null,editAt=0,retryAt=0,failures=0,again=false;
  try{meta=JSON.parse(localStorage.getItem(localKey)||'null')}catch{}
  const show=(state,message)=>{if(mode!==state){mode=state;status(state,message)}};
@@ -368,19 +376,30 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     if(editando()&&meta?.revision!==data.revision){
      saving();retryAt=Date.now()+poll;return;
     }
-    if(!hadLocal&&JSON.stringify(raw)===initialBook)merged=remote;
+    const retomavel=primeira&&dirtySince===null&&!emUso()&&!editando()&&JSON.stringify(raw)===initialBook;
+    if(!hadLocal&&retomavel)merged=remote;
     else {
      // Na mesma revisão, o servidor ainda tem a base exata, mesmo com assinaturas antigas.
      const prior=meta?.revision===data.revision?{base:fingerprints(remote)}:meta;
      const result=mergeBooks(prior?.base||{},local,remote,uid,prior?.parts,protegida);
      merged=readBook(result.book);
+     // Só a primeira leitura pode retomar a ficha de outro aparelho. Uma
+     // revisão mais nova precisa conter trabalho nessa ficha, e o livro
+     // local não pode ter edições pendentes. Navegar não cria revisões.
+     if(retomavel&&!result.conflicts&&meta?.base&&data.revision>meta.revision&&
+       JSON.stringify(fingerprints(local))===JSON.stringify(meta.base)){
+      const ativa=remote.pages.find(p=>p.id===remote.current);
+      if(ativa&&fingerprint(ativa)!==meta.base[ativa.id]&&merged.pages.some(p=>p.id===ativa.id)){
+       merged.current=ativa.id;
+      }
+     }
      if(result.conflicts)notice('Havia alterações diferentes: as duas versões foram preservadas em páginas separadas.');
     }
     if(JSON.stringify(merged)!==JSON.stringify(local))setBook(merged);
    }
-   hadLocal=true;
+   primeira=false;hadLocal=true;
    const sent=snapshot(merged);
-   // A aba selecionada é de cada dispositivo. Não criar revisões só por navegar.
+   // Não criar revisões só por navegar nem trocar de ficha durante uma sessão.
    const same=data.unchanged?JSON.stringify(sent.base)===JSON.stringify(meta.base):
     remote&&JSON.stringify(merged.pages)===JSON.stringify(remote.pages)&&JSON.stringify(merged.repaso)===JSON.stringify(remote.repaso);
    if(same){
