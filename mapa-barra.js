@@ -1,4 +1,4 @@
-import {selectorRapido} from './mapa-seletor-vista.js';
+import {selectorRapido} from './mapa-seletor-vista.js?v=grupos-1';
 import {icon} from './mapa-icones.js';
 
 const key='atlas-mapa-atalhos-1';
@@ -73,7 +73,9 @@ export function barraMapa({paginas,actual,retrato,select,crear,rename,options,no
   opened=which;anchor=button;
   which.hidden=false;button.setAttribute('aria-expanded','true');
   which.style.maxHeight='';which.scrollTop=0;place();
-  which.querySelector(which===picker?'#map-grid button':'button').focus({preventScroll:true});
+  const activo=which===picker&&which.querySelector('#map-grid [aria-current]');
+  (activo||which.querySelector(which===picker?'#map-grid button':'button')).focus({preventScroll:true});
+  if(activo)activo.scrollIntoView({block:'nearest'});
  }
  current.onclick=()=>toggle(picker,current);
  more.onclick=()=>toggle(menu,more);

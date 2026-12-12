@@ -71,18 +71,6 @@ main #pages .tiny-shelf button span{display:inline}
 #map-grid button{position:relative;min-width:0;gap:5px}
 #map-grid button:focus-visible{outline-offset:-2px}
 #map-grid small{color:#b7c0d8;font-size:.8rem;font-weight:450}
-#map-grid .map-area{
- flex-direction:column;gap:2px;border-radius:12px;padding:10px 5px 14px;
- border:1px solid var(--borde);background:radial-gradient(ellipse at 50% 10%,var(--tono),transparent 92%),#20263a;
-}
-#map-grid .virus{--borde:#325566;--tono:#164d5d}
-#map-grid .parasitos{--borde:#58457b;--tono:#47376a}
-#map-grid .map-area:hover{border-color:#b9bbe0;filter:brightness(1.12)}
-#map-grid .map-area strong{font-size:1.04rem;color:white}
-#map-grid .map-area small{color:#c9d2e6}
-.map-portraits{display:flex;align-items:center;justify-content:center;height:70px;margin-bottom:2px}
-.map-portraits img{width:66px;height:66px;object-fit:contain;filter:drop-shadow(0 6px 5px #04081962)}
-.map-portraits img+img{width:49px;height:49px;margin-left:-14px;transform:translateY(8px)}
 #map-picker #map-grid[data-view=rows]{gap:2px}
 #map-grid p,#map-grid .map-row{grid-column:1/-1}
 #map-grid p{margin:10px;color:#c1cbe2}
@@ -90,11 +78,7 @@ main #pages .tiny-shelf button span{display:inline}
  flex-direction:row;justify-content:flex-start;text-align:left;gap:10px;
  padding:5px 8px;min-height:48px;font-weight:550;line-height:1.28;
 }
-#map-grid .map-row strong{flex:auto;font-weight:560}
-#map-grid .map-row:not(.map-copy) small{margin-left:auto;white-space:nowrap}
 #map-grid .map-row img{width:36px;height:36px;object-fit:contain}
-#map-grid .map-other{min-height:42px;padding-inline:12px;background:#23293e}
-.map-number{color:#c7b8ff;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
 #map-grid .map-copy>span:last-child{min-width:0;overflow-wrap:anywhere;padding-block:3px}
 #map-grid .map-copy small{display:block;margin-top:4px}
 #map-picker #map-grid[data-view=items]{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -116,7 +100,6 @@ main #pages .tiny-shelf button span{display:inline}
 }
 @media(max-height:455px){
  #map-picker #map-grid{min-height:110px}
- .map-portraits{display:none}
 }
 /* As duas barras reaparecem sobre o mapa, sem o deslocar. */
 #bar-reveal{
@@ -159,4 +142,34 @@ body.map-immersive:has(#saved[data-falha-local],#saved[data-sync=conflict],#save
 @media(pointer:coarse){
  main #pages .tiny-shelf button,main #pages #map-current,main #pages>[data-do=volver],
  .map-flyout button,#bar-reveal{min-width:44px;min-height:44px}
+}
+
+/* A mesma navegação por unidade na barra e em Mis mapas. */
+.mp-area{grid-column:1/-1;min-width:0}
+.mp-area h3{display:flex;align-items:center;gap:10px;margin:6px 3px 8px;font-size:.94rem;font-weight:620;color:#abb8d3}
+.mp-area h3::after{content:"";height:1px;flex:1;background:#303851}
+.mp-area>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:10px}
+.mp-area .mp-grupo,#map-grid .mp-grupo{
+ display:flex;flex-direction:row;justify-content:space-between;gap:6px;text-align:left;
+ background:#20273b;border:1px solid #343d58;color:#e8ecff;font-weight:580;
+ border-radius:11px;font-size:1rem;line-height:1.25;min-height:64px;padding:12px 14px;
+}
+.mp-grupo span{min-width:0;overflow-wrap:anywhere}
+.mp-grupo b{
+ display:grid;place-items:center;min-width:1.7em;height:1.7em;padding-inline:.35em;
+ border-radius:20px;color:#c4cee7;background:#303a54;font-size:.82em;font-variant-numeric:tabular-nums
+}
+.mp-area .mp-grupo[aria-current],#map-grid .mp-grupo[aria-current]{
+ border-color:#9076d9;box-shadow:none;background:#342b55;color:#eee7ff
+}
+.mp-grupo[aria-current] b{background:#5b488a;color:white}
+.mp-area .mp-grupo:is(:hover,:focus-visible),#map-grid .mp-grupo:is(:hover,:focus-visible){
+ border-color:#baa7ff;background:#343c58;color:white
+}
+#map-grid .mp-area>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#map-grid .mp-area h3{font-size:.8rem;margin:6px 3px}
+#map-grid .mp-grupo{padding:8px 9px;min-height:45px;font-size:.86rem}
+.mp-area div>button:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:355px){
+ #map-grid .mp-grupo{font-size:.8rem;padding:6px;gap:3px}
 }

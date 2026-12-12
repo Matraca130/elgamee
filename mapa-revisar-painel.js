@@ -1,6 +1,8 @@
 import {itensDaFicha} from './mapa-revisao-sessao.js';
-import {revisarItens} from './mapa-revisao-ia.js';
-import {conPlan,prepararRevisaoPlano,ofrecerPlan} from './mapa-plan.js?v=revisao-1';
+import {revisarItens} from './mapa-revisao-ia.js?v=estado-1';
+import {resultadoRevisao,falhaRevisao,comPrazo} from './mapa-revisao-estado.js';
+import {icon} from './mapa-icones.js';
+import {conPlan,prepararRevisaoPlano,ofrecerPlan} from './mapa-plan.js?v=estado-1';
 import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
 
 // Nenhum dado retornado pelo modelo é interpretado como HTML ou como comando.
@@ -56,17 +58,45 @@ export async function avaliarSessao(itens,opcoes){
 
 export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
  const dialog=elem('dialog',undefined,'rs-painel');
- dialog.setAttribute('aria-label','Revisão da sessão');
+ dialog.setAttribute('aria-labelledby','rs-titulo');
  const topo=elem('div',undefined,'rs-topo');
  const fechar=botao('×',()=>dialog.close(),'rs-fechar');
  fechar.setAttribute('aria-label','Fechar revisão');
- topo.append(elem('h2','Revisão da sessão'),fechar);
+ const titulo=elem('h2');
+ titulo.id='rs-titulo';
+ topo.append(titulo,fechar);
  const corpo=elem('div',undefined,'rs-corpo');
- const status=elem('div','','rs-status');
- status.setAttribute('role','status');
+ const origem=conPlan?'ChatGPT · Computador':'IA do navegador';
+ const status=elem('div',undefined,'rs-status');
+ const cabecalho=elem('div',undefined,'rs-origem');
+ const tempo=elem('span');
+ tempo.setAttribute('role','timer');
+ cabecalho.append(elem('span',origem),tempo);
+ const aviso=elem('div',undefined,'rs-aviso-ia');
+ aviso.setAttribute('role','status');
+ aviso.setAttribute('aria-atomic','true');
+ const sinal=elem('i'),texto=elem('strong'),detalhe=elem('div',undefined,'rs-detalhe');
+ aviso.append(sinal,texto,detalhe);
+ status.append(cabecalho,aviso);
+ const abrir=document.getElementById('rs-abrir');
+ function mostrar(tipo,titulo,explicacao=''){
+  if(status.dataset.tipo!==tipo){
+   status.dataset.tipo=tipo;
+   sinal.innerHTML=icon(({ativo:'cycle',sucesso:'check',parcial:'pause',falha:'close',neutro:'note',ativar:'download'})[tipo]);
+  }
+  if(texto.textContent!==titulo)texto.textContent=titulo;
+  if(detalhe.textContent!==explicacao)detalhe.textContent=explicacao;
+  if(tipo!=='ativo')tempo.textContent='';
+  const problema=['falha','parcial','ativar'].includes(tipo);
+  abrir.toggleAttribute('data-alerta',problema);
+  abrir.title='Revisar sessão'+(problema?' · '+titulo:'');
+  abrir.setAttribute('aria-label',abrir.title);
+ }
+ const totais=elem('div',undefined,'rs-totais');
+ totais.setAttribute('role','status');
  const painel=elem('div',undefined,'rs-lista');
  const rodape=elem('div',undefined,'rs-rodape');
- corpo.append(status,painel);
+ corpo.append(status,totais,painel);
  dialog.append(topo,corpo,rodape);
  document.body.append(dialog);
  dialog.showModal();
@@ -87,11 +117,12 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
  dialog.oncancel=()=>controller?.abort();
  function resumo(){
   const n=e=>avaliacoes.filter(a=>a.estado===e).length;
+  if(n('pendente')===avaliacoes.length){totais.textContent='';return}
   const partes=[plural(n('erro'),'erro','erros'),plural(n('correto'),'acerto','acertos')];
   if(n('duvida'))partes.push(n('duvida')+' a conferir');
   if(n('pendente'))partes.push(n('pendente')+' sem avaliação');
   if(aplicadas)partes.push(plural(aplicadas,'correção aplicada','correções aplicadas'));
-  status.textContent=partes.join(' · ');
+  totais.textContent=partes.join(' · ');
  }
  function cartao(a){
   const {item,estado,motivo,correcao}=a;
@@ -141,9 +172,12 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
   const fichas=new Set(itens.map(i=>i.pagina)).size;
   return plural(itens.length,'item','itens')+' em '+plural(fichas,'ficha','fichas');
  }
- function exibir(itens){
+ function exibir(){
   painel.replaceChildren();resumo();marcar();
-  painel.append(elem('p',(conPlan?'ChatGPT':'IA do navegador')+' · '+conteudo(itens)+'. A revisão pode errar. Confira cada proposta antes de dar OK.','rs-texto'));
+  const {tipo,titulo,detalhe}=resultadoRevisao(avaliacoes);
+  mostrar(tipo,titulo,detalhe);
+  if(tipo!=='sucesso')painel.append(botao('Tentar de novo',()=>iniciar(escopo),'primary'));
+  if(tipo!=='falha')painel.append(elem('p','A IA pode errar. Confira cada proposta antes de dar OK.','rs-texto'));
   for(const estado of ['erro','duvida','pendente','correto']){
    const grupo=avaliacoes.filter(a=>a.estado===estado);
    if(!grupo.length)continue;
@@ -154,7 +188,6 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
    }
    for(const resultado of grupo)destino.append(cartao(resultado));
   }
-  if(avaliacoes.some(a=>a.estado==='pendente'))painel.append(botao('Tentar de novo',()=>iniciar(escopo)));
   if(!conPlan)oferta();
   rodapePadrao();
  }
@@ -170,56 +203,90 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
   const {signal}=controller;
   escopo=tipo;avaliacoes=[];aplicadas=0;marcar();
   const itens=tipo==='sessao'?sessao.itens(livro()):itensDaFicha(pagina());
-  topo.querySelector('h2').textContent=tipo==='sessao'?'Revisão da sessão':'Revisão da ficha';
-  corpo.scrollTop=0;painel.replaceChildren();rodape.replaceChildren();
-  if(!itens.length){
-   status.textContent='Nenhuma edição nesta sessão';
-   painel.append(elem('p','Edite uma palavra, uma anotação ou uma explicação. Você também pode revisar a ficha que já estava pronta.'));
-   painel.append(botao('Revisar ficha inteira',()=>iniciar('ficha'),'primary'));
-   if(!conPlan)oferta();
-   return;
-  }
-  status.textContent='Revisando '+conteudo(itens)+'…';
-  const barra=elem('progress');barra.max=itens.length;barra.value=0;
-  barra.setAttribute('aria-label','Progresso da revisão');
-  painel.append(barra,elem('p',conPlan?'Consultando o ChatGPT com seu plano. As sugestões só serão aplicadas com seu OK.':'Verificando a IA disponível neste navegador…','rs-texto'));
+  const vazio=tipo==='sessao'?'Nenhuma edição nesta sessão.':'Nenhum texto nesta ficha.';
+  titulo.textContent=tipo==='sessao'?'Revisão da sessão':'Revisão da ficha';
+  corpo.scrollTop=0;painel.replaceChildren();rodape.replaceChildren();totais.textContent='';
+  const barra=elem('progress');
+  barra.max=itens.length||1;
+  barra.setAttribute('aria-label','Itens avaliados');
+  painel.append(barra);
   rodape.append(botao('Cancelar revisão',()=>dialog.close()));
+  const inicio=Date.now();
+  let atividade=inicio,fase='',avaliados=0;
+  function atualizar(){
+   if(signal.aborted||!dialog.open)return;
+   const agora=Date.now(),pausa=Math.floor((agora-atividade)/1000);
+   const espera=pausa>=20;
+   const dados=itens.length?avaliados+' de '+itens.length+(itens.length===1?' item avaliado':' itens avaliados'):'';
+   mostrar('ativo',espera?'A IA está demorando':fase,espera?'Sem atividade há pelo menos 20 segundos. Você pode aguardar ou cancelar.':dados);
+   tempo.textContent=Math.floor((agora-inicio)/1000)+' s';
+  }
+  function progresso(etapa){
+   const mudou=fase!==etapa;
+   fase=etapa;atividade=Date.now();
+   if(mudou)atualizar();
+  }
+  progresso(conPlan?'Verificando o ChatGPT…':'Verificando disponibilidade…');
+  const relogio=setInterval(atualizar,1000);
   try{
-   let consultar;
-   if(conPlan)consultar=await prepararRevisaoPlano(signal);
+   let plano,estado;
+   if(conPlan)plano=await comPrazo(signal,s=>prepararRevisaoPlano(s),30000);
    else{
-    const estado=await estadoIA();
-    if(signal.aborted)return;
+    estado=await comPrazo(signal,()=>estadoIA(),30000);
+    if(signal.aborted||!dialog.open)return;
     if(estado==='unavailable'||estado==='downloadable'&&!baixar){
-     status.textContent='Revisão ainda não realizada';
-     painel.replaceChildren(elem('p',conteudo(itens)+' para conferir. Para usar o ChatGPT, abra a edição do computador e toque em Revisar sessão.'));
-     if(estado==='downloadable')painel.append(botao('Ativar IA do navegador',()=>iniciar(tipo,true),'primary'));
-     else painel.append(elem('p','A IA deste navegador não está disponível.','rs-texto'));
-     oferta();painel.querySelector('details').open=true;
-     const detalhes=elem('details');
-     detalhes.append(elem('summary','Ver itens desta revisão'));
-     for(const item of itens)detalhes.append(elem('p',item.caminho+(item.campo==='titulo'?'':' · '+item.texto)));
-     painel.append(detalhes);
+     const ativar=estado==='downloadable';
+     mostrar(ativar?'ativar':'falha',ativar?'Ativação necessária':'IA indisponível neste navegador',
+      (itens.length?'Revisão não iniciada. ':'')+(ativar?'Baixe o modelo para revisar aqui. A primeira instalação pode ocupar vários GB.':'Para revisar com o ChatGPT, abra o Atlas pelo atalho no computador.'));
+     painel.replaceChildren(elem('p',itens.length?conteudo(itens)+' sem avaliação.':vazio,'rs-texto'));
+     if(ativar&&itens.length)painel.append(botao('Ativar IA do navegador',()=>iniciar(tipo,true),'primary'));
+     else if(ativar)painel.append(elem('p','Escolha Revisar ficha inteira para ativar a IA.'));
+     else if(!ativar)painel.append(botao('Verificar de novo',()=>iniciar(tipo),'rs-repetir'));
+     oferta();
+     if(itens.length){
+      const detalhes=elem('details');
+      detalhes.append(elem('summary','Ver itens desta revisão'));
+      for(const item of itens)detalhes.append(elem('p',item.caminho+(item.campo==='titulo'?'':' · '+item.texto)));
+      painel.append(detalhes);
+     }
      rodapePadrao();return;
     }
-    painel.querySelector('p').textContent='Usando a IA do navegador. As propostas ficam em vermelho até você decidir.';
-    consultar=({pergunta,contexto,signal})=>responderIA({pregunta:pergunta,contexto,signal,revisao:true,descargar:baixar,
-     progreso:p=>{if(!signal.aborted)status.textContent='Preparando IA do navegador · '+p+'%'}});
    }
-   if(signal.aborted)return;
-   const resultados=await avaliarSessao(itens,{consultar,signal,pequeno:!conPlan,
-    progresso:(n,total)=>{if(!signal.aborted){barra.value=n;status.textContent='Revisando · '+n+' de '+total}}});
    if(signal.aborted||!dialog.open)return;
-   avaliacoes=resultados;exibir(itens);
+   if(!itens.length){
+    const condicao=conPlan?'ChatGPT conectado':estado==='downloading'?'Download em andamento':'IA disponível';
+    mostrar('neutro',condicao,vazio+' Nenhum texto foi enviado à IA.');
+    painel.replaceChildren(elem('p','Edite uma palavra, uma anotação ou uma explicação. Você também pode revisar a ficha atual.'));
+    painel.append(botao(tipo==='sessao'?'Revisar ficha inteira':'Revisar sessão',()=>iniciar(tipo==='sessao'?'ficha':'sessao'),'primary'));
+    if(!conPlan)oferta();
+    rodape.replaceChildren();return;
+   }
+   painel.append(elem('p',conteudo(itens)+'. Só o seu OK aplica uma correção.','rs-texto'));
+   const consultar=({pergunta,contexto})=>comPrazo(signal,(s,renovar)=>{
+    progresso('Aguardando resposta…');
+    const indicar=etapa=>{
+     if(s.aborted)return;
+     renovar();progresso(etapa);
+    };
+    const parcial=()=>indicar('Recebendo resposta…');
+    if(plano)return plano({pergunta,contexto,signal:s,parcial});
+    return responderIA({pregunta:pergunta,contexto,signal:s,revisao:true,descargar:baixar,parcial,
+     progreso:p=>indicar(p<100?'Baixando a IA · '+p+'%':'Preparando a IA…')});
+   });
+   const resultados=await avaliarSessao(itens,{consultar,signal,pequeno:!conPlan,
+    progresso:n=>{avaliados=n;barra.value=n;atualizar()}});
+   if(signal.aborted||!dialog.open)return;
+   avaliacoes=resultados;exibir();
   }catch(e){
    if(signal.aborted||!dialog.open)return;
-   status.textContent='Não foi possível concluir a revisão';
-   painel.replaceChildren(elem('p',e instanceof TypeError?'Confira a conexão e tente novamente.':e.message));
-   if(conPlan&&e.conectar)painel.append(botao('Conectar ChatGPT',()=>{dialog.close();configurar()},'primary'));
+   const falha=falhaRevisao(e,conPlan);
+   mostrar(falha.tipo,falha.titulo,falha.detalhe);
+   painel.replaceChildren(elem('p',itens.length?conteudo(itens)+' sem avaliação.':vazio,'rs-texto'));
+   if(falha.conectar)painel.append(botao('Conectar ChatGPT',()=>{dialog.close();configurar()},'primary'));
    else painel.append(botao('Tentar de novo',()=>iniciar(tipo),'primary'));
    if(!conPlan)oferta();
    rodapePadrao();
-  }
+  }finally{clearInterval(relogio)}
  }
  void iniciar('sessao');
  return dialog;

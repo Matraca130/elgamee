@@ -119,6 +119,14 @@ dialog.map-chat {
 .map-chat .mc-quick{margin:12px 0 8px;gap:7px;flex-wrap:wrap}
 .map-chat .mc-quick button{padding:7px 10px;border-radius:20px;color:#d1c4ff;background:#292740;font-weight:550;min-height:38px}
 .map-chat .mc-status{font-size:.925rem;overflow-wrap:anywhere}
+.map-chat .mc-status[data-review]{
+ flex:none;max-height:24dvh;overflow:auto;padding:10px 16px;margin:0;
+ color:#ded5ff;background:#272540;border-left:3px solid currentColor;font-weight:550
+}
+.map-chat .mc-status[data-review=busy]{color:#b5ddff;background:#1b3049}
+.map-chat .mc-status[data-review=pending]{color:#ffda9f;background:#382c22}
+.map-chat .mc-status[data-review=error]{color:#ffb5bf;background:#3b2330}
+.map-chat .mc-status[data-review=ok]{color:#a1f2d8;background:#163431}
 .map-chat .mc-options{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}
 .map-chat .mc-options>summary{width:100%}
 .map-chat .mc-options>summary svg:last-child{margin-left:auto}

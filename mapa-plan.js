@@ -12,7 +12,7 @@ async function post(path,datos={},signal){
  });
  if(!response.ok){
   const data=await response.json().catch(()=>({}));
-  throw Error(data.error||'No pude conectar el mapa con tu cuenta. Volvé a abrir Atlas.');
+  throw Object.assign(Error(data.error||'No pude conectar el mapa con tu cuenta. Volvé a abrir Atlas.'),{status:response.status});
  }
  return response;
 }
@@ -61,9 +61,9 @@ export async function prepararRevisaoPlano(signal){
  let preferido;
  try{preferido=localStorage.getItem('atlas-modelo-'+conta)}catch{}
  const modelo=models.find(m=>m.slug===preferido)||models[0];
- return async({pergunta,contexto,signal})=>{
+ return async({pergunta,contexto,signal,parcial=()=>{}})=>{
   const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,anterior:'',revisao:true},signal);
-  return leerRespuesta(res.body,()=>{});
+  return leerRespuesta(res.body,parcial);
  };
 }
 
