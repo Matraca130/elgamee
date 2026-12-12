@@ -23,6 +23,86 @@ function bifurcada(){
  return p;
 }
 
+function conSubciclos(){
+ const p=pagina(['Raíz','6','7','8','A','B','C','D','E','F'],[['A','8']]);
+ function ciclo(ancla,ids,cerrar=true){
+  const etapas=ids.map(id=>({id}));
+  const enlaces=ids.slice(1).map((a,i)=>({de:ids[i],a}));
+  if(cerrar)enlaces.push({de:ids.at(-1),a:ids[0]});
+  p.nodes.find(n=>n.id===ancla).ciclo={etapas,enlaces};
+  for(const id of ids)p.nodes.find(n=>n.id===id).parent=ancla;
+ }
+ ciclo('Raíz',['6','7','8']);
+ ciclo('7',['A','B','C']);
+ ciclo('B',['D'],false);
+ ciclo('D',['E','F'],false);
+ p.nodes.find(n=>n.id==='7').title='Puerta';
+ p.nodes.find(n=>n.id==='D').title='Paso único';
+ return p;
+}
+
+test('El subciclo conserva el camino y solo pregunta por sus flechas, incluso al pasar por otro nivel',()=>{
+ const p=conSubciclos(),original=structuredClone(p);
+ assert.equal(crearRecorrido(p,'Raíz'),null);
+ const r=crearRecorrido(p,'6');
+ assert.equal(r.entrar(),null);
+ assert.ok(elegir(r,'7'));
+ assert.deepEqual(nombres([...r.actual().salidas]),['8']);
+ const sub=r.entrar();
+ assert.equal(sub.superior,r);
+ assert.deepEqual(nombres(sub.camino),['A']);
+ assert.deepEqual(nombres([...sub.actual().salidas]),['B']);
+ assert.ok(!sub.opciones().some(n=>n.id==='8'));
+ assert.ok(elegir(sub,'B'));
+ assert.equal(r.entrar(),sub);
+ const uno=sub.entrar();
+ assert.ok(uno.fin());
+ assert.deepEqual(nombres(uno.camino),['Paso único']);
+ const profundo=uno.entrar();
+ assert.ok(elegir(profundo,'F'));
+ assert.ok(profundo.fin());
+ assert.equal(profundo.superior.superior.actual().id,'B');
+ assert.ok(elegir(sub,'C'));
+ assert.ok(elegir(sub,'A'));
+ assert.ok(sub.vuelta);
+ assert.deepEqual(nombres(r.camino),['6','Puerta']);
+ assert.ok(elegir(r,'8'));
+ assert.ok(elegir(r,'6'));
+ assert.ok(r.vuelta);
+ assert.deepEqual(p,original);
+});
+
+test('Un último paso con subciclo admite práctica. Repetir solo afecta al nivel elegido y sus hijos',()=>{
+ const p=conSubciclos();
+ const r=crearRecorrido(p,'D');
+ assert.ok(r.fin());
+ const sub=r.entrar();
+ assert.ok(elegir(sub,'F'));
+ assert.equal(sub.superior.entrar().actual().id,'F');
+ sub.reiniciar();
+ assert.equal(r.actual().id,'D');
+ assert.equal(r.entrar().actual().id,'E');
+ assert.ok(elegir(sub,'F'));
+ r.reiniciar();
+ assert.equal(r.entrar().actual().id,'E');
+});
+
+test('La entrada al subciclo no marca ramas probadas. El cierre de vuelta no lo vuelve a ofrecer',()=>{
+ const p=conSubciclos();
+ p.nodes[0].ciclo.enlaces.push({de:'7',a:'6'});
+ const r=crearRecorrido(p,'7');
+ assert.ok(r.entrar());
+ assert.ok(elegir(r,'8'));
+ assert.ok(elegir(r,'6'));
+ assert.ok(elegir(r,'7'));
+ assert.ok(r.fin());
+ assert.equal(r.entrar(),null);
+ assert.ok(r.otraRama());
+ assert.ok(r.entrar());
+ assert.equal(r.probada(r.opciones().find(n=>n.id==='8')),true);
+ assert.equal(r.probada(r.opciones().find(n=>n.id==='6')),false);
+});
+
 test('Se puede pasar por las dos ramas de Larvas y corregir únicamente el paso errado',()=>{
  const p=bifurcada(),original=structuredClone(p);
  const r=crearRecorrido(p,'Huevo');
@@ -118,7 +198,7 @@ test('La práctica y la exploración reconocen todas las flechas de cada plantil
 });
 
 // Sólo se sustituye el DOM. El reloj y las acciones pertenecen al propio panel.
-function montar(t,{animar=true,reducir=false}={}){
+function montar(t,{animar=true,reducir=false,p=bifurcada(),id='Larvas'}={}){
  let cuadro,reloj=0,observando=false,cambio;
  const vista={matches:reducir,addEventListener:(_,f)=>cambio=f,removeEventListener:()=>cambio=null};
  class Elemento{
@@ -157,8 +237,8 @@ function montar(t,{animar=true,reducir=false}={}){
   Object.defineProperty(globalThis,k,{value,configurable:true});
   t.after(()=>antes?Object.defineProperty(globalThis,k,antes):delete globalThis[k]);
  }
- const p=bifurcada(),original=structuredClone(p);
- explorarPalabra({pagina:p,id:'Larvas',recorrer:true,animar});
+ const original=structuredClone(p);
+ explorarPalabra({pagina:p,id,recorrer:true,animar});
  const dialog=body.firstElementChild,seccion=dialog.firstElementChild;
  const el=s=>seccion.querySelector(s);
  const elegir=nombre=>el('.xp-opciones').hijos.find(e=>e.textContent===nombre).onclick();
@@ -175,6 +255,60 @@ function montar(t,{animar=true,reducir=false}={}){
  }
  return {el,elegir,esperar,cerrar,animando:()=>!!cuadro};
 }
+
+test('La luz espera en la etapa del desvío y al volver. Es posible continuar sin entrar otra vez',t=>{
+ const {el,esperar,cerrar,animando}=montar(t,{p:conSubciclos(),id:'6'});
+ esperar();esperar();
+ assert.ok(!animando());
+ assert.equal(el('.xp-subciclo').hidden,false);
+ assert.equal(el('.xp-avanzar').hidden,false);
+ assert.match(el('.xp-mensaje').textContent,/Puerta/);
+ el('.xp-subciclo').onclick();
+ esperar();esperar();
+ assert.ok(!animando());
+ assert.match(el('.xp-indice span').textContent,/Subciclo de «Puerta» · Etapa 2/);
+ el('.xp-subciclo').onclick();
+ assert.match(el('.xp-mensaje').textContent,/Paso único/);
+ assert.equal(el('.xp-retomar').hidden,false);
+ el('.xp-retomar').onclick();
+ assert.match(el('.xp-mensaje').textContent,/«B»/);
+ assert.equal(document.activeElement,el('.xp-avanzar'));
+ el('.xp-regresar').onclick();
+ esperar();
+ assert.ok(!animando());
+ assert.match(el('.xp-mensaje').textContent,/Puerta/);
+ el('.xp-subciclo').onclick();
+ assert.match(el('.xp-mensaje').textContent,/«B»/);
+ el('.xp-avanzar').onclick();
+ esperar();esperar();
+ assert.match(el('.xp-mensaje').textContent,/Cerraste una vuelta en «A»/);
+ assert.equal(el('.xp-indice span').textContent,'Subciclo de «Puerta» · Etapa 1');
+ el('.xp-retomar').onclick();
+ assert.equal(el('.xp-indice span').textContent,'Etapa 2');
+ el('.xp-avanzar').onclick();
+ assert.match(el('.xp-mensaje').textContent,/«8»/);
+ esperar();esperar();
+ assert.match(el('.xp-mensaje').textContent,/Cerraste una vuelta en «6»/);
+ cerrar();
+});
+
+test('Predecir cada paso permite entrar y retomar sin revelar el siguiente paso del ciclo',t=>{
+ const {el,elegir,cerrar,animando}=montar(t,{p:conSubciclos(),id:'7',reducir:true});
+ assert.equal(el('.xp-indice span').textContent,'Etapa 2');
+ el('input').checked=true;
+ el('input').onchange();
+ assert.equal(el('.xp-avanzar').hidden,true);
+ el('.xp-subciclo').onclick();
+ elegir('B');
+ el('.xp-regresar').onclick();
+ assert.match(el('.xp-mensaje').textContent,/después de «Puerta»/);
+ assert.equal(document.activeElement,el('.xp-opciones').firstElementChild);
+ assert.equal(el('.xp-avanzar').hidden,true);
+ elegir('8');
+ assert.match(el('.xp-mensaje').textContent,/después de «8»/);
+ assert.ok(!animando());
+ cerrar();
+});
 
 test('El diálogo se detiene en la elección, permite pausar la luz y cancela el reloj al salir',t=>{
  const {el,elegir,esperar,cerrar,animando}=montar(t);

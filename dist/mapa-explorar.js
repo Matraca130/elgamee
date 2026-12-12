@@ -1,5 +1,5 @@
 import {icon} from './mapa-icones.js';
-import {flechasDelMapa,practicarRuta} from './mapa-predecir.js';
+import {flechasDelMapa,practicarRuta} from './mapa-predecir.js?v=subciclos-1';
 
 // La jerarquía agrupa palabras. Solo una flecha del ciclo o dos posiciones
 // consecutivas de una secuencia permiten preguntar por un paso siguiente.
@@ -141,7 +141,7 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar,recor
   if(antes.length)panel.append(grupo(antes,antes.length===1?'Paso anterior':'Pasos anteriores','antes'));
   if(despues.length)panel.append(grupo(despues,despues.length===1?'Paso siguiente':'Caminos posibles','despues'));
   if(padre)panel.append(grupo([{nodo:padre,relaciones:[]}],'Pertenece a','padre'));
-  if(temas.length)panel.append(grupo(temas,actual.nodo.ciclo?'Incluye':temas.length===1?'Subtema':'Subtemas','temas'));
+  if(temas.length)panel.append(grupo(temas,actual.nodo.ciclo?(actual.etapa?'Subciclo y detalles':'Incluye'):temas.length===1?'Subtema':'Subtemas','temas'));
   if(libres.length)panel.append(grupo(libres,'También se relaciona con','libres'));
   rutas.replaceChildren(datos(actual));
   if(panel.childElementCount)rutas.append(panel);
@@ -166,8 +166,9 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar,recor
   reto.append(consigna,mostrar);
   rutas.replaceChildren(reto);
  }
+ const puedeRecorrer=()=>actual.despues.length||actual.etapa&&actual.nodo.ciclo;
  function pintar(regreso=false){
-  $('.xp-recorrer').hidden=!actual.despues.length;
+  $('.xp-recorrer').hidden=!puedeRecorrer();
   volver.hidden=!historial.length;
   $('.xp-barra strong').hidden=!!historial.length;
   titulo.textContent=nombre(actual.nodo);
@@ -198,7 +199,7 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar,recor
   $('.xp-recorrer').focus({preventScroll:true});
  }
  function practicar(){
-  if(!cerrarRuta&&actual.despues.length){
+  if(!cerrarRuta&&puedeRecorrer()){
    cerrarRuta=practicarRuta({dialog,pagina,id:actual.nodo.id,animar,anticipar,volver:regresar});
   }
  }

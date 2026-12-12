@@ -40,20 +40,91 @@ function entorno(t){
    querySelector:s=>s==='#bc-nueva'?campo:s==='.bc-aviso'?aviso:s==='.bc-mapa'?mapa:
     ['.bc-cuerpo','.bc-lateral'].includes(s)?{scrollTop:0}:null
   };
-  const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>fn(),alSalir:(...args)=>salidas.push(args),escribir:assert.fail,explorar:opciones.explorar});
-  editor.abrir(n,opciones.clave);
+  const anteriores=[];
+  const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>{anteriores.push(structuredClone(p));fn()},
+   deshacer:()=>Object.assign(p,anteriores.pop()),alSalir:(...args)=>salidas.push(args),escribir:assert.fail,explorar:opciones.explorar});
+  editor.abrir(n,opciones.clave,opciones.origen);
   return {
    get valor(){return campo.value},get aviso(){return aviso.textContent},get html(){return dialogo.html},
    salidas,get dibujos(){return dibujos},get plano(){return mapa.plano},
    ajustar(w,h){mapa.clientWidth=w;mapa.clientHeight=h;redimensionar()},
    escribir(valor){campo.value=valor;eventos.input({target:campo})},
    clic(dataset){eventos.click({target:{closest:()=>({dataset})}})},
+   esc(){let evitado=false;eventos.cancel({preventDefault(){evitado=true}});return evitado},
    plantilla(value){eventos.change({target:{dataset:{bc:'plantillas'},value}})},
    enviar(){eventos.submit({preventDefault(){}})},cerrar(){dialogo.close()}
   };
  }
  return {p,otro:paginas[1],abrir,guardado};
 }
+
+test('8 pasos, un subciclo en el 7 y retorno al mismo punto, incluso desde el mapa',t=>{
+ const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');
+ const ids=agregarEtapas(p,a,Array.from({length:8},(_,i)=>({titulo:'Paso '+(i+1)})),'','cerrado');
+ const septima=find(p,ids[6]),antes=structuredClone(p);
+ const form=abrir(a);
+ form.clic({etapa:septima.id});form.escribir('Pendiente');
+ form.clic({bc:'subciclo'});
+ assert.match(form.html,/Volver a la etapa 7/);
+ assert.doesNotMatch(form.html,/Plantillas|Conectar en orden/);
+ assert.equal(form.valor,'');
+ assert.deepEqual(p,antes);
+ form.escribir('Entrada → Transición → Salida');form.enviar();
+ assert.equal(form.aviso,undefined);
+ assert.match(form.html,/Cerrado · 3 etapas/);
+ assert.deepEqual(a.ciclo,antes.nodes[1].ciclo);
+ assert.deepEqual(septima.ciclo.etapas.map(e=>find(p,e.id).title),['Entrada','Transición','Salida']);
+ form.escribir('Detalle');form.clic({bc:'subir'});
+ assert.match(form.html,/Después de 7 · Paso 7/);
+ assert.match(form.plano,/Abrir subciclo de Paso 7 · 3 etapas/);
+ assert.equal(form.valor,'Pendiente');
+ form.clic({bc:'subciclo',id:septima.id});
+ assert.equal(form.valor,'Detalle');
+ assert.ok(form.esc());assert.equal(form.valor,'Pendiente');
+ form.cerrar();assert.deepEqual(form.salidas,[[undefined,septima.id,true]]);
+ assert.match(abrir(septima,p,{origen:'etapa'}).html,/Después de 7 · Paso 7/);
+ const directo=abrir(septima);
+ assert.match(directo.html,/Volver a la etapa 7/);
+ directo.clic({bc:'subir'});assert.match(directo.html,/Después de 7 · Paso 7/);
+});
+
+test('crear desde el mapa, reutilizar hijos y deshacer sin tocar el ciclo de origen',t=>{
+ const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');
+ const [inicio]=agregarEtapas(p,a,[{titulo:'<origen>'},{titulo:'Fin'}]);
+ const paso=find(p,inicio),nota=makeNode(p,paso,'Existente','Datos');
+ const inicial=structuredClone(p);
+ const form=abrir(paso,p,{origen:'subciclo'});
+ assert.match(form.html,/&lt;origen&gt;/);
+ form.clic({bc:'usar',id:nota.id});
+ form.escribir('Final');form.enviar();
+ assert.match(form.html,/Cerrar subciclo/);
+ form.clic({bc:'cerrar'});
+ assert.equal(paso.ciclo.enlaces[1].a,nota.id);
+ form.clic({bc:'subir'});
+ for(let i=0;i<3;i++)form.clic({bc:'deshacer'});
+ assert.deepEqual(p,inicial);
+ assert.doesNotMatch(form.plano,/bc-atajo/);
+});
+
+test('Repasar guarda los aciertos del padre, no adelanta respuestas y permite bajar dos niveles',t=>{
+ const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');
+ const [uno]=agregarEtapas(p,a,[{titulo:'Principal'},{titulo:'Siguiente'}]);
+ const [dos]=agregarEtapas(p,find(p,uno),[{titulo:'Medio'},{titulo:'Otro'}]);
+ agregarEtapas(p,find(p,dos),[{titulo:'Fondo'}]);
+ const form=abrir(a),antes=structuredClone(p);
+ form.clic({bc:'repaso'});
+ for(const titulo of ['Principal','Medio']){
+  assert.doesNotMatch(form.plano,/bc-atajo|Principal|Medio|Fondo/);
+  form.clic({bc:'revelar'});assert.match(form.plano,new RegExp('Abrir subciclo de '+titulo));
+  form.clic({bc:'subciclo'});
+ }
+ assert.match(form.html,/0 de 1 reveladas/);
+ assert.ok(form.esc());assert.match(form.html,/<h3>Medio<\/h3>/);
+ assert.ok(form.esc());assert.match(form.html,/1 de 2 reveladas/);
+ assert.match(form.html,/<h3>Principal<\/h3>/);
+ form.clic({bc:'avanzar'});assert.match(form.html,/Etapa 2/);
+ assert.deepEqual(p,antes);
+});
 
 test('las vistas previas permiten practicar sin editar y solo se aplican por elección expresa',t=>{
  const {p,abrir}=entorno(t);
