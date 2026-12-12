@@ -111,6 +111,11 @@ for(const f of personajes.values()){
  if(!porForma.has(f.id)&&!porTitulo.has(normalizar(f.nombre)))porTitulo.set(normalizar(f.nombre),f.id);
 }
 
+export function formaPorTitulo(titulo){
+ const base=tituloBase(titulo)||titulo;
+ return porTitulo.get(normalizar(base))||porTitulo.get(normalizar(base.split(/\s+[·•|–—-]\s+|:\s+/)[0]));
+}
+
 export function indiceDeMapas(paginas){
  const areas=[{id:'virus',titulo:'Virus',unidades:[]},{id:'parasitos',titulo:'Parásitos',unidades:[]}];
  const porUnidad=new Map(),porId=new Map(),otros=[];

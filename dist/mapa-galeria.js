@@ -9,7 +9,7 @@ const portada={
  respiratorios:[4,0,7],hepatitis:[0,1,2],vih:[0,1],herpesvirus:[2,0,6],arbovirus:[1,0,4]
 };
 
-export function galeriaTemas(bloques){
+export function galeriaTemas(bloques,simular=false){
  const areas=new Map();
  for(const {id,area,titulo,clases} of bloques){
   const cantidad=clases.length,saben=clases.filter(x=>x.sabe).length;
@@ -20,11 +20,11 @@ export function galeriaTemas(bloques){
   areas.get(area).push(`<button type="button" class="ce-tema" data-bloque="${id}">
    <span class="ce-arte">${arte}</span>
    <strong>${titulo}</strong>
-   <span class="ce-avance">${saben===cantidad?icon('check'):''}${saben} de ${cantidad} aprendidos</span>
+   <span class="ce-avance">${simular?cantidad+' temas · '+cantidad*9+' casos':(saben===cantidad?icon('check'):'')+saben+' de '+cantidad+' aprendidos'}</span>
   </button>`);
  }
  return [...areas].map(([area,tarjetas],i)=>`<section class="ce-area">
-  <div class="ce-cabecera"><h3>${area}</h3>${i===0?'<button type="button" data-bloque="todas">Ver todas las fichas</button>':''}</div>
+  <div class="ce-cabecera"><h3>${area}</h3>${i===0?'<button type="button" data-bloque="todas">Ver '+(simular?'todos los simuladores':'todas las fichas')+'</button>':''}</div>
   <div class="ce-temas">${tarjetas.join('')}</div>
  </section>`).join('');
 }

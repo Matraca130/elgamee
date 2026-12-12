@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {temaPersonaje} from '../dist/mapa-curso-indice.js';
 import {repasos,temaDeFicha,esRepaso} from '../dist/mapa-repaso-datos.js';
 import {accesosParciales,botonRepaso,duracion,posicion} from '../dist/mapa-repaso.js';
 import {personajes,fichaNueva} from '../dist/mapa-estudio.js';
@@ -32,15 +33,18 @@ test('Una misma animación en cada forma, sin editar fichas ni confundir al vect
   for(const s of d.escenas)for(const key of ['nombre','titulo','texto','pregunta','respuesta'])assert.ok(s[key]);
   for(const id of d.imagenes){
    const f=fichaNueva(id),antes=structuredClone(f);
-   assert.equal(temaDeFicha(f),k);assert.ok(botonRepaso(f).includes('data-repaso="'+k+'"'));
+   const esperado=id==='triatoma-infestans'?id:k;
+   assert.equal(temaDeFicha(f),esperado);assert.equal(temaPersonaje(id),esperado);
+   assert.ok(botonRepaso(f).includes('data-repaso="'+esperado+'"'));
    assert.deepEqual(f,antes);
   }
  }
  assert.equal(temaDeFicha(initial().pages[0]),'chagas');
- assert.equal(botonRepaso(fichaNueva('taenia-solium-adulto')),'');
- assert.equal(botonRepaso(fichaNueva('aedes-aegypti')),'');
+ assert.match(botonRepaso(fichaNueva('taenia-solium-adulto')),/data-repaso="taenia-solium-adulto"/);
+ assert.match(botonRepaso(fichaNueva('aedes-aegypti')),/data-repaso="aedes-aegypti"/);
+ assert.equal(botonRepaso(fichaNueva('taenia-saginata')),'');
  assert.equal(esRepaso('__proto__'),false);assert.equal(esRepaso('constructor'),false);
- assert.equal((accesosParciales('','').match(/data-repaso=/g)||[]).length,2);
+ assert.equal((accesosParciales('','').match(/data-repaso=/g)||[]).length,8);
  assert.ok(accesosParciales('HIDATIDOSIS','Helmintos').includes('data-repaso="hidatidosis"'));
  assert.equal(accesosParciales('Chagas','Virus'),'');
 });

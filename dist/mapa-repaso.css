@@ -76,3 +76,58 @@
  .ra-accesos img{width:46px;height:46px}
  #repaso-animado summary span{display:none}
 }
+.ce-simuladores{margin-left:auto;flex:none;background:#15383e;border:1px solid #367268;color:#91f4db}
+.ce-simuladores svg,.ce-caso small svg{fill:currentColor}
+.ce-simuladores[aria-pressed=true]{background:#1e2a42;border-color:#45567a;color:#dce5fb}
+.ce-simuladores:not([hidden])~.ce-cerrar,.ce-simuladores:not([hidden])+.ce-vista{margin-left:0}
+.ce-simulacion-nota,.ra-destacados p{font-size:.92rem;line-height:1.4;color:#c2cce1;margin:13px 0 0}
+.ce-grid .ce-caso small{background:#143e46;border:1px solid #316167;color:#88f3d5;border-radius:20px;padding:6px 14px;font-size:.91rem}
+.ce-grid .ce-caso:focus-visible small,.ce-grid .ce-caso:hover small{background:#8bf4d2;color:#102138}
+.ra-cargando{display:flex;align-items:center;justify-content:space-between;padding:24px}
+.ra-destacados h3{font-size:1.23rem;margin:16px 0 0}
+.ra-destacados p{margin-top:3px}
+.ra-accesos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.ra-accesos button{gap:8px;padding:9px;display:grid;grid-template-columns:auto minmax(0,1fr);position:relative}
+.ra-accesos strong{font-size:1.01rem;line-height:1.2;margin-bottom:5px}
+.ra-accesos span{font-size:.82rem;line-height:1.28;color:#b5d7da}
+.ra-accesos b{position:absolute;bottom:5px;left:11px;color:#89fcdc;font-variant-numeric:tabular-nums;font-size:.83rem}
+.ra-accesos img{align-self:start;margin-bottom:13px}
+#repaso-animado[data-grupo=Virus]{--ra:#94d6ff;--tinta:#19314b}
+#repaso-animado[data-grupo=Helmintos]{--ra:#fed188;--tinta:#3c2a19}
+#repaso-animado:is([data-grupo=Vectores],[data-grupo=Ectoparásitos]){--ra:#d3b2ff;--tinta:#332348}
+.ra-cab>div:first-of-type{min-width:0}
+.ra-cab i{display:block;line-height:1.2;margin-top:4px;text-wrap:balance}
+.ra-cab h2{overflow-wrap:anywhere}
+.ra-modo,.ra-cab img,.ra-cab [data-ra=cerrar]{flex-shrink:0}
+.ra-info p,.ra-info h3{overflow-wrap:anywhere}
+@media(max-width:1040px){
+ .ra-accesos{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ra-cab h2{font-size:1.38rem}
+ .ra-cab i{font-size:.9rem}
+ .ra-modo button{padding-inline:9px}
+}
+@media(max-width:880px){
+ .ce-head{gap:9px}
+ .ce-simuladores:not([hidden])~.ce-cerrar{margin-left:0}
+ .ra-accesos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:770px){
+ .ce-head:has(.ce-simuladores:not([hidden])){display:flex;flex-wrap:wrap;gap:6px}
+ .ce-head:has(.ce-simuladores:not([hidden])) .ce-total{order:6;width:100%}
+ .ce-head .ce-simuladores{padding-inline:7px;font-size:.83rem}
+ .ce-head:has(.ce-simuladores:not([hidden])) #ce-titulo{font-size:1.2rem}
+ .ce-simulacion-nota{font-size:.84rem}
+}
+@media(max-width:550px){
+ .ra-accesos{grid-template-columns:1fr}
+ .ra-accesos button{grid-template-columns:auto 1fr auto}
+ .ra-accesos b{position:static;margin-right:6px}
+ .ra-accesos img{margin:0}
+ .ce-head .ce-simuladores svg{display:none}
+ .ra-cab h2{font-size:1.17rem}
+ .ra-cab i{font-size:.81rem}
+ .ce-head:has(.ce-simuladores:not([hidden])) .ce-vista{font-size:.79rem;padding-inline:4px}
+}
+.aa-simuladores{display:flex;gap:7px;flex-wrap:wrap}
+.aa-simuladores h3{flex:1 0 100%}
+#aula-atlas .aa-simuladores .aa-enlace{min-height:40px;margin:0;line-height:1.25}

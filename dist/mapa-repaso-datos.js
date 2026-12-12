@@ -1,3 +1,4 @@
+import {entradas,temaPersonaje,temaTitulo} from './mapa-curso-indice.js';
 // Los nombres de las formas coinciden con los retratos del mapa. Las preguntas
 // son de práctica. El recuento histórico corresponde a temas, no a preguntas.
 const tripomastigota='trypanosoma-cruzi-tripomastigota';
@@ -43,10 +44,12 @@ export const repasos={
   ]
  }
 };
-export const esRepaso=tema=>Object.hasOwn(repasos,tema);
+export const esRepaso=tema=>entradas.has(tema);
 export function temaDeFicha(p){
- if(p.personaje)return Object.keys(repasos).find(k=>repasos[k].imagenes.includes(p.personaje));
+ if(p.personaje)return temaPersonaje(p.personaje);
  const nombre=p.nodes?.[0]?.title||'';
+ const coincidencia=temaTitulo(nombre);
+ if(coincidencia)return coincidencia;
  if(/\b(chagas|(?:tr[yi]panosoma|t\.?)\s+cruzi)\b/i.test(nombre))return 'chagas';
  if(/\b(hidatidosis|(?:echinococcus|e\.?)\s+granulosus)\b/i.test(nombre))return 'hidatidosis';
 }

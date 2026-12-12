@@ -80,3 +80,27 @@
  .si-acciones{gap:3px}
  .si-acciones button{font-size:.87rem;padding-inline:5px}
 }
+.si-dibujo canvas{width:100%;height:auto;display:block}
+.si-ejes{flex-wrap:wrap;row-gap:0}
+.si-ejes button{flex:0 1 auto;line-height:1.18}
+.si-modelo,.si-panel,.si-elegir button,.si-elegir span,.si-flecha b,.si-caso>div{min-width:0;overflow-wrap:anywhere}
+.si-caso{width:100%}
+.si-entradas button{overflow-wrap:anywhere}
+@media(max-width:745px){
+ .si-ejes{flex-wrap:nowrap}
+ .si-ejes button{flex:1;overflow-wrap:anywhere}
+ .si-caso{aspect-ratio:auto}
+ .si-flecha b{font-size:.83rem}
+}
+
+.si-pista{margin:-5px 0 11px;color:#c5d5e9;font-size:.94rem;line-height:1.38}
+.si-elegir button[aria-pressed=true]{box-shadow:inset 4px 0 0 currentColor}
+.si-visor .ra-pantalla canvas{height:auto}
+@media(min-width:746px) and (max-height:820px){
+ #repaso-animado:has(.si-zona:not([hidden])) .ra-cab{padding-block:8px}
+ #repaso-animado .si-cuerpo{padding-top:13px}
+ #repaso-animado .si-ejes button{padding-block:8px}
+ #repaso-animado .si-respuesta,#repaso-animado .si-acciones{margin-top:7px;padding-top:0}
+ #repaso-animado .si-respuesta p{font-size:.945rem}
+ #repaso-animado .si-elegir button{min-height:43px;padding-block:6px}
+}
