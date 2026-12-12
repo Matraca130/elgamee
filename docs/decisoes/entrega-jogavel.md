@@ -10,4 +10,10 @@ O criador definiu esta sequência para entregas do Atlas Viral. Ela vale para ag
 
 Mudanças apenas em documentação e instruções terminam com a verificação no GitHub. Uma entrega jogável termina com a conferência no Site oficial. Quando o criador pedir expressamente apenas revisão, PR ou prévia isolada, registre esse destino e respeite o limite do pedido.
 
+### Edição de computador com IA
+
+Em cada publicação do mapa, use a mesma revisão integrada para o Site e para a exportação em `scripts/exportar-pages.mjs`. O computador recebe o mapa e os módulos do iniciador pelo canal assinado do Site. O identificador em **Salvamento e cópias** contém os doze primeiros caracteres do SHA-256 do pacote do mapa. O código em uso pode diferir do preparado enquanto houver uma sessão anterior aberta.
+
+Rode o teste de paridade em `tests/mapa-publicacao.test.mjs`. Após publicar, confira a assinatura de `/atlas/iniciador.json` com o verificador do atalho, compare as duas impressões digitais com a compilação e registre o código do mapa em `versao.json` do GitHub Pages junto com a origem. Preserve os arquivos das demais prévias. Nunca inclua mapas pessoais, credenciais ou uma cópia personalizada do ZIP no repositório.
+
 [Jogar no Site oficial](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/) · [Repositório do jogo](https://github.com/Matraca130/elgamee)

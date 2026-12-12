@@ -8,6 +8,39 @@ const post=(url,body={})=>fetch(url,{method:'POST',cache:'no-store',credentials:
 if(globalThis.document?.querySelector?.('meta[name="atlas-plan-local"]')){
  globalThis.addEventListener?.('online',()=>post('/atualizacao/verificar').catch(()=>{}));
 }
+// Pergunta ao iniciador local. O navegador não baixa nem executa módulos remotos.
+export function observarEdicao(notificar){
+ let aberta=Date.now(),ultima='',pendente=false;
+ async function consultar(){
+  if(pendente||document.hidden||document.querySelector('dialog[open]'))return;
+  pendente=true;
+  try{
+   const res=await post('/atualizacao/estado');
+   if(!res.ok)return;
+   const {estado,iniciador,disponivel}=await res.json();
+   if(estado!=='pronta'&&iniciador!=='pronto')return;
+   const id=String(disponivel||iniciador);
+   if(ultima===id)return;
+   ultima=id;
+   notificar('Atualização pronta. Ao terminar, encerre o Atlas no Terminal com Ctrl+C e abra o mesmo atalho.');
+  }catch{}finally{pendente=false}
+ }
+ async function voltar(){
+  if(document.hidden)return;
+  if(Date.now()-aberta>60000){
+   aberta=Date.now();
+   await post('/atualizacao/verificar').catch(()=>{});
+  }
+  await consultar();
+ }
+ const relogio=setInterval(consultar,60000);
+ const inicio=setTimeout(consultar,15000);
+ document.addEventListener('visibilitychange',voltar);
+ return ()=>{
+  clearInterval(relogio);clearTimeout(inicio);
+  document.removeEventListener('visibilitychange',voltar);
+ };
+}
 async function local(path){
  const res=await post('/sincronizar/'+path);
  if(!res.ok)throw Error();
@@ -77,10 +110,13 @@ async function painelAtualizacao(box){
   try{
    const res=await post(manual?'/atualizacao/verificar':'/atualizacao/estado');
    if(!res.ok)throw Error();
-   const {estado,atual,novoCliente,iniciador}=await res.json();
+   const {estado,atual,edicao,preparada,novoCliente,iniciador}=await res.json();
    if(!Object.hasOwn(mensagens,estado)||iniciador&&!Object.hasOwn(mensagensInicio,iniciador))throw Error();
    if(Number.isFinite(atual)&&atual>0){
-    versao.textContent='Em uso · '+new Date(atual).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+    const codigo=valor=>typeof valor==='string'&&/^[a-f0-9]{12}$/.test(valor);
+    versao.textContent=(codigo(edicao)?'Edição '+edicao:'Em uso')+' · '+
+     new Date(atual).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+
+     (codigo(preparada)?' · Pronta para abrir '+preparada:'');
    }
    const antigo=!iniciador&&(novoCliente||estado==='incompativel');
    link.hidden=!(antigo||iniciador==='incompativel');
@@ -88,6 +124,7 @@ async function painelAtualizacao(box){
    if(iniciador==='offline'&&estado==='offline')aviso.textContent='Sem conexão. O mapa e o iniciador continuam disponíveis.';
    else if(iniciador==='pronto'&&estado==='pronta')aviso.textContent='Assinatura do iniciador verificada. O mapa e o iniciador serão atualizados na próxima abertura.';
    else aviso.textContent=[mensagens[estado],inicio].filter(Boolean).join(' ');
+   if(estado==='pronta'||iniciador==='pronto')aviso.textContent+=' Ao terminar, pressione Ctrl+C no Terminal e abra novamente pelo mesmo atalho.';
    if(estado==='verificando'||iniciador==='verificando'){
     setTimeout(()=>{if(secao.isConnected&&(!dialogo||dialogo.open))void verificar()},2000);
     return;

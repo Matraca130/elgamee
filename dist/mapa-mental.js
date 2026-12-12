@@ -11,7 +11,7 @@ import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1'
 import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
 import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
-import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
+import {painelComputador,painelSite,solicitarMapa,observarEdicao} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=tamano-1';
 import {leerTamano,cambiarTamano,controlesTamano} from './mapa-tamano.js';
 import {separarMapa,colocarBarra} from './mapa-espacio.js?v=pasillos-1';
@@ -1222,7 +1222,15 @@ function backup(){
   sync?.stop();
   mostrarEstado('signin','Sincronizar com o site');
  }});
- else void painelSite(painel,estatico);
+ else{
+  void painelSite(painel,estatico);
+  const codigo=$('meta[name="atlas-edicao"]')?.content;
+  if(codigo&&/^[a-f0-9]{12}$/.test(codigo)){
+   const versao=document.createElement('small');
+   versao.textContent='Edição '+codigo;
+   painel.after(versao);
+  }
+ }
  if(posicoes.size)$('#unify-layout').onclick=()=>{
   modal('Manter esta disposição?',`<p>Você vai manter a ficha aberta de <b>${escape(root().title)}</b> e remover ${posicoes.size===1?'uma cópia':posicoes.size+' cópias'} em que só muda a posição dos tópicos.</p>
    <p>As anotações, as marcas e o histórico são iguais. Você pode desfazer com Ctrl+Z.</p>`,
@@ -2210,6 +2218,13 @@ window.addEventListener('storage',e=>{
  if(e.key===KEY&&e.newValue)incorporarOtraAba(e.newValue);
 });
 render(true);
+
+if(conPlan){
+ const parar=observarEdicao(msg=>{
+  if(!$('#saved').dataset.falhaLocal)notify(msg);
+ });
+ window.addEventListener('pagehide',e=>{if(!e.persisted)parar()});
+}
 
 // Manter a mesma palavra no mesmo ponto da tela. A personalização não
 // reorganiza os ramos nem aciona o ajuste automático de zoom.

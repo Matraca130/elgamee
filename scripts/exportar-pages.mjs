@@ -1,6 +1,6 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
-import { arquivosPublicos } from './arquivos-publicos.mjs';
+import { gerarPublicacao } from './publicacao-atlas.mjs';
 import { fileURLToPath } from 'node:url';
 
 const [, , destination] = process.argv;
@@ -11,15 +11,17 @@ if (output === resolve(dist, '..') || (output + '/').startsWith(dist)) {
   throw new Error('Exporte para um diretório separado do código do jogo.');
 }
 await mkdir(output, { recursive: true });
-for (const file of await arquivosPublicos(dist)) {
-  const from = join(dist, file);
+const {assets}=await gerarPublicacao(dist);
+for (const [path,asset] of Object.entries(assets)) {
+  const file=path.slice(1);
+  const bytes=Buffer.from(asset.base64,'base64');
   const to = join(output, file);
   await mkdir(dirname(to),{recursive:true});
   if (extname(file) === '.html') {
-    const page = await readFile(from, 'utf8');
+    const page = bytes.toString('utf8');
     await writeFile(to, page.replace('</head>', '<meta name="atlas-progresso-local">\n</head>'));
   } else {
-    await copyFile(from, to);
+    await writeFile(to, bytes);
   }
 }
 await copyFile(

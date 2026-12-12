@@ -94,16 +94,17 @@ async function cache(caminho,base,iniciador){
 
 // A edição selecionada é imutável enquanto o servidor está aberto. Uma consulta
 // que demore mais que a tolerância de início prepara a próxima abertura.
-export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,espera=1600,intervalo=600000}){
+export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,espera=1600,esperaPacote=10000,intervalo=600000}){
  const base=manifesto(await readFile(join(dir,'versao.json')));
  if(base.formato!==formato)erro();
  const caminho=join(carpeta,'mapa-publicado-v1.cache');
  let proxima=await cache(caminho,base,iniciador).catch(()=>null) || {m:base,recursos:null};
  let ativa=proxima, andamento=null, situacao='atual', novoCliente=false;
- let primeira=iniciador?.primeira;
+ let primeira=iniciador?.primeira,baixando=false;
  const estado=()=>({
   ...(iniciador?{iniciador:iniciador.estado()}:{}),
   estado:andamento?'verificando':ativa!==proxima?'pronta':situacao,
+  edicao:ativa.m.sha256.slice(0,12),preparada:ativa!==proxima?proxima.m.sha256.slice(0,12):null,
   atual:ativa.m.publicado,disponivel:ativa!==proxima?proxima.m.publicado:null,novoCliente
  });
  async function buscar(){
@@ -119,15 +120,18 @@ export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,esper
    }
    m=iniciador.validar(assinada);
   }else m=manifesto(await baixar(fetchImpl,'versao.json',4096));
-  if(m.publicado<proxima.m.publicado)return;
+  if(m.publicado<proxima.m.publicado){situacao='erro';return}
   novoCliente=!iniciador&&m.cliente!==base.cliente;
   if(m.formato!==formato){situacao='incompativel';return}
   if(m.publicado===proxima.m.publicado&&m.sha256!==proxima.m.sha256)erro();
   if(m.sha256!==proxima.m.sha256){
-   const bytes=await baixar(fetchImpl,'mapa.json',m.tamanho);
-   const pacote=conferir(m,bytes);
-   await salvar(caminho,assinada||m,bytes);
-   proxima=pacote;
+   baixando=true;
+   try{
+    const bytes=await baixar(fetchImpl,'mapa.json',m.tamanho);
+    const pacote=conferir(m,bytes);
+    await salvar(caminho,assinada||m,bytes);
+    proxima=pacote;
+   }finally{baixando=false}
   }
   situacao='atual';
  }
@@ -139,7 +143,11 @@ export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,esper
   }
   return andamento.then(estado);
  }
- await Promise.race([verificar(),aguardar(espera,null,{ref:false})]);
+ // Mantém a abertura rápida sem internet. Se o manifesto já confirmou uma
+ // edição diferente, dá tempo ao mesmo download para entrar nesta abertura.
+ const inicial=verificar();
+ await Promise.race([inicial,aguardar(espera,null,{ref:false})]);
+ if(baixando)await Promise.race([inicial,aguardar(esperaPacote,null,{ref:false})]);
  ativa=proxima;
  const relogio=setInterval(verificar,intervalo);
  relogio.unref();

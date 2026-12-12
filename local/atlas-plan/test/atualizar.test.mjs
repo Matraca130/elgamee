@@ -62,7 +62,8 @@ test('atualização durante o estudo não muda a tela, usa uma consulta e sobrev
  const app=await abrir();
  rede.versao=versao(20);
  await Promise.all([app.verificar(),app.verificar()]);
- assert.deepEqual(app.estado(),{estado:'pronta',atual:10,disponivel:20,novoCliente:false});
+ assert.deepEqual(app.estado(),{estado:'pronta',atual:10,disponivel:20,novoCliente:false,
+  edicao:versao(10).m.sha256.slice(0,12),preparada:rede.versao.m.sha256.slice(0,12)});
  assert.equal(app.recursos,null);
  assert.equal(rede.chamadas.length,3);
  rede.versao=null;
@@ -110,8 +111,43 @@ test('uma conexão lenta não segura o início e o horário periódico identific
  rede.versao=versao(40);
  rede.versao.m.cliente='a'.repeat(64);
  for(let i=0;i<80&&app.estado().estado!=='pronta';i++)await esperar(10);
- assert.deepEqual(app.estado(),{estado:'pronta',atual:10,disponivel:40,novoCliente:true});
+ assert.deepEqual(app.estado(),{estado:'pronta',atual:10,disponivel:40,novoCliente:true,
+  edicao:versao(10).m.sha256.slice(0,12),preparada:rede.versao.m.sha256.slice(0,12)});
  app.fechar();
+});
+
+test('um download confirmado que leva mais tempo pode entrar na primeira abertura',async t=>{
+ const {abrir,rede}=await ensaio(t);
+ rede.versao=versao(70);
+ const app=await abrir({espera:5,esperaPacote:1000,fetchImpl:async url=>{
+  if(url.endsWith('/versao.json'))return Response.json(rede.versao.m);
+  await esperar(45);
+  return new Response(rede.versao.dados,{headers:{'content-type':'application/json'}});
+ }});
+ assert.equal(app.estado().edicao,rede.versao.m.sha256.slice(0,12));
+ assert.equal(app.estado().preparada,null);
+ assert.match(app.recursos.get('mapa-mental.js').toString(),/70$/);
+});
+
+test('o limite do download não bloqueia a abertura nem troca a edição durante a sessão',async t=>{
+ const {abrir,rede}=await ensaio(t);
+ rede.versao=versao(80);
+ let concluir;
+ const pendente=new Promise(resolve=>{concluir=resolve});
+ const guarda=setTimeout(concluir,2000);
+ t.after(()=>clearTimeout(guarda));
+ const app=await abrir({espera:5,esperaPacote:5,fetchImpl:async url=>{
+  if(url.endsWith('/versao.json'))return Response.json(rede.versao.m);
+  await pendente;
+  return new Response(rede.versao.dados,{headers:{'content-type':'application/json'}});
+ }});
+ assert.equal(app.estado().estado,'verificando');
+ concluir();await app.verificar();
+ assert.equal(app.estado().atual,10);
+ assert.equal(app.estado().disponivel,80);
+ assert.equal(app.recursos,null);
+ rede.versao=null;
+ assert.equal((await abrir()).estado().atual,80);
 });
 
 test('o servidor local usa a edição inteira e protege a verificação com a sessão e a origem do navegador',async t=>{
