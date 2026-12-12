@@ -24,11 +24,16 @@ export function makeNode(p,parent,title,note='',extra={}){
  return node;
 }
 export function pontosRelacionados(p,n){
- if(!n||!find(p,n.id))return [];
+ const alvo=n&&find(p,n.id);
+ if(!alvo)return [];
  const links=new Set(),vistos=new Set([n.id]),filhos=[],outros=[];
  for(const {a,b} of p.links){
   if(a===n.id)links.add(b);
   if(b===n.id)links.add(a);
+ }
+ for(const {de,a} of find(p,alvo.parent)?.ciclo?.enlaces??[]){
+  if(de===alvo.id)links.add(a);
+  if(a===alvo.id)links.add(de);
  }
  for(const item of p.nodes){
   if(vistos.has(item.id))continue;
@@ -89,6 +94,13 @@ export function descendants(p,id){
 }
 export function removeBranch(p,id){
  if(rootOf(p).id===id)throw Error('Mantenha um tema central.');
+ const parent=find(p,find(p,id)?.parent);
+ // Apenas o pai imediato pode conservar uma referência ao ramo removido.
+ if(parent?.ciclo){
+  parent.ciclo.etapas=parent.ciclo.etapas.filter(e=>e.id!==id);
+  parent.ciclo.enlaces=parent.ciclo.enlaces.filter(e=>e.de!==id&&e.a!==id);
+  if(!parent.ciclo.etapas.length)delete parent.ciclo;
+ }
  const ids=descendants(p,id);
  p.nodes=p.nodes.filter(n=>!ids.has(n.id));
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
@@ -110,6 +122,12 @@ function routeFields(raw){
  const route=readRoute(raw);
  return route?{route}:{};
 }
+export function remapCiclo(ciclo,key){
+ return {
+  etapas:ciclo.etapas.map(e=>({...e,id:key(e.id)})),
+  enlaces:ciclo.enlaces.map(e=>({...e,de:key(e.de),a:key(e.a)}))
+ };
+}
 export function copyBranch(from,id,to,parent){
  const ids=descendants(from,id), fork=new Map();
  const source=from.nodes.filter(n=>ids.has(n.id));
@@ -120,6 +138,7 @@ export function copyBranch(from,id,to,parent){
   fork.set(n.id,ent);
  }
  for(const {a,b,route} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id,...routeFields(route)});
+ for(const n of source)if(n.ciclo)fork.get(n.id).ciclo=remapCiclo(n.ciclo,key=>fork.get(key).id);
  return fork.get(id);
 }
 export function copyPage(src,name,mode){
@@ -132,6 +151,7 @@ export function copyPage(src,name,mode){
   delete out.olvidos;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
+   if(n.ciclo)n.ciclo=remapCiclo(n.ciclo,key=>ids.get(key));
    n.forgot=false;n.memorySide=0;delete n.completo;
    const route=n.parent&&readRoute(n.route);
    if(route)n.route=route;else delete n.route;
@@ -155,12 +175,27 @@ export function connect(p,a,b){
  p.links.push({a,b});return 'created';
 }
 export function outline(p,id){
- const tree=descendants(p,id), rows=[];
- for(const n of p.nodes)if(tree.has(n.id)){
-  const parent=find(p,n.parent);
-  rows.push((parent&&n.id!==id?parent.title+' → ':'')+n.title+(n.note?' — '+n.note:''));
+ const tree=descendants(p,id),rows=[],byId=new Map(p.nodes.map(n=>[n.id,n]));
+ const etapas=new Map(),flechas=[];
+ for(const n of p.nodes)if(n.ciclo){
+  n.ciclo.etapas.forEach((e,i)=>{
+   if(!tree.has(e.id))return;
+   const detalhes=[e.lugar&&'Lugar: '+e.lugar,e.hospedador&&'Hospedador: '+e.hospedador,
+    e.infectante&&'Infectante',e.diagnostica&&'Diagnóstica'].filter(Boolean);
+   etapas.set(e.id,{titulo:(i+1)+'. '+byId.get(e.id).title,detalhes:detalhes.join(' · ')});
+  });
+  // Uma pergunta sobre uma única etapa não inclui dados das irmãs.
+  for(const {de,a,texto} of n.ciclo.enlaces)if(tree.has(de)&&tree.has(a)){
+   flechas.push(etapas.get(de).titulo+' → '+etapas.get(a).titulo+(texto?' · '+texto:''));
+  }
  }
- for(const {a,b} of p.links)if(tree.has(a)&&tree.has(b))rows.push(find(p,a).title+' ↔ '+find(p,b).title);
+ for(const n of p.nodes)if(tree.has(n.id)){
+  const parent=byId.get(n.parent),etapa=etapas.get(n.id);
+  rows.push((parent&&n.id!==id?parent.title+' → ':'')+(etapa?.titulo??n.title)+
+   (etapa?.detalhes?' ('+etapa.detalhes+')':'')+(n.note?' — '+n.note:''));
+ }
+ for(const line of flechas)rows.push(line);
+ for(const {a,b} of p.links)if(tree.has(a)&&tree.has(b))rows.push(byId.get(a).title+' ↔ '+byId.get(b).title);
  return rows.join('\n');
 }
 export function validImage(raw){
@@ -191,6 +226,30 @@ export function readBook(data){
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(i?routeFields(n.route):{})};
   });
   const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
+  // Os ciclos são grafos dirigidos sobre os filhos. A árvore continua acíclica.
+  if(p.nodes.some(n=>n.ciclo!==undefined)){
+   const parents=new Map(nodes.map(n=>[n.id,n.parent]));
+   p.nodes.forEach(({ciclo,id},i)=>{
+    if(ciclo===undefined)return;
+    if(!Array.isArray(ciclo?.etapas)||!Array.isArray(ciclo.enlaces))bad();
+    const membros=new Set(),pares=new Set();
+    const etapas=ciclo.etapas.map(e=>{
+     if(!e||parents.get(e.id)!==id||membros.has(e.id)||
+        typeof e.infectante!=='boolean'||typeof e.diagnostica!=='boolean')bad();
+     membros.add(e.id);
+     return {id:e.id,lugar:str(e.lugar,120),hospedador:str(e.hospedador,120),
+      infectante:e.infectante,diagnostica:e.diagnostica};
+    });
+    const enlaces=ciclo.enlaces.map(e=>{
+     if(!e||!membros.has(e.de)||!membros.has(e.a)||e.de===e.a)bad();
+     const par=e.de+'>'+e.a;
+     if(pares.has(par))bad();
+     pares.add(par);
+     return {de:e.de,a:e.a,texto:str(e.texto,120)};
+    });
+    if(etapas.length)nodes[i].ciclo={etapas,enlaces};
+   });
+  }
   // As bandeiras continuam nos tópicos. Somente as anotações livres entram nesta lista.
   if(p.memory!==undefined&&!Array.isArray(p.memory))bad();
   const rows=new Set();
@@ -230,6 +289,14 @@ export function layout(p,sizes,compact=false){
  for(const item of map.values()){
   const parent=map.get(item.n.parent);
   if(parent&&!parent.n.collapsed)parent.kids.push(item);
+ }
+ // A sequência do ciclo pode mudar sem reorganizar os IDs na sincronização.
+ for(const {n,kids} of map.values())if(n.ciclo&&kids.length){
+  const ids=new Set(n.ciclo.etapas.map(e=>e.id));
+  let i=0;
+  for(const [j,item] of kids.entries())if(ids.has(item.n.id)){
+   kids[j]=map.get(n.ciclo.etapas[i++].id);
+  }
  }
  const gap=compact?12:21;
  const sum=(list,g)=>list.reduce((a,b)=>a+b.block,0)+Math.max(0,list.length-1)*g;

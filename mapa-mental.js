@@ -1,5 +1,7 @@
 import {openRoutes} from './mapa-trazos-panel.js';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js';
+import {editorCiclo} from './mapa-ciclo.js';
+import {esCiclo} from './mapa-ciclo-plantillas.js';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
@@ -163,7 +165,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  board.classList.toggle('compact',compact);
  const p=orientedPage(projetarRascunho(page(),draft)),base=root();
  if(!selected())chosen=null;
- const counts=new Map(),hidden=new Set();
+ const counts=new Map(),hidden=new Set(),etapas=new Map();
+ for(const t of p.nodes)t.ciclo?.etapas.forEach((e,i)=>etapas.set(e.id,i+1));
  const missed=new Set(),details=new Set();
  for(const o of p.olvidos||[])(o.text?details:missed).add(o.topic);
  for(const n of p.nodes)counts.set(n.parent,1+(counts.get(n.parent)||0));
@@ -175,9 +178,12 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  nodes.innerHTML=visible.map(n=>{
   const count=counts.get(n.id),isBase=n.id===base.id,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
   const label=escape(n.title),title='<strong><span class="title-text">'+label+'</span></strong>',desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
-  const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):icon(n.icon||'flow');
+  const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
+   '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="Abrir ciclo biológico" title="Abrir ciclo biológico">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
+  const orden=etapas.get(n.id);
+  const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo?'':icon(n.icon||'flow');
   const content=isBase?`<div class="halo">${retrato(p)}</div>${title}`:
-    isTopic?`<div class="label">${control}${title}</div>`:title;
+    isTopic?`<div class="label">${control}${title}${ciclo}</div>`:(orden?'<span class="bc-orden">'+orden+'</span>':'')+title+ciclo;
   const action=(n.forgot?'Retirar da Memória':'Guardar na Memória')+' · '+label;
   const loss=accionOlvido(missed.has(n.id))+' · '+label;
   const miss=n===draft?.node?'':`<button class="miss-node${details.has(n.id)?' has-details':''}" lang="es" title="${loss}" aria-label="${loss}" aria-pressed="${missed.has(n.id)}">${icon('doubt')}</button>`;
@@ -662,6 +668,12 @@ function act(key,anchor){
   case 'help':help();break;
   case 'list':search(true);break;
   case 'personajes':fichas.abrir();break;
+  case 'ciclo':{
+   const id=anchor.closest('.node')?.dataset.id;
+   titles.finish(true);setTool('select');
+   ciclos.abrir(id?find(page(),id):n);
+   break;
+  }
   case 'search':search();break;
   case 'backup':backup();break;
   case 'new':newPage();break;
@@ -788,7 +800,7 @@ board.addEventListener('pointerdown',e=>{
  if(memory.lists.isPicking()&&e.target.closest('.node')){
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
- if(e.target.closest('.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
+ if(e.target.closest('.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
  if(e.target.closest('.flag,.miss-node')){e.preventDefault();recent=null;return}
  const pt=coords(e),el=e.target.closest('.node');
  pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
@@ -871,7 +883,7 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
- if(e.target.closest('textarea,input,select,[contenteditable=true],.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node'))return;
+ if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node'))return;
  if(memory.lists.isPicking()&&e.target.closest('.node')&&['Enter',' '].includes(e.key)){
   e.preventDefault();memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
@@ -997,6 +1009,27 @@ new ResizeObserver(()=>{
  if(!gesture&&!pinch){render(autoFit);keepDraftVisible()}
 }).observe(board);
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,keepDraftVisible);
+const ciclos=editorCiclo({
+ page,paginas:()=>book.pages,commit,deshacer:()=>rewind(true),
+ escribir:(editar,inicio)=>{
+  if(inicio)remember(JSON.stringify(book));
+  editar();persist();
+ },
+ abrirFicha:(destino,id)=>{
+  if(destino){openPage(destino.id);return}
+  const p=fichaNueva(id);
+  if(book.pages.some(q=>q.id===p.id))p.id=uid();
+  memory.stop();chosen=null;setTool('select');
+  commit(()=>{book.pages.push(p);book.current=p.id});
+ },
+ alSalir:id=>{
+  const n=find(page(),id);
+  if(n){
+   for(let a=find(page(),n.parent);a;a=find(page(),a.parent))a.collapsed=false;
+   chosen=id;persist();render(true);followWord(id);
+  }else render(autoFit);
+ }
+});
 function refreshBook(next){
  const samePage=next.current===book.current;
  if(!samePage)chosen=null;
@@ -1005,6 +1038,7 @@ function refreshBook(next){
   notify('A página ou o ramo mudou em outro dispositivo. A edição foi encerrada.');
  }
  book=next;historyStack.length=future.length=0;
+ ciclos.actualizar();
  render(!samePage||autoFit,draft?.parentId||chosen);
  keepDraftVisible();
 }
@@ -1033,7 +1067,11 @@ sync=createMapSync({
  },notice:notify
 });
 if(!loadError)sync.start();
-if(new URLSearchParams(location.search).has('personajes')){
+const cicloInicial=new URLSearchParams(location.search).get('ciclo');
+if(cicloInicial){
+ ciclos.abrir(null,cicloInicial);
+ document.getElementById('bio-ciclo').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
+}else if(new URLSearchParams(location.search).has('personajes')){
  fichas.abrir();
  document.getElementById('catalogo-estudio').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
 }
