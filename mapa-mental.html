@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./mapa-chat.css?v=plan-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=palavra-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
-<link rel="stylesheet" href="./mapa-efeitos.css?v=estrela-1">
+<link rel="stylesheet" href="./mapa-efeitos.css?v=niveis-1">
 <link rel="stylesheet" href="./mapa-tempo.css">
 <link rel="stylesheet" href="./mapa-personajes.css?v=galeria-1">
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="./mapa-contorno.css">
 <link rel="stylesheet" href="./mapa-tamano.css">
 <link rel="stylesheet" href="./mapa-atajos.css">
-<script type="module" src="./mapa-mental.js?v=galeria-1"></script>
+<script type="module" src="./mapa-mental.js?v=niveis-1"></script>
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -272,6 +272,10 @@
 </button>
 <section id="fx-panel" hidden aria-label="Efeitos do mapa">
  <div class="fx-head"><strong>Efeitos do mapa</strong><button type="button" title="Fechar efeitos" id="fx-close" data-i="close"></button></div>
+ <fieldset><legend>Cores do mapa</legend>
+  <div id="fx-modes" class="fx-choices"></div>
+  <p id="fx-mode-tip" aria-live="polite"></p>
+ </fieldset>
  <fieldset><legend>Paleta</legend><div id="fx-colors" class="fx-choices"></div></fieldset>
  <fieldset><legend>Formato dos tópicos</legend><div id="fx-shapes" class="fx-choices">
   <button type="button" data-shape="pill"><i></i>Cápsula</button>
