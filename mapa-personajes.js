@@ -1,8 +1,9 @@
-import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=sistema-1';
+import {entradas,temaPersonaje} from './mapa-curso-indice.js';
+import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=cursada-1';
 import {indiceDeMapas,gruposDelIndice,formaSolicitada,palabrasDeBusqueda} from './mapa-seletor.js?v=parasitos-1';
 import {portadaMapas} from './mapa-seletor-vista.js?v=parasitos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';
-import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js';
+import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js?v=cursada-1';
 import {agrupaciones} from './mapa-agrupaciones-panel.js';
 import {planDeEstudio} from './mapa-cursada.js';
 import {icon} from './mapa-icones.js';
@@ -28,6 +29,7 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
    <div class="ce-head">
     <h2 id="ce-titulo">Personajes</h2>
     <div class="ce-total"><span aria-live="polite"></span><progress></progress></div>
+    <button class="ce-simuladores" type="button" aria-pressed="false">${icon('play')}Simuladores</button>
     <button class="ce-vista" type="button"></button>
     <button class="ce-cerrar" aria-label="Cerrar" type="button">${icon('close')}</button>
    </div>
@@ -56,7 +58,8 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
  document.body.append(dialog);
  const $=q=>dialog.querySelector(q),grid=$('.ce-grid'),scroller=$('.ce-scroll'),input=$('input'),estado=$('select');
  const vista=$('.ce-vista'),ruta=$('.ce-ruta');
- let modo='clase',grupo='',bloque='',lista=false,origen=0;
+ const simuladores=$('.ce-simuladores');
+ let simular=false,modo='clase',grupo='',bloque='',lista=false,origen=0;
  const grupos=['',...new Set([...personajes.values()].map(f=>f.grupo))].map(nombre=>{
   const btn=document.createElement('button');btn.textContent=nombre||'Todos';
   btn.onclick=()=>{grupo=nombre;dibujar()};
@@ -70,15 +73,20 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
  const panel=$('.ag-practica'),barra=$('.ag-filtros');
  const practica=agrupaciones({panel,barra,plan:()=>planDeEstudio(paginas(),repaso()),total,parciales:()=>cambiar('parcial')});
  function cambiar(vista,serie){
-  modo=vista;input.value=grupo=bloque='';lista=false;
+  simular=vista==='simular';
+  modo=simular?'clase':vista;input.value=grupo=bloque='';lista=false;
+  simuladores.hidden=modo!=='clase';
+  simuladores.setAttribute('aria-pressed',simular);
+  simuladores.innerHTML=icon(simular?'book':'play')+(simular?'Ver fichas':'Simuladores');
+  dialog.classList.toggle('ce-simulando',simular);
   const juego=modo==='agrupar';
   panel.hidden=barra.hidden=!juego;
   $('.ce-controles').hidden=scroller.hidden=juego;
   $('.ce-grupos').hidden=ruta.hidden=true;
   $('.ce-vista').hidden=juego||modo==='parcial';
   estado.hidden=modo==='mapas';
-  $('.ce-total').hidden=modo==='mapas';
-  $('#ce-titulo').textContent=modo==='mapas'?'Mis mapas':'Personajes';
+  $('.ce-total').hidden=modo==='mapas'||simular;
+  $('#ce-titulo').textContent=simular?'Simuladores':modo==='mapas'?'Mis mapas':'Personajes';
   for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
   if(juego){practica.abrir(serie);return}
   estado.innerHTML=(filtros[modo]||[]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
@@ -86,6 +94,12 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
   input.setAttribute('aria-label',input.placeholder);
   dibujar();
  }
+ simuladores.onclick=()=>{
+  const anterior={bloque,grupo,texto:input.value,estado:estado.value,origen};
+  cambiar(simular?'clase':'simular');
+  bloque=anterior.bloque;grupo=anterior.grupo;input.value=anterior.texto;estado.value=anterior.estado;origen=anterior.origen;
+  dibujar();
+ };
  cambiar(modo);
  function total(listos,cantidad,titulo){
   const texto=`${listos} de ${cantidad} ${titulo}`;
@@ -143,14 +157,15 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
    if(bloque)ruta.querySelector('strong').textContent=unidad?.titulo||'Toda la cursada';
    $('.ce-grupos').hidden=portada||!!unidad;
    grid.classList.toggle('ce-portada',portada);
-   if(portada)grid.innerHTML=galeriaTemas(bloques);
+   if(simular)resumen.innerHTML='<p class="ce-simulacion-nota">'+(unidad?unidad.clases.length:clases.length)+' temas · 9 casos y 4 preguntas orales por tema. Elegí una hipótesis y cambiá una condición para compararlas.</p>';
+   if(portada)grid.innerHTML=galeriaTemas(bloques,simular);
    else{
     const temas=new Map(bloques.flatMap(b=>b.clases.map(c=>[c.id,b.area+' '+b.titulo])));
     const visibles=opciones.filter(x=>coincide(x.grupo,[x.nombre,x.detalle,x.grupo,temas.get(x.id),...x.formas.map(f=>f.busqueda)].join(' '))&&
      (!estado.value||x.sabe===(estado.value==='completo')));
-    grid.innerHTML=visibles.map(x=>tarjetaDeClase(x,input.value)).join('');
+    grid.innerHTML=visibles.map(x=>simular?tarjetaSimular(x,input.value):tarjetaDeClase(x,input.value)).join('');
    }
-   if(!unidad&&extras.length&&estado.value!=='completo'){
+   if(!simular&&!unidad&&extras.length&&estado.value!=='completo'){
     $('.ce-pendientes').innerHTML=`<section class="ce-extras">
      <div class="ce-cabecera"><h3>${icon('flag')}${extras.length} ${extras.length===1?'extra pendiente':'extras pendientes'}</h3>
       <div class="ce-accesos"><button data-ver="extra">Ver consignas ${icon('pages')}</button>
@@ -281,7 +296,13 @@ export function catalogo({paginas,elegir,repaso,registrar,celebrar,mapas,actual:
    dialog.showModal();
    if(vista==='agrupaciones')cambiar('agrupar','extras');
    else{
-    cambiar(vista==='parcial'?'parcial':vista==='mapas'?'mapas':anterior?.modo==='todos'?'todos':'clase');
+    cambiar(vista==='simular'?'simular':vista==='parcial'?'parcial':vista==='mapas'?'mapas':anterior?.modo==='todos'?'todos':'clase');
+    if(simular){
+     const id=new URLSearchParams(location.search).get('bloque');
+     if(id&&bloquesDeCursada(planDeEstudio(paginas(),repaso()).clases).some(b=>b.id===id)){
+      bloque=id;dibujar();
+     }
+    }
     if(anterior){
      bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
      input.value=anterior.texto||'';estado.value=anterior.estado||'';dibujar();
@@ -308,4 +329,15 @@ export function tarjetaDeClase(x,texto=''){
   ${botonRepaso({personaje:f.id})}
   <button data-marca="${x.id}" aria-pressed="${x.sabe}" aria-label="Lo sé, ${x.nombre}">${icon('check')}Lo sé</button>
  </article>`;
+}
+
+export function tarjetaSimular(x,texto=''){
+ const f=formaSolicitada(x.id,texto)||personajes.get(x.ficha||x.id);
+ const tema=temaPersonaje(f.id);
+ const item=entradas.get(tema);
+ const pista=item.destacado?.[3]||x.detalle;
+ return `<button type="button" class="ce-ficha ce-caso" data-repaso="${tema}" aria-label="Simular ${x.nombre}">
+  <img alt="" loading="lazy" width="112" height="112" src="./${f.imagen}">
+  <strong>${x.nombre}</strong><span>${pista}</span><small>${icon('play')}Simular</small>
+ </button>`;
 }

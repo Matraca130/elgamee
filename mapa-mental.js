@@ -1,5 +1,5 @@
 import {barraMapa} from './mapa-barra.js?v=canto-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=aulas-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=cursada-1';
 import {explorarPalabra} from './mapa-explorar.js?v=aulas-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
@@ -39,9 +39,10 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=libres-1';
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=essencial-1';
-import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=sistema-1';
-import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=sistema-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=sistema-1';
+import {temaEnlace} from './mapa-curso-indice.js';
+import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
+import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=cursada-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=cursada-1';
 import {createMapSync} from './mapa-sync.js?v=essencial-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=canto-1';
@@ -2565,7 +2566,7 @@ if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  },{once:true});
 }
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
-const repasoInicial=consultaInicial.get('repaso');
+const repasoInicial=temaEnlace(consultaInicial.get('repaso'));
 if(consultaInicial.has('aula')&&!loadError&&!draft&&!box.open){
  termos.expandir(consultaInicial.get('aula'))?.addEventListener('close',()=>{
   consultaInicial.delete('aula');
