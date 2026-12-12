@@ -26,7 +26,8 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=voz-1';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=plan-1';
+import {conPlan,abrirCopia} from './mapa-plan.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
@@ -60,6 +61,8 @@ function notify(message){
 }
 try{
  originals=localStorage.getItem(KEY);
+ // Una copia del ZIP solo inicia un navegador vacío. Las ediciones posteriores prevalecen.
+ if(conPlan&&!originals)originals=await abrirCopia();
  book=originals?readBook(JSON.parse(originals)):initial();
 }catch{book=initial();loadError=true}
 function persist(){
@@ -682,6 +685,10 @@ function backup(){
   <button type="button" id="import">${icon('upload')}Importar mapas</button>
   ${resumo}
   ${posicoes.size?`<button type="button" id="unify-layout">${icon('pages')}Revisar outras posições desta ficha (${posicoes.size})</button>`:''}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
+ if(conPlan){
+  $('#box a[href^="/signin-with-chatgpt"]')?.remove();
+  $('#box p').textContent='Esta edición guarda los mapas en este navegador. Para mover los cambios a otro equipo o al sitio, exportá una copia e importala allí.';
+ }
  if(posicoes.size)$('#unify-layout').onclick=()=>{
   modal('Manter esta disposição?',`<p>Você vai manter a ficha aberta de <b>${escape(root().title)}</b> e remover ${posicoes.size===1?'uma cópia':posicoes.size+' cópias'} em que só muda a posição dos tópicos.</p>
    <p>As anotações, as marcas e o histórico são iguais. Você pode desfazer com Ctrl+Z.</p>`,
@@ -722,7 +729,7 @@ function chat(request){
  const n=selected()||root(),p=page();
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,pending:request?.pending,truncated:request?.truncated,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
-  page:p,selectedId:n.id,current:page,notify,
+  page:p,selectedId:n.id,current:page,notify,setup:request?.setup,backup:()=>studyBackup(book),
   apply:(copia,id)=>{
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
@@ -1296,7 +1303,7 @@ window.addEventListener('storage',e=>{
 render(true);
 
 
-sync=createMapSync({
+sync=conPlan?null:createMapSync({
  getBook:()=>book,
  movendo:()=>!!gesture?.n||apunte.ocupado(),
  setBook:next=>{
@@ -1309,7 +1316,12 @@ sync=createMapSync({
   el.classList.toggle('warn',['signin','offline','conflict','large'].includes(mode));
  },notice:notify
 });
-if(!loadError)sync.start();
+if(!loadError)sync?.start();
+const abrirPlan=new URLSearchParams(location.search).get('plan');
+if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
+ window.history.replaceState(null,'',location.pathname);
+ chat({setup:true});
+}
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
 if(cicloInicial){
  ciclos.abrir(null,cicloInicial);

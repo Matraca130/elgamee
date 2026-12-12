@@ -1,0 +1,157 @@
+// Este servidor solo se ejecuta en el equipo que abre el mapa.
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {homedir} from 'node:os';
+import {join,extname} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+import {crearSesion} from './sesion.mjs';
+import {modelos,responder} from './respuestas.mjs';
+
+const root=fileURLToPath(new URL('./',import.meta.url));
+const random=()=>randomBytes(32).toString('hex');
+const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.webp':'image/webp'};
+const json=(res,obj,code=200)=>{
+ res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});
+ res.end(JSON.stringify(obj));
+};
+function redirect(res,where){
+ res.writeHead(303,{location:where});res.end();
+}
+const seguras=new Set(['Aviso','ErrorPlan']);
+function mensaje(e){
+ if(e?.name==='AbortError'||e?.name==='TimeoutError')return 'La consulta se interrumpió. Intentá de nuevo.';
+ return seguras.has(e?.constructor?.name)?e.message:'No se pudo completar la operación. Volvé a abrir Atlas.';
+}
+async function body(req){
+ let size=0,parts=[];
+ for await(const chunk of req){
+  size+=chunk.length;
+  if(size>512000)throw Error();
+  parts.push(chunk);
+ }
+ return Buffer.concat(parts).toString('utf8');
+}
+async function archivo(path,dir,res){
+ const name=path==='/'?'mapa-mental.html':path.slice(1);
+ if(!/^(?:mapa-mental\.html|mapa-[a-z0-9-]+\.(?:css|js)|personajes-estudio\.js|personajes-estudio\/[a-z0-9_-]+\.webp|(?:elenco-sprites|estudos-toxo-auli|influenza-broto-b)\.webp)$/i.test(name))return json(res,{},404);
+ const bytes=await readFile(join(dir,'web',name)).catch(()=>null);
+ if(!bytes)return json(res,{},404);
+ const ext=extname(name);
+ // El formulario de acceso debe conservar Origin en el POST local.
+ if(ext==='.html')res.setHeader('Referrer-Policy','same-origin');
+ res.writeHead(200,{'Content-Type':mime[ext]+(ext==='.webp'?'':'; charset=utf-8')});
+ res.end(bytes);
+}
+
+export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,verModelos=modelos,consulta=responder}={}){
+ let auth,origin,flash='',entry='/inicio/'+random();
+ const session='atlas_local='+random();
+ let streaming=null;
+ const server=createServer((req,res)=>handle(req,res).catch(e=>{
+  if(!res.headersSent)json(res,{error:mensaje(e)},400);
+  else res.end();
+ }));
+ server.listen(port,'127.0.0.1');
+ await once(server,'listening');
+ origin='http://127.0.0.1:'+server.address().port;
+ try{auth=await sesiones({dir:carpeta,redirectUri:origin+'/auth/callback'})}
+ catch(e){server.close();throw e}
+ async function handle(req,res){
+  res.setHeader('Cache-Control','private, no-store');
+  res.setHeader('Referrer-Policy','no-referrer');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'");
+  const deny=()=>json(res,{error:'Acceso local no autorizado. Abrí Atlas desde su carpeta.'},403);
+  if('http://'+req.headers.host!==origin||!req.url.startsWith('/')||!auth)return deny();
+  const url=new URL(req.url,origin),path=url.pathname;
+  if(url.origin!==origin)return deny();
+  if(entry&&path===entry&&req.method==='GET'){
+   entry=null;
+   res.setHeader('Set-Cookie',session+'; Path=/; HttpOnly; SameSite=Lax');
+   return redirect(res,'/mapa-mental.html?plan=abrir');
+  }
+  if(!(req.headers.cookie||'').split(/;\s*/).includes(session))return deny();
+  if(path==='/auth/callback'&&req.method==='GET'){
+   try{await auth.terminar(url.searchParams);streaming?.abort();flash=''}
+   catch(e){flash=mensaje(e)}
+   return redirect(res,'/mapa-mental.html?plan=cuenta');
+  }
+  if(req.method==='GET')return archivo(path,dir,res);
+  if(req.method!=='POST'||req.headers.origin!==origin||
+   (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return deny();
+  const type=req.headers['content-type']?.split(';')[0];
+  if(path==='/plan/iniciar'&&type==='application/x-www-form-urlencoded'){
+   try{
+    const id=new URLSearchParams(await body(req)).get('cuenta')||'';
+    streaming?.abort();
+    const redirectUrl=await auth.iniciar(id);
+    if(new URL(redirectUrl).origin!=='https://auth.openai.com')throw Error();
+    return redirect(res,redirectUrl);
+   }catch(e){flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
+  }
+  if(type!=='application/json'||req.headers['x-atlas']!=='mapa')return deny();
+  const data=JSON.parse(await body(req));
+  if(!data||typeof data!=='object'||Array.isArray(data))return deny();
+  const state=await auth.estado();
+  if(path==='/plan/estado'){
+   const aviso=flash;flash='';
+   return json(res,{...state,aviso});
+  }
+  if(path==='/plan/copia'){
+   const file=await readFile(join(dir,'mis-mapas.json'),'utf8').catch(()=>null);
+   return json(res,{book:file?JSON.parse(file):null});
+  }
+  if(!state.active||data.cuenta!==state.active)return json(res,{error:'Revisá la cuenta de ChatGPT seleccionada.'},409);
+  if(path==='/plan/salir'){streaming?.abort();return json(res,await auth.salir())}
+  if(path==='/plan/aceptar')return json(res,await auth.aceptar());
+  if(!state.enabled||state.welcome)return json(res,{error:'Completá la autorización para usar tu plan de ChatGPT.'},403);
+  const cancel=new AbortController();
+  res.on('close',()=>cancel.abort());
+  const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(180000)]);
+  if(path==='/plan/modelos'){
+   const token=await auth.acceso();
+   const models=await verModelos({token,signal});
+   if((await auth.estado()).active!==data.cuenta)return deny();
+   return json(res,{models});
+  }
+  if(path!=='/plan/responder')return json(res,{},404);
+  const {pregunta,contexto,anterior,model}=data;
+  if(typeof pregunta!=='string'||!pregunta.trim()||pregunta.length>2000||typeof contexto!=='string'||contexto.length>64000||
+   typeof anterior!=='string'||anterior.length>32000||typeof model!=='string'||!model||model.length>200){
+   return json(res,{error:'Revisá el modelo o elegí una rama más corta para la consulta.'},400);
+  }
+  if(streaming)return json(res,{error:'Ya hay una respuesta en curso.'},409);
+  streaming=cancel;
+  try{
+   const token=await auth.acceso();
+   if((await auth.estado()).active!==data.cuenta)return deny();
+   res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
+   const parcial=delta=>{if(!signal.aborted)res.write(JSON.stringify({delta})+'\n')};
+   const texto=await consulta({token,model,pregunta,contexto,anterior,signal,parcial});
+   res.end(JSON.stringify({texto})+'\n');
+  }catch(e){
+   if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
+   res.end(JSON.stringify({error:mensaje(e),limit:e.status===429})+'\n');
+  }finally{if(streaming===cancel)streaming=null}
+ }
+ return {server,origin,entrada:origin+entry};
+}
+
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ try{
+  const {entrada,server}=await abrirAtlas();
+  const command=process.platform==='darwin'?'open':process.platform==='win32'?'rundll32.exe':'xdg-open';
+  const args=process.platform==='win32'?['url.dll,FileProtocolHandler',entrada]:[entrada];
+  const browser=spawn(command,args,{stdio:'ignore'});
+  browser.once('error',()=>{console.error('No pude abrir el navegador predeterminado.');server.close()});
+  browser.once('exit',code=>{if(code){console.error('Revisá tu navegador predeterminado.');server.close()}});
+  console.log('Atlas se abre en tu navegador. Dejá esta ventana abierta mientras estudiás. Ctrl+C cierra Atlas.');
+ }catch(e){
+  console.error(e.code==='EADDRINUSE'?'Atlas ya está abierto o el puerto está ocupado. Cerrá la instancia anterior y volvé a abrirlo.':mensaje(e));
+  process.exitCode=1;
+ }
+}
