@@ -1,4 +1,4 @@
-import {arteTermo} from './mapa-termos-arte.js?v=termos-1';
+import {arteTermo} from './mapa-termos-arte.js?v=sistema-1';
 
 // A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
 // No ciclo, reutilizamos o lugar do ícone no cabeçalho do próprio diálogo.

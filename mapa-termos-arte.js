@@ -51,13 +51,38 @@ function ovo(){
 }
 
 function larva(){
- const curva='M15 61C24 4 50 20 55 50S88 93 104 32';
- const corpo=(cor,w)=>linha(curva,cor,w,'class="mt-art-onda"');
- return corpo('#1c878b',17)+corpo(menta,12)+
-  linha(curva,'#279993',11,'class="mt-art-onda" stroke-dasharray="0.6 10" stroke-linecap="butt"')+
-  em('translate(0 -2)',corpo('#c8ffe3',3))+ponto(104,32,7,menta)+ponto(105,29,2.5,creme);
+ // A cabeça percorre a curva primeiro. Cada trecho segue o mesmo caminho
+ // com atraso crescente até a cauda. A pose do SVG sem CSS já é a final.
+ const trilha='M9 70C15 24 35 16 45 49S69 86 80 55S93 20 108 24';
+ const cabeca=74,avanco=25;
+ const trecho=(pos,tamanho,largura,cor,extra='')=>linha(trilha,cor,largura,
+  `pathLength="100" stroke-dasharray="${tamanho} 125" stroke-dashoffset="${-pos-avanco}" class="mt-art-tracao" style="--mt-inicio:${-pos};animation-delay:${(cabeca-pos)*5}ms" ${extra}`);
+ // A sobreposição mantém a silhueta fechada durante a extensão do corpo.
+ const partes=[[0,10,3],[5,12,6],[10,14,9],[16,15,12],[24,16,15],[33,19,17],[45,18,18],[56,15,18],[65,9,18],[cabeca,.1,22]];
+ const pele=(cor,recuo)=>partes.map(([pos,tam,l])=>l>recuo?trecho(pos,tam,l-recuo,cor):'').join('');
+ const detalhe=(x,y,l,cor)=>em(`translate(${x} ${y})`,trecho(cabeca,.1,l,cor));
+ return pele('#18787f',0)+pele(menta,4)+
+  repetir(7,i=>trecho(22+i*7,.75,7+Math.min(5,i*2),'#32bba2','stroke-linecap="butt"'))+
+  em('translate(-1 -2)',trecho(13,17,2,'#c3ffe9')+trecho(25,26,2.7,'#c3ffe9')+trecho(45,21,3,'#c3ffe9'))+
+  detalhe(-3,-5,4,'#d7ffed')+detalhe(2,-1,6,marinho)+detalhe(3,-2,2.4,creme);
 }
 
+// En Echinococcus la oncosfera liberada del huevo es redondeada y hexacanta.
+function hexacanto(cubierta=false){
+ const pares=repetir(3,i=>em('rotate('+(i*120)+' 60 48)',
+  linha('M55 40Q47 27 56 29M65 40Q73 27 64 29','#79413b',3.2)));
+ const borde=ponto(60,48,41,'#ad5b42')+ponto(60,48,38,'#ffbd68')+
+  repetir(32,i=>em('rotate('+(i*11.25)+' 60 48)',linha('M60 10V17','#a8583a',1.8)));
+ const larva=ponto(60,48,31,'#d5794e')+ponto(60,48,28,'#ffe4aa')+
+  linha('M40 32Q50 21 61 24',creme,3)+pares;
+ return cubierta?borde+mover('hexacanto',larva):mover('sair',larva);
+}
+function hidatide(){
+ const filial=(x,y,r)=>ponto(x,y,r,'#5eacc8')+ponto(x,y,r-1.8,'#264975')+ponto(x-r*.36,y-r*.4,r*.19,gelo);
+ return ponto(60,48,41,'#9cd8f2')+ponto(60,48,37,'#376490')+ponto(60,48,34,'#93e3de')+
+  ponto(60,48,32,'#153760')+mover('hexacanto',filial(47,38,12)+filial(73,42,10)+filial(61,62,14))+
+  linha('M30 30Q39 13 60 13',gelo,2.5);
+}
 function cisto(){
  const nucleo=ponto(0,0,10,'#16747f')+ponto(1,0,7,'#81e3c7')+ponto(0,1,4,'#215473')+ponto(-3,-4,2,gelo);
  return ponto(60,48,39,'#58d1ba')+ponto(60,48,36,'#183454')+ponto(60,48,32,'#339391')+
@@ -198,7 +223,7 @@ function livre(semente){
   mover('pulso',ponto(60,48,11,marinho)+ponto(60,48,7,c)+ponto(58,46,2.5,creme),140);
 }
 
-const desenhos={pulmoes,ovo,larva,cisto,oocisto,bradizoito,taquizoito,anticorpo,mosquito,sangue,dna,rna,figado,intestino,microscopio,viral,livre};
+const desenhos={oncosfera:()=>hexacanto(),huevoTaenido:()=>hexacanto(true),hidatide,pulmoes,ovo,larva,cisto,oocisto,bradizoito,taquizoito,anticorpo,mosquito,sangue,dna,rna,figado,intestino,microscopio,viral,livre};
 export function arteTermo(tipo,semente=0){
  const nome=typeof tipo==='string'&&Object.hasOwn(desenhos,tipo)?tipo:'livre';
  const arte=desenhos[nome](Number.isFinite(semente)?semente>>>0:0);
