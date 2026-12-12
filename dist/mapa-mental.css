@@ -338,3 +338,38 @@ body.focus header{display:none}
 #aviso-cruce button:last-child{flex:none;color:#dbc2ad}
 #marca-cruce{position:absolute;pointer-events:none;opacity:0;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #ffd18a;box-shadow:0 0 12px #ffb05177}
 #board.dragging~.zoom #aviso-cruce{visibility:hidden}
+
+/* Conexiones rápidas. El botón queda fuera del texto y no cambia la caja del nodo. */
+.node .wire-shortcut{
+ position:absolute;z-index:2;right:-30px;top:-3px;transform:translateY(-50%);
+ width:30px;height:30px;min-width:0;min-height:0;padding:5px;
+ color:#ffb45f;background:#2b2030;border:1px solid #ffb45f70;border-radius:50%;
+ opacity:0;pointer-events:none;transition:opacity var(--gesto-toque,0s),background var(--gesto-toque,0s)
+}
+.node .wire-shortcut svg{width:18px;height:18px;stroke-width:2.4}
+.node.leaf .wire-shortcut{right:-35px;top:-10px}
+.node .wire-shortcut:before{content:"";position:absolute;inset:0 0 -8px -11px}
+.node:is(:hover,:focus-within,.selected) .wire-shortcut{opacity:1;pointer-events:auto}
+.node .wire-shortcut:is(:hover,:focus-visible),#board.quick-wire .node.selected .wire-shortcut{
+ color:#261929;background:#ffb15c;border-color:#ffcd91;box-shadow:0 0 10px #ffac4b4d;opacity:1;pointer-events:auto
+}
+#board:is(.hand,.dragging,.memo-picking,.ex-picking,.multi,.tr-activo,.linking:not(.quick-wire)) .wire-shortcut,
+#board.quick-wire .node:not(.selected) .wire-shortcut{display:none}
+#board.quick-wire .node.selected{outline-color:#ffb45f}
+#paths .map-wire.wire-arrow,#board.quick-wire #paths .wire-guide{
+ stroke:#ffbd78;stroke-width:2.8;stroke-dasharray:.1 6.5;marker-end:url(#punta-rapida)
+}
+#board.quick-wire #paths .wire-guide{opacity:.82}
+#flecha-rapida{
+ display:flex;align-items:center;gap:12px;position:absolute;z-index:4;top:70px;left:50%;
+ transform:translateX(-50%);padding:4px 5px 4px 14px;max-width:94%;width:max-content;
+ background:#211c30f5;border:1px solid #ae7853;border-radius:14px;color:#ffdfb4;
+ font-size:.9rem;box-shadow:var(--shadow);pointer-events:none
+}
+#flecha-rapida button{background:#ffb45f;color:#201528;pointer-events:auto;min-height:32px;font-weight:680;padding:5px 12px}
+#flecha-rapida button:is(:hover,:focus-visible){background:#ffda9a}
+@media (hover:none),(pointer:coarse){
+ .node .wire-shortcut{width:36px;height:36px;right:-37px;opacity:1;pointer-events:auto}
+ .node .wire-shortcut:before{display:none}
+}
+@container map (max-width:480px) and (min-height:461px){#flecha-rapida{top:92px}}

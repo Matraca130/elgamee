@@ -69,12 +69,13 @@ export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstacu
   const area=board.getBoundingClientRect(),r=el.getBoundingClientRect();
   const rect={left:r.left,right:r.right,top:r.top,bottom:r.bottom};
   // Dejar libres los controles que sobresalen del nodo.
-  for(const b of el.querySelectorAll('.fold,.flag,.miss-node')){
+  for(const b of el.querySelectorAll('.fold,.flag,.miss-node,.wire-shortcut')){
    const t=b.getBoundingClientRect();
+   if(!t.width&&!t.height)continue;
    rect.left=Math.min(rect.left,t.left);rect.right=Math.max(rect.right,t.right);
-   if(grupo){rect.top=Math.min(rect.top,t.top);rect.bottom=Math.max(rect.bottom,t.bottom)}
+   if(grupo||b.classList.contains('wire-shortcut')){rect.top=Math.min(rect.top,t.top);rect.bottom=Math.max(rect.bottom,t.bottom)}
   }
-  const ancla=grupo?el.querySelector('.gv-linha')?.getBoundingClientRect():undefined;
+  const ancla=grupo?el.querySelector('.gv-linha')?.getBoundingClientRect():r;
   const limites={left:area.left+4,top:area.top+4,right:area.right-4,bottom:area.bottom-4};
   const otros=obstaculos(id,area);
   // La tecla + queda a la altura del nombre, con el asa debajo.
