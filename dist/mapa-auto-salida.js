@@ -2,17 +2,20 @@ import {layout} from './mapa-modelo.js';
 import {cruza} from './mapa-recorrido.js';
 import {axes,edgePort,naturalSide,opposite,vertical} from './mapa-trazos.js';
 import {etiqueta,radio} from './mapa-espacio.js';
+import {niveisDoMapa,tamanhoBase,escalaDoTitulo} from './mapa-efeitos.js?v=ramos-2';
 import {tamanoVisible} from './mapa-tamano.js?v=essencial-1';
 
 // Un pegado puede sumar varias etiquetas antes de volver a medir el DOM.
 // Al recibir su primer hijo, una hoja se contrae al ancho de su texto.
-function medidas(p,graph,compact){
+function medidas(p,graph,compact,efeitos){
+ const niveis=efeitos&&efeitos.sizeMode!=='original'?niveisDoMapa(p.nodes):null;
  const parents=new Set(p.nodes.map(n=>n.parent)),root=p.nodes[0];
  const width=compact?178:214;
  return new Map(p.nodes.map(n=>{
   const anterior=graph.map.get(n.id),hasKids=parents.has(n.id);
   const q=anterior?.n?.title===n.title?anterior:null;
-  const factor=tamanoVisible(n)/100;
+  const base=niveis&&tamanhoBase(efeitos,niveis.get(n.id));
+  const {fator:factor}=escalaDoTitulo(base,tamanoVisible(n));
   const textWidth=(n.title?.length||1)*(compact?10:9)*factor;
   const ancho=compact?width:width*Math.max(1,factor);
   const folded=hasKids&&n.parent&&n.parent!==root.id;
@@ -42,14 +45,14 @@ function recorrido(x,y,u,v,side,style){
 
 // Compara las salidas después del reparto de los hermanos, incluidos los
 // desplazamientos manuales. El cálculo no modifica la página ni sus etiquetas.
-export function elegirSalida({p,parent,node,graph,compact=false}={}){
+export function elegirSalida({p,parent,node,graph,compact=false,efeitos}={}){
  if(!parent?.parent||node?.parent!==parent.id||!p?.nodes?.includes(node))return;
  // Las palabras ya arrastradas conservan el enrutamiento móvil de ruta().
  if(node.dx||node.dy||node.route)return;
  // Un grupo recién creado todavía no tiene elemento en pantalla.
  const origin=graph?.map?.get?.(parent.id)??graph?.map?.get?.(p.nodes[0].id);
  if(!origin?.w||!origin.h||!Number.isFinite(origin.x)||!Number.isFinite(origin.y))return;
- const sizes=medidas(p,graph,compact);
+ const sizes=medidas(p,graph,compact,efeitos);
  const root=p.nodes[0].id,nested=parent.parent!==root,stacked=compact&&!nested;
  let best,result;
  for(const exit of ['auto',...Object.keys(axes)]){
@@ -97,14 +100,14 @@ export function elegirSalida({p,parent,node,graph,compact=false}={}){
  return result;
 }
 
-export function ubicarNuevas(p,anteriores,graph,compact){
+export function ubicarNuevas(p,anteriores,graph,compact,efeitos){
  const mapa=new Map(p.nodes.map(n=>[n.id,n]));
  for(const node of p.nodes){
   // Un grupo comparte la columna de salida. Sus miembros conservan la
   // orientación automática para seguir al grupo si se mueve después.
   if(!node.parent||node.agrupado||anteriores.get(node.id)===node.parent)continue;
   const parent=mapa.get(node.parent);
-  const salida=elegirSalida({p,parent,node,graph,compact});
+  const salida=elegirSalida({p,parent,node,graph,compact,efeitos});
   if(salida)node.route=salida;
  }
 }
