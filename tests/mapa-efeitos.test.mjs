@@ -54,3 +54,21 @@ test('apenas os tópicos destacados levam o brilho na cópia, exportação e sin
  delete first.nodes[1].pulse;
  assert.deepEqual(readBook(book),old);
 });
+
+test('estrela e Memória ficam na mesma palavra e podem sair separadamente após reabrir o mapa',()=>{
+ for(const [primeira,segunda] of [['pulse','forgot'],['forgot','pulse']]){
+  const book=initial(),p=book.pages[0],n=p.nodes[1],cor=n.color;
+  n[primeira]=true;
+  n[segunda]=true;
+  const ler=livro=>readBook(JSON.parse(JSON.stringify(livro)));
+  const reaberto=ler(book);
+  const palavra=livro=>livro.pages[0].nodes.find(t=>t.id===n.id);
+  const marcada=palavra(reaberto);
+  assert.ok(marcada.pulse&&marcada.forgot);
+  assert.equal(marcada.color,cor);
+  delete marcada[primeira];
+  const restante=palavra(ler(reaberto));
+  assert.ok(!restante[primeira]&&restante[segunda]);
+  assert.equal(restante.color,cor);
+ }
+});

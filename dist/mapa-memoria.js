@@ -3,7 +3,7 @@ import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './
 import {icon} from './mapa-icones.js';
 import {rootOf} from './mapa-modelo.js';
 import {olvidos} from './mapa-olvidos.js';
-import {caderno} from './mapa-caderno.js';
+import {caderno} from './mapa-caderno.js?v=estrela-1';
 const $=s=>document.querySelector(s);
 const memory=$('#recall'),speech=$('#speech'),msg=$('#rev-status'),source=$('#source-choice');
 const label=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el};
@@ -77,11 +77,13 @@ export function memoria(options){
     ${n.note?`<p>${escape(n.note)}</p>`:''}
     <div id="cues"></div>
     ${!n.note&&!kids.length?'<span class="rec-msg">Sem anotação ou subtópicos.</span>':''}
-   </details><button title="${pin}" aria-label="${pin}" class="pin ${n.forgot?'marked':''}" aria-pressed="${!!n.forgot}">${icon('flag')}<span>${pin}</span></button>`;
+   </details><button title="${pin}" aria-label="${pin}" class="pin ${n.forgot?'marked':''}${n.forgot&&n.pulse?' memo-starred':''}" aria-pressed="${!!n.forgot}">${icon(n.forgot&&n.pulse?'star':'flag')}<span>${pin}</span></button>`;
   $('#rec-target .pin').onclick=()=>mark(n);
   if(n.note)enablePin($('#rec-target p'));
   for(const child of kids){
-   const b=label('button',child.title,'cue'+(child.forgot?' marked':''));b.title=child.forgot?'Retirar da Memória':'Guardar na Memória';b.onclick=()=>mark(child);$('#cues').append(b);
+   const b=label('button',child.title,'cue'+(child.forgot?' marked':''));
+   if(child.forgot&&child.pulse){b.classList.add('memo-starred');b.insertAdjacentHTML('afterbegin',icon('star'))}
+   b.title=child.forgot?'Retirar da Memória':'Guardar na Memória';b.onclick=()=>mark(child);$('#cues').append(b);
   }
  }
  function toggle(open,section='lists',focus='#speech'){

@@ -303,7 +303,7 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   const item={root,link,body,row,show,side};
   if(row.flag){
    root.classList.add('memo-flag');
-   link.innerHTML=icon('flag');link.onclick=()=>light(row.id);
+   link.onclick=()=>light(row.id);
    const label=button('dot',row.title,link.onclick,'memo-name');label.textContent=row.title;
    body.append(label);item.label=label;
    actions.append(button('minus','Retirar da Memória · '+row.title,()=>remove(row),'memo-done'),more);
@@ -356,9 +356,16 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   root.classList.toggle('connected',!!topic);
   root.style.setProperty('--topic',topic?topicColor(topic.color):'#a2abbe');
   if(row.flag){
+   // O mesmo botão mantém o foco e o vínculo quando a estrela muda no mapa.
+   const estrela=!!topic?.pulse;
+   root.classList.toggle('memo-starred',estrela);
+   if(item.estrela!==estrela){
+    link.innerHTML=icon(estrela?'star':'flag');
+    item.estrela=estrela;
+   }
    item.label.textContent=row.title;name(item.label,'Destacar '+row.title);
    name(root.querySelector('.memo-done'),'Retirar da Memória · '+row.title);
-   name(link,'Ponto de memória · '+row.title);
+   name(link,(estrela?'Ponto de memória com estrela · ':'Ponto de memória · ')+row.title);
   }else{
    link.innerHTML=icon(draft?'plus':topic?'link':'unlinked');
    name(link,draft?'Nova anotação':topic?'Destacar '+topic.title+' · Arraste para trocar':'Conectar a um tópico');
