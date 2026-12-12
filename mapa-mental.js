@@ -1,4 +1,4 @@
-import {barraMapa} from './mapa-barra.js?v=tela-1';
+import {barraMapa} from './mapa-barra.js?v=unidades-1';
 import {iniciarTela} from './mapa-tela.js';
 import {navegacionMapa} from './mapa-volver.js';
 import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
@@ -285,7 +285,10 @@ const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
  registrar:(clave,valor)=>{
   book.repaso={...book.repaso,[clave]:valor};
   persist();
- },elegir:(id,aprendido,origen)=>{
+ },
+ elegir:elegirFicha
+});
+function elegirFicha(id,aprendido,origen){
  titles.finish(true);memory.stop();setTool('select');
  const existente=book.pages.find(p=>p.personaje===id);
  if(existente){openPage(existente.id,origen);celebrarFicha(aprendido);return}
@@ -295,7 +298,8 @@ const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
  navegacion.registrar(origen);
  if(aprendido)celebrarFicha(true);
  notify('Agregá tus palabras con + y marcá cada tema al terminar.');
-}});
+}
+
 // Páginas livres podem ter o mesmo nome sem pertencer ao mesmo personagem.
 function rotulosDePagina(paginas=book.pages){
  const grupos=new Map(),labels=new Map();
@@ -325,16 +329,8 @@ const barra=barraMapa({
   }
   celebrarFicha();
  },
- grid(){
-  const labels=rotulosDePagina();
-  return book.pages.map(p=>{
-   const name=escape(rootOf(p).title);
-   const done=p.personaje&&progreso(p).estado==='completo';
-   return `<button type="button" data-page-id="${escape(p.id)}" ${p===page()?'aria-current="page"':''} title="${name}">
-    ${retrato(p)}${done?'<span class="hecha" aria-label="Concluído" role="img">'+icon('check')+'</span>':''}
-    <span class="name">${name}</span>${labels.has(p)?'<small>'+labels.get(p)+'</small>':''}</button>`;
-  }).join('');
- }
+ paginas:()=>book.pages,actual:()=>book.current,retrato,
+ crear:id=>elegirFicha(id,false)
 });
 function renderTabs(){
  timer.refresh();

@@ -26,11 +26,11 @@
 <link rel="stylesheet" href="./mapa-contorno.css?v=entrar-1">
 <link rel="stylesheet" href="./mapa-tamano.css">
 <link rel="stylesheet" href="./mapa-atajos.css?v=entrar-1">
-<link rel="stylesheet" href="./mapa-barra.css?v=1">
+<link rel="stylesheet" href="./mapa-barra.css?v=unidades-1">
 <link rel="stylesheet" href="./mapa-tela-mover.css">
 <link rel="stylesheet" href="./mapa-tela.css">
-<script type="module" src="./mapa-mental.js?v=edicao-1"></script>
-<meta name="atlas-edicao" content="1a9ea27a38c3">
+<script type="module" src="./mapa-mental.js?v=unidades-1"></script>
+<meta name="atlas-edicao" content="90895520daf8">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -100,7 +100,9 @@
   <button data-do="personajes" title="Elegir microorganismo" aria-haspopup="dialog" lang="es"><i data-i="host"></i>Personajes</button>
   <button data-do="list" title="Mis mapas" aria-haspopup="dialog" lang="es"><i data-i="layout"></i>Mis mapas</button>
  </div>
- <div id="map-grid"></div>
+ <label class="map-find" lang="es"><i data-i="search"></i><input id="map-find" type="search" autocomplete="off" placeholder="Buscar microorganismo o mapa" aria-label="Buscar microorganismo o mapa"></label>
+ <div class="map-route" lang="es" hidden><button type="button">Volver</button><strong></strong></div>
+ <div id="map-grid" lang="es" role="group" aria-label="Microorganismos"></div>
  <button id="bar-rename" type="button"><i data-i="edit"></i>Editar título</button>
 </section>
 <section id="bar-options" class="map-flyout" hidden aria-label="Opções e atalhos do mapa">
