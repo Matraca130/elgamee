@@ -5,15 +5,16 @@ import {personajes,listar,progreso} from './mapa-estudio.js';
 export function avanceCentral(p){
  const {hechos,total,estado}=progreso(p);
  const completo=estado==='completo';
- const texto=completo?'Completado':hechos+' de '+total+' temas';
- return '<div class="avance-ficha'+(completo?' lista':'')+'" lang="es"><span aria-live="polite">'+(completo?icon('check'):'')+texto+'</span>'+
-  (total&&!completo?'<button class="marcar-ficha" type="button" title="Marcar todos los temas como completados">Completar todo</button>':'')+'</div>';
+ if(completo)return '<div class="avance-ficha lista" lang="es"><button type="button" class="repetir-onda" title="Repetir onda de plasma"><span aria-live="polite">'+icon('check')+'Completado</span></button></div>';
+ const texto=hechos+' de '+total+' temas';
+ return '<div class="avance-ficha" lang="es"><span aria-live="polite">'+texto+'</span>'+
+  (total?'<button class="marcar-ficha" type="button" title="Marcar todos los temas como completados">Completar todo</button>':'')+'</div>';
 }
 export function botonTema(n,titulo){
  const accion=(n.completo?'Reabrir ':'Completar ')+titulo;
  return '<button type="button" class="marcar-tema" lang="es" title="'+accion+'" aria-label="'+accion+'" aria-pressed="'+!!n.completo+'">'+icon('check')+'</button>';
 }
-export function catalogo({paginas,elegir,repaso,registrar}){
+export function catalogo({paginas,elegir,repaso,registrar,celebrar}){
  const dialog=document.createElement('dialog');
  dialog.id='catalogo-estudio';dialog.lang='es';dialog.setAttribute('aria-labelledby','ce-titulo');
  dialog.innerHTML=`
@@ -179,8 +180,12 @@ export function catalogo({paginas,elegir,repaso,registrar}){
   const btn=e.target.closest('button');if(!btn)return;
   const {marca,ver,ficha}=btn.dataset;
   if(marca){
-   registrar(marca,btn.getAttribute('aria-pressed')!=='true');
+   const aprendido=btn.getAttribute('aria-pressed')!=='true';
+   const retrato=aprendido&&btn.closest('.ce-nombre');
+   registrar(marca,aprendido);
    dibujar(true);
+   // El filtro de pendientes puede haber retirado esta tarjeta.
+   if(retrato)celebrar?.(grid.querySelector('[data-marca="'+marca+'"]')?.closest('.ce-nombre')?.querySelector('img'),dialog);
   }else if(ver){
    cambiar('parcial');
    if(ver==='extra'){estado.value='extra';dibujar();estado.focus({preventScroll:true})}
@@ -190,7 +195,8 @@ export function catalogo({paginas,elegir,repaso,registrar}){
     bloque.querySelector('[data-marca]')?.focus({preventScroll:true});
    }
   }else if(ficha){
-   dialog.close();elegir(ficha);
+   const aprendido=!!btn.closest('.ce-nombre.sabido');
+   dialog.close();elegir(ficha,aprendido);
   }
  };
  dialog.addEventListener('close',()=>pos=scroller.scrollTop);

@@ -2,7 +2,7 @@
 
 Revisado em 11 de dezembro de 2026.
 
-- **[Personajes](../../dist/mapa-mental.html?personajes=1).** A coleção de estudo reúne 128 retratos por nome e forma. Cada ficha começa com oito temas em espanhol, sem respostas. As marcas de conclusão ficam no livro de mapas e aparecem no catálogo. [Regras de progresso e acervo](../decisoes/mapa-mental.md#personajes-e-progresso-por-tema).
+- **[Personajes](../../dist/mapa-mental.html?personajes=1).** A coleção de estudo reúne 128 retratos por nome e forma. Ao completar uma ficha, toque no retrato ou em **Completado** para repetir a [onda de plasma branco](../decisoes/mapa-mental.md#onda-de-conclusão). Cada ficha começa com oito temas em espanhol, sem respostas. As marcas de conclusão ficam no livro de mapas e aparecem no catálogo. [Regras de progresso e acervo](../decisoes/mapa-mental.md#personajes-e-progresso-por-tema).
 
 - **[Mapa mental](../../dist/mapa-mental.html).** Em Meus cursos, o jogador escreve direto no ramo novo ao clicar em **+**, conecta tópicos, alterna entre páginas independentes e pode consultar o ChatGPT com o ramo selecionado. A sincronização reúne edições compatíveis e a importação ignora páginas idênticas. Em Salvamento e cópias, o jogador pode revisar as duplicações antigas e desfazer a união. O Cronômetro registra criação, escrita e revisão por página em modo livre, Pomodoro ou com um limite por etapa. O painel Memória reúne duas listas ajustáveis com anotações, escrita à mão, ligações luminosas com os tópicos, palavras marcadas, explicações por voz ou texto e revisão com trechos dos PDFs privados. A [decisão de armazenamento e conversa](../decisoes/mapa-mental.md) descreve a sincronização dos mapas por conta, a cópia local e o envio opcional de perguntas.
 

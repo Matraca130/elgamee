@@ -181,3 +181,23 @@
  .ce-grupos{width:100%;overflow:auto;flex-wrap:nowrap}
  .ce-grupos button{min-height:26px;padding-block:2px;flex:none}
 }
+
+.avance-ficha .repetir-onda{
+ min-height:30px;padding:4px 13px;border-radius:18px;border:1px solid #72efc567;
+ background:#123431;color:#72efc5;font-size:.91rem;font-weight:650
+}
+.fx-active .avance-ficha .repetir-onda:is(:hover,:focus-visible){
+ border-color:#dafffa;background:#1c4849;box-shadow:0 0 17px #96fff22b
+}
+.fx-active .avance-ficha .repetir-onda:is(:hover,:focus-visible) span{color:#f2ffff}
+
+/* No modo compacto o botão fica abaixo do nome, sem estreitar o título. */
+#board.compact .center:has(.avance-ficha){
+ display:grid;grid-template-columns:82px minmax(0,1fr);gap:4px 0
+}
+#board.compact .center:has(.avance-ficha) :is(strong,.desc,.avance-ficha){grid-column:2}
+#board.compact .center .avance-ficha{margin-top:1px;gap:3px}
+#board.compact .center .halo{flex-shrink:0}
+#board.compact .fx-plasma + #plane .center{
+ background:linear-gradient(90deg,#26234058,#262340ce 34%,#262340fa)!important
+}

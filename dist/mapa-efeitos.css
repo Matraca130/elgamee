@@ -170,3 +170,14 @@
  #selection button{min-width:29px;padding:5px}
 }
 @media(max-width:550px){#stars i:nth-child(2n){display:none}}
+
+/* Camada transitória, fora do layout e da captura de toques. */
+.fx-plasma{position:absolute;top:0;left:0;pointer-events:none;user-select:none}
+#catalogo-estudio .fx-plasma{z-index:2}
+#board:not(.fx-active) .fx-plasma,#board.fx-hidden .fx-plasma{display:none}
+@media(prefers-reduced-motion:reduce){.fx-plasma{display:none}}
+/* A crista passa atrás dos títulos sem apagar o contorno das letras. */
+#board .fx-plasma + #plane :is(.center,.leaf) :is(strong,.desc){
+ text-shadow:0 1px 2px #080d1f,0 0 4px #080d1f,0 0 8px #080d1f,0 0 10px #080d1f
+}
+#board .branch .marcar-tema[aria-pressed=true] svg{color:#092e2e;filter:none;stroke-width:2.5}
