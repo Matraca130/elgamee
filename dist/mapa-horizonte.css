@@ -47,10 +47,12 @@
  filter:drop-shadow(0 0 6px #af99ff85)
 }
 #board.fx-universo .center:focus-visible .halo{outline:2px solid var(--accent);outline-offset:3px}
+/* O atraso continua igual durante o arraste para congelar no quadro atual. */
+.horizonte:after,.disco-fio:before,.disco-fio:after{animation-delay:var(--map-phase,0ms)}
 @media(prefers-reduced-motion:no-preference){
  #board.fx-universo.fx-orbit.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) .horizonte:after,
  #board.fx-universo.fx-orbit.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) .disco-fio:before,
  #board.fx-universo.fx-orbit.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) .disco-fio:after{
-  animation-play-state:running;animation-delay:var(--map-phase,0ms)
+  animation-play-state:running
  }
 }

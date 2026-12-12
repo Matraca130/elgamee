@@ -1,6 +1,5 @@
 import {cieloDelMapa} from './mapa-galaxia.js?v=espacio-1';
-import {horizonteMapa,centroDoHalo} from './mapa-horizonte.js';
-import {galaxiasMapa} from './mapa-galaxias.js';
+import {universoMapa} from './mapa-horizonte.js?v=fluidez-2';
 import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
@@ -67,7 +66,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
-import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-1';
+import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-2';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,outline,readBook,layout} from './mapa-modelo.js?v=niveles-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
@@ -83,7 +82,7 @@ const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths')
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
 const movimento=movimentoMapa(board,plane,paths);
-const montarHorizonte=horizonteMapa(),situarGalaxias=galaxiasMapa($('#galaxias'));
+const horizonte=universoMapa($('#galaxias'));
 const pintura=porQuadro(()=>transform(false,true));
 let coresVisiveis=new Map(),niveis=new Map(),medicaoPendente;
 function prepararEstilos(lista){
@@ -104,7 +103,7 @@ const efeitos=installEffects(board,(medir,colorir)=>{
  if(colorir){
   prepararEstilos(projetarRascunho(page(),draft).nodes);
   for(const {el,n} of graph.visible)el.style.setProperty('--c',corVisivel(n));
-  universo.actualizar(page(),corVisivel);
+  if(universo)universo.actualizar(page(),corVisivel);
  }
  if(medir){
   // Fazer uma única medição por quadro ao arrastar, sem recriar o editor.
@@ -116,8 +115,19 @@ const efeitos=installEffects(board,(medir,colorir)=>{
    memory.draw();
   });
  }else{drawEdges();drawMini();memory.draw();titles.place()}
+},(luzMudou,cenarioMudou)=>{
+ if(!graph)return;
+ if(luzMudou)titles.place();
+ if(cenarioMudou){
+  horizonte.atualizar(graph.visible[0],compact,efeitos.universo);
+  if(efeitos.universo&&!universo){
+   universo=cieloDelMapa(board);
+   universo.zoom(view.z);
+   universo.actualizar(page(),corVisivel);
+  }
+ }
 });
-const universo=cieloDelMapa(board);
+let universo=efeitos.universo?cieloDelMapa(board):null;
 const KEY='atlas-viral-mapas-1';
 const estatico=!conPlan&&!!document.querySelector('meta[name="atlas-progresso-local"]');
 let desconectado=false;
@@ -541,7 +551,6 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
   return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+botonRepaso(p)+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${marcaEssencial(n)}</div>`;
  }).join('');
- montarHorizonte(nodes.querySelector('.center .halo'));
  paintPoints();
  syncPhase(nodes);
  sizes.clear();
@@ -580,8 +589,7 @@ function reflow(fit,anchorId){
   }
  }
  separarMapa(graph,compact,frame());
- const centro=graph.visible[0];
- situarGalaxias(centroDoHalo(centro,centro.el.querySelector('.halo')),compact);
+ horizonte.atualizar(graph.visible[0],compact,efeitos.universo);
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const q of graph.visible){
   const {n,el,x,y}=q,parent=graph.map.get(n.parent);
@@ -598,7 +606,7 @@ function reflow(fit,anchorId){
  if(fit)fitAll(undefined,false);else transform();
  const esquecidos=new Set((page().olvidos||[]).filter(o=>!o.text).map(o=>o.topic));
  movimento.organizar(page().id,graph.visible,draft?.node.id,esquecidos,page().nodes,vistaAnterior);
- universo.actualizar(page(),corVisivel);
+ if(universo)universo.actualizar(page(),corVisivel);
 }
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
@@ -661,6 +669,7 @@ function editRoute(node,link){
  }});
 }
 function drawEdges(){
+ horizonte.acompanhar(graph.visible[0]);
  clearEdge();
  const lights=[];trazos.inicio();
  edgeList=[];
@@ -866,7 +875,7 @@ function transform(suave=false,continua=false){
  plane.style.transform=`translate(${x}px,${y}px) scale(${z})`;
  if(suave&&!draft&&campoDirecto.hidden)movimento.navegar(de,plane.style.transform);
  else movimento.interromper();
- universo.zoom(z);
+ if(universo)universo.zoom(z);
  board.style.backgroundPosition=`${x}px ${y}px,center`;
  const percentual=Math.round(z*100)+'%';
  if($('#pct').textContent!==percentual)$('#pct').textContent=percentual;
