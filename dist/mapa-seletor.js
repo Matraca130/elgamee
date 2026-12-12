@@ -22,12 +22,12 @@ const alias={
  'trypanosoma-cruzi-tripomastigota':['Chagas','Tripanosoma cruzi','T. cruzi'],
  'triatoma-infestans':['Vinchuca','Barbeiro'],
  'toxoplasma-gondii-taquizoito':['Toxoplasma','Toxo','Toxoplasmosis','Toxoplasmose','T. gondii'],
- 'ascaris-lumbricoides-adulto':['Ascaris','Ascariasis','A. lumbricoides'],
+ 'ascaris-lumbricoides-adulto':['Ascaris','Ascariasis','Ascaridíase','A. lumbricoides'],
  'trichuris-trichiura-adulto':['Trichuris','Trichuriasis','T. trichiura'],
  'strongyloides-stercoralis':['Strongyloides','Estrongiloides','Estrongiloidiasis'],
  'ancylostoma-duodenale':['Ancylostoma','Ancilostoma duodenale'],
  'necator-americanus':['Necator'],
- 'giardia-intestinalis-trofozoito':['Giardia','Giardia lamblia','Giardia duodenalis','Giardiasis'],
+ 'giardia-intestinalis-trofozoito':['Giardia','Giardia lamblia','Giardia duodenalis','Giardiasis','Giardíase'],
  'enterobius-vermicularis':['Enterobius','Oxiuro','Oxiuros','Enterobiasis'],
  'trichinella-spiralis':['Trichinella','Triquinelosis','Triquinosis'],
  'echinococcus-granulosus-adulto':['Echinococcus','Hidatidosis','Hidatidose'],
@@ -50,9 +50,9 @@ const alias={
 // Los temas colectivos son mapas propios. Nunca se les asigna una especie
 // arbitraria (p. ej. Uncinarias abarca Ancylostoma y Necator).
 const temas={
- intestinales:['Uncinarias','Uncinaria','Geohelmintos','Parásitos intestinales'],
- tisulares:['Parásitos tisulares','Cestodos','Taenia','Teniasis'],
- zoonoticos:['Parásitos zoonóticos'],ectoparasitos:['Garrapatas','Pediculosis'],
+ intestinales:['Uncinarias','Uncinaria','Geohelmintos','Parásitos intestinales','Parasitos intestinais','Parasitas intestinais','Intestinais'],
+ tisulares:['Parásitos tisulares','Parasitos teciduais','Teciduais','Cestodos','Taenia','Teniasis'],
+ zoonoticos:['Parásitos zoonóticos','Parasitas zoonóticos'],ectoparasitos:['Garrapatas','Pediculosis','Ectoparasitas'],
  respiratorios:['Influenza','Gripe','Coronavirus','Virus respiratorios'],
  hepatitis:['Hepatitis virales','Hepatites'],vih:['HIV','VIH/SIDA','SIDA'],
  herpesvirus:['Herpes','Virus herpes','Alfaherpesvirus','Betaherpesvirus','Gammaherpesvirus'],
@@ -122,4 +122,17 @@ export function buscarEnIndice(indice,texto){
  const palabras=normalizar(texto).split(' ').filter(Boolean);
  return palabras.length?indice.items.filter(x=>palabras.every(p=>x.texto.includes(p)))
   .sort((a,b)=>Number(!a.paginas.length)-Number(!b.paginas.length)):[];
+}
+
+// La barra y Mis mapas comparten el mismo índice. La barra también permite
+// empezar unidades nuevas. Mis mapas sólo ofrece unidades con páginas guardadas.
+export function gruposDelIndice(indice){
+ const grupos=[];
+ for(const area of indice.areas){
+  for(const unidad of area.unidades)grupos.push({...unidad,area:area.titulo,
+   paginas:unidad.items.flatMap(item=>item.paginas)});
+ }
+ if(indice.otros.length)grupos.push({id:'otros',titulo:'Otros mapas',area:'',items:indice.otros,
+  paginas:indice.otros.flatMap(item=>item.paginas)});
+ return grupos;
 }

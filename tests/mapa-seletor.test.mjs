@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {indiceDeMapas,buscarEnIndice} from '../dist/mapa-seletor.js';
+import {portadaMapas} from "../dist/mapa-seletor-vista.js";
+import {indiceDeMapas,buscarEnIndice,gruposDelIndice} from '../dist/mapa-seletor.js';
 import {cursada} from '../dist/mapa-cursada.js';
 import {bloquesDeCursada} from '../dist/mapa-bloques.js';
 import {fichaNueva} from '../dist/mapa-estudio.js';
@@ -89,4 +90,34 @@ test('Los vectores y apuntes de clase siguen su unidad y cada página se encuent
  const indice=indiceDeMapas(paginas);
  for(const [i,p] of paginas.entries())assert.ok(contiene(unidad(indice,grupos[i]).items,p));
  assert.deepEqual(ids(indice.items.flatMap(x=>x.paginas)),ids(paginas));
+});
+
+test('El primer clic abre directamente Intestinales o Zoonóticos, sin una lista de mapas',()=>{
+ const [cruzi,gondii,gripe]=initial().pages;
+ const paginas=[cruzi,gondii,gripe,...['influenza','toxoplasma','toxoplasma (cópia deste dispositivo)',
+  'toxoplasma (cópia deste dispositivo)','Triatoma infestans','Pulex irritans','Parasitos intestinais',
+  'Giardíase','Ascaris','<b>Privado</b>'].map(x=>page(x))];
+ const grupos=gruposDelIndice(indiceDeMapas(paginas)),vista=portadaMapas(grupos,gondii.id);
+ assert.equal(vista.match(/data-bloque=/g).length,10);
+ assert.equal(vista.match(/aria-current=/g).length,1);
+ assert.match(vista,/Zoonóticos, 6 mapas" aria-current="true"/);
+ assert.match(vista,/Intestinales, 3 mapas/);
+ assert.match(vista,/Respiratorios, 2 mapas/);
+ assert.match(vista,/Ectoparásitos, 1 mapa/);
+ assert.match(vista,/Otros mapas, 1 mapa/);
+ assert.doesNotMatch(vista,/Ascaris|Giardia|Chagas|Influenza|Privado|data-page-id|<img/);
+ assert.deepEqual(ids(grupos.flatMap(g=>g.paginas)),ids(paginas));
+ const guardados=portadaMapas(grupos.filter(g=>g.paginas.length),gondii.id);
+ assert.equal(guardados.match(/data-bloque=/g).length,5);
+ assert.doesNotMatch(guardados,/Hepatitis|Tisulares|Herpesvirus/);
+});
+
+test('Una página cambia de grupo al renombrar su tema sin modificar los datos guardados',()=>{
+ const pagina=page('Intestinais');
+ const grupo=()=>gruposDelIndice(indiceDeMapas([pagina])).find(g=>g.paginas.includes(pagina)).id;
+ assert.equal(grupo(),'intestinales');
+ rootOf(pagina).title='Zoonóticos';
+ assert.equal(grupo(),'zoonoticos');
+ rootOf(pagina).title='Resumen general';
+ assert.equal(grupo(),'otros');
 });
