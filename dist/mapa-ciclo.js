@@ -2,8 +2,8 @@ import {icon} from './mapa-icones.js';
 import {rootOf,makeNode,find,setOlvido,tieneOlvido} from './mapa-modelo.js';
 import {personajes} from './mapa-estudio.js';
 import {agregarEtapas,cicloCerrado,conectarEtapas,desconectarEtapas,quitarEtapa} from './mapa-ciclo-modelo.js';
-import {ejemplo,plantillas,plantillaDe,leerSecuencia,ramaCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
-import {esc,dibujar} from './mapa-ciclo-vista.js';
+import {ejemplo,aplicarPlantilla,plantillas,plantillaDe,leerSecuencia,ramaCiclo} from './mapa-ciclo-plantillas.js?v=recorrido-1';
+import {esc,dibujar} from './mapa-ciclo-vista.js?v=recorrido-1';
 
 const btn=(accion,figura,texto,clase='',atributos='')=>`<button type="button" data-bc="${accion}" class="${clase}" ${atributos}>${figura?icon(figura):''}${texto}</button>`;
 const cerrar=btn('salir','close','','bc-salir','aria-label="Volver al mapa" title="Volver al mapa"');
@@ -13,13 +13,13 @@ const crearAncla=p=>makeNode(p,rootOf(p),'Ciclo biológico','',{icon:'cycle'});
 const numero=(c,id)=>c.etapas.findIndex(e=>e.id===id)+1;
 const salidas=(c,id)=>c.enlaces.filter(l=>l.de===id);
 
-export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,alSalir,ordenar,reverTermo,escreverTermo}){
+export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,alSalir,ordenar,reverTermo,escreverTermo,explorar}){
  const dlg=document.createElement('dialog');
  dlg.id='bio-ciclo';dlg.lang='es';dlg.setAttribute('aria-labelledby','bc-titulo');
  document.body.append(dlg);
  const $=q=>dlg.querySelector(q);
  let paginaId,anclaId,actual,modelo,vista,conectando,rama,repaso,ediciones,borrador,ultimoCampo,anuncio;
- let localizar,medidas,termoAnterior;
+ let localizar,medidas,termoAnterior,antesDeVista;
  const contexto=()=>{
   if(vista)return vista;
   const p=page(),ancla=find(p,anclaId)||ramaCiclo(p);
@@ -79,9 +79,21 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   if(!contexto().ancla?.ciclo&&innerWidth>760)$('#bc-nueva')?.focus();
  }
  function previsualizar(clave){
+  if(!vista)antesDeVista={actual,rama};
   modelo=clave;vista=ejemplo(plantillas[clave]);
   actual=vista.ancla.ciclo.etapas[0].id;
   repaso=null;conectando=rama=false;pintar();
+  mostrarActual();
+  $('[data-bc=recorrer]')?.focus({preventScroll:true});
+ }
+ function volver(){
+  if(paginaId!==page().id||anclaId&&!find(page(),anclaId))iniciar();
+  else{
+   actual=antesDeVista.actual;rama=antesDeVista.rama;
+   modelo=vista=repaso=null;
+  }
+  pintar();mostrarActual();
+  ($('[data-bc=plantillas]')||$('[data-bc=ejemplo]'))?.focus({preventScroll:true});
  }
  function destino(){
   const p=page();
@@ -91,28 +103,29 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  }
  function aplicar(){
   const ficha=destino(),base=plantillas[modelo];
+  if(ficha===page()&&ramaCiclo(ficha)?.ciclo){volver();return}
   if(ficha!==page())abrirFicha(ficha,base.personaje);
   iniciar();
-  if(!contexto().ancla?.ciclo)sumar(base.etapas,'cerrado');
+  if(!contexto().ancla?.ciclo)sumar(base,'plantilla');
   else pintar();
  }
  function cambiar(fn){
   if(vista||paginaId!==page().id)throw Error('Volvé a abrir el ciclo desde tu mapa.');
   commit(fn);ediciones++;ultimoCampo=null;
  }
- function sumar(filas,modo,confirmarTexto=false){
+ function sumar(datos,modo,confirmarTexto=false){
   const {p,ancla}=contexto(),clave=claveBorrador();
   let ids;
   cambiar(()=>{
    const lugar=ancla||crearAncla(p);
-   ids=agregarEtapas(p,lugar,filas,actual||'',modo);
+   ids=modo==='plantilla'?aplicarPlantilla(p,lugar,datos):agregarEtapas(p,lugar,datos,actual||'',modo);
    anclaId=lugar.id;
   });
   if(confirmarTexto||clave!==claveBorrador())guardarBorrador(clave,'');
   if(confirmarTexto)borrador=recuperado='';
-  rama=conectando=false;actual=ids.at(-1);
+  rama=conectando=false;actual=modo==='plantilla'?ids[0]:ids.at(-1);
   pintar();mostrarActual();
-  if(modo!=='cerrado')$('#bc-nueva')?.focus({preventScroll:true});
+  if(modo!=='plantilla')$('#bc-nueva')?.focus({preventScroll:true});
   if(confirmarTexto&&escreverTermo){
    for(const id of ids)escreverTermo(find(p,id),undefined,$('[data-etapa="'+id+'"]'));
   }
@@ -177,23 +190,24 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   const leyenda=`<h3>Etapa ${num} <small>de ${c.etapas.length}</small></h3>`;
   if(repaso){
    const mostrada=repaso.has(actual);
-   const siguiente=c.etapas.find(etapa=>!repaso.has(etapa.id));
+   const siguiente=proximaEtapa(c);
+   const paso=destinos.some(d=>d.a===siguiente?.id)?'Siguiente':'Otra etapa';
    return `<div class="bc-repaso">${leyenda}<p>${repaso.size} de ${c.etapas.length} reveladas</p>
    <progress max="${c.etapas.length}" value="${repaso.size}"></progress>
    ${mostrada?`<h3>${esc(n.title)}</h3><p>${esc([et.lugar,et.hospedador,n.note].filter(Boolean).join(' · '))}</p>
-   ${destinos.map(d=>'<p>'+esc(d.texto||'Sigue')+' → '+numero(c,d.a)+'</p>').join('')}`:'<p>¿Qué forma aparece acá? Recordá dónde se encuentra y cómo pasa a la siguiente etapa.</p>'}
+   ${destinos.map(d=>'<p>'+esc(d.texto||'Sigue')+' → '+numero(c,d.a)+'</p>').join('')||'<p>Esta rama termina acá.</p>'}`:'<p>¿Qué etapa es? Recordá dónde se encuentra y con qué otras etapas se conecta.</p>'}
    ${!vista?marcas(p,n):''}
-   ${mostrada?btn('avanzar',siguiente?'play':'cycle',siguiente?'Siguiente':'Volver a practicar','primary'):btn('revelar','eye','Revelar etapa','primary')}
+   ${mostrada?btn('avanzar',siguiente?'play':'cycle',siguiente?paso:'Volver a practicar','primary'):btn('revelar','eye','Revelar etapa','primary')}
    </div>`;
   }
   if(vista){
    const m=plantillas[modelo],dest=destino(),guardado=dest&&ramaCiclo(dest)?.ciclo;
    const accion=guardado?'Abrir mi ciclo':dest===page()?'Usar en esta ficha':dest?'Usar en '+esc(rootOf(dest).title):'Crear ficha de '+m.nombre.split(' ')[0];
    return `<div class="bc-modelo-detalle">
-    <h3>Vista previa</h3><p>${guardado?'Ya tenés un ciclo guardado en esta ficha. Podés abrirlo sin reemplazarlo.':'Podés cambiar todas las etapas y conexiones cuando uses la plantilla.'}</p>
+    <h3>Vista previa</h3><p>${guardado?'Ya tenés un ciclo guardado en esta ficha. Podés abrirlo sin reemplazarlo.':'Podés practicar sin guardar. Al usar la plantilla, vas a poder editar las etapas y sus flechas.'}</p>
     ${btn('aplicar','',accion,'primary')}${btn('volver','','Volver a mi mapa')}
     <hr>${leyenda}<h4>${esc(n.title)}</h4><p>${esc([et.lugar,et.hospedador].filter(Boolean).join(' · '))}</p>
-    ${destinos.map(d=>'<p>'+esc(d.texto)+' → '+esc(find(p,d.a).title)+'</p>').join('')}
+    ${destinos.map(d=>'<p>'+esc(d.texto)+' → '+esc(find(p,d.a).title)+'</p>').join('')||'<p>Esta rama termina acá.</p>'}
     <a href="${m.fuente}" target="_blank" rel="noopener">Fuente · CDC DPDx</a></div>`;
   }
   return `<div class="bc-fila">${leyenda}${btn('localizar','scope','Ver en mapa')}</div>
@@ -210,6 +224,17 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    <hr>${marcas(p,n)}
    <details class="bc-nota" ${n.note?'open':''}><summary>Anotación del mapa</summary><textarea rows="3" aria-label="Anotación" maxlength="16000" data-campo="note">${esc(n.note)}</textarea></details>
    ${btn('retirar','minus','Quitar del ciclo','bc-retirar')}<small>El subtópico y sus notas quedan en el mapa.</small>`;
+ }
+ function proximaEtapa(c){
+  const proxima=salidas(c,actual).find(d=>!repaso.has(d.a));
+  return proxima?c.etapas.find(e=>e.id===proxima.a):c.etapas.find(e=>!repaso.has(e.id));
+ }
+ function opcionesCiclo(c){
+  if(repaso||conectando)return '';
+  const haySalida=salidas(c,actual).length;
+  const recorrido=explorar&&c.enlaces.length?btn('recorrer','play',haySalida?'Recorrer y predecir':'Recorrer desde el inicio','bc-recorrer','aria-haspopup="dialog"'):'';
+  const opciones=Object.keys(plantillas).map(k=>`<option value="${k}" ${modelo===k?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('');
+  return `${recorrido}<select data-bc="plantillas" aria-label="Ver una plantilla"><option value="" disabled ${vista?'':'selected'}>Plantillas</option>${opciones}</select>`;
  }
  function pintar(){
   observer.disconnect();ultimoCampo=null;
@@ -237,6 +262,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    ${!c?inicio(p,ancla):`<div class="bc-cuerpo">
     <div class="bc-trabajo">
      <div class="bc-sub"><span>${conectando?'Tocá la etapa de destino':repaso?'Elegí una etapa para recordar':vista?'Plantilla · '+plantillas[modelo].alias:'Tocá una etapa o una transición para editarla'}</span>
+      ${opcionesCiclo(c)}
       ${!vista&&!repaso&&!conectando?btn('ordenar','cycle','Ordenar','bc-ordenar'):''}
       ${puedeCerrar?btn('cerrar','cycle','Cerrar ciclo','bc-cerrar','title="Unir la última etapa con la primera"'):''}
       ${conectando?btn('conectar','','Cancelar'):''}</div>
@@ -324,6 +350,10 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   if(k==='title'&&!rama)$('label[for=bc-nueva]').textContent='Después de '+numero(c,actual)+' · '+valor;
   if(k!=='note')grafico();
  });
+ dlg.addEventListener('change',e=>{
+  const {target}=e;
+  if(target.dataset.bc==='plantillas'&&Object.hasOwn(plantillas,target.value))previsualizar(target.value);
+ });
  dlg.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const {p,ancla}=contexto(),c=ancla?.ciclo,n=find(p,actual);
@@ -337,7 +367,13 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
      dlg.addEventListener('close',()=>{if(page()===p)ordenar(ancla)},{once:true});
      dlg.close();return;
     case 'ejemplo':previsualizar(b.dataset.clave);return;
-    case 'volver':iniciar(find(page(),anclaId));break;
+    case 'volver':volver();return;
+    case 'recorrer':{
+     const origenes=new Set(c.enlaces.map(d=>d.de));
+     const de=origenes.has(actual)?actual:c.etapas.find(e=>origenes.has(e.id))?.id;
+     if(de)explorar?.(p,de);
+     return;
+    }
     case 'aplicar':aplicar();return;
     case 'rama':rama=!rama;conectando=false;pintar();$('#bc-nueva').focus();return;
     case 'usar':case 'todos':sumar((b.dataset.ids||b.dataset.id).split(',').map(id=>({id})),rama?'rama':'insertar');return;
@@ -367,7 +403,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
     case 'repaso':if(!repaso){repasar();return}terminarRepaso();break;
     case 'revelar':repaso.add(actual);break;
     case 'avanzar':{
-     const siguiente=c.etapas.find(t=>!repaso.has(t.id));
+     const siguiente=proximaEtapa(c);
      if(!siguiente){repasar();return}
      actual=siguiente.id;pintar();mostrarActual();return;
     }

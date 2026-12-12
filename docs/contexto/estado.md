@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Recorrer y predecir](../../dist/mapa-mental.html?explorar=larvas&recorrer=1)**. A prática usa as setas das sequências e dos ciclos e permite repetir uma escolha. Há quatro modelos, incluindo [Chagas](../../dist/mapa-mental.html?ciclo=chagas) e [Hidatidosis](../../dist/mapa-mental.html?ciclo=hidatidosis). Em [Simular](../../dist/mapa-mental.html?repaso=dengue-1), responda e escolha **Comparar casos** para ver duas condições ao mesmo tempo. [Funcionamento e testes](../decisoes/mapa-mental.md#percorrer-e-comparar).
+
 - **[Mapa libre](../../dist/mapa-mental.html?libre=1)**. Comece só com o tema central, sem conta ou ficha da cursada. Para abrir de novo, escolha **Mis mapas → Mapas libres**. Sem entrar na conta, o navegador guarda as alterações localmente.
 
 - **[Escribí para animar](../../dist/mapa-mental.html?escribir=1)** permite testar as pistas dos 46 temas sem modificar o mapa. Durante a edição, clique na miniatura ou use **Alt + Enter** para abrir o caso correspondente. Ao fechar, o cursor volta ao texto. [Funcionamento e testes](../decisoes/mapa-mental.md#animação-durante-a-escrita).

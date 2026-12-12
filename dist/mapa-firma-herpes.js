@@ -1,3 +1,5 @@
+import {conPista} from './mapa-firma-pistas.js';
+
 // Motivos para reconocer cada herpesvirus en todas sus preguntas. Son esquemas,
 // sin escala. El tiempo pertenece al visor para poder volver al mismo cuadro.
 const tinta='#20162f',luz='#fff9dc',oro='#ffc86b',menta='#8affe0',tau=Math.PI*2;
@@ -10,7 +12,10 @@ function avance(t,a,b){
  const p=Math.min(1,Math.max(0,(t-a)/(b-a)));
  return p*p*(3-2*p);
 }
-export function firma(c,id,t,caso,images){
+export function firma(c,id,t,caso,images,miniatura=false){
+ conPista(c,id,t,caso,miniatura,()=>motivo(c,id,t,caso,images));
+}
+function motivo(c,id,t,caso,images){
  c.save();
  c.lineCap=c.lineJoin='round';
  const paso=(a,b)=>avance(t,a,b);

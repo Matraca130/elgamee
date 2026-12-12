@@ -39,6 +39,7 @@
 .ra-info h3{font-size:clamp(1.3rem,2.2vw,1.68rem)}
 .ra-info p{color:#d4dbee;font-size:1.055rem;line-height:1.52;margin:14px 0 0}
 .ra-info button{margin-top:22px;min-height:44px;padding:9px 18px}
+.ra-info [data-ra=contexto]{color:var(--ra);border:1px solid currentColor;border-radius:12px;font-weight:650;max-width:100%}
 .ra-pregunta .ra-info{grid-column:1/-1;text-align:center;max-width:680px;margin:0 auto;min-height:280px;display:flex;align-items:center;justify-content:center;flex-direction:column}
 .ra-pregunta .ra-info h3{font-size:clamp(1.3rem,3vw,2.05rem)}
 .ra-pasos{gap:10px;margin:0 26px 20px}

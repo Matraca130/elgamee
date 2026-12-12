@@ -39,7 +39,9 @@ function linea(p,q,i,j,total,lista,w){
   y+=ajuste;espacio=Math.abs(b-a)-22;
  }else if(vertical){
   const lado=lista?1:p.x<w/2?1:-1;
-  const vx=p.x+lado*p.ancho/2,via=lista?w-16:vx+lado*(32+10*((i+j)%4));
+  // El centro de esta curva queda a 3/4 del desvío. Dejar espacio para
+  // media etiqueta y para el rótulo de la flecha vertical de la columna.
+  const vx=p.x+lado*p.ancho/2,via=lista?w-16:vx+lado*(84+6*((i+j)%4));
   d=`M${vx} ${p.y} C${via} ${p.y} ${via} ${q.y} ${vx+lado*5} ${q.y}`;
   x=(vx+3*via)/4;espacio=lista?28:95;
  }else{

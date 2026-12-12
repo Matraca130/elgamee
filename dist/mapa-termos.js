@@ -10,21 +10,21 @@ function semente(s){
 }
 const temas=[
  ['pulmoes','Síndrome de Löffler','loffler loeffler loafer lofler loefler loffer loefller'],
- ['ovo','Ovo','ovo ovos huevo huevos'],
+ ['ovo','Huevo','ovo ovos huevo huevos'],
  ['larva','Larva','larva larvas larvario larvaria'],
- ['cisto','Cisto','cisto cistos quiste quistes'],
- ['oocisto','Oocisto','oocisto oocistos ooquiste ooquistes ooquisto ooquistos'],
+ ['cisto','Quiste','cisto cistos quiste quistes'],
+ ['oocisto','Ooquiste','oocisto oocistos ooquiste ooquistes ooquisto ooquistos'],
  ['bradizoito','Bradizoíto','bradizoito bradizoitos bradizoita bradizoitas'],
  ['taquizoito','Taquizoíto','taquizoito taquizoitos taquizoita taquizoitas'],
- ['rna','RNA','rna arn'],
- ['anticorpo','Anticorpo','anticorpo anticorpos anticuerpo anticuerpos imunoglobulina inmunoglobulina'],
+ ['rna','ARN','rna arn'],
+ ['anticorpo','Anticuerpo','anticorpo anticorpos anticuerpo anticuerpos imunoglobulina inmunoglobulina'],
  ['mosquito','Mosquito','mosquito mosquitos aedes anopheles culex'],
- ['sangue','Sangue','sangue sangre hemacia hemacias eritrocito eritrocitos'],
- ['dna','DNA','dna adn'],
- ['figado','Fígado','figado higado hepatico hepatica'],
+ ['sangue','Sangre','sangue sangre hemacia hemacias eritrocito eritrocitos'],
+ ['dna','ADN','dna adn'],
+ ['figado','Hígado','figado higado hepatico hepatica'],
  ['intestino','Intestino','intestino intestinos intestinal intestinais intestinales'],
- ['microscopio','Microscopia','microscopio microscopia microscopica microscopico'],
- ['viral','Vírus','virus virion virions viriao viriones viral virais virales']
+ ['microscopio','Microscopía','microscopio microscopia microscopica microscopico'],
+ ['viral','Virus','virus virion virions viriao viriones viral virais virales']
 ].map(([tipo,nome,variantes])=>({tipo,nome,variantes:variantes.split(' '),id:semente('tema/'+tipo)}));
 const nomes=new Map(temas.flatMap(t=>t.variantes.map(v=>[v,t])));
 const ignorar=new Set(('a ao as aos o os um uma uns umas ou e em na nas no nos de da do das dos com para por pelo pela pelos pelas que se '+

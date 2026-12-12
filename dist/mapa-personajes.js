@@ -1,5 +1,5 @@
 import {entradas,temaPersonaje} from './mapa-curso-indice.js';
-import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=escritura-1';
+import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=recorrido-1';
 import {indiceDeMapas,gruposDelIndice,formaSolicitada,palabrasDeBusqueda} from './mapa-seletor.js?v=parasitos-1';
 import {portadaMapas} from './mapa-seletor-vista.js?v=parasitos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';

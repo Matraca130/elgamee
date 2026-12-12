@@ -1,8 +1,9 @@
 import {cargarFirma,cargarTema,entradas,destacados} from './mapa-curso-indice.js';
-import {crearSimulador} from './mapa-simular.js?v=escritura-1';
+import {crearSimulador} from './mapa-simular.js?v=recorrido-1';
+import {sistemas} from './mapa-simular-datos.js';
 import {icon} from './mapa-icones.js';
 import {personajes} from './mapa-estudio.js';
-import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
+import {esRepaso,repasos,temaDeFicha} from './mapa-repaso-datos.js?v=recorrido-1';
 
 export function botonRepaso(p){
  const tema=temaDeFicha(p);
@@ -78,17 +79,20 @@ export function abrirRepaso(tema,inicio){
 // Una variante elegida acompaña al usuario al pasar del simulador al relato.
 // Nunca se altera el tema compartido ni el orden de las situaciones.
 export function escenasDelCaso(d,inicio){
- const g=d.grupos?.[inicio?.eje],c=g?.casos[inicio?.caso];
- if(!c||c===g.casos[0])return d.escenas;
+ // En los dos ciclos ilustrados, varios ejes comparten una misma escena y
+ // hasta el primer caso puede diferir del relato general.
+ const g=(d.grupos||sistemas[d.tema])?.[inicio?.eje],c=g?.casos[inicio?.caso];
+ if(!c||c===d.escenas[c.escena].caso)return d.escenas;
  const escenas=d.escenas.slice();
- escenas[c.escena]={...escenas[c.escena],caso:c,titulo:c.entrada+' → '+c.salida,texto:c.razon,
+ escenas[c.escena]={...escenas[c.escena],nombre:d.grupos?g.nombre:c.entrada,
+  caso:c,titulo:c.entrada+' → '+c.salida,texto:c.razon,
   pregunta:c.pista.trim().endsWith('?')?c.pista:c.pista+' '+g.pregunta,
   respuesta:g.opciones[c.correcta].replace(/[.?!]+$/,'')+'. '+c.razon};
  return escenas;
 }
 function montar(dialog,tema,d,arteCurso,inicio){
  const originales=d;
- d={...d,escenas:escenasDelCaso(d,inicio)};
+ d={...d};
  const fin=duracion*d.escenas.length;
  dialog.setAttribute('aria-labelledby','ra-titulo');
  dialog.innerHTML=`
@@ -116,6 +120,7 @@ function montar(dialog,tema,d,arteCurso,inicio){
   <div class="ra-info">
    <div aria-live="polite" aria-atomic="true"><strong></strong><h3></h3><p></p></div>
    <button data-ra="accion" hidden></button>
+   <button data-ra="contexto" hidden></button>
   </div>
  </div>
  <div class="ra-pasos" role="group" aria-label="Elegir escena">
@@ -129,8 +134,9 @@ function montar(dialog,tema,d,arteCurso,inicio){
  const reducido=matchMedia('(prefers-reduced-motion: reduce)');
  const animar=()=>!reducido.matches&&document.getElementById('board')?.classList.contains('fx-active')!==false;
  let tiempo=0,corriendo=false,simulando=true,escena=0,cine=false,clave='';
- const limite=()=>simulando?(escena+1)*duracion:fin;
- const relativo=()=>simulando?tiempo-escena*duracion:tiempo;
+ let seleccion=null,habitual=false,individual=false;
+ const limite=()=>individual?(escena+1)*duracion:fin;
+ const relativo=()=>individual?tiempo-escena*duracion:tiempo;
  let practica=false,revelado=false,actual=-1,dibujar,imagenes,frame,anterior;
  function controles(){
   const estado=corriendo?'Pausar':tiempo>=limite()?'Volver a reproducir':'Reproducir';
@@ -146,8 +152,10 @@ function montar(dialog,tema,d,arteCurso,inicio){
   $('.ra-info h3').textContent=practica?s.pregunta:s.titulo;
   $('.ra-info p').hidden=pregunta;
   $('.ra-info p').textContent=practica?(revelado?s.respuesta:''):s.texto;
-  const caso=simulando&&d.grupos?.[actual].casos.find(x=>x.clave===clave);
+  const caso=s.caso?.oral?null:s.caso;
   canvas.setAttribute('aria-label',caso?[caso.entrada,caso.medio,caso.salida,caso.razon].join('. '):s.titulo+(/[.?!]$/.test(s.titulo)?' ':'. ')+s.texto);
+  boton('contexto').hidden=!!arteCurso||!seleccion||simulando||practica;
+  boton('contexto').textContent=habitual||actual!==escena?'Volver a mi caso':'Ver la vía habitual';
   boton('accion').hidden=!practica;
   boton('accion').textContent=pregunta?'Ver respuesta':actual===pasos.length-1?'Volver a practicar':'Siguiente pregunta';
   pasos.forEach((b,i)=>{
@@ -159,14 +167,14 @@ function montar(dialog,tema,d,arteCurso,inicio){
   boton('practicar').setAttribute('aria-pressed',practica);
  }
  function pintar(){
-  const {indice,t}=simulando?{indice:escena,t:relativo()/duracion}:posicion(tiempo,pasos.length);
+  const {indice,t}=individual?{indice:escena,t:relativo()/duracion}:posicion(tiempo,pasos.length);
   if(actual!==indice){
    actual=indice;mostrar();
    if(animar()&&corriendo&&!simulando)canvas.animate?.([{opacity:.4},{opacity:1}],{duration:230,easing:'ease-out'});
   }
   if(simulando&&!cine)return;
   if(Math.abs(barra.valueAsNumber-relativo())>.05)barra.value=relativo();
-  const dur=reloj(relativo())+' / '+reloj(simulando?duracion:fin);
+  const dur=reloj(relativo())+' / '+reloj(individual?duracion:fin);
   if($('output').textContent!==dur){$('output').textContent=dur;barra.setAttribute('aria-valuetext',dur)}
   if(!dibujar||!c||practica&&!revelado)return;
   const escala=Math.min(3,Math.max(1,(canvas.clientWidth/800)*Math.max(1.5,devicePixelRatio||1)));
@@ -188,27 +196,36 @@ function montar(dialog,tema,d,arteCurso,inicio){
   if(corriendo&&dibujar)frame=requestAnimationFrame(tick);
  }
  function ir(i,iniciar=false){
+  // Al ver el resultado de una condición, dejar su último cuadro visible
+  // hasta que el alumno pida otra escena o abra la vía habitual.
+  individual=simulando||(!arteCurso&&!practica&&!!d.escenas[i]?.caso);
+  barra.max=individual?duracion:fin;
   const estatico=practica||(!animar()&&!iniciar);
   tiempo=duracion*(i+(estatico ? .97 : 0));
   revelado=false;actual=-1;pintar();correr(iniciar);
  }
- const activar=crearSimulador({dialog,tema,datos:d,arteCurso,animar,inicio,alCambiar:(i,visible,entrada)=>{
-  clave=entrada;
-  if(d.grupos){
-   const caso=d.grupos[i].casos.findIndex(x=>x.clave===entrada);
-   d.escenas=escenasDelCaso(originales,{eje:i,caso});
-  }
+ function pintarCaso(ctx,caso,t){
+  if(!dibujar)return false;
+  dibujar(ctx,tema,caso.escena,t,imagenes,caso.clave,d);
+  return true;
+ }
+ const activar=crearSimulador({dialog,tema,datos:d,arteCurso,animar,inicio,duracion,pintarCaso,pausar:()=>correr(false),
+ alCambiar:(i,visible,entrada,elegido)=>{
+  clave=entrada;seleccion=elegido;habitual=false;
+  d.escenas=escenasDelCaso(originales,seleccion);
   escena=i;cine=visible;ir(i,visible&&animar());
   if(visible&&animar())canvas.animate?.([{opacity:.48},{opacity:1}],{duration:250,easing:'ease-out'});
- },verEscena:i=>modo('ver',i)});
- function modo(nombre,desde){
+ },verEscena:i=>modo('ver',i,true)});
+ function modo(nombre,desde,general=false){
   const juego=nombre==='practicar',sim=nombre==='simular';
   if(desde===undefined&&sim===simulando&&juego===practica)return;
   correr(false);practica=juego;simulando=sim;
-  barra.max=sim?duracion:fin;
+  habitual=general;
+  d.escenas=habitual?originales.escenas:escenasDelCaso(originales,seleccion);
   activar(sim);
-  if(!sim)ir(juego?0:(desde??actual),!juego&&animar());
+  if(!sim)ir(desde??(!arteCurso&&seleccion?escena:juego?0:actual),!juego&&animar());
  }
+ boton('contexto').onclick=()=>modo('ver',escena,!habitual&&actual===escena);
  boton('cerrar').onclick=()=>dialog.close();
  for(const id of ['simular','ver','practicar'])boton(id).onclick=()=>modo(id);
  boton('accion').onclick=()=>{
@@ -218,10 +235,10 @@ function montar(dialog,tema,d,arteCurso,inicio){
  pasos.forEach((b,i)=>b.onclick=()=>ir(i,!practica&&animar()));
  boton('repetir').onclick=()=>ir(actual,true);
  boton('reproducir').onclick=()=>{
-  if(tiempo>=limite()){tiempo=simulando?escena*duracion:0;pintar()}
+  if(tiempo>=limite()){tiempo=individual?escena*duracion:0;pintar()}
   correr(!corriendo);
  };
- barra.oninput=()=>{correr(false);tiempo=barra.valueAsNumber+(simulando?escena*duracion:0);pintar()};
+ barra.oninput=()=>{correr(false);tiempo=barra.valueAsNumber+(individual?escena*duracion:0);pintar()};
  const pausar=()=>{if(document.hidden||reducido.matches)correr(false)};
  const tamano=new ResizeObserver(()=>{if(dialog.open&&!corriendo)pintar()});
  dialog.addEventListener('close',()=>{
@@ -234,7 +251,7 @@ function montar(dialog,tema,d,arteCurso,inicio){
  tamano.observe(canvas);
  document.addEventListener('visibilitychange',pausar);
  reducido.addEventListener('change',pausar);
- Promise.all([arteCurso||import('./mapa-repaso-arte.js?v=cursada-1'),Promise.all(d.imagenes.map(cargar)),
+ Promise.all([arteCurso||import('./mapa-repaso-arte.js?v=recorrido-1'),Promise.all(d.imagenes.map(cargar)),
   d.grupos?cargarFirma(d.paquete):null])
   .then(([arte,pares,firma])=>{
    if(!dialog.open)return;

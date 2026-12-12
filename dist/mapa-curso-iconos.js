@@ -361,6 +361,21 @@ export function ilustrar(c,tipo,u,imagen,tema=''){
   case 'ropa':
    figura('M9 30L34 13Q50 35 66 13L92 30L78 53L70 48V85H30V48L20 53Z',degradado(AZUL,MORADO));tr('M31 18Q48 46 68 18',HIELO,4);
    tr('M35 75H64',LILA,4);break;
+  case 'oveja':
+   mx(()=>oval(21,44,10,20,'#985F55',NEG,3,.94+.16*q));
+   oval(50,54,28,35,'#9d6658',NEG,3);
+   for(let i=0;i<5;i++)bola(24+i*13,27-8*Math.sin(i*Math.PI/4),13,CREMA,NEG,2.2);
+   for(let i=0;i<5;i++)bola(24+i*13,27-8*Math.sin(i*Math.PI/4),11,CREMA);
+   mx(()=>{oval(38,50,4,6,NEG);bola(37,48,1.6,HIELO)});
+   oval(50,70,17,10,DURAZNO,NEG);tr('M43 68L47 71M57 68L53 71',NEG,3);
+   break;
+  case 'pareja':
+   for(const x of [29,71])sitio(x,50,Math.PI/2,.75,()=>{c.translate(-50,-50);larva()});
+   break;
+  case 'luna':
+   figura('M61 9A42 42 0 1 0 92 64A34 34 0 0 1 61 9Z',DORADO,NEG,3);
+   sitio(73,30,0,.5+.5*t,()=>figura('M0-15L4-4L15 0L4 4L0 15L-4 4L-15 0L-4-4Z',HIELO,NEG,2));
+   break;
   case 'cerdo':case 'gato':case 'roedor':case 'perro':{
    const gato=tipo==='gato',perro=tipo==='perro',cerdo=tipo==='cerdo';
    const base=cerdo?'#fc98a7':gato?'#efa353':perro?'#eaa05e':'#a697b9';

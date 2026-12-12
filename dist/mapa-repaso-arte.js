@@ -1,5 +1,5 @@
-import {chagas} from './mapa-repaso-chagas.js?v=sistema-1';
-import {hidatidosis} from './mapa-repaso-hidatidosis.js?v=sistema-1';
+import {chagas} from './mapa-repaso-chagas.js?v=recorrido-1';
+import {hidatidosis} from './mapa-repaso-hidatidosis.js?v=recorrido-1';
 
 // Escenario independiente del zoom y del reloj del mapa. El mismo tiempo da el
 // mismo cuadro al pausar, arrastrar, exportar o volver a una pregunta.
@@ -7,9 +7,13 @@ import {hidatidosis} from './mapa-repaso-hidatidosis.js?v=sistema-1';
 // cambia el foco sin tapar las leyendas ni mover el diagrama.
 const encuadres={
  aguda:[200,175,134],cronica:[600,175,134],celula:[194,177,135],sangre:[608,177,135],
- humano:[245,254,53],oveja:[245,65,56]
+ vector:[396,139,110],humano:[245,254,53],oveja:[245,65,56],perro:[712,268,62],
+ visceras:[477,261,68],heces:[633,187,87],higado:[111,210,65]
 };
-export function cuadro(c,tema,i,t,images,clave=''){
+export function cuadro(c,tema,i,t,images,clave='',datos){
+ // El simulador y el comparador pasan la clave explícita. Al reproducir el
+ // relato el caso está en la escena, igual que en mapa-curso-arte.js.
+ clave=clave||datos?.escenas[i]?.caso?.clave||'';
  c.save();
  c.beginPath();c.rect(0,0,800,380);c.clip();
  const fondo=c.createRadialGradient(380,150,10,380,150,480);
@@ -21,11 +25,15 @@ export function cuadro(c,tema,i,t,images,clave=''){
   c.fillStyle=j%3?'#90caff16':'#8fd7ff26';c.fill();
  }
  c.lineJoin=c.lineCap='round';
- (tema==='chagas'?chagas:hidatidosis)(c,i,t,images);
+ (tema==='chagas'?chagas:hidatidosis)(c,i,t,images,clave);
  if(Object.hasOwn(encuadres,clave)){
   const [x,y,r]=encuadres[clave],avance=1-(1-Math.min(1,t*5))**3;
-  c.strokeStyle=tema==='chagas'?'#7cf4dc':'#ffe599';c.lineWidth=3.5;
-  c.beginPath();c.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*avance);c.stroke();
+  // Cerrar el círculo desde cero evita que algunos renderizadores traten
+  // los extremos coincidentes de la vuelta completa como un arco vacío.
+  const inicio=avance===1?0:-Math.PI/2;
+  c.beginPath();c.arc(x,y,r,inicio,inicio+Math.PI*2*avance);
+  c.strokeStyle='#11172d';c.lineWidth=8;c.stroke();
+  c.strokeStyle=tema==='chagas'?'#7cf4dc':'#ffe599';c.lineWidth=4.5;c.stroke();
  }
  c.restore();
 }

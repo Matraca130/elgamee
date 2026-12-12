@@ -1,4 +1,5 @@
 import {icon} from './mapa-icones.js';
+import {flechasDelMapa,practicarRuta} from './mapa-predecir.js';
 
 // La jerarquía agrupa palabras. Solo una flecha del ciclo o dos posiciones
 // consecutivas de una secuencia permiten preguntar por un paso siguiente.
@@ -17,16 +18,10 @@ export function conexionesPalabra(pagina,id){
   const relaciones=grupo.get(destino).relaciones;
   if(!relaciones.some(r=>r.tipo===tipo&&r.detalle===detalle))relaciones.push({tipo,detalle});
  }
- if(etapa)for(const {de,a,texto} of ciclo.enlaces){
-  if(de===id)unir(despues,a,'Ciclo',texto);
-  if(a===id)unir(antes,de,'Ciclo',texto);
- }
- for(const {ids} of pagina.secuencias??[]){
-  const i=ids.indexOf(id);
-  if(i<0)continue;
-  if(i>0)unir(antes,ids[i-1],'Secuencia','Paso '+i+' de '+ids.length);
-  if(i+1<ids.length)unir(despues,ids[i+1],'Secuencia','Paso '+(i+2)+' de '+ids.length);
- }
+ flechasDelMapa(pagina,(de,a,tipo,texto,i,total)=>{
+  if(de===id)unir(despues,a,tipo,i?'Paso '+(i+1)+' de '+total:texto);
+  if(a===id)unir(antes,de,tipo,i?'Paso '+i+' de '+total:texto);
+ });
  // Una rama puede conservar su pertenencia al tema aun con la línea oculta.
  // Las etapas del tema se pueden visitar sin inventar enlaces entre ellas.
  const etapas=new Set(nodo.ciclo?.etapas.map(e=>e.id));
@@ -84,7 +79,7 @@ function datos({nodo,etapa}){
  return info;
 }
 
-export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar}){
+export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar,recorrer=false}){
  if(document.getElementById('explorar-palabra'))return;
  let actual=conexionesPalabra(pagina,id);
  if(!actual)return;
@@ -104,6 +99,7 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar}){
    <div class="xp-centro">
     <button type="button" class="xp-arte" aria-label="Explorar animación" aria-haspopup="dialog"></button>
     <h2 id="xp-titulo" tabindex="-1"></h2>
+    <button type="button" class="xp-recorrer">${icon('flow')}Recorrer y predecir</button>
     <button type="button" class="xp-repetir" title="Repetir animación" aria-label="Repetir animación">${icon('play')}</button>
    </div>
    <div class="xp-rutas"></div>
@@ -171,6 +167,7 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar}){
   rutas.replaceChildren(reto);
  }
  function pintar(regreso=false){
+  $('.xp-recorrer').hidden=!actual.despues.length;
   volver.hidden=!historial.length;
   $('.xp-barra strong').hidden=!!historial.length;
   titulo.textContent=nombre(actual.nodo);
@@ -194,8 +191,22 @@ export function explorarPalabra({pagina,id,animar=true,arte,repaso,estudar}){
  $('.xp-cerrar').onclick=()=>dialog.close();
  $('.xp-simulador').hidden=!repaso;
  if(repaso)$('.xp-simulador').onclick=()=>repaso();
- dialog.onclose=()=>dialog.remove();
+ let cerrarRuta;
+ function regresar(){
+  cerrarRuta?.();
+  cerrarRuta=null;
+  $('.xp-recorrer').focus({preventScroll:true});
+ }
+ function practicar(){
+  if(!cerrarRuta&&actual.despues.length){
+   cerrarRuta=practicarRuta({dialog,pagina,id:actual.nodo.id,animar,anticipar,volver:regresar});
+  }
+ }
+ $('.xp-recorrer').onclick=practicar;
+ dialog.onclose=()=>{cerrarRuta?.();dialog.remove()};
+
  pintar();
  document.body.append(dialog);
  dialog.showModal();
+ if(recorrer)practicar();
 }
