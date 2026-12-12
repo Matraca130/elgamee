@@ -64,6 +64,23 @@ async function dispositivos(t,pagina){
  }};
 }
 
+test('Agrupar e anotar a mesma palavra em paralelo preserva a nova ligação e a nota',async t=>{
+ const p=fichaNueva('ascaris-lumbricoides-huevo');
+ const grupo=makeNode(p,p.nodes[1],'Huevo');
+ const membro=makeNode(p,p.nodes[1],'Corticado');
+ const {a,b,combinar}=await dispositivos(t,p);
+ const palavra=q=>q.nodes.find(n=>n.id===membro.id);
+ Object.assign(palavra(a.page),{parent:grupo.id,agrupado:true});
+ palavra(b.page).note='Minha nota';
+ const paginas=await combinar();
+ assert.equal(paginas.length,1);
+ const n=palavra(paginas[0]);
+ assert.equal(n.parent,grupo.id);
+ assert.equal(n.agrupado,true);
+ assert.equal(n.note,'Minha nota');
+ assert.deepEqual([...a.notices,...b.notices],[]);
+});
+
 test('Dois navegadores com os exemplos intactos mantêm uma página de cada exemplo',()=>{
  const local=readBook(initial()),remote=readBook(initial());
  const {book,conflicts}=mergeBooks({},local,remote,uid);

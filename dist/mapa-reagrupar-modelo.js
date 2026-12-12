@@ -122,6 +122,8 @@ function aplicar(p,ids,opciones,varias){
   if(ramas.has(n.id)&&grupo.parent!==null)n.side=grupo.side;
   if(!mover.has(n.id))continue;
   n.parent=grupo.id;
+  if(varias)n.agrupado=true;
+  else delete n.agrupado;
   n.dx=n.dy=0;
   delete n.route;
  }

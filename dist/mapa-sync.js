@@ -1,5 +1,5 @@
-import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js?v=flechas-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=flechas-1';
+import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js?v=grupos-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=grupos-1';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
@@ -168,8 +168,12 @@ function migrarNo(old,a,b){
 // combinação recompõe a assinatura original, a inversa reúne as edições.
 // Sem essa prova, mantenha ambas as páginas, inclusive para dois pais novos.
 function combinarRamo(hash,a,b){
- if(!hash||a.parent===b.parent&&a.side===b.side&&a.collapsed===b.collapsed)return;
- const estrutura=(n,{parent,side,collapsed})=>({...n,parent,side,collapsed});
+ if(!hash||a.parent===b.parent&&a.side===b.side&&a.collapsed===b.collapsed&&a.agrupado===b.agrupado)return;
+ const estrutura=(n,{parent,side,collapsed,agrupado})=>{
+  const item={...n,parent,side,collapsed};
+  if(agrupado)item.agrupado=true;else delete item.agrupado;
+  return item;
+ };
  const ab=estrutura(a,b),ba=estrutura(b,a);
  if(hashNo(ab)===hash)return ba;
  if(hashNo(ba)===hash)return ab;
