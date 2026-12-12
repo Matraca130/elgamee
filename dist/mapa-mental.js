@@ -4,8 +4,10 @@ import {abrirError,hojasError} from './mapa-errores-panel.js';
 import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=afuera-1';
-import {separarMapa,colocarBarra} from './mapa-espacio.js';
+import {separarMapa,colocarBarra} from './mapa-espacio.js?v=contorno-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
+import {arrasteGrupo} from './mapa-arraste-grupo.js';
+import {camadaGrupos} from './mapa-contorno.js';
 import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
 import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
@@ -42,7 +44,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js?v=revisao-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=revisao-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=grupos-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=contorno-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -327,6 +329,7 @@ function reflow(fit,anchorId){
 }
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
+const contornos=camadaGrupos(paths);
 const trazos=conexiones(paths,board);
 let edgeList=[];
 const edgeBar=$('#edge-actions');
@@ -396,6 +399,7 @@ function drawEdges(){
  trazos.parar();
  const raiz=graph.visible[0].n.id,stems=new Set();
  graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
+ contornos.desenhar(graph,grupos,compact);
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,pr=graph.map.get(n.parent),top=!pr.n.parent;
   const membro=grupos.membros.get(n.id),col=membro?.cor||topicColor(n.color);
@@ -981,7 +985,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
   <p>Na barra inferior, clique em <b>Secuencia</b> e marque os dois extremos. Passe o mouse sobre a segunda palavra para conferir os passos numerados. O clique liga o trecho inteiro na ordem salva. Para escolher cada etapa, toque em <b>Editar lista</b> após marcar uma palavra. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
-  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
+  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
@@ -1299,11 +1303,16 @@ board.addEventListener('pointerdown',e=>{
   pinch=fingers();gesture=null;recent=null;return;
  }
  const n=tool!=='hand'&&!e.button&&el?find(page(),el.dataset.id):null;
- const edge=tool==='select'&&!e.button&&!memory.lists.isPicking()?edgeList[e.target.dataset.edge]:null;
+ const normal=tool==='select'&&!e.button&&!memory.lists.isPicking();
+ const edge=normal?edgeList[e.target.dataset.edge]:null;
+ const idGrupo=normal&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&(
+  e.target.closest('.gc-grupo')?.dataset.grupo||
+  (e.target.closest('.gv-pasta')?n?.id:e.target.closest('.gv-marca')?n?.parent:null));
+ const bloco=idGrupo&&graph.molduras.find(f=>f.g.pai.id===idGrupo);
  const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
  const sumar=tool==='select'&&n?.parent&&(e.shiftKey||e.ctrlKey||e.metaKey);
  const campo=e.target.closest('[data-error-field]')?.dataset.errorField;
- gesture={pt,id:e.pointerId,drag:false,n,edge,mover,sumar,campo,intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ gesture={pt,id:e.pointerId,drag:false,n,edge,bloco,mover,sumar,campo,intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -1328,9 +1337,14 @@ board.addEventListener('pointermove',e=>{
   if(g.mover){
    g.excluidos=descendants(g.mover,g.n.id);
    g.excluidos.add(g.n.parent);
+  }else if(g.bloco){
+   const reais=new Map(page().nodes.map(n=>[n.id,n]));
+   g.before=JSON.stringify(book);
+   contornos.ativar(g.bloco.g.pai.id);
+   g.ramo=arrasteGrupo(graph,g.bloco.raizes.map(n=>reais.get(n.id)),compact,drawEdges,reais);
   }else if(g.n&&tool!=='tramo'){
    g.before=JSON.stringify(book);
-   g.ramo=arrasteRamo(graph,g.n,compact,drawEdges);
+   g.ramo=arrasteRamo(graph,g.n,compact&&!graph.map.get(g.n.id).emGrupo,drawEdges);
   }
   if(chosen)choose(null);
  }
@@ -1363,8 +1377,9 @@ function finishDrag(g,e){
   return;
  }
  if(!g.ramo)return;
+ if(g.bloco)contornos.ativar(null);
  const mudou=e?.type==='pointerup'?
-  g.ramo.soltar((e.clientX-g.clientX)/view.z,(e.clientY-g.clientY)/view.z):g.ramo.soltar();
+  g.ramo.soltar((e.clientX-g.clientX)/view.z,(e.clientY-g.clientY)/view.z):g.bloco?g.ramo.soltar(0,0):g.ramo.soltar();
  if(mudou){remember(g.before);persist();renderTabs()}
  reflow(false);
 }
@@ -1381,6 +1396,10 @@ function endGesture(e){
    board.focus({preventScroll:true});
   }
   return;
+ }
+ if(g.bloco){
+  recent=null;board.focus({preventScroll:true});
+  notify(resumoGrupo(g.bloco.g));return;
  }
  if(g.sumar){iniciarMultiple(g.n);return}
  if(g.edge){selectEdge(g.edge);return}
@@ -1412,7 +1431,7 @@ const apunte=apuntar({
  elegir:id=>tap(find(page(),id)),mundo:e=>world(coords(e))
 });
 board.addEventListener('wheel',e=>{
- e.preventDefault();const {x,y}=coords(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-210,210)*.0016),x,y);
+ e.preventDefault();if(gesture?.bloco)return;const {x,y}=coords(e);zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-210,210)*.0016),x,y);
 },{passive:false});
 function fromMini(e){
  if(!miniProjection)return;
@@ -1425,6 +1444,13 @@ mini.onpointerdown=e=>{mini.setPointerCapture(e.pointerId);fromMini(e)};
 mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))fromMini(e)};
 mini.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')fitAll()};
 document.addEventListener('keydown',e=>{
+ if(gesture?.bloco){
+  if(e.key==='Escape'){
+   e.preventDefault();const g=gesture;gesture=null;pointers.delete(g.id);
+   if(g.drag)finishDrag(g);
+  }
+  return;
+ }
  if(document.querySelector('dialog[open]')||e.isComposing||e.altKey||e.target.closest('#time-panel,#time-tools'))return;
  if(titles.seleccionInicial(e.target,chosen)&&selected()?.parent&&['Delete','Backspace'].includes(e.key)){
   if(e.repeat||teclaBorrar(e))e.preventDefault();
@@ -1691,7 +1717,7 @@ sync=estatico?null:createMapSync({
  fetchImpl:conPlan?solicitarMapa:fetch,
  paused:()=>desconectado,
  getBook:()=>book,
- movendo:()=>!!gesture?.n||apunte.ocupado()||pendingTitle,
+ movendo:()=>!!gesture?.n||!!gesture?.bloco||apunte.ocupado()||pendingTitle,
  editando:()=>!!draft||(box.open&&!!box.querySelector('#error-panel'))||
   !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
   !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),

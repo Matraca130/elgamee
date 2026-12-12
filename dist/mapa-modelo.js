@@ -295,6 +295,7 @@ export function layout(p,sizes,compact=false){
  const root=map.get(rootOf(p).id);
  for(const item of map.values()){
   const parent=map.get(item.n.parent);
+  if(parent&&item.n.agrupado)item.emGrupo=parent.emGrupo=true;
   if(parent&&!parent.n.collapsed)parent.kids.push(item);
  }
  // La columna se proyecta en el orden del ciclo sin reordenar los datos.
@@ -368,7 +369,9 @@ export function layout(p,sizes,compact=false){
      place(child,branch.x+offset,start+child.block/2);
      start+=child.block+after(child,gap);
     }
-    bottom=Math.max(bottom,start);
+    // A translação do conjunto não deve empurrar de novo a próxima fileira.
+    const manual=!oriented&&branch.emGrupo?branch.n.dy||0:0;
+    bottom=Math.max(bottom,start-manual);
    }
    // Un tema con detalles puede crecer hacia la otra columna. Reservar
    // también el margen de retorno, incluso con ramas de ancho desigual.
