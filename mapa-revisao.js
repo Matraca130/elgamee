@@ -230,7 +230,7 @@ export function prepararRevisao({docs=[],page,explanation=''}) {
  const byId = new Map(nodes.map((n,i)=>[n.id,i+1]));
  const labels = nodes.map((n,i)=>`[${i+1}] ${n.title}${n.forgot?' (ponto de memória)':''}${n.parent?' · ramo de ['+byId.get(n.parent)+']':''}`).join('\n');
  const notes = nodes.flatMap((n,i)=>n.note?['['+(i+1)+'] '+n.note]:[]).join('\n');
- const links = (page.links||[]).map(l=>'['+byId.get(l.a)+'] ↔ ['+byId.get(l.b)+']').join(', ');
+ const links = (page.links||[]).map(l=>'['+byId.get(l.a)+(l.arrow?'] → [':'] ↔ [')+byId.get(l.b)+']').join(', ');
  const ciclos=nodes.filter(n=>n.ciclo).map(n=>{
   const etapas=n.ciclo.etapas.map(e=>['['+byId.get(e.id)+']',e.lugar,e.hospedador,e.infectante&&'infectante',e.diagnostica&&'diagnóstica'].filter(Boolean).join(' · '));
   const flechas=n.ciclo.enlaces.map(l=>'['+byId.get(l.de)+'] → ['+byId.get(l.a)+'] '+l.texto);

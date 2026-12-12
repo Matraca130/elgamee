@@ -7,6 +7,24 @@ function actualizar(el,d){
  if(el.getAttribute('d')!==d)el.setAttribute('d',d);
 }
 
+// Las líneas de rama terminan en el centro del control de plegado.
+// La punta de la flecha necesita detenerse antes de llegar al botón.
+export function margenFlecha(q,lado){
+ if(!q.n.parent||!(q.kids.length||q.n.collapsed)||lado!==(q.n.side>0?'right':'left'))return 0;
+ return q.el.classList.contains('branch')?15:q.inline?26:41;
+}
+export function trazoFlecha({d,puntos},q){
+ const fin=puntos.at(-1);
+ if(fin.y!==q.y)return d;
+ const lado=fin.x>q.x?'right':'left',margen=margenFlecha(q,lado);
+ if(!margen)return d;
+ const recorte=q.w/2+margen-Math.abs(fin.x-q.x);
+ if(recorte<=0)return d;
+ const previo=puntos.at(-2),dx=previo.x-fin.x,dy=previo.y-fin.y;
+ const t=Math.min(.75,recorte/(Math.abs(dx)||1));
+ return trazo([...puntos.slice(0,-1),{x:fin.x+t*dx,y:fin.y+t*dy}]);
+}
+
 // El SVG mantiene las mismas líneas mientras se mueve una palabra.
 // Los cambios de posición sólo actualizan los trazos afectados.
 export function conexiones(paths,board){
@@ -50,7 +68,7 @@ export function conexiones(paths,board){
   }
   actualizar(el,d);
  }
- function manual(a,b,d){
+ function manual(a,b,d,arrow=false){
   const key=a+':'+b;
   vistos.add(key);
   let el=manuales.get(key);
@@ -58,6 +76,8 @@ export function conexiones(paths,board){
    el=linea();el.classList.add('map-wire');
    enlaces.append(el);manuales.set(key,el);
   }
+  if(arrow)el.classList.add('wire-arrow');
+  else el.classList.remove('wire-arrow');
   actualizar(el,d);
  }
  function fin(renovar){
@@ -110,10 +130,12 @@ export function apuntar({board,guia,activo,origen,grafo,elegir,mundo}){
   previa=b?.box?{desde:a.box,ate:b.box,rutas:g.rutas}:null;
   const {x,y}=b?.box||mundo(e);
   const fin=b?.box||{x,y,l:x,r:x,t:y,b:y};
-  actualizar(guia,b&&g.rutas?g.rutas.enlace(a.box,fin).d:trazo(ruta(a.box,fin,b?g.cajas:[])));
+  const linea=b&&g.rutas?.enlace(a.box,fin);
+  actualizar(guia,linea?board.classList.contains('quick-wire')?trazoFlecha(linea,b):linea.d:
+   trazo(ruta(a.box,fin,b?g.cajas:[])));
  }
  board.addEventListener('pointerdown',e=>{
-  if(!activo()||e.button!==0)return;
+  if(!activo()||e.button!==0||e.target.closest('.wire-shortcut'))return;
   if(pulsado){cancelar();return}
   const el=e.target.closest('.node:not(.draft)');
   if(!el)return;

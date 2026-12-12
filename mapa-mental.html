@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080c1c">
 <title>Mapa mental · Atlas Viral</title>
-<link rel="stylesheet" href="./mapa-mental.css?v=pasillos-1">
+<link rel="stylesheet" href="./mapa-mental.css?v=flechas-rapidas-1">
 <link rel="stylesheet" href="./mapa-chat.css?v=gpt-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=palavra-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
@@ -46,9 +46,10 @@
 <link rel="stylesheet" href="./mapa-galaxia-nodos.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-paineis.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-ciclos.css?v=espacio-1">
-<script type="module" src="./mapa-mental.js?v=universo-2"></script>
+<link rel="stylesheet" href="./mapa-menu-seleccion.css?v=raton-1">
+<script type="module" src="./mapa-mental.js?v=raton-seleccion-1"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="6bb78921ce2b">
+<meta name="atlas-edicao" content="61791a9918a9">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -154,7 +155,13 @@
   <div id="stars" aria-hidden="true"></div>
   <div id="time-alert" aria-hidden="true" hidden></div>
   <div id="poeira" aria-hidden="true"></div>
-  <div id="plane"><div id="galaxias" aria-hidden="true"></div><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
+  <div id="plane"><div id="galaxias" aria-hidden="true"></div><svg id="paths" width="1" height="1" aria-hidden="true">
+   <defs>
+    <marker id="punta-rapida" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" refX="13" refY="7" orient="auto">
+     <polygon points="1,1 13,7 1,13 4,7" fill="#ffbd78"/>
+    </marker>
+   </defs>
+  </svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
   <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
    <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
    <button type="button" data-atajo="palabra" data-i="plus"></button>
@@ -187,6 +194,10 @@
   </div>
  </div>
  <div id="hint" hidden></div>
+ <div id="flecha-rapida" lang="es" hidden>
+  <span role="status">Elegí uno o más destinos</span>
+  <button type="button" aria-label="Listo" title="Terminar conexiones (Esc)">Listo</button>
+ </div>
  <div id="selection" hidden></div>
  <div id="edge-actions" class="shelf" lang="es" role="toolbar" aria-label="Flecha seleccionada" hidden>
   <output aria-live="polite"></output>
@@ -197,9 +208,11 @@
  <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
   <output aria-live="polite"></output>
   <div id="tamano-varias"></div>
+  <button type="button" id="raton-palabras" hidden lang="es" aria-label="Palabras" title="Agregar palabras en este tema"><i data-i="flow"></i>Palabras</button>
+  <button type="button" id="raton-flecha" hidden lang="es"><i data-i="link"></i>Conectar</button>
   <button type="button" id="ba-limpar" class="ba-rapida">Limpar</button>
   <button type="button" id="ba-juntar" class="ba-rapida" disabled>Juntar</button>
-  <button data-do="tramo-multi" aria-label="Secuencia" lang="es" title="Crear una secuencia con las palabras marcadas" hidden>Secuencia</button>
+  <button data-do="tramo-multi" aria-label="Secuencia" lang="es" title="Crear una secuencia con las palabras marcadas" hidden><i data-i="cycle"></i>Secuencia</button>
   <button data-do="agrupar" aria-label="Agrupar" title="Agrupar seleção (G)" disabled><i data-i="folder"></i>Agrupar</button>
   <div id="g-acoes" hidden>
    <span id="g-ajuda" aria-live="polite"></span>
@@ -214,7 +227,7 @@
     <button id="g-mover" hidden><i data-i="folder"></i>Agrupar aqui</button>
    </div>
   </div>
-  <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
+  <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i><span id="raton-borrar" aria-live="polite">Apagar</span></button>
   <button data-do="select" title="Sair da seleção (Esc)" data-i="close"></button>
  </div>
  <div id="tramo-bar" class="shelf" lang="es" role="toolbar" aria-label="Crear secuencia" hidden>

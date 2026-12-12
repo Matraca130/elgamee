@@ -90,10 +90,10 @@ function percorrer(p,visitar){
   if(valido(linha.id))campo(linha.topic??raiz.id,'memoria','Memória',linha,'text',16000,linha.id,linha.topic??'');
  }
  for(const link of p.links??[]){
-  const [a,b]=[link.a,link.b].sort();
+  const [a,b]=link.arrow?[link.a,link.b]:[link.a,link.b].sort();
   if(!nos.has(a)||!nos.has(b))continue;
-  const par=a+'~'+b;
-  campo(a,'conexao','Conexão',nos.get(a).caminho+' ↔ '+nos.get(b).caminho,null,0,par,par,nos.get(raiz.id));
+  const par=a+(link.arrow?'>':'~')+b;
+  campo(a,'conexao','Conexão',nos.get(a).caminho+(link.arrow?' → ':' ↔ ')+nos.get(b).caminho,null,0,par,par,nos.get(raiz.id));
  }
 }
 
