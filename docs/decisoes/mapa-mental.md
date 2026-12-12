@@ -14,9 +14,11 @@ O atalho também funciona com o título inteiro selecionado pelo primeiro clique
 
 ## Agrupar ramos
 
-Selecione o tema que contém os ramos e toque em **Agrupar** ou pressione **G**. Marque um ou mais ramos do mesmo nível. Por exemplo, em *Huevo*, marque *Corticado* e *Descorticado* e escolha *Fértil*. O ramo *No fértil* continua no lugar. Se *Fértil* ainda não existir, digite o nome para criar o grupo intermediário. A prévia mostra o caminho antes da confirmação. Esse exemplo ilustra a edição e não altera as fichas salvas.
+Clique em **Agrupar** na barra inferior ou junto à palavra selecionada. O atalho **G** também funciona. Clique nas palavras do mapa para marcar ou desmarcar. Arraste um retângulo para selecionar várias. Se já usou **Várias**, toque em **Agrupar** para manter a seleção. Ao começar por uma folha, ela já vem marcada. Num tema com filhos, **Todos do ramo** marca os filhos visíveis.
 
-Ao partir de um ramo sem filhos, ele já aparece marcado. Quando há filhos, **Este tema** permite mover o próprio ramo. Digite parte do nome de outro destino na página para encontrá-lo pelo caminho. Com o mouse, também é possível segurar **Shift** e soltar um ramo sobre o novo pai. O arraste comum continua ajustando a posição.
+**Daqui em diante** mostra quantas palavras vai acrescentar depois da última marcada. Ao passar o mouse, confira o destaque tracejado. O intervalo segue a ordem visível entre palavras do mesmo pai, no mesmo lado do mapa. Para parar antes do fim, clique em **Intervalo** e marque a primeira e a última palavra. Se já marcou a primeira, basta clicar em **Intervalo** e depois na última. Também dá para segurar **Shift** ao clicar na última palavra.
+
+Para mover *Corticado* e *Descorticado*, marque as duas, clique em **Usar existente**, em *Fértil* e em **Agrupar aqui**. Em **Novo grupo**, confira a miniatura na barra e clique em **Criar grupo**. O mapa sugere um nome livre como *Grupo 1*. Você pode mudar esse nome antes de confirmar ou depois, na própria palavra. Ao combinar ramos de pais diferentes, o novo grupo fica no ancestral comum mais próximo. Se marcar pai e filho, o filho continua com o pai. **Voltar** preserva as marcas. Fora da seleção múltipla, **Shift** ao arrastar ainda move um ramo para outro pai.
 
 O mapa mantém identificadores, descendentes, anotações, imagens, bandeiras, esquecimentos e conexões independentes. Recalcula a entrada dos ramos transferidos e abre o caminho do destino. Um único **Desfazer** restaura a estrutura anterior. O total da ficha acompanha o número de ramos principais. As etapas numeradas são ordenadas no editor **Ciclo**. Em caso de destinos incompatíveis em dois aparelhos, a sincronização preserva as duas versões.
 

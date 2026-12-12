@@ -9,8 +9,8 @@ import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
 import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
-import {reagrupar} from './mapa-reagrupar-modelo.js';
-import {abrirGrupo} from './mapa-reagrupar.js';
+import {agruparVarias} from './mapa-reagrupar-modelo.js?v=agrupar-2';
+import {grupoNoMapa} from './mapa-reagrupar.js?v=agrupar-3';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
@@ -23,7 +23,7 @@ import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
 import {createMapSync} from './mapa-sync.js?v=flechas-1';
 import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
-import {seleccionMultiple} from './mapa-multiple.js?v=tramo-1';
+import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
 import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
@@ -220,7 +220,7 @@ function renderTabs(){
 }
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
- if(tool==='multi'||tool==='tramo')setTool('select');
+ if(tool==='tramo'||(tool==='multi'&&!grupo.vigente()))setTool('select');
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
@@ -258,6 +258,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  sizes.clear();
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
  renderTabs();reflow(fit,anchorId);memory.draw();indicarDestino();
+ if(tool==='multi'&&grupo.ativo()){multi.repintar();grupo.repintar()}
  if(pendingBurst){celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null}
 }
 function reflow(fit,anchorId){
@@ -467,7 +468,7 @@ function drawEdges(){
 function frame(){
  const panel=$('dialog.map-chat[open],dialog.rs-painel[open]');
  const w=panel&&innerWidth>920?Math.min(board.clientWidth,innerWidth-panel.offsetWidth):board.clientWidth,h=board.clientHeight,top=$('#pages').offsetHeight+7;
- const bottom=h<=460&&!$('#recall').hidden?8:compact?123:innerHeight<530?63:93;
+ const bottom=board.classList.contains('g-ativo')?$('#multi-bar').offsetHeight+34:h<=460&&!$('#recall').hidden?8:compact?123:innerHeight<530?63:93;
  return {w,h,top,bottom,cx:w/2,cy:(top+h-bottom)/2};
 }
 function fitAll(scale){
@@ -523,7 +524,7 @@ function positionActions(){
  const routes=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)||page().links.some(l=>l.a===q.n.id||l.b===q.n.id)?
   '<button class="route-open" data-do="routes" title="Trazado de ramas" lang="es">'+icon('tree')+'Ramas</button>':'';
  const agrupar=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)?
-  '<button class="group-open" data-do="agrupar" title="Agrupar ramas (G)" lang="es">'+icon('folder')+'Agrupar</button>':'';
+  '<button class="group-open" data-do="agrupar" title="Selecionar palavras para agrupar (G)" lang="pt-BR" aria-controls="multi-bar">'+icon('folder')+'Agrupar</button>':'';
  const secuencia='<button class="se-abrir" data-do="secuencia" title="Secuencia desde esta palabra (S)" lang="es">'+icon('cycle')+'Secuencia</button>';
  const seguir=q.etapa||q.n.ciclo?'<button class="se-sumar" data-do="siguiente" title="Insertar la siguiente etapa" lang="es">'+icon('plus')+'Etapa</button>':'';
  const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema (clic derecho)" lang="es">'+icon('flow')+'Palabras</button>';
@@ -559,9 +560,11 @@ function choose(id){
  positionActions();
 }
 function setTool(next){
+ const saindoDoGrupo=tool==='multi'&&grupo.ativo();
  clearEdge();
  if(next!=='link')apunte.cancelar();
  if(next==='multi'||tool==='multi'){
+  if(tool==='multi')grupo.terminar();
   multi.modo(next==='multi');
  }
  if(tool==='tramo')tramo.cancelar();
@@ -571,6 +574,7 @@ function setTool(next){
  board.classList.toggle('linking',tool==='link');board.classList.toggle('hand',tool==='hand');
  $('#hint').hidden=tool!=='link';
  $('#hint').textContent=chosen?'Escolha o destino · Repita a ligação para remover':'Toque em dois tópicos ou arraste de um ao outro';
+ if(saindoDoGrupo&&autoFit)fitAll();
  positionActions();
 }
 function modal(title,content,submit,accept='Salvar',danger=false){
@@ -694,8 +698,17 @@ function reuse(){
  $('#source').onchange=fill;fill();
 }
 const multi=seleccionMultiple({
- board,grafo:()=>graph,barra:$('#multi-bar'),marco:$('#multi-marco'),cancelar:()=>borrado.cancelar()
+ board,grafo:()=>graph,barra:$('#multi-bar'),marco:$('#multi-marco'),cancelar:()=>borrado.cancelar(),
+ aoMudar:(ids,arrastando)=>grupo.atualizar(ids,arrastando),
+ permitido:n=>!grupo.ativo()||!graph.map.get(n.id)?.etapa
 });
+const grupo=grupoNoMapa({
+ pagina:page,grafo:()=>graph,board,barra:$('#multi-bar'),multi,guardar:guardarGrupo,avisar:notify
+});
+board.addEventListener('pointerover',e=>{
+ if(grupo.intervalo())grupo.prever(e.target.closest('.node')?.dataset.id);
+});
+board.addEventListener('pointerleave',()=>grupo.prever());
 const tramo=tramoEnMapa({
  board,barra:$('#tramo-bar'),page,commit,notify,editar:secuencia,salir:()=>setTool('select')
 });
@@ -744,7 +757,7 @@ const borrado=borradoDoble({
  }
 });
 function borrarSeleccion(control){
- if(draft||gesture||memory.lists.isPicking())return;
+ if(draft||gesture||grupo.ativo()||memory.lists.isPicking())return;
  if(selectedEdge){edgeAction(true);return}
  if(tool==='multi')borrado.pulsar(page(),multi.seleccion(page()),control);
  else if(tool==='select'&&graph?.map.get(chosen)?.el)borrado.pulsar(page(),selected(),control);
@@ -910,7 +923,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
   <p>Na barra inferior, clique em <b>Secuencia</b> e marque os dois extremos. Passe o mouse sobre a segunda palavra para conferir os passos numerados. O clique liga o trecho inteiro na ordem salva. Para escolher cada etapa, toque em <b>Editar lista</b> após marcar uma palavra. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
-  <p>Selecione um tema e toque em <b>Agrupar</b> ou pressione <kbd>G</kbd>. Marque os ramos e escolha o destino ou escreva o nome de um novo grupo. Para mover apenas um ramo, segure <kbd>Shift</kbd> e arraste até outro tema. Use Desfazer para voltar.</p>
+  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
@@ -936,9 +949,19 @@ function menu(anchor,local=false){
 }
 
 function guardarGrupo(p,ids,opciones){
- if(p!==page())throw Error('El mapa cambió. Volvé a elegir las ramas.');
- commit(()=>{chosen=reagrupar(p,ids,opciones).id});
- notify('Ramas agrupadas en «'+selected().title+'».');
+ if(p!==page())throw Error('O mapa mudou. Selecione as palavras novamente.');
+ let destino;
+ commit(()=>{
+  destino=agruparVarias(p,ids,opciones);
+  if(tool==='multi'){
+   setTool('select');
+   chosen=null;
+   rapido.escolher(p,destino);
+  }else chosen=destino.id;
+ });
+ // Deixe as novas ligações à vista, sem abrir a barra flutuante sobre elas.
+ graph.map.get(destino.id)?.el?.classList.add('g-recebido');
+ notify('Agrupado em «'+destino.title+'».');
 }
 function secuencia(n){
  if(!n||draft)return;
@@ -963,7 +986,7 @@ function act(key,anchor){
   return;
  }
  if(tool==='tramo'&&!['less','more','reset','full','select'].includes(key))setTool('select');
- if(tool==='multi'&&!['delete','less','more','reset','full','select'].includes(key))setTool('select');
+ if(tool==='multi'&&!['agrupar','delete','less','more','reset','full','select','mini'].includes(key))setTool('select');
  if(['add','edit','reuse','organize','chat','rename'].includes(key))setTool('select');
  switch(key){
   case 'erase-edge':edgeAction(true);break;
@@ -1004,10 +1027,11 @@ function act(key,anchor){
    break;
   }
   case 'agrupar':{
-   if(!n||draft)break;
-   titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
-   const p=page();
-   abrirGrupo({p,n,modal,box,escape,guardar:(ids,opciones)=>guardarGrupo(p,ids,opciones)});
+   if(draft||gesture)break;
+   titles.finish(true);flushTitle();memory.lists.cancel();recent=null;borrado.cancelar();
+   if(tool!=='multi'){choose(null);setTool('multi')}
+   grupo.iniciar(anchor?.classList?.contains('g-abrir')?null:n);
+   if(autoFit)fitAll();
    break;
   }
   case 'pin-draft':
@@ -1171,6 +1195,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',cancelarDireito,true);
 window.addEventListener('blur',cancelarDireito);
 board.addEventListener('contextmenu',e=>{
+ if(grupo.ativo()){e.preventDefault();return}
  if(tool!=='select'||e.target.closest('button,input,textarea,[contenteditable=true]'))return;
  e.preventDefault();
  if(draft)return;
@@ -1207,7 +1232,7 @@ board.addEventListener('pointerdown',e=>{
  const edge=tool==='select'&&!e.button&&!memory.lists.isPicking()?edgeList[e.target.dataset.edge]:null;
  const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
  const sumar=tool==='select'&&n?.parent&&(e.shiftKey||e.ctrlKey||e.metaKey);
- gesture={pt,id:e.pointerId,drag:false,n,edge,mover,sumar,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ gesture={pt,id:e.pointerId,drag:false,n,edge,mover,sumar,intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -1223,7 +1248,7 @@ board.addEventListener('pointermove',e=>{
  if(!g.drag&&Math.hypot(dx,dy)<5)return;
  if(g.marco){
   g.drag=true;
-  if(tool==='multi')multi.mover(g.pt,pointers.get(g.id));
+  if(tool==='multi'&&!grupo.escolhendo())multi.mover(g.pt,pointers.get(g.id));
   return;
  }
  if(!g.drag){
@@ -1280,7 +1305,10 @@ function endGesture(e){
  if(e.type!=='pointerup'||tool==='hand')return;
  if(tool==='tramo'){tramo.elegir(g.n);return}
  if(g.marco){
-  if(tool==='multi'){multi.alternar(g.n);board.focus({preventScroll:true})}
+  if(tool==='multi'){
+   if(grupo.ativo())grupo.clicar(g.n,g.intervalo);else multi.alternar(g.n);
+   board.focus({preventScroll:true});
+  }
   return;
  }
  if(g.sumar){iniciarMultiple(g.n);return}
@@ -1339,9 +1367,22 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key==='F2')return;
  }
  if(tool==='multi'){
-  if(e.key==='Escape'){e.preventDefault();setTool('select');board.focus({preventScroll:true});return}
+  if(e.key==='Escape'){
+   e.preventDefault();if(!grupo.voltarSelecao())setTool('select');board.focus({preventScroll:true});return;
+  }
   if(['Enter',' '].includes(e.key)&&e.target.closest('.node')){
-   e.preventDefault();if(!e.repeat)multi.alternar(find(page(),e.target.closest('.node').dataset.id));return;
+   e.preventDefault();if(e.repeat)return;
+   const n=find(page(),e.target.closest('.node').dataset.id);
+   if(grupo.ativo())grupo.clicar(n,e.shiftKey);else multi.alternar(n);
+   return;
+  }
+  if(!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='g'){
+   e.preventDefault();
+   if(!e.repeat){if(grupo.ativo())grupo.confirmar();else act('agrupar',e.target)}
+   return;
+  }
+  if(grupo.ativo()&&e.key==='Enter'&&!e.target.closest('button,a')){
+   e.preventDefault();if(!e.repeat)grupo.confirmar();return;
   }
   if(e.key==='F2'||e.key==='Enter')return;
  }
@@ -1361,7 +1402,7 @@ document.addEventListener('keydown',e=>{
  if(teclaBorrar(e)){e.preventDefault();borrarSeleccion(e.key);return}
  let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'e':'rapida','k':'claves','v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','?':'help'}[k]);
  if(!ctrl&&k==='s'&&tool==='select'&&!gesture)action=selected()?'secuencia':'tramo';
- if(!ctrl&&k==='g'&&tool==='select'&&selected()&&!gesture)action='agrupar';
+ if(!ctrl&&k==='g'&&tool==='select'&&!gesture&&!e.repeat)action='agrupar';
  if(!ctrl&&k==='f2'&&tool==='select'){
   e.preventDefault();titles.start(selected()||root());return;
  }

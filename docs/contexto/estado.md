@@ -6,7 +6,7 @@ Revisado em 11 de dezembro de 2026.
 
 - **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. Use **Sincronizar com o site** para vincular os mapas à sua conta e acompanhar as edições nos dois sentidos. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).
 
-- **[Agrupar ramos](../../dist/mapa-mental.html).** Selecione o tópico de origem e use **Agrupar** ou **G**. Marque os ramos, escolha o destino ou crie um nível intermediário. Para mover um ramo direto no mapa, segure **Shift** ao arrastar. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
+- **[Agrupar ramos](../../dist/mapa-mental.html).** **Agrupar** ou **G** permite marcar palavras direto no mapa, arrastar um retângulo ou aproveitar a seleção de **Várias**. Use **Daqui em diante** para as próximas palavras do ramo ou **Intervalo** para indicar os extremos com o mouse. **Novo grupo** mostra uma miniatura com nome automático. **Usar existente** permite clicar no destino. [Como funciona](../decisoes/mapa-mental.md#agrupar-ramos).
 
 - **[Sequência no mapa](../../dist/mapa-mental.html).** Selecione uma palavra ou o tema da lista e use **Secuencia → Conectar en orden** para transformar ramos em etapas numeradas. Cada seta leva ao próximo passo no próprio mapa. Use **+ Etapa** para inserir um passo e **Enter** para continuar. [Guia da sequência](../decisoes/mapa-mental.md#sequência-no-mapa).
 

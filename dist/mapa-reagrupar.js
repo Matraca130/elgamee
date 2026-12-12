@@ -1,109 +1,144 @@
-import {clave} from './mapa-reagrupar-modelo.js';
-import {icon} from './mapa-icones.js';
+import {raicesGrupo} from './mapa-reagrupar-modelo.js?v=agrupar-2';
+import {faixaGrupo} from './mapa-grupo-faixa.js';
+import {previaGrupo} from './mapa-grupo-previa.js';
 
-export function abrirGrupo({p,n,modal,box,escape,guardar}){
- const mapa=new Map(p.nodes.map(q=>[q.id,q]));
- const hijos=q=>p.nodes.filter(item=>item.parent===q.id);
- const tieneHijos=hijos(n).length>0;
- if(!tieneHijos&&!n.parent)return;
- const cambiar=tieneHijos&&n.parent;
- let padre,opciones,elegidos,destino;
- modal('Agrupar ramas',`<section id="grupos" lang="es">
-   ${cambiar?`<div class="g-mode"><button type="button" data-mode="hijos">Sus ramas</button><button type="button" data-mode="tema">Este tema</button></div>`:''}
-   <div class="row g-header"><strong id="g-parent"></strong><button type="button" id="g-all">Todas</button></div>
-   <div id="g-list" role="group" aria-labelledby="g-parent"></div>
-   <label for="g-name">¿De dónde van a salir?</label>
-   <input id="g-name" maxlength="120" placeholder="Escribí un grupo nuevo o buscá un tema" autocomplete="off">
-   <div id="g-choices" aria-label="Temas existentes"></div>
-   <div id="g-preview" aria-live="polite"></div>
-   <div id="g-error" role="alert"></div>
-  </section>`,()=>{
-   try{
-    guardar([...elegidos],destino?{destino:destino.id}:{titulo:campo.value.trim()});
-   }catch(err){error.textContent=err.message;return false}
-  },'Agrupar');
- const $=selector=>box.querySelector(selector);
- const lista=$('#g-list'),todos=$('#g-all'),campo=$('#g-name'),botones=$('#g-choices');
- const aceptar=$('button[type=submit]'),error=$('#g-error'),vista=$('#g-preview');
- function iniciar(tema){
-  padre=tema?mapa.get(n.parent):n;
-  destino=null;campo.value='';elegidos=new Set(tema?[n.id]:[]);
-  const etapas=new Set(padre.ciclo?.etapas.map(e=>e.id));
-  opciones=hijos(padre).filter(q=>!etapas.has(q.id));
-  for(const b of box.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(tema===(b.dataset.mode==='tema')));
-  $('#g-parent').textContent='Ramas de '+padre.title;
-  lista.innerHTML=opciones.map((q,i)=>`<label><input type="checkbox" value="${i}"><span>${escape(q.title)}</span></label>`).join('')+
-   (etapas.size?'<small>Las etapas se ordenan en Ciclo.</small>':'');
-  lista.scrollTop=0;
-  actualizar();
+export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
+ const $=q=>barra.querySelector(q);
+ const total=$('output'),acoes=$('#g-acoes'),faixa=$('#g-faixa'),limpar=$('#g-limpar');
+ const novo=$('#g-novo'),usar=$('#g-usar'),voltar=$('#g-voltar'),mover=$('#g-mover');
+ const ajuda=$('#g-ajuda'),trecho=$('#g-trecho'),painel=$('#g-previa'),botoes=$('#g-botoes');
+ const foco=()=>board.focus({preventScroll:true});
+ let p,origem,ancora,destino,previa,fase='marcar',ids=new Set(),proximos=[],realces=[];
+ function realcar(lista=[]){
+  const mapa=grafo().map;
+  for(const id of realces)mapa.get(id)?.el?.classList.remove('g-proxima');
+  realces=lista;
+  for(const id of lista)mapa.get(id)?.el?.classList.add('g-proxima');
  }
- function ruta(q){
-  const partes=[];
-  for(;q;q=mapa.get(q.parent))partes.unshift(q.title);
-  return partes.join(' › ');
+ function prever(id){
+  if(fase!=='trecho')return;
+  const entre=id&&ancora?faixaGrupo(p,grafo(),ancora,id):[];
+  realcar(entre.filter(id=>!ids.has(id)));
+  ajuda.textContent=!ancora?'Clique na primeira palavra':
+   entre.length?'Até aqui · '+entre.length+(entre.length===1?' palavra':' palavras'):'Clique na última palavra do mesmo ramo';
  }
- function actualizar(){
-  error.textContent='';
-  const texto=campo.value.trim(),busca=clave(texto);
-  const iguales=busca?opciones.filter(q=>clave(q.title)===busca):[];
-  if(!destino&&iguales.length===1&&!elegidos.has(iguales[0].id))destino=iguales[0];
-  if(destino)elegidos.delete(destino.id);
-  const ramas=opciones.filter(q=>elegidos.has(q.id));
-  const libres=opciones.filter(q=>q!==destino);
-  for(const input of lista.querySelectorAll('input')){
-   const q=opciones[input.value];
-   input.disabled=q===destino;input.checked=elegidos.has(q.id);
+ function alvo(n){
+  if(destino)grafo().map.get(destino.id)?.el?.classList.remove('g-destino');
+  destino=n;
+  if(n)grafo().map.get(n.id)?.el?.classList.add('g-destino');
+ }
+ function mostrar(){
+  if(!p)return;
+  realcar();
+  const ativos=raicesGrupo(p,ids);
+  const ultimo=ids.has(ancora)?ancora:[...ids].at(-1);
+  const filhos=origem?grafo().map.get(origem.id)?.kids.filter(q=>!q.etapa&&q.el).map(q=>q.n.id):[];
+  proximos=ultimo?faixaGrupo(p,grafo(),ultimo).filter(id=>!ids.has(id)):filhos||[];
+  faixa.textContent=ultimo?'Daqui em diante'+(proximos.length?' +'+proximos.length:''):'Todos do ramo';
+  faixa.title=ultimo?'Marcar as próximas palavras da mesma coluna':'Selecionar os filhos de '+(origem?.title||'');
+  faixa.hidden=fase!=='marcar'||!proximos.length;
+  trecho.hidden=novo.hidden=usar.hidden=fase!=='marcar';
+  novo.disabled=usar.disabled=!ids.size;
+  limpar.hidden=fase!=='marcar'||!ids.size;
+  voltar.hidden=fase==='marcar';
+  mover.hidden=!destino;
+  botoes.hidden=fase==='previa';
+  painel.hidden=!botoes.hidden;
+  total.textContent=ids.size===0?'Agrupar':ids.size===1?'1 selecionada':ids.size+' selecionadas';
+  ajuda.textContent=fase==='previa'?'Confira o grupo. O nome é opcional.':
+   fase==='destino'?'Clique na palavra que vai receber o grupo':
+   ids.size>ativos.length?'Os detalhes acompanham o ramo selecionado.':
+   ids.size?'Clique para marcar ou desmarcar':'Clique nas palavras ou arraste um retângulo';
+  if(destino){
+   const quantidade=ativos.filter(n=>n!==destino&&n.parent!==destino.id).length;
+   ajuda.textContent=(quantidade===1?'1 ramo em ':quantidade+' ramos em ')+'«'+destino.title+'»';
+   ajuda.title=ajuda.textContent;
+   mover.disabled=!quantidade;
+  }else ajuda.title='';
+  if(fase==='trecho'){
+   grafo().map.get(ancora)?.el?.classList.add('g-ancora');
+   prever();
   }
-  todos.hidden=libres.length<2;
-  todos.textContent=ramas.length===libres.length?'Ninguna':'Todas';
-  const omitidos=new Set(elegidos);
-  for(const q of p.nodes)if(omitidos.has(q.parent))omitidos.add(q.id);
-  const candidatos=destino?[destino]:p.nodes.filter(q=>q!==padre&&!omitidos.has(q.id)&&
-    (busca?clave(q.title).includes(busca):q.parent===padre.id));
-  botones.replaceChildren();
-  for(const q of candidatos){
-   const b=document.createElement('button');
-   b.type='button';b.title=ruta(q);
-   if(destino){
-    b.innerHTML=icon('close');b.append('Cambiar destino');
-   }else{
-    b.innerHTML=icon('folder');b.append(q.parent===padre.id&&iguales.length<2?q.title:ruta(q));
-    if(iguales.length>1&&iguales.includes(q))b.append(' · '+(iguales.indexOf(q)+1));
+  board.classList.toggle('g-escolhendo',fase==='destino'||fase==='trecho');
+ }
+ function iniciar(n){
+  p=pagina();origem=n;ancora=null;fase='marcar';
+  barra.classList.add('g-ativo');acoes.hidden=false;
+  board.classList.add('g-ativo');
+  const atuais=multi.marcadas().map(id=>grafo().map.get(id)?.n).filter(Boolean);
+  const iniciais=atuais.length?atuais:n?.parent&&!grafo().map.get(n.id)?.kids.length?[n]:[];
+  const livres=iniciais.filter(t=>!grafo().map.get(t.id)?.etapa);
+  if(livres.length<iniciais.length)avisar('Etapas numeradas ficam no ciclo. Selecione os detalhes ou o ciclo inteiro.');
+  multi.definir(livres.map(t=>t.id));
+  foco();
+ }
+ function sairDaEtapa(){
+  realcar();alvo(null);
+  grafo().map.get(ancora)?.el?.classList.remove('g-ancora');
+  if(previa){painel.replaceChildren();previa=null}
+  fase='marcar';
+ }
+ function terminar(){
+  if(!p)return;
+  sairDaEtapa();
+  p=origem=ancora=null;ids=new Set();proximos=[];
+  board.classList.remove('g-escolhendo','g-ativo');
+  barra.classList.remove('g-ativo');acoes.hidden=true;
+ }
+ function atualizar(selecao,arrastando){
+  if(!p)return;
+  ids=selecao;
+  if(arrastando)return;
+  if(!ids.has(ancora))ancora=[...ids].at(-1);
+  mostrar();
+ }
+ function clicar(n,intervalo){
+  if(!n||fase==='previa')return;
+  if(fase==='destino'){
+   const raizes=raicesGrupo(p,ids),marcados=new Set(raizes.map(q=>q.id));
+   for(let q=grafo().map.get(n.parent);q;q=grafo().map.get(q.n.parent)){
+    if(marcados.has(q.n.id)){avisar('Escolha um destino fora dos ramos marcados.');return}
    }
-   b.onclick=()=>{
-    destino=destino?null:q;campo.value=destino?.title||'';
-    actualizar();if(!destino)campo.focus();
-   };
-   botones.append(b);
+   if(!raizes.some(t=>t!==n&&t.parent!==n.id)){avisar('Escolha outro destino para estes ramos.');return}
+   alvo(n);mostrar();return;
   }
-  const ambiguo=!destino&&iguales.length>0;
-  aceptar.disabled=!ramas.length||!busca||ambiguo;
-  aceptar.textContent=destino?'Mover aquí':busca?'Crear y agrupar':'Agrupar';
-  vista.replaceChildren();
-  if(!ramas.length){vista.textContent='Marcá las ramas que querés mover.';return}
-  if(ambiguo){
-   vista.textContent=iguales.length>1?'Hay varios temas con ese nombre. Elegí uno arriba.':'Desmarcá el destino de la lista de ramas que querés mover.';
-   return;
+  if(!n.parent){avisar('Marque as palavras que saem do tema central.');return}
+  if(grafo().map.get(n.id)?.etapa){avisar('As etapas numeradas são organizadas em Ciclo.');return}
+  if((fase==='trecho'||intervalo)&&ancora){
+   const entre=faixaGrupo(p,grafo(),ancora,n.id);
+   if(entre.length){
+    if(fase==='trecho'){sairDaEtapa();ancora=n.id}
+    multi.definir([...ids,...entre]);return;
+   }
+   if(fase==='trecho'){avisar('Escolha outra palavra da mesma coluna e do mesmo ramo.');return}
   }
-  if(!busca){vista.textContent='Elegí un tema o escribí el nombre de la nueva clasificación.';return}
-  const cabecera=document.createElement('strong');
-  cabecera.textContent=destino?ruta(destino):ruta(padre)+' › '+texto+' (nuevo)';
-  vista.append(cabecera);
-  for(const q of ramas){
-   const item=document.createElement('div');item.textContent=q.title;vista.append(item);
-  }
+  ancora=n.id;
+  multi.alternar(n);
  }
- for(const b of box.querySelectorAll('[data-mode]'))b.onclick=()=>iniciar(b.dataset.mode==='tema');
- todos.onclick=()=>{
-  const ids=opciones.filter(q=>q!==destino).map(q=>q.id);
-  elegidos=new Set(elegidos.size===ids.length?[]:ids);
-  actualizar();
+ function voltarSelecao(){
+  if(fase==='marcar')return false;
+  sairDaEtapa();mostrar();foco();return true;
+ }
+ function criar(){
+  if(!p||p!==pagina()||!ids.size)return;
+  fase='previa';mostrar();
+  previa=previaGrupo({p,ids:[...ids],painel,guardar,voltar:voltarSelecao});
+ }
+ function confirmar(){
+  if(fase==='previa')return previa.confirmar();
+  if(fase==='marcar')return criar();
+  if(!destino)return;
+  try{guardar(p,[...ids],{destino:destino.id})}catch(e){avisar(e.message)}
+ }
+ faixa.onmouseenter=faixa.onfocus=()=>realcar(proximos);
+ faixa.onmouseleave=faixa.onblur=()=>realcar();
+ faixa.onclick=()=>{multi.definir([...ids,...proximos]);foco()};
+ limpar.onclick=()=>{multi.definir([]);foco()};
+ trecho.onclick=()=>{fase='trecho';mostrar();foco()};
+ usar.onclick=()=>{fase='destino';mostrar();foco()};
+ voltar.onclick=voltarSelecao;novo.onclick=criar;mover.onclick=confirmar;
+ return {iniciar,terminar,atualizar,clicar,voltarSelecao,confirmar,prever,
+  ativo:()=>!!p,escolhendo:()=>fase!=='marcar',intervalo:()=>fase==='trecho',vigente:()=>p===pagina(),
+  repintar(){if(p){alvo(destino);mostrar()}}
  };
- lista.onchange=e=>{
-  const id=opciones[e.target.value].id;
-  if(e.target.checked)elegidos.add(id);else elegidos.delete(id);
-  actualizar();
- };
- campo.oninput=()=>{destino=null;actualizar()};
- iniciar(!tieneHijos);
 }
