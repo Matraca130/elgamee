@@ -26,6 +26,8 @@ function exemplo({nodes,...rest}){
  return JSON.stringify({...rest,nodes:nodes.map(({id,parent,...n})=>({...n,parent:indices.get(parent)??null}))});
 }
 function chave({id,...p}){
+ // Dos mapas libres con los mismos apuntes siguen siendo dos mapas.
+ if(p.libre)return JSON.stringify([id,p]);
  if(['cruzi','gondii','influenza'].includes(p.avatar)&&!p.links.length&&!p.memory?.length&&!p.study){
   modelos??=new Set(readBook(initial()).pages.map(({id,...p})=>exemplo(p)));
   if(modelos.has(exemplo(p)))return 'exemplo-'+p.avatar;
@@ -36,12 +38,24 @@ function chave({id,...p}){
 export function importarPaginas(book,data,now=Date.now()){
  const existentes=new Set(readBook(book).pages.map(chave)),novas=[];
  const {pages,repaso}=readBook(data);
+ const usados=new Set(book.pages.map(p=>p.id)),reservados=new Set(pages.map(p=>p.id));
  for(const p of pages){
   suspendStudy(p,now);
+  // Conservar el ID libre al restaurar. Si ya contiene otra edición, guardar
+  // ambas sin volver a crear la misma copia al importar el archivo de nuevo.
+  if(p.libre&&usados.has(p.id)&&!existentes.has(chave(p))){
+   const original=p.id;
+   for(let i=2;;i++){
+    const sufijo='_'+i;
+    p.id=original.slice(0,64-sufijo.length)+sufijo;
+    if(!reservados.has(p.id)&&(!usados.has(p.id)||existentes.has(chave(p))))break;
+   }
+  }
   const key=chave(p);
   if(existentes.has(key))continue;
   existentes.add(key);
-  p.id=uid();
+  if(!p.libre)p.id=uid();
+  usados.add(p.id);
   novas.push(p);
  }
  const marcas=Object.entries(repaso||{}).filter(([k])=>!Object.hasOwn(book.repaso||{},k));

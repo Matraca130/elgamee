@@ -140,6 +140,7 @@ export function sugerirClaves(p,explicacion=p.explanation||'',destinoId=null){
   for(const palabra of extraerClaves(fragmento))incluir(palabra);
  }
  if(sugerencias.length)return {origen:'De tu texto',palabras:sugerencias};
+ if(p.libre===true)return {origen:'Sugerencias',palabras:[]};
  // Accesos para el ejemplo de Ascaris cuando no hay un texto escrito.
  const ascaris=p.personaje?.startsWith('ascaris-')||contiene(normal(rootOf(p).title),'ascaris');
  const ejemplo=!p.personaje&&['corticado','descorticado','decorticado'].some(t=>nombres.has(t));

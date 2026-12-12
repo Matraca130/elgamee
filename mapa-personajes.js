@@ -21,7 +21,7 @@ export function botonTema(n,titulo){
  const accion=(n.completo?'Reabrir ':'Completar ')+titulo;
  return '<button type="button" class="marcar-tema" lang="es" title="'+accion+'" aria-label="'+accion+'" aria-pressed="'+!!n.completo+'">'+icon('check')+'</button>';
 }
-export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,mapas,actual:actualId,retrato,abrirMapa}){
+export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,mapas,actual:actualId,retrato,abrirMapa,nuevoMapa}){
  const dialog=document.createElement('dialog');
  dialog.id='catalogo-estudio';dialog.lang='es';dialog.setAttribute('aria-labelledby','ce-titulo');
  dialog.innerHTML=`
@@ -43,6 +43,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    <div class="ag-filtros" role="group" aria-label="Serie de agrupaciones" hidden></div>
    <div class="ce-controles">
     <label>${icon('search')}<input type="search" aria-label="Buscar nombre o consigna" placeholder="Buscar nombre o consigna" autocomplete="off"></label>
+    <button type="button" class="crear-libre" aria-haspopup="dialog" hidden>${icon('plus')}Mapa libre</button>
     <select aria-label="Progreso" class="ce-estado"></select>
    </div>
    <div class="ce-ruta" hidden><button type="button">${icon('undo')}Volver</button><strong></strong></div>
@@ -85,6 +86,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
   $('.ce-grupos').hidden=ruta.hidden=true;
   $('.ce-vista').hidden=juego||modo==='parcial';
   estado.hidden=modo==='mapas';
+  $('.crear-libre').hidden=modo!=='mapas';
   $('.ce-total').hidden=modo==='mapas'||simular;
   $('#ce-titulo').textContent=simular?'Simuladores':modo==='mapas'?'Mis mapas':'Personajes';
   for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
@@ -215,7 +217,8 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
   if(modo==='todos')atlas();
   else if(modo==='mapas'){
    const guardados=mapas();
-   const unidades=gruposDelIndice(indiceDeMapas(guardados.map(x=>x.p))).filter(g=>g.paginas.length);
+   const indice=indiceDeMapas(guardados.map(x=>x.p));
+   const unidades=gruposDelIndice(indice).filter(g=>g.paginas.length);
    const unidad=unidades.find(g=>g.id===bloque);
    if(!unidad)bloque='';
    ruta.hidden=!unidad;
@@ -224,7 +227,8 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    else{
     const seleccion=unidad&&new Set(unidad.paginas);
     const visibles=seleccion?guardados.filter(x=>seleccion.has(x.p)):guardados;
-    grid.innerHTML=buscarMapas(visibles,input.value).map(x=>tarjetaMapa(x,actualId(),retrato)).join('');
+    const numeros=new Map(indice.libres.map(item=>[item.paginas[0],item.numero]));
+    grid.innerHTML=buscarMapas(visibles,input.value).map(x=>tarjetaMapa(x,actualId(),retrato,numeros.get(x.p))).join('');
     if(lista&&!unidad&&!input.value.trim())vista.innerHTML=icon('layout')+'Grupos';
    }
   }else foco();
@@ -261,12 +265,15 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
  $('.ce-modos').onclick=e=>{
   const btn=e.target.closest('[data-modo]');if(btn)cambiar(btn.dataset.modo);
  };
+ const regreso=()=>({tipo:modo==='mapas'?'lista':'personajes',modo,bloque,grupo,lista,
+  texto:input.value,estado:estado.value,scroll:scroller.scrollTop,origen});
+ $('.crear-libre').onclick=()=>{
+  const desde=regreso();dialog.close();nuevoMapa(desde);
+ };
  scroller.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
   if(btn.dataset.repaso){abrirRepaso(btn.dataset.repaso);return}
   const {marca,ver,ficha,practicar,mapa}=btn.dataset;
-  const regreso=()=>({tipo:modo==='mapas'?'lista':'personajes',modo,bloque,grupo,
-   texto:input.value,estado:estado.value,scroll:scroller.scrollTop,origen});
   if(mapa){const desde=regreso();dialog.close();abrirMapa(mapa,desde);return}
   if(btn.dataset.bloque){
    origen=scroller.scrollTop;bloque=btn.dataset.bloque;
@@ -309,7 +316,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
      }
     }
     if(anterior){
-     bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
+     lista=!!anterior.lista;bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
      input.value=anterior.texto||'';estado.value=anterior.estado||'';dibujar();
     }
    }

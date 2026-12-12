@@ -1,6 +1,6 @@
 import {puntosLibres} from './mapa-puntos-libres.js';
-import {barraMapa} from './mapa-barra.js?v=canto-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=escritura-1';
+import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=escritura-2';
 import {explorarPalabra} from './mapa-explorar.js?v=aulas-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
@@ -43,8 +43,8 @@ import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,co
 import {temaEnlace} from './mapa-curso-indice.js';
 import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
 import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=escritura-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=escritura-1';
-import {createMapSync} from './mapa-sync.js?v=puntos-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=mapa-libre-1';
+import {createMapSync} from './mapa-sync.js?v=mapa-libre-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=escritura-1';
 import {borradoDoble,teclaBorrar,raicesParaBorrar} from './mapa-borrar.js?v=grupo-1';
@@ -65,7 +65,7 @@ import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=gestos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,celebrate,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=orbita-1';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=puntos-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,outline,readBook,layout} from './mapa-modelo.js?v=mapa-libre-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
  const {receberNoPC}=await import('./mapa-revisao-pc.js');
@@ -126,7 +126,7 @@ function mostrarEstado(mode,message){
  el.querySelector('span').textContent=message;
  el.setAttribute('aria-label',message+' · Salvamento e cópias');
  el.title=message+' · Salvamento e cópias';
- el.classList.toggle('warn',['signin','offline','conflict','large'].includes(mode));
+ el.classList.toggle('warn',(conPlan&&mode==='signin')||['offline','conflict','large'].includes(mode));
 }
 let keywords=true;
 try{keywords=localStorage.getItem('atlas-somente-palavras')!=='0'}catch{}
@@ -235,7 +235,7 @@ const libres=puntosLibres({page,uid,notify,guardar:cambio=>{
 }});
 const termos=animacoesTermos({
  board,livro:()=>book,no:id=>graph?.map.get(id)?.n,modal,escape,repaso:abrirRepaso,
- contexto:()=>temaEnlace(page()?.personaje)||temaEnlace(root()?.title)||'',
+ contexto:()=>page()?.libre?'':temaEnlace(page()?.personaje)||temaEnlace(root()?.title)||'',
  pausar:()=>titles.suspender(),
  vista:()=>({graph,view,area:frame()}),
  podeEspiar:()=>tool==='select'&&!gesture&&!pinch&&!draft&&campoDirecto.hidden&&
@@ -349,7 +349,7 @@ const fichas=catalogo({practicar:termos.practicar,paginas:()=>book.pages,repaso:
   book.repaso={...book.repaso,[clave]:valor};
   persist();
  },
- elegir:elegirFicha
+ elegir:elegirFicha,nuevoMapa:nuevoMapaLibre
 });
 function elegirFicha(id,aprendido,origen){
  titles.finish(true);memory.stop();setTool('select');
@@ -1050,7 +1050,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  const automatica=corAutomatica(efeitos.colorMode,isBranch);
  const label=isRoot?'Editar página':node?'Editar tópico':isBranch?'Novo tópico':'Novo subtópico';
  const extra=preset?'Resposta do ChatGPT':'';
- const guesses=isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
+ const guesses=!page().libre&&isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
  modal(label,
   (node?'':`<div class="origin">Em ${escape(parent.title)}</div>`)+titleInput(node?.title||extra)+
   (guesses.length?`<div id="quick">${guesses.map(t=>`<button type="button">${t}</button>`).join('')}</div>`:'')+
@@ -1058,7 +1058,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    <textarea id="note" maxlength="16000" placeholder="O que você quer lembrar?">${escape(node?.note??preset)}</textarea>
    <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>
    <div id="edit-marks" lang="es"></div>`+
-  (isRoot&&page().personaje?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':
+  (isRoot&&(page().personaje||page().libre)?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':
    automatica?'<p>'+(efeitos.colorMode==='tones'?'O tom segue a cor do tema principal.':'A cor segue a opção escolhida em <b>Efeitos</b>.')+' Para mudar só este tópico, use <b>Por ramo</b>.</p>':
    '<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
    const title=$('#title').value.trim(),note=$('#note').value.trim();
@@ -1091,7 +1091,8 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    termos.escrever(node||selected(),antes);
   },node?'Salvar':'Adicionar');
  controlesOlvido($('#edit-marks'),page(),node,{toggle:(item,value)=>pendingMarks.set(item,value)});
- if(isRoot&&page().personaje){voice();return}
+ if(isRoot&&page().libre)$('#title').setAttribute('data-titulo-libre','');
+ if(isRoot&&(page().personaje||page().libre)){voice();return}
  if(isRoot){
   const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
   swatch($('#portraits'),portraits.map((av,i)=>[av,names[i],thumb(av)]),avatar,x=>avatar=x);
@@ -1101,16 +1102,38 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  for(const b of $$('#quick button'))b.onclick=()=>{$('#title').value=b.textContent;$('#note').focus()};
  voice();
 }
-function newPage(duplicate=false){
+function abrirPaginaNueva(p,origen){
+ titles.finish(true);memory.stop();setTool('select');
+ commit(()=>{book.pages.push(p);book.current=p.id;chosen=null});
+ navegacion.registrar(origen);
+}
+function nuevoMapaLibre(origen){
+ let creado=false;
+ titles.finish(true);
+ modal('Mapa libre',`<div lang="es" id="nuevo-libre">
+  <label for="title">Tema central</label>
+  <input id="title" required maxlength="120" pattern=".*\\S.*" autocomplete="off"
+   data-titulo-libre placeholder="Ej. Historia del arte" aria-describedby="libre-detalle">
+  <p id="libre-detalle">Empezá con un solo tema y agregá tus propias ramas. Sin iniciar sesión, el mapa se guarda en este navegador.</p>
+ </div>`,()=>{
+  const title=$('#title').value.trim();
+  if(!title)return false;
+  abrirPaginaNueva(mapaLibre(title),origen);
+  creado=true;
+  if(!$('#saved').dataset.falhaLocal)notify('Doble clic en el fondo para agregar tu primera rama.');
+ },'Crear mapa');
+ if(origen)box.addEventListener('close',()=>{
+  if(!creado&&!box.open)fichas.abrir('mapas',origen);
+ },{once:true});
+}
+function duplicarPagina(){
  const options=book.pages.map(p=>`<option value="${p.id}" ${p===page()?'selected':''}>${escape(rootOf(p).title)}</option>`).join('');
- modal(duplicate?'Duplicar página':'Nova página',titleInput(duplicate?(root().title.slice(0,110)+' · cópia'):'','Tema central')+
-  `<label for="mode">Como começar</label><select id="mode"><option value="empty">Página em branco</option><option value="template">Reutilizar só os ramos principais</option><option value="all" ${duplicate?'selected':''}>Copiar uma página inteira</option></select>
-  <div id="sourceWrap" ${duplicate?'':'hidden'}><label for="source">Copiar de</label><select id="source">${options}</select></div>`,()=>{
+ modal('Duplicar página',titleInput(root().title.slice(0,110)+' · cópia','Tema central')+
+  `<label for="mode">Como começar</label><select id="mode"><option value="empty">Mapa libre · en blanco</option><option value="template">Reutilizar só os ramos principais</option><option value="all" selected>Copiar uma página inteira</option></select>
+  <div id="sourceWrap"><label for="source">Copiar de</label><select id="source">${options}</select></div>`,()=>{
    const title=$('#title').value.trim();if(!title)return false;
    const src=book.pages.find(p=>p.id===$('#source').value);
-   const p=copyPage(src,title,$('#mode').value);
-   setTool('select');commit(()=>{book.pages.push(p);book.current=p.id;chosen=null});
-   if(!duplicate)termos.escrever(root());
+   abrirPaginaNueva(copyPage(src,title,$('#mode').value));
   },'Criar página');
  $('#mode').onchange=e=>$('#sourceWrap').hidden=e.target.value==='empty';
 }
@@ -1556,6 +1579,7 @@ function revisarSessao(){
 function help(){
 
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
+  <p lang="es">Para empezar desde cero, tocá el título del mapa y elegí <b>Mapa libre</b>. Podés abrirlo después en <b>Mis mapas · Mapas libres</b>. Sin iniciar sesión, se guarda en este navegador.</p>
   <p>Em <b>Personalizar tela</b>, no canto superior direito, escolha um perfil ou crie uma cópia com <b>Novo perfil</b>. Escolha uma barra, arraste as ferramentas pela alça e use o olho para mostrar ou esconder. O alfinete coloca a ferramenta no início. Em <b>Mover barras</b>, arraste o nome para mover e o canto para redimensionar. Na Memória, arraste a divisória. <b>Restaurar</b> afeta apenas a tela do perfil atual.</p>
   <p>Selecione uma palavra e toque em <b>Me equivoqué</b>. Escreva por cima da palavra e confirme com ✓ ou Enter. Para usar uma resposta que já está no mapa, toque em <b>Elegir del mapa</b> e clique na palavra correta. O ícone de corrente localiza a palavra vinculada. Use <b>Después</b> para corrigir mais tarde ou <b>Nota</b> para corrigir a anotação. A correção aparece em cima e a primeira resposta fica na folha vermelha embaixo. Toque nela para comparar os textos completos. <b>Quitar marca</b> mantém o texto atual.</p>
   <p>Clique na linha e em <b>Borrar flecha</b> ou pressione <kbd>Delete</kbd> uma vez. As palavras e notas ficam no lugar. Em um ramo, a linha fica oculta. Para mostrá-la outra vez, use <b>Conectar</b> nos mesmos tópicos. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> desfaz a alteração.</p>
@@ -1592,7 +1616,7 @@ function help(){
 }
 function menu(anchor,local=false){
  const pageOpts=[['rename','edit','Editar página'],['duplicate','copy','Duplicar página'],['reuse','tree','Reutilizar ramo'],['deletepage','trash','Excluir página']];
- const opts=local?pageOpts:[['new','plus','Nova página'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
+ const opts=local?pageOpts:[['new','plus','Mapa libre'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
  pop.innerHTML=opts.map(o=>o?`<button class="${o[0]==='deletepage'?'danger':''}" data-do="${o[0]}">${icon(o[1])}${o[2]}</button>`:'<hr>').join('');
  pop.hidden=false;
  const a=anchor.getBoundingClientRect();
@@ -1701,8 +1725,8 @@ function act(key,anchor){
   }
   case 'search':search();break;
   case 'backup':backup();break;
-  case 'new':newPage();break;
-  case 'duplicate':newPage(true);break;
+  case 'new':nuevoMapaLibre();break;
+  case 'duplicate':duplicarPagina();break;
   case 'rename':editNode(root());break;
   case 'deletepage':erasePage();break;
   case 'chat':chat();break;
@@ -2613,7 +2637,12 @@ if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
 }
 const cicloInicial=new URLSearchParams(location.search).get('ciclo');
 const repasoInicial=temaEnlace(consultaInicial.get('repaso'));
-if(consultaInicial.has('escribir')&&!loadError&&!draft&&!box.open){
+if(consultaInicial.get('libre')==='1'&&!draft&&!box.open){
+ // Consumir el enlace al abrir el formulario. Recargar no debe crear otra página.
+ consultaInicial.delete('libre');
+ window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
+ nuevoMapaLibre();
+}else if(consultaInicial.has('escribir')&&!loadError&&!draft&&!box.open){
  const tema=temaEnlace(consultaInicial.get('escribir'))||'';
  termos.practicar(tema)?.addEventListener('close',()=>{
   consultaInicial.delete('escribir');

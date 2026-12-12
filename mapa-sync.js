@@ -420,6 +420,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
  let baseDaAba=null;
  const show=(state,message)=>{if(mode!==state){mode=state;status(state,message)}};
  const saving=()=>show('saving','Sincronizando…');
+ const localOnly=()=>{show('signin','Salvo neste navegador');retryAt=Date.now()+15000};
  const done=()=>{dirtySince=null;refletidas.length=0;baseDaAba=null;show('account','Sincronizado')};
  const writeMeta=(userId,revision,sent)=>{
   meta={userId,revision,...sent};
@@ -497,7 +498,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    const revision=full?null:meta?.revision,antesDaLeitura=baseDaAba;
    const path=revision==null?'/api/mapas':'/api/mapas?revision='+revision;
    const res=await fetchImpl(path,{credentials:'same-origin',cache:'no-store'});
-   if(res.status===401){show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
+   if(res.status===401){localOnly();return}
    if(!res.ok)throw Error('network');
    const data=await res.json();
    if(stopped||paused())return;
@@ -574,7 +575,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    // completo, com a mesma assinatura, confirma esse envio.
    if([401,403,413].includes(response.status))writeMeta(data.userId,data.revision,anterior);
    if(response.status===409){full=true;retryAt=Date.now()+150;return}
-   if(response.status===401){full=true;show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
+   if(response.status===401){full=true;localOnly();return}
    if(response.status===403){differentAccount();return}
    if(response.status===413){show('large','Mapa grande demais · Exportar');notice('A cópia na conta excede o limite. Exporte seus mapas para preservá-los.');return}
    if(!response.ok)throw Error('network');

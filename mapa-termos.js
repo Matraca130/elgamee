@@ -75,7 +75,7 @@ function campos(p){
  const originais=modelos.get(p.personaje);
  return p.nodes.map(n=>{
   const base=padrao?.has(n.title);
-  const title=base||originais?.get(n.id)===n.title?'':n.title;
+  const title=(p.libre&&n===p.nodes[0])||base||originais?.get(n.id)===n.title?'':n.title;
   const note=base&&padrao.get(n.title)===n.note?'':n.note;
   if(base)padrao.delete(n.title);
   return {title,note};

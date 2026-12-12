@@ -42,6 +42,7 @@ export function ejemplo(modelo){
 }
 const normal=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 export function plantillaDe(p){
+ if(p.libre===true)return;
  const nombre=normal(p.personaje||rootOf(p).title);
  if(/\b(ascaris|ascaride|ascariasis)\b/.test(nombre))return 'ascaris';
  if(/\b(trichuris|tricocefalo|whipworm|tricuriasis|trichuriasis)\b/.test(nombre))return 'trichuris';
