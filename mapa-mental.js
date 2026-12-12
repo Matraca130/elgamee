@@ -400,7 +400,7 @@ function positionActions(){
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
- const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['pulse','star','Brilho contínuo'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','spark','Perguntar sobre o ramo'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
+ const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['pulse','star','Brilho contínuo'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','mic','Hablar con IA sobre esta rama'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
  const missed=draft?!!draft.missed:tieneOlvido(page(),q.n);
  const action=accionOlvido(missed);
  const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
@@ -649,16 +649,26 @@ $('#file').onchange=async e=>{
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
 };
 function chat(request){
+ memory.stop();
  const n=selected()||root(),p=page();
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,pending:request?.pending,truncated:request?.truncated,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
-  insert:text=>editNode(null,n,text),notify});
+  page:p,selectedId:n.id,current:page,notify,
+  apply:(copia,id)=>{
+   // Mantener la página activa, su temporizador y la sesión de repaso.
+   commit(()=>{
+    p.nodes=copia.nodes;p.links=copia.links;p.memory=copia.memory;
+    if(copia.olvidos)p.olvidos=copia.olvidos;else delete p.olvidos;
+    chosen=id;
+   });
+   requestAnimationFrame(()=>{if(page()===p)followWord(id)});
+  }});
  const panel=$('dialog.map-chat[open]');
  if(panel&&innerWidth>920){
   const previous={...view},wasAuto=autoFit;
   fitAll();
   panel.addEventListener('close',()=>{
-   if(wasAuto)fitAll();else{view=previous;autoFit=false;transform()}
+   if(wasAuto||panel.returnValue==='applied')fitAll();else{view=previous;autoFit=false;transform()}
   },{once:true});
  }
 }
