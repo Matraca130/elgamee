@@ -1,0 +1,92 @@
+/* El cielo queda detrás del temporizador, las rutas y la tinta. */
+:root{--bg:#080c1c;--muted:#b1bcd8;--line:#343c5e;--surface:#111932;--accent:#bdafff}
+body[data-luz=escuro] #board{background:#080c1c}
+body:not([data-luz=claro]) #board #stars{
+ background:
+  radial-gradient(ellipse at 8% 25%,#4e399b42,transparent 41%),
+  radial-gradient(ellipse at 98% 76%,#0b547a4d,transparent 44%),
+  radial-gradient(ellipse at 50% 61%,#151939 0%,transparent 59%);
+}
+#stars :is(.galaxia,.constelaciones){position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+#board #stars i{width:2px;height:2px;box-shadow:0 0 7px currentColor}
+#board #stars i:nth-child(4n){width:7px;height:7px}
+#board #lights{opacity:.72}
+#board.fx-dense #lights{opacity:.49}
+#board.fx-dense #stars{opacity:calc(.44 * var(--intensity))}
+body:has(#fx-panel [data-layer=stars][aria-checked=false]) #stars{visibility:hidden}
+#stars .constelaciones{opacity:.64}
+#stars .constelaciones line{stroke-opacity:.26;stroke-width:1;vector-effect:non-scaling-stroke}
+#stars .constelaciones circle{transform-box:fill-box;transform-origin:center}
+#board.fx-stars.fx-cosmos:not(.fx-hidden) .constelaciones .nueva{animation:encender-astro .87s ease-out both}
+@keyframes encender-astro{
+ 0%,22%{opacity:0;transform:scale(.1)}
+ 47%{opacity:1;transform:scale(2.5)}
+ 100%{transform:scale(1)}
+}
+body:not([data-luz=claro]) #map-title-editor:not(.borrar-pendiente){background-color:#0b1126;caret-color:#93ffeb;box-shadow:0 0 0 2px #7374ce4a,0 0 18px #6361e03d}
+#board.fx-active.fx-cosmos:not(.fx-hidden,.fx-interacting,.dragging,.fx-dense) .node.draft.leaf::before{
+ animation:astro-en-formacion 1.9s ease-in-out infinite alternate
+}
+@keyframes astro-en-formacion{from{box-shadow:0 0 3px var(--c)}to{box-shadow:0 0 11px 2px var(--c)}}
+
+/* Misma noche en las herramientas, sin alterar el estado del temporizador. */
+body[data-luz=escuro]>header{
+ background:linear-gradient(106deg,#17183a,#0d1429 45%,#10182e);
+ border-bottom-color:#393e66;box-shadow:0 3px 15px #02051544
+}
+body>header .brand svg{filter:drop-shadow(0 0 6px #a297ff48)}
+body>header h1{color:#dfdffd}
+body[data-luz=escuro]:not(.map-immersive) main #pages{background:linear-gradient(#0a1023f0,#0a1023ad 64%,transparent)}
+body:not([data-luz=claro]) main #pages .tiny-shelf button:where(:not(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true])){color:#d3dbf6}
+body:not([data-luz=claro]) :is(main .shelf,#selection,#popup,#mini,#edge-actions,#atajos-nodo){
+ background:linear-gradient(120deg,#1a2041fa,#101931fa);
+ border-color:#454e79;box-shadow:inset 0 1px #d1cdff13,0 6px 22px #02061785
+}
+body:not([data-luz=claro]) main #mini{background:#0d142cf5}
+body:not([data-luz=claro]) main .shelf.tools button[aria-pressed=true]{background:#443778;color:#efeaff}
+body:not([data-luz=claro]) main .shelf.tools button:hover:enabled{background:#333457;color:#fff}
+main #hint,main #notice{background:#202449;border-color:#514f80;color:#f2eeff}
+@media(max-width:620px){
+ #stars .constelaciones{opacity:.43}
+ #board #stars i:nth-child(4n){width:5px;height:5px}
+}
+@media(prefers-contrast:more),(forced-colors:active){
+ #stars,#lights{visibility:hidden}
+ #board{background:#040614}
+}
+@media(prefers-reduced-motion:reduce){
+ #board .node.draft.leaf::before,#board #stars .constelaciones circle{animation:none!important}
+}
+
+/* Las capas externas se alejan a velocidades distintas durante el zoom. */
+#stars .astro-distante{position:absolute;pointer-events:none;height:auto;aspect-ratio:1;translate:-50% -50%}
+#stars .sistema{left:87%;top:25%;width:min(27%,41vh)}
+#stars .planetas{left:9%;top:70%;width:min(17%,25vh)}
+#stars .espiral{left:12%;top:24%;width:min(30%,48vh)}
+#stars .hermana{left:87%;top:77%;width:min(25%,39vh)}
+#board.fx-active:not(.fx-interacting,.dragging,.fx-hidden) #stars .astro-distante{
+ transition:opacity .3s ease-out,transform .32s cubic-bezier(.19,.7,.22,1)
+}
+@media(max-width:620px){
+ #stars .sistema{width:39%;left:84%}
+ #stars .planetas{width:26%}
+ #stars .espiral{width:43%}
+ #stars .hermana{width:36%}
+}
+
+/* Atenuar sólo el cielo situado bajo la escritura al desplazar el mapa. */
+body:not([data-luz=claro]) #board .leaf:not(.etapa-mapa,.pulse,.gv-destino,.memory-glow,.rs-aviso,.memo-target) :is(.title-text,.desc){
+ background:#090e21bf;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+ box-shadow:0 0 5px 3px #090e21bf;border-radius:5px
+}
+body:not([data-luz=claro]) #board .center .title-text{background:#090e21ba;box-shadow:0 0 7px 3px #090e21ba;border-radius:5px}
+
+#board:not(.fx-universo) #stars :is(.astro-distante,.galaxia,.constelaciones){display:none}
+#board.fx-universo #galaxias{opacity:var(--presencia,.52)}
+#board.fx-universo.fx-dense #galaxias{opacity:.2}
+#board.fx-universo.compact:has(.node.draft,.editing-name) #galaxias{opacity:.12}
+body[data-luz=claro] #stars .astro-distante{filter:saturate(1.14) brightness(.8)}
+body[data-luz=claro] #stars .constelaciones{opacity:.45}
+@media (prefers-contrast:more),(forced-colors:active){
+ #board.fx-universo #galaxias{visibility:hidden}
+}

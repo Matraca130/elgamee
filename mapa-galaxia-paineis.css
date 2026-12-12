@@ -1,0 +1,130 @@
+/* Luz difusa nas bordas. O centro de leitura e os campos ficam opacos. */
+:is(#box, #pl-editor, #map-picker, #bar-options, #catalogo-estudio, #time-panel,
+    #fx-panel, #tela-painel, #ba-menu, #recall, #memo-pop, dialog.map-chat, dialog.rs-painel) {
+  color-scheme: dark;
+  color: #f1f4ff;
+  border-color: #47527a;
+  background:
+    radial-gradient(ellipse 340px 172px at 100% -32px, #8962fd38, transparent),
+    radial-gradient(ellipse 290px 152px at -5% 105%, #30d9c41c, transparent),
+    #0e152b;
+  box-shadow: 0 16px 58px #02051699, inset 0 1px #b2bcff13;
+  scrollbar-color: #5a678e transparent;
+}
+:is(#box, #catalogo-estudio, #pl-editor)::backdrop { background-color: #04081ace }
+#box :is(input:not([type=color]), textarea, select),
+#pl-editor :is(input, textarea), #catalogo-estudio .ce-controles :is(input, select),
+#map-picker .map-find, #time-panel #time-task {
+  background-color: #080f21;
+  border-color: #526087;
+  color: #f0f4ff;
+}
+:is(#box, #pl-editor, #catalogo-estudio, #time-panel) :is(input, textarea, select):focus,
+#map-picker .map-find:focus-within {
+  border-color: #ac9bff;
+  box-shadow: 0 0 0 2px #a58cff30;
+}
+:is(#box, #pl-editor, #recall, #time-panel) :is(input, textarea)::placeholder {
+  color: #abb8d5;
+  opacity: 1;
+}
+
+#time-panel { --clock-line: #38466c; --clock-floor: #090f22; --clock-dim: #becae5 }
+#time-panel .time-top, #fx-panel > .fx-head:first-child { background-color: #0e152b }
+#time-panel .time-summary, #catalogo-estudio .ce-modos { background-color: #121a31 }
+#time-modes button[aria-pressed=true], .ce-modos button[aria-pressed=true] {
+  background: #49397c;
+  color: #faf8ff;
+  box-shadow: inset 0 0 0 1px #9783ed;
+}
+#map-picker .map-find svg, #catalogo-estudio .ce-controles label svg { color: #c6baff }
+#catalogo-estudio .ce-grid:not(.ce-lista) .ce-nombre:not([data-nivel="1"], [data-nivel="2"], .sabido) {
+  background: radial-gradient(ellipse 85% 64% at 50% 12%, #393360, #121a31);
+}
+#catalogo-estudio .ce-nombre:is(:hover, :focus-within) { border-color: #bba9ff }
+
+/* O caderno compartilha as cores de texto com o menu contextual.
+   A superfície dos desenhos conserva o fundo original da tinta. */
+#recall, #memo-pop {
+  --ink: #f1f4ff;
+  --sub: #bfcae3;
+  --lav: #cfc2ff;
+  --wash: #302953;
+  --rule: #334060;
+  --mint: #8bf3da;
+  --rose: #ffafc2;
+  color: var(--ink);
+}
+#recall .rec-head > i, #recall .memo-flag .memo-link { color: #ffd08a }
+#recall #divide, #rec-tip, #recall .memo-cover, #recall #miss-tools {
+  background: #121a31;
+  border-color: var(--rule);
+}
+#recall #divide[aria-pressed=true], #recall :is(#total, #doc-count, .sheet-count:not(:empty)),
+#recall .memo-link[aria-pressed=true], #recall .cue, #recall .pin-text {
+  background: var(--wash);
+  color: var(--lav);
+}
+#recall .sheet-head strong, #recall #miss-target summary, #recall #ex-found strong { color: var(--ink) }
+#recall .rec-divisor::before { background: var(--rule) }
+#recall .rec-divisor::after { background: #7e8cb4; box-shadow: 0 0 0 3px #0e152b }
+#recall .rec-divisor:is(:hover, :focus-visible, :active)::after { background: var(--lav) }
+#recall :is(.memo-list, #rec-scroll, #miss-target) { scrollbar-color: #5a678e transparent }
+#recall .memo-list::after { background: repeating-linear-gradient(transparent 0 49px, #293451 49px 50px) }
+#recall .memo-text { color: var(--ink) }
+#recall .memo-text:focus { background: #090f22; border-color: #bba8ff }
+#recall .memo-link, #recall .memo-row :is(.memo-more, .memo-size),
+#recall .rec-unit :is(.rec-msg, #interim, #disconnect) { color: var(--sub) }
+#recall .memo-row .memo-pen, #recall .is-draft .memo-link,
+#recall .memo-row.connected .memo-link, #recall summary, #recall #quotes a { color: var(--lav) }
+#recall .memo-row.connected:not(.memo-flag) .memo-link:not([aria-pressed=true]) {
+  color: color-mix(in srgb, var(--topic) 47%, white);
+}
+#recall .memo-row.memo-starred :is(button.memo-name, .memo-link), #recall .memo-row .memo-done,
+#recall .memo-row.key-point.paired :is(.memo-text, .memo-name, .memo-link),
+#sheets.dual .sheet:last-child .sheet-head strong { color: var(--mint) }
+#recall #rec-target .pin, #recall #rec-target .marked, #recall .cue.marked { background: #443325; color: #ffdb9a }
+#recall #rec-target .marked.memo-starred, #recall .miss-done,
+#recall #sheets.dual .sheet:last-child .sheet-count { background: #14373c; color: var(--mint) }
+
+/* As duas listas mantêm as associações em violeta e menta. */
+#recall .memo-row:focus-within:not(.is-draft), #recall .memo-row.lit,
+#sheets.dual .memo-row.paired { background: #242344; border-color: #564d83 }
+#sheets.dual .memo-row.key-point.paired { background: #123237; border-color: #285459 }
+#sheets.dual .memo-row.lit { background: var(--wash); box-shadow: inset 3px 0 #ad92ff }
+#sheets.dual .memo-row.key-point.lit,
+#sheets.dual .memo-row.pair-target:is(:hover, .memo-target) { background: #17423f; box-shadow: inset 3px 0 var(--mint) }
+#sheets.dual .memo-row.key-point .memo-text::placeholder { color: #acd5cf }
+
+/* Explicação, teclado, revisão e esquecimentos. */
+#recall :is(input, select, #speech, #talk, #miss-text, #fast-words, .rec-actions button),
+#recall.quick-explain #speech, #recall #ex-keyboard {
+  background-color: #090f22;
+  border-color: #56628b;
+  color: var(--ink);
+}
+#recall.quick-explain #speech:focus, #recall #fast-words:focus, #recall #miss-text:focus {
+  background: #090f22;
+  border-color: #bba8ff;
+}
+#recall #ex-feedback:has(#ex-result:not(:empty)) { background: #0e152b }
+#recall #ex-keyboard button, #recall #ex-target button, #recall .miss-cue {
+  background: #1e2945;
+  border-color: #435274;
+  color: var(--ink);
+}
+#recall #ex-keyboard .especial, #recall #ex-result:not(:empty), #recall #ex-target,
+#recall .ex-type, #recall #ex-batch, #recall #ex-suggestions button {
+  background: var(--wash);
+  color: var(--lav);
+  border-color: #594d86;
+}
+#recall #ex-batch:hover, #recall #ex-keyboard button:hover:enabled,
+#recall #ex-keyboard button[aria-pressed=true] { background: #46387d; color: white }
+#recall #talk.recording, #recall.review-misses .rec-head > i, #recall .miss-cue svg { color: var(--rose) }
+#recall .miss-pin, #recall #miss-total, #recall #pin-speech,
+#memo-pop button.danger, #memo-pop button.danger:hover, #recall .memo-clear:hover:enabled {
+  background: #43253c;
+  color: var(--rose);
+  border-color: #82506b;
+}
