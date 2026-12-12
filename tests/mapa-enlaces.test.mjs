@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {apuntar,conexiones} from '../dist/mapa-enlaces.js';
+import {apuntar,conexiones,trazoFlecha} from '../dist/mapa-enlaces.js';
 
 function elemento(id){
  const atributos=new Map(),clases=new Set();
@@ -139,4 +139,28 @@ test('La línea existe desde el primer dibujo y conserva su elemento al cambiar 
  assert.equal(linea.getAttribute('d'),'M75 50 L300 60');
  dibujar(null);
  assert.deepEqual(cables(),[]);
+});
+
+test('Una flecha rápida conserva la dirección al mover los extremos y no altera los enlaces comunes',t=>{
+ const {svg,paths}=escenario(t);
+ const dibujar=(d,arrow)=>{
+  svg.inicio();svg.manual('boca','entrada',d,arrow);svg.fin(true);
+  return paths.children.flatMap(g=>g.children).find(el=>el.classList.contains('map-wire'));
+ };
+ const el=dibujar('M225 50 L75 50',true);
+ assert.ok(el.classList.contains('wire-arrow'));
+ assert.equal(dibujar('M245 35 L75 50',true),el);
+ assert.equal(el.getAttribute('d'),'M245 35 L75 50');
+ assert.equal(dibujar('M225 50 L75 50',false),el);
+ assert.ok(!el.classList.contains('wire-arrow'));
+});
+
+test('La punta termina delante del botón de plegado sin cambiar el trayecto compartido',()=>{
+ for(const lado of [-1,1]){
+  const q={x:0,y:0,w:180,n:{parent:'centro',side:lado},kids:[{}],el:elemento()};
+  q.el.classList.add('branch');
+  const puntos=[{x:lado*160,y:0},{x:lado*90,y:0}];
+  assert.equal(trazoFlecha({puntos},q),'M'+lado*160+' 0 L'+lado*105+' 0');
+  assert.equal(puntos[1].x,lado*90);
+ }
 });

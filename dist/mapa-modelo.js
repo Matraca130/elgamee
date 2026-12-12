@@ -143,6 +143,10 @@ function routeFields(raw){
  const route=readRoute(raw);
  return route?{route}:{};
 }
+// La dirección pertenece al enlace y se conserva al restablecer su trazado.
+function enlaceManual(a,b,{arrow,route}){
+ return {a,b,...(arrow===true?{arrow:true}:{}),...routeFields(route)};
+}
 function camposTexto(n){
  const textSize=leerTamano(n.textSize);
  const campos=textSize===100?{}:{textSize};
@@ -182,7 +186,9 @@ export function copyBranch(from,id,to,parent){
   if(n.pulse)ent.pulse=true;
   fork.set(n.id,ent);
  }
- for(const {a,b,route} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id,...routeFields(route)});
+ for(const link of links)if(ids.has(link.a)&&ids.has(link.b)){
+  to.links.push(enlaceManual(fork.get(link.a).id,fork.get(link.b).id,link));
+ }
  const trechos=[...trechosDaSequencia(from,ids)];
  for(const trecho of trechos)(to.secuencias??=[]).push({id:uid(),ids:trecho.map(id=>fork.get(id).id)});
  for(const n of source){
@@ -209,7 +215,7 @@ export function copyPage(src,name,mode){
    const route=n.parent&&readRoute(n.route);
    if(route)n.route=route;else delete n.route;
   }
-  out.links=out.links.map(({a,b,route})=>({a:ids.get(a),b:ids.get(b),...routeFields(route)}));
+  out.links=out.links.map(link=>enlaceManual(ids.get(link.a),ids.get(link.b),link));
   if(src.secuencias)out.secuencias=src.secuencias.map(s=>({id:uid(),ids:s.ids.map(id=>ids.get(id))}));
   for(const punto of out.puntosLibres??[])punto.id=uid();
   rootOf(out).title=name;
@@ -222,12 +228,29 @@ export function copyPage(src,name,mode){
  }
  return out;
 }
+const mismoPar=(a,b,x,y)=>a===x&&b===y||a===y&&b===x;
 export function connect(p,a,b){
  if(a===b||!find(p,a)||!find(p,b))return false;
- const matching=p.links.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
+ const matching=p.links.find(l=>mismoPar(a,b,l.a,l.b));
  if(matching){p.links.splice(p.links.indexOf(matching),1);return 'removed'}
  if(find(p,a).parent===b||find(p,b).parent===a)return false;
  p.links.push({a,b});return 'created';
+}
+// El atajo solo agrega flechas. Tocar de nuevo un destino nunca elimina un
+// enlace, y una flecha entre padre e hijo no modifica la rama subyacente.
+export function conectarFlecha(p,a,b){
+ if(a===b||!Array.isArray(p?.nodes)||!Array.isArray(p.links))return 'invalid';
+ const origen=find(p,a),destino=find(p,b);
+ if(!origen||!destino)return 'invalid';
+ if(p.links.some(l=>mismoPar(a,b,l.a,l.b)))return 'existing';
+ if(p.secuencias?.some(({ids})=>ids.some((id,i)=>i>0&&mismoPar(a,b,ids[i-1],id))))return 'sequence';
+ if(origen.ciclo?.etapas.some(e=>e.id===b)||destino.ciclo?.etapas.some(e=>e.id===a))return 'sequence';
+ if(origen.parent===destino.parent){
+  const ciclo=find(p,origen.parent)?.ciclo;
+  if(ciclo?.enlaces.some(e=>mismoPar(a,b,e.de,e.a)))return 'sequence';
+ }
+ p.links.push({a,b,arrow:true});
+ return 'created';
 }
 export function outline(p,id){
  const tree=descendants(p,id),rows=[],byId=new Map(p.nodes.map(n=>[n.id,n]));
@@ -253,7 +276,9 @@ export function outline(p,id){
  for(const trecho of trechosDaSequencia(p,tree))if(trecho.length>1){
   rows.push('Secuencia · '+trecho.map(id=>byId.get(id).title).join(' → '));
  }
- for(const {a,b} of p.links)if(tree.has(a)&&tree.has(b))rows.push(byId.get(a).title+' ↔ '+byId.get(b).title);
+ for(const {a,b,arrow} of p.links)if(tree.has(a)&&tree.has(b)){
+  rows.push(byId.get(a).title+(arrow===true?' → ':' ↔ ')+byId.get(b).title);
+ }
  return rows.join('\n');
 }
 export function validImage(raw){
@@ -297,7 +322,11 @@ export function readBook(data){
    const id=p.nodes[i].correccionId;
    if(n.errorInicial?.title&&n.errorInicial.title!==n.title&&ids.has(id)&&id!==n.id)n.correccionId=id;
   });
-  const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
+  const links=p.links.map(link=>{
+   const {a,b}=link;
+   if(!ids.has(a)||!ids.has(b)||a===b)bad();
+   return enlaceManual(a,b,link);
+  });
   // As sequências livres usam os IDs da página, inclusive o centro. O
   // primeiro passo já faz parte do livro, mesmo antes da primeira seta.
   if(p.secuencias!==undefined&&!Array.isArray(p.secuencias))bad();
