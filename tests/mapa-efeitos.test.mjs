@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {alternarEsencial,tamanoVisible} from '../dist/mapa-tamano.js';
 import {initial} from '../dist/mapa-exemplos.js';
 import {readBook,copyPage,copyBranch,rootOf,colors} from '../dist/mapa-modelo.js';
-import {appearance,activeEffects,palettes,branchLight} from '../dist/mapa-efeitos.js';
+import {appearance,activeEffects,palettes,branchLight,marcaEssencial} from '../dist/mapa-efeitos.js';
 
 test('os formatos e paletas têm valores válidos, inclusive com uma preferência antiga',()=>{
  const base=appearance();
@@ -70,5 +71,23 @@ test('estrela e Memória ficam na mesma palavra e podem sair separadamente após
   const restante=palavra(ler(reaberto));
   assert.ok(!restante[primeira]&&restante[segunda]);
   assert.equal(restante.color,cor);
+ }
+});
+
+test('o planeta acompanha apenas a estrela e deixa a palavra e os botões acessíveis',()=>{
+ for(const forgot of [true,false]){
+  const n={title:'larvas',forgot};
+  assert.equal(marcaEssencial(n),'');
+  alternarEsencial([n]);
+  const detalhe=marcaEssencial(n);
+  assert.equal(tamanoVisible(n),160);
+  assert.match(detalhe,/class="pulse-space" aria-hidden="true"/);
+  assert.match(detalhe,/class="pulse-orbit"/);
+  assert.equal(detalhe.match(/class="pulse-star"/g)?.length,1);
+  assert.doesNotMatch(detalhe,/larvas|tabindex|<button/);
+  alternarEsencial([n]);
+  assert.equal(marcaEssencial(n),'');
+  assert.equal(tamanoVisible(n),100);
+  assert.equal(n.forgot,forgot);
  }
 });
