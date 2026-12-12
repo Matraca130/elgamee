@@ -1,42 +1,31 @@
-/* El menú comparte las acciones de la barra de selección, fuera del zoom. */
+/* La selección normal conserva su barra. El clic derecho solo usa los cuatro
+   accesos, fuera del plano del mapa y sin cambiar de tamaño al marcar más. */
 #multi-bar.trazando{visibility:hidden;pointer-events:none}
-#multi-bar:not(.junto-raton) [data-do=tramo-multi] i{display:none}
+#multi-bar:not(.junto-raton) [data-do=tramo-multi] i,
+#multi-bar:not(.junto-raton)>[data-raton],
+#multi-bar.junto-raton>:not([data-raton]){display:none!important}
 #multi-bar.junto-raton{
  left:var(--menu-x);top:var(--menu-y);bottom:auto;transform:none;z-index:9;
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
- grid-template-areas:"count count" "group route" "size size" "delete delete";
- width:246px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);
- overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
- gap:6px;padding:8px;border-radius:16px;
- background:linear-gradient(150deg,#202b42fa,#14192bf9);border:1px solid #628499ac;
- box-shadow:0 12px 32px #02071880,inset 0 1px #ceeaff12;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ width:164px;max-width:calc(100% - 16px);gap:2px;padding:4px;border-radius:15px;
+ background:linear-gradient(155deg,#1c2641,#0c1325);border:1px solid #56698a;
+ box-shadow:0 6px 20px #02071880,inset 0 1px #ceeaff12;
 }
-#multi-bar.junto-raton:has(#raton-flecha:not([hidden])){
- grid-template-areas:"count count" "group route" "size size" "connect delete";
+#multi-bar.junto-raton button[data-raton]{
+ width:100%;min-width:0;min-height:36px;height:36px;padding:0;justify-content:center;
+ border-radius:10px;color:var(--tinta);background:transparent;
 }
-#multi-bar.junto-raton output{
- grid-area:count;line-height:28px;padding:0 28px 0 5px;text-align:left;color:#c3fff1;
+#multi-bar.junto-raton [data-raton=agrupar]{--tinta:#87f0d2}
+#multi-bar.junto-raton [data-raton=pulse]{--tinta:#ffdc86}
+#multi-bar.junto-raton [data-raton=conectar]{--tinta:#ffb47f}
+#multi-bar.junto-raton [data-raton=subciclo]{--tinta:#c2afff}
+#multi-bar.junto-raton button svg{width:20px;height:20px}
+#multi-bar.junto-raton [aria-pressed=true] svg{fill:currentColor}
+#multi-bar.junto-raton [aria-pressed=mixed] svg{fill:#ffdc8666}
+#multi-bar.junto-raton button[data-raton]:disabled{opacity:.4;cursor:default}
+#multi-bar.junto-raton button[data-raton]:enabled:is(:hover,:focus-visible){
+ background:#a9caff21;box-shadow:inset 0 0 0 1px #cfe1ff36;
 }
-#multi-bar.junto-raton button{
- justify-content:center;gap:5px;padding:6px;min-height:34px;min-width:0;
- font-size:.875rem;border-radius:9px;
-}
-#multi-bar.junto-raton button svg{width:16px;height:16px}
-#multi-bar.junto-raton [data-do=select]{
- position:absolute;right:7px;top:6px;min-height:30px;width:30px;color:#cfd8ec;
-}
-#multi-bar.junto-raton [data-do=agrupar]{grid-area:group}
-#multi-bar.junto-raton :is([data-do=tramo-multi],#raton-palabras){
- grid-area:route;background:#34365c;color:#e1e0ff;
-}
-#multi-bar.junto-raton #tamano-varias{grid-area:size;justify-content:space-between}
-#multi-bar.junto-raton [data-do=pulse]{flex:auto}
-#multi-bar.junto-raton .tamano-texto button{padding-inline:5px;min-width:30px}
-#multi-bar.junto-raton #raton-flecha{grid-area:connect;background:#493426;color:#ffcd95}
-#multi-bar.junto-raton [data-do=delete]{grid-area:delete}
-#multi-bar.junto-raton button:enabled:is(:hover,:focus-visible){
- filter:brightness(1.2);box-shadow:inset 0 0 0 1px #d3eeff59;
-}
-@container map (max-width:260px){
- #multi-bar.junto-raton button i,#multi-bar.junto-raton [data-do=pulse] span{display:none}
+@container map (max-width:174px){
+ #multi-bar.junto-raton{width:86px;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
