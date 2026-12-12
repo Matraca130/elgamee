@@ -65,11 +65,27 @@ function destino(p,k,frases,originales){
  return mejor;
 }
 
-export function organizarClaves(p,texto,contexto=''){
+export function organizarClaves(p,texto,contexto='',destinoId=null){
  const entradas=texto.split(/[,;\r\n]+/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
  const error=mensaje=>({error:mensaje,added:[],duplicates:0});
  if(entradas.some(t=>t.length>120))return error('Usá hasta 120 caracteres por palabra o frase.');
  if(entradas.length>100)return error('Ingresá hasta 100 palabras por vez.');
+ // Un destino indicado con el mouse se aplica a este lote. Solo se
+ // evitan los duplicados del mismo tema y el nombre del propio padre.
+ if(destinoId){
+  const padre=find(p,destinoId);
+  if(!padre)return error('Ese tema ya no está en esta página.');
+  const usadas=new Set(p.nodes.filter(n=>n===padre||n.parent===destinoId).map(n=>clave(n.title)));
+  const nuevas=entradas.filter(t=>{
+   const id=clave(t);
+   if(!id||usadas.has(id))return false;
+   usadas.add(id);return true;
+  });
+  const r=agregarPalabras(p,padre,nuevas.join('\n'));
+  if(r.error)return r;
+  if(r.added.length)for(let n=padre;n;n=find(p,n.parent))if(n.collapsed)n.collapsed=false;
+  return {added:r.added,duplicates:entradas.length-r.added.length};
+ }
  const frases=contexto.split(/[.!?;\n]+/).map(normal).reverse();
  const originales=new Set(p.nodes);
  const vistas=new Set(p.nodes.map(n=>clave(n.title)));
@@ -98,8 +114,9 @@ export function organizarClaves(p,texto,contexto=''){
 
 // Las sugerencias solo se convierten en ramas con un clic. Limitar la lectura a
 // esta página, sin consultar documentos conectados, otras fichas ni el portapapeles.
-export function sugerirClaves(p,explicacion=p.explanation||''){
- const usadas=new Set(p.nodes.map(n=>clave(n.title)));
+export function sugerirClaves(p,explicacion=p.explanation||'',destinoId=null){
+ const elegido=destinoId&&find(p,destinoId);
+ const usadas=new Set(p.nodes.filter(n=>!elegido||n===elegido||n.parent===elegido.id).map(n=>clave(n.title)));
  const nombres=new Set(p.nodes.map(n=>normal(n.title)));
  const hayHuevo=[...grupos[0].labels].some(t=>nombres.has(t));
  const sugerencias=[];
@@ -109,6 +126,7 @@ export function sugerirClaves(p,explicacion=p.explanation||''){
   usadas.add(id);sugerencias.push(texto);
  }
  for(const palabra of extraerClaves(explicacion))incluir(palabra);
+ if(elegido?.note)for(const palabra of extraerClaves(elegido.note))incluir(palabra);
  let limite=24000;
  for(const n of p.nodes){
   if(!limite||sugerencias.length>=10)break;
@@ -121,6 +139,10 @@ export function sugerirClaves(p,explicacion=p.explanation||''){
  // Accesos para el ejemplo de Ascaris cuando no hay un texto escrito.
  const ascaris=p.personaje?.startsWith('ascaris-')||contiene(normal(rootOf(p).title),'ascaris');
  const ejemplo=!p.personaje&&['corticado','descorticado','decorticado'].some(t=>nombres.has(t));
+ if(elegido&&!grupos[0].labels.has(normal(elegido.title))){
+  if(ascaris&&grupos[1].labels.has(normal(elegido.title)))for(const t of ['huevo','larva','adulto'])incluir(t);
+  return {origen:'Sugerencias',palabras:sugerencias};
+ }
  if(hayHuevo&&(ascaris||ejemplo||grupos[0].labels.has(normal(rootOf(p).title)))){
   for(const t of ['corticado','descorticado','fértil','infértil','embrionado'])incluir(t);
   return {origen:'Para huevo',palabras:sugerencias};
