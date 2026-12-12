@@ -1,3 +1,5 @@
+import {organizarClaves} from './mapa-claves.js';
+import {elegirSalida} from './mapa-auto-salida.js';
 import {arrasteRamo} from './mapa-arraste.js';
 import {caja,ruta,trazo} from './mapa-recorrido.js';
 import {conexiones,apuntar} from './mapa-enlaces.js';
@@ -667,10 +669,11 @@ function help(){
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
   <p>Selecione um tema e toque em <b>Agrupar</b> ou pressione <kbd>G</kbd>. Marque os ramos e escolha o destino ou escreva o nome de um novo grupo. Para mover apenas um ramo, segure <kbd>Shift</kbd> e arraste até outro tema. Use Desfazer para voltar.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
+  <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
   <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
   <p>Guarde pontos de estudo em <b>Memória</b> pela bandeira ou com <kbd>M</kbd>. Na anotação ou no PDF, selecione uma expressão e toque em <b>Guardar seleção na Memória</b>.</p>
-  <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
+  <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Memória → Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
   <p>Use <b>Dividir</b> e arraste a barra central. O olho oculta uma lista, e a lixeira limpa apenas aquela lista. Juntar preserva os dois lados.</p>
@@ -740,6 +743,10 @@ function act(key,anchor){
    if(n.pulse&&!board.classList.contains('fx-active'))notify('Destaque fixo enquanto as animações estão pausadas.');
    selection.querySelector('[data-do=pulse]')?.focus({preventScroll:true});
    break;
+  case 'rapida':
+  case 'claves':
+   titles.finish(true);setTool('select');
+   memory.toggle(key==='claves'?true:undefined,'rapida',key==='claves'?'#fast-words':'#speech');break;
   case 'memory':memory.toggle();break;
   case 'olvidos':memory.toggle(undefined,'olvidos');break;
   case 'keywords':keywords=!keywords;updateMode();try{localStorage.setItem('atlas-somente-palavras',keywords?'1':'0')}catch{}render(true);break;
@@ -986,7 +993,7 @@ document.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
  if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
  if(!pop.hidden)return;
- let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
+ let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'e':'rapida','k':'claves','v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
  if(!ctrl&&k==='g'&&tool==='select'&&selected()&&!gesture)action='agrupar';
  if(!ctrl&&k==='f2'&&tool==='select'){
   e.preventDefault();titles.start(selected()||root());return;
@@ -1002,7 +1009,27 @@ box.addEventListener('pointerdown',e=>{
  if(e.target===box&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))box.close();
 });
 
+function ubicarRama(node){
+ const p=page(),parent=find(p,node.parent);
+ const r=elegirSalida({p,parent,node,graph,compact});
+ if(r)node.route=r;
+}
 const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal,
+ insertKeywords:(texto,contexto)=>{
+  let result;
+  commit(()=>{
+   result=organizarClaves(page(),texto,contexto);
+   for(const n of result.added)ubicarRama(n);
+  },autoFit);
+  if(result.added.length){
+   const ultimo=result.added.at(-1),before=historyStack.at(-1),current=page();
+   if(!autoFit)followWord(ultimo.id);
+   for(const n of result.added.slice(-10))celebrate(graph.map.get(n.id)?.el);
+   result.canUndo=()=>page()===current&&historyStack.at(-1)===before;
+   result.undo=()=>{if(result.canUndo())rewind(true)};
+  }
+  return result;
+ },
  checkpoint:()=>{remember(JSON.stringify(book));renderTabs()},
  prepareLink:()=>{titles.finish(true);setTool('select');choose(null);recent=null},
  rememberWord:(parent,word)=>{
@@ -1085,6 +1112,7 @@ function finishDraft(word,key,defer){
  commit(()=>{
   if(!word)return;
   child=confirmarRascunho(page(),current,word);
+  if(child&&!current.at)ubicarRama(child);
   if(child)chosen=child.id;
  },false,defer,current.at?null:parent.id);
  if(defer){pendingBurst=child?.id;return}
