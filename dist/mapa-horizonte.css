@@ -5,15 +5,32 @@
 }
 #board.fx-universo .center .halo:before,#board.fx-universo .center .halo:after{display:none!important;animation:none!important}
 #board.fx-universo .center .halo>.thumb.livre{display:none}
-#board.fx-universo .center .halo>:is(.thumb,.custom){
- position:absolute;left:-10%;top:-9%;width:41%;height:41%;object-fit:contain;
- border:1px solid #c5cfffaa;border-radius:50%;overflow:hidden;pointer-events:none;
- background:radial-gradient(circle at 32% 27%,#45426a,#101224 79%);
- box-shadow:0 0 0 3px #080b22ad,0 0 18px #a39cff48
-}
-#board.fx-universo .horizonte{display:block;--largura:185%}
+#board.fx-universo .horizonte{display:block;z-index:0;--largura:185%}
 #board.fx-universo.compact .horizonte{--largura:151%}
-#board.fx-universo.compact .center .halo>:is(.thumb,.custom){left:-14%;top:-9%;width:43%;height:43%}
+
+/* O horizonte tem diâmetro 2/6,4 da largura do disco. A ilustração e o
+   núcleo usam a mesma escala. O mapa livre conserva o disco aberto. */
+#board.fx-universo .center .halo:has(>.thumb:not(.livre),>.custom){
+ --disco:215%;--nucleo:calc(var(--disco) * .3125)
+}
+#board.fx-universo.compact .center .halo:has(>.thumb:not(.livre),>.custom){--disco:179%}
+#board.fx-universo .center .halo:has(>.thumb:not(.livre),>.custom) .horizonte{
+ --largura:var(--disco)
+}
+#board.fx-universo .center .halo:has(>.thumb:not(.livre),>.custom) .horizonte:before{
+ content:'';z-index:1;width:var(--nucleo);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(closest-side,#010106 91%,transparent 99%)
+}
+#board.fx-universo .center .halo>:is(.thumb,.custom){
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;
+ width:var(--nucleo);height:var(--nucleo);pointer-events:none;
+ mask:radial-gradient(closest-side,black 88%,transparent 93%)
+}
+/* A foto personalizada não tem a margem transparente dos personagens. */
+#board.fx-universo .center .halo>.custom{
+ width:calc(var(--nucleo) * .68);height:calc(var(--nucleo) * .68);
+ object-fit:contain;background:none;border-radius:12%;mask:none
+}
 .horizonte canvas,.horizonte:before,.horizonte:after,.disco-fio{
  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:var(--largura);height:auto;max-width:none
 }
@@ -56,3 +73,12 @@
   animation-play-state:running
  }
 }
+
+/* A borda inferior do disco fica acima do botão de simulado. */
+#board.fx-universo .center .halo:has(>.ra-abrir){--subida:8px}
+#board.fx-universo.compact .center .halo:has(>.ra-abrir){--subida:4px}
+#board.fx-universo .center .halo:has(>.ra-abrir) .horizonte{
+ top:calc(-1 * var(--subida));bottom:var(--subida)
+}
+#board.fx-universo .center .halo:has(>.ra-abrir)>:is(.thumb,.custom){margin-top:calc(-1 * var(--subida))}
+#board.fx-universo:not(.compact) .center .halo>.thumb :is(img,.sprite){scale:.88}

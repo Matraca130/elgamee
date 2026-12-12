@@ -1,8 +1,8 @@
 // O disco é pintado de frente uma vez. Cada moldura inclina o plano enquanto
 // só a textura interna gira, de modo que o eixo da galáxia permanece estável.
 const discos=[
- {lado:328,semente:137,bracos:2,volta:3.38,nevoa:'#6874fe',gas:'#72caff',centro:'#ffd9ac'},
- {lado:264,semente:509,bracos:3,volta:-2.63,nevoa:'#8750e9',gas:'#c299ff',centro:'#aef5ff'}
+ {lado:205,semente:137,bracos:2,volta:3.38,nevoa:'#6874fe',gas:'#72caff',centro:'#ffd9ac'},
+ {lado:122,semente:509,bracos:3,volta:-2.63,nevoa:'#8750e9',gas:'#c299ff',centro:'#aef5ff'}
 ];
 
 function pintar(ctx,{semente,bracos,volta,nevoa,gas,centro}){
@@ -72,18 +72,6 @@ export function galaxiasMapa(capa){
   if(!ctx)continue;
   pintar(ctx,disco);
   const moldura=doc.createElement('div');
-  moldura.style.width=disco.lado+'px';
   moldura.append(tela);capa.append(moldura);
  }
- let x,y,curto;
- return (centro,compacto)=>{
-  if(x!==centro.x||y!==centro.y){
-   x=centro.x;y=centro.y;
-   capa.style.transform='translate('+x+'px,'+y+'px)';
-  }
-  if(curto!==compacto){
-   curto=compacto;
-   capa.classList.toggle('galaxias-compactas',compacto);
-  }
- };
 }

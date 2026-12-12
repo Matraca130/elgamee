@@ -162,11 +162,10 @@ function svg(tipo,attrs){
  for(const [k,v] of Object.entries(attrs))elemento.setAttribute(k,v);
  return elemento;
 }
-// Tres escalas del mismo espacio. El zoom sólo cambia transformaciones y
-// opacidad, sin volver a generar la textura ni medir la pantalla.
+// Cambia la luz sin desplazar ni escalar los cuerpos del fondo.
 export function perspectiva(z){
  const t=suave(Math.min(1,Math.max(0,(1.45-z)/1.04)));
- return {solar:1.12-.48*t,lejos:t,galaxia:.69+.44*t};
+ return {solar:.82-.5*t,planeta:.67-.43*t,cercana:.49+.24*t,media:.34+.26*t,lejana:.5+.28*t};
 }
 function escena(cielo,clase,radio,pintar){
  const c=document.createElement('canvas');
@@ -205,16 +204,12 @@ export function cieloDelMapa(board){
  function zoom(z){
   if(z===escala)return;
   escala=z;
-  const {solar,lejos,galaxia:g}=perspectiva(z);
-  sol.style.transform='scale('+solar+')';
-  sol.style.opacity=.84-.54*lejos;
-  planetas.style.transform='scale('+solar+')';
-  planetas.style.opacity=.68-.52*lejos;
-  galaxia.style.transform='scale('+g+')';
-  galaxia.style.opacity=.33+.49*lejos;
-  espirales?.style.setProperty('--presencia',.59-.37*lejos);
-  hermana.style.transform='scale('+g+')';
-  hermana.style.opacity=.16+.59*lejos;
+  const luz=perspectiva(z);
+  sol.style.opacity=luz.solar;
+  planetas.style.opacity=luz.planeta;
+  galaxia.style.opacity=luz.cercana;
+  hermana.style.opacity=luz.media;
+  espirales?.style.setProperty('--presencia',luz.lejana);
  }
  function pintar(encender){
   if(!ancho||!alto)return;

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {galaxiasMapa} from '../dist/mapa-galaxias.js';
 
 function simular(disponivel=true){
- const classes=new Set(),texturas=[];
+ const texturas=[];
  const doc={createElement(tipo){
   if(tipo==='div')return {style:{},append(tela){this.tela=tela}};
   assert.equal(tipo,'canvas');
@@ -20,39 +20,30 @@ function simular(disponivel=true){
   texturas.push(amostra);
   return tela;
  }};
- const capa={ownerDocument:doc,style:{},filhos:[],setAttribute(k,v){this[k]=v},
-  append(el){this.filhos.push(el)},classList:{toggle(k,v){if(v)classes.add(k);else classes.delete(k)}}};
- return {capa,classes,texturas,posicionar:galaxiasMapa(capa)};
+ const capa={ownerDocument:doc,filhos:[],setAttribute(k,v){this[k]=v},
+  append(el){this.filhos.push(el)}};
+ // El fondo no necesita dimensiones, coordenadas o estilos del nodo raíz.
+ galaxiasMapa(capa);
+ return {capa,texturas};
 }
 
-test('dois discos distintos em resolução tripla permanecem estáveis ao refazer o mapa',()=>{
- const {capa,classes,texturas,posicionar}=simular();
+test('discos de dos tamaños, con tres píxeles de textura por píxel de ancho máximo',()=>{
+ const {capa,texturas}=simular();
  assert.equal(capa['aria-hidden'],'true');
  assert.equal(capa.filhos.length,2);
  assert.notDeepEqual(texturas[0].pontos[0],texturas[1].pontos[0]);
  for(const [i,{tela,style}] of capa.filhos.entries()){
-  assert.equal(tela.width,3*parseFloat(style.width));
+  assert.equal(tela.width,3*[205,122][i]);
   assert.equal(tela.width,tela.height);
   assert.equal(texturas[i].escala,tela.width/300);
   assert.ok(texturas[i].pontos.length>3000&&texturas[i].luzes>500);
+  assert.deepEqual(style,{});
  }
- const inicial=simular();
- for(let i=0;i<80;i++)posicionar({x:i-100,y:i+.5},false);
- assert.equal(capa.style.transform,'translate(-21px,79.5px)');
- assert.ok(!classes.has('galaxias-compactas'));
- posicionar({x:0,y:-47},true);
- assert.equal(capa.style.transform,'translate(0px,-47px)');
- assert.ok(classes.has('galaxias-compactas'));
- posicionar({x:0,y:-47},false);
- assert.ok(!classes.has('galaxias-compactas'));
- assert.equal(capa.filhos.length,2);
- assert.deepEqual(texturas,inicial.texturas);
+ assert.deepEqual(texturas,simular().texturas);
 });
 
 test('sem Canvas 2D o mapa continua disponível sem camadas vazias',()=>{
- const {capa,posicionar}=simular(false);
- posicionar({x:0,y:0},false);
- assert.equal(capa.filhos.length,0);
+ assert.equal(simular(false).capa.filhos.length,0);
 });
 
 test('o giro fica em pausa até o mapa e o dispositivo permitirem movimento',()=>{
