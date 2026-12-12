@@ -1,6 +1,7 @@
 import {layout} from './mapa-modelo.js';
-import {caja,cruza} from './mapa-recorrido.js';
-import {axes,direction,edgePort,naturalSide,opposite,vertical} from './mapa-trazos.js';
+import {cruza} from './mapa-recorrido.js';
+import {axes,edgePort,naturalSide,opposite,vertical} from './mapa-trazos.js';
+import {etiqueta,radio} from './mapa-espacio.js';
 
 // Un pegado puede sumar varias etiquetas antes de volver a medir el DOM.
 // Al recibir su primer hijo, una hoja se contrae al ancho de su texto.
@@ -8,7 +9,8 @@ function medidas(p,graph,compact){
  const parents=new Set(p.nodes.map(n=>n.parent)),root=p.nodes[0];
  const width=compact?178:214;
  return new Map(p.nodes.map(n=>{
-  const q=graph.map.get(n.id),hasKids=parents.has(n.id);
+  const anterior=graph.map.get(n.id),hasKids=parents.has(n.id);
+  const q=anterior?.n?.title===n.title?anterior:null;
   const textWidth=(n.title?.length||1)*(compact?10:9);
   const folded=hasKids&&n.parent&&n.parent!==root.id;
   const w=folded&&!q?.kids?.length&&!n.note&&!n.image&&!n.errorInicial
@@ -16,16 +18,6 @@ function medidas(p,graph,compact){
   const h=q?.h||Math.max(compact?42:50,Math.ceil(textWidth/width)*23+6);
   return [n.id,{w,h}];
  }));
-}
-
-// La caja de lectura incluye el botón de la bifurcación y los controles,
-// igual que las conexiones móviles. Solo se proyecta el mapa de prueba.
-function etiqueta(q,map,root,compact){
- const prev=map.get(q.n.parent)?.n.parent;
- const nested=!!prev&&prev!==root;
- const side=q.n.side===1?'right':'left';
- const inline=q.kids.length>0&&q.kids.every(k=>direction(k)!=='auto'&&direction(k)!==side);
- return caja({...q,nested,inline},root,compact);
 }
 
 function recorrido(x,y,u,v,side,style){
@@ -51,17 +43,18 @@ export function elegirSalida({p,parent,node,graph,compact=false}={}){
  if(!parent?.parent||node?.parent!==parent.id||!p?.nodes?.includes(node))return;
  // Las palabras ya arrastradas conservan el enrutamiento móvil de ruta().
  if(node.dx||node.dy||node.route)return;
- const origin=graph?.map?.get?.(parent.id);
+ // Un grupo recién creado todavía no tiene elemento en pantalla.
+ const origin=graph?.map?.get?.(parent.id)??graph?.map?.get?.(p.nodes[0].id);
  if(!origin?.w||!origin.h||!Number.isFinite(origin.x)||!Number.isFinite(origin.y))return;
  const sizes=medidas(p,graph,compact);
  const root=p.nodes[0].id,nested=parent.parent!==root,stacked=compact&&!nested;
- let best=Infinity,result;
+ let best,result;
  for(const exit of ['auto',...Object.keys(axes)]){
   const auto=exit==='auto';
   const page=auto?p:{...p,nodes:p.nodes.map(n=>n===node?{...n,route:{exit}}:n)};
   const {map,visible,bounds}=layout(page,sizes,compact);
   const a=map.get(parent.id),b=map.get(node.id),prev=map.get(parent.parent);
-  if(!Number.isFinite(b?.x))return;
+  if(!Number.isFinite(b?.x)||b.etapa)return;
   const side=auto?(stacked?'bottom':b.n.side===1?'right':'left'):exit;
   const vert=vertical(side),stem=nested&&side===(a.n.side===1?'right':'left');
   const [x,y]=edgePort(a,side,stem?29:0),[u,v]=edgePort(b,opposite[side],vert?0:compact?10:12);
@@ -70,23 +63,45 @@ export function elegirSalida({p,parent,node,graph,compact=false}={}){
   // La salida móvil natural bordea la columna por fuera de las etiquetas.
   const path=auto&&stacked?[]:recorrido(x,y,u,v,side,style);
   const label=etiqueta(b,map,root,compact);
-  // Una palabra tapada pesa más que una línea larga. Ante un empate se
-  // conserva el tallo compartido de Auto y el reparto en columnas del móvil.
+  const centro=map.get(root),distancia=radio(a,centro);
+  const proyeccion=((b.x-a.x)*(a.x-centro.x)+(b.y-a.y)*(a.y-centro.y))/(distancia||1);
+  let tapadas=0,cruces=0,regresan=0;
   let score=Math.hypot(x-u,y-v)+(auto?0:48);
+  score+=Math.max(0,-proyeccion);
   if(prev&&side===naturalSide(a,prev))score+=600;
   if(compact&&graph.bounds?.w)score+=Math.max(0,bounds.w-graph.bounds.w)*.22;
   for(const q of visible){
-   if(q===a||q===b)continue;
+   if(q===b)continue;
    const c=etiqueta(q,map,root,compact);
-   if(label.l<c.r+8&&label.r>c.l-8&&label.t<c.b+8&&label.b>c.t-8)score+=3000;
-   if(path.some((pt,i)=>i>0&&cruza(path[i-1],pt,c)))score+=1200;
+   if(label.l<c.r+8&&label.r>c.l-8&&label.t<c.b+8&&label.b>c.t-8)tapadas++;
+   if(q===a)continue;
+   if(path.some((pt,i)=>i>0&&cruza(path[i-1],pt,c)))cruces++;
+   // La fila superior o inferior se centra de nuevo al crecer. Contar
+   // también a los hermanos que la nueva palabra empujaría hacia adentro.
+   if(q.n.parent===a.n.id&&!q.n.dx&&!q.n.dy&&radio(q,centro)<distancia)regresan++;
   }
-  // La salida natural ya es breve y está despejada.
-  if(auto&&score<=(compact?72:92))return;
-  if(score<best){
-   best=score;
+  // Orden estricto: espacio libre, crecimiento hacia afuera, trazo despejado
+  // y, entre opciones equivalentes, la línea más corta.
+  const vuelve=radio(b,centro)<distancia?1:0;
+  if(auto&&!tapadas&&!vuelve&&!regresan&&!cruces&&proyeccion>=0&&score<=(compact?72:92))return;
+  const costo=[tapadas,vuelve,regresan,cruces,score];
+  const dif=best?costo.findIndex((x,i)=>x!==best[i]):-1;
+  if(!best||dif>=0&&costo[dif]<best[dif]){
+   best=costo;
    result=auto?undefined:{exit,style};
   }
  }
  return result;
+}
+
+export function ubicarNuevas(p,anteriores,graph,compact){
+ const mapa=new Map(p.nodes.map(n=>[n.id,n]));
+ for(const node of p.nodes){
+  // Un grupo comparte la columna de salida. Sus miembros conservan la
+  // orientación automática para seguir al grupo si se mueve después.
+  if(!node.parent||node.agrupado||anteriores.get(node.id)===node.parent)continue;
+  const parent=mapa.get(node.parent);
+  const salida=elegirSalida({p,parent,node,graph,compact});
+  if(salida)node.route=salida;
+ }
 }
