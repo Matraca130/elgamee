@@ -1,8 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ubicarPunto} from '../dist/mapa-puntos-libres.js';
+import {puntosLibres,ubicarPunto} from '../dist/mapa-puntos-libres.js';
 
 const choca=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+
+test('sólo guardar un punto nuevo y confirmar su eliminación activan el púlsar',t=>{
+ const pagina={},controles=new Map(),botones=[],luces=[];
+ let activo=true,reducido=false,id=0;
+ function elemento(){
+  const hijos=new Map(),propiedades=new Map();
+  return {
+   style:{setProperty:(k,v)=>propiedades.set(k,v),getPropertyValue:k=>propiedades.get(k)},dataset:{},
+   querySelector(k){if(!hijos.has(k))hijos.set(k,elemento());return hijos.get(k)},
+   querySelectorAll:()=>[],matches:()=>activo,addEventListener(){},setAttribute(){},focus(){},
+   getBoundingClientRect:()=>({left:10,top:20,width:18,height:18}),
+   close(){this.open=false},showModal(){this.open=true},remove(){this.eliminado=true},
+   append(el){if(el.className==='pl-pulsar')luces.push({el,padre:this});else botones.push(el)}
+  };
+ }
+ const buscar=k=>{if(!controles.has(k))controles.set(k,elemento());return controles.get(k)};
+ const entorno={
+  document:{getElementById:buscar,querySelector:()=>null,createElement:elemento},
+  window:elemento(),innerWidth:1200,innerHeight:800,matchMedia:()=>({matches:reducido}),
+  ResizeObserver:class{observe(){}},requestAnimationFrame:()=>1,cancelAnimationFrame(){}
+ };
+ for(const [k,v] of Object.entries(entorno)){
+  const previo=Object.getOwnPropertyDescriptor(globalThis,k);
+  Object.defineProperty(globalThis,k,{configurable:true,value:v});
+  t.after(()=>previo?Object.defineProperty(globalThis,k,previo):delete globalThis[k]);
+ }
+ const vista=puntosLibres({page:()=>pagina,uid:()=>String(++id),guardar:cambio=>cambio()});
+ const guardar=()=>{
+  buscar('pl-palabra').value='Sol';
+  buscar('pl-editor').querySelector('form').onsubmit({preventDefault(){}});
+ };
+ const agregar=()=>{buscar('pl-nuevo').onclick();guardar()};
+ vista.actualizar();agregar();vista.actualizar();
+ assert.equal(luces.length,1);
+ assert.equal(luces[0].padre,botones[0].querySelector('i'));
+ luces[0].el.onanimationend();
+ assert.ok(luces[0].el.eliminado);
+ botones[0].onclick({});guardar();
+ botones[0].onclick({});buscar('pl-eliminar').onclick();
+ assert.equal(luces.length,1);
+ buscar('pl-eliminar').onclick();
+ assert.equal(luces.length,2);
+ assert.equal(luces[1].padre,buscar('puntos-libres'));
+ assert.equal(pagina.puntosLibres,undefined);
+ luces[1].el.onanimationend();
+ activo=false;agregar();
+ activo=true;reducido=true;agregar();
+ reducido=false;document.hidden=true;agregar();
+ assert.equal(luces.length,2);
+});
 
 test('los cinco puntos empiezan separados debajo de Punto libre en el margen derecho',()=>{
  const area={w:1220,h:620},usados=[{x:1080,y:0,w:140,h:36}];

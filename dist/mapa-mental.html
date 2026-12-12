@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./mapa-chat.css?v=gpt-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=palavra-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
-<link rel="stylesheet" href="./mapa-efeitos.css?v=sistema-1">
+<link rel="stylesheet" href="./mapa-efeitos.css?v=cosmos-1">
 <link rel="stylesheet" href="./mapa-tempo.css?v=tempo-final-3">
 <link rel="stylesheet" href="./mapa-personajes.css?v=niveles-1">
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
@@ -37,9 +37,9 @@
 <link rel="stylesheet" href="./mapa-simular.css?v=recorrido-1">
 <link rel="stylesheet" href="./mapa-explorar.css?v=subciclos-1">
 <link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
-<link rel="stylesheet" href="./mapa-puntos-libres.css">
+<link rel="stylesheet" href="./mapa-puntos-libres.css?v=cosmos-1">
 <link rel="stylesheet" href="./mapa-digitar.css?v=recorrido-1">
-<script type="module" src="./mapa-mental.js?v=subciclos-1"></script>
+<script type="module" src="./mapa-mental.js?v=cosmos-1"></script>
 </head>
 <body>
 <header>
@@ -143,7 +143,8 @@
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="stars" aria-hidden="true"></div>
   <div id="time-alert" aria-hidden="true" hidden></div>
-  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="nodes"></div></div>
+  <div id="poeira" aria-hidden="true"></div>
+  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
   <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
    <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
    <button type="button" data-atajo="palabra" data-i="plus"></button>
@@ -374,6 +375,7 @@
  <div class="fx-head fx-motion"><strong>Animações</strong><button type="button" id="fx-play"></button></div>
  <p id="fx-reduced" hidden>O movimento está reduzido nas configurações do dispositivo.</p>
  <div id="fx-layers">
+  <button type="button" role="switch" data-layer="cosmos">Efeitos cósmicos ao criar e apagar</button>
   <button type="button" role="switch" data-layer="flow">Luzes nos ramos</button>
   <button type="button" role="switch" data-layer="orbit">Órbitas</button>
   <button type="button" role="switch" data-layer="stars">Estrelas de fundo</button>

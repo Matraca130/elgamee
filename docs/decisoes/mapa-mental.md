@@ -142,6 +142,10 @@ O navegador relê as páginas ativas para reconhecer os termos. As preferências
 
 ### Gestos e fluidez
 
+Em **Efeitos → Efeitos cósmicos ao criar e apagar**, ative ou desative as transições de edição. Um cometa percorre a ligação do ramo e uma órbita se abre ao redor do tema. Uma palavra forma uma constelação. Um detalhe ganha uma pequena espiral, uma etapa recebe um traço de luz e um ponto livre pulsa. O identificador define o ritmo, a inclinação e o desenho das estrelas, sem consultar o texto. A cor acompanha o ramo. Ao confirmar uma exclusão, a luz se desfaz na posição que o título ocupava.
+
+O mapa compara os identificadores salvos, inclusive os dos ramos recolhidos. Abertura de página, sincronização, rascunho cancelado e mudança de visibilidade não simulam uma edição. Enter e Tab conservam o efeito na nova posição da palavra. Em lote, cada título faz sua transição. Até quatro constelações aparecem por vez, ou duas no mapa denso. Confira a troca de rascunhos, o zoom e os limites em `tests/mapa-cosmos.test.mjs` e `tests/mapa-efeitos-rendimento.test.mjs`.
+
 Ao selecionar uma palavra, marcá-la como essencial, mudar o tamanho ou sinalizar uma dúvida, o próprio título dá uma resposta breve. Ao criar ou remover uma conexão, observe o traçado. O contorno que aparece depois de uma exclusão é temporário e não contém uma cópia do texto. Digitar ou cancelar um rascunho deixa o cursor estável.
 
 Arrastar, usar a roda do mouse, fazer pinça e percorrer o minimapa atualizam a posição a cada quadro. A barra de ações e o desenho do minimapa são reaproveitados. O zoom por botão e o enquadramento têm uma transição de 165 ms que pode ser interrompida pelo próximo gesto. Ao mover um ramo, a decoração pausa até o fim do gesto.

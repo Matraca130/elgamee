@@ -6,7 +6,7 @@
 }
 #board[data-palette=pastel]{--intensity:.67}
 #board[data-palette=classic]{--intensity:.23;background-color:#0c101b}
-#stars,#lights,#stars i,#lights i,.fx-burst{pointer-events:none;position:absolute}
+#stars,#lights,#stars i,#lights i{pointer-events:none;position:absolute}
 #stars{inset:0;overflow:hidden;opacity:var(--intensity);background:
  radial-gradient(ellipse at 12% 30%,#7641ff14,transparent 37%),
  radial-gradient(ellipse at 92% 23%,#09fcd111,transparent 33%),
@@ -14,7 +14,7 @@
 #stars i{display:none;width:3px;height:3px;color:var(--tone);border-radius:50%;box-shadow:0 0 8px 1px currentColor;background:currentColor}
 #stars i:nth-child(4n){width:9px;height:9px}
 #stars i:nth-child(3n){width:2px;height:2px;color:#fdf9ff}
-#stars i:nth-child(4n),.fx-burst i:nth-child(even){
+#stars i:nth-child(4n){
  clip-path:polygon(50% 0,62% 36%,100% 50%,62% 63%,50% 100%,37% 64%,0 50%,37% 36%)
 }
 .fx-stars #stars i{display:block;animation:map-twinkle 5s ease-in-out infinite alternate}
@@ -178,17 +178,145 @@
   & svg{opacity:.78}
  }
 }
-.fx-burst{width:0;height:0;top:50%;left:0;z-index:3}
-.node.right .fx-burst,.compact .node .fx-burst{left:auto;right:0}
-.fx-active .fx-burst i{
- width:5px;height:5px;position:absolute;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);
- --alcance:36px;animation:map-burst .52s cubic-bezier(.19,.64,.33,1) both
+/* Efeitos curtos de edição, entre as linhas e os títulos. */
+#cosmos,#poeira,.astro-evento,.astro-foco,.astro-cometa,.astro-estrela{
+ position:absolute;left:0;top:0;pointer-events:none;user-select:none
 }
-.fx-active .fx-burst i:nth-child(even){width:10px;height:10px;background:#fff;--alcance:46px;animation-delay:.045s}
-@keyframes map-burst{
- 0%{transform:rotate(var(--angle)) translateX(6px) scale(.35);opacity:0}
- 18%{opacity:1;transform:rotate(var(--angle)) translateX(19px) scale(1)}
- 100%{transform:rotate(var(--angle)) translateX(var(--alcance)) scale(.2);opacity:0}
+#cosmos,#poeira,.astro-evento{width:0;height:0;transform-origin:0 0}
+#board:is(:not(.fx-cosmos),.fx-hidden,.dragging) :is(#cosmos,#poeira){display:none}
+@media(prefers-reduced-motion:reduce){#cosmos,#poeira{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-active.fx-cosmos:not(.dragging,.fx-hidden) .astro-titulo{
+  animation:astro-pouso var(--pouso-tempo) cubic-bezier(.18,.76,.28,1) var(--pouso-fase) both
+ }
+}
+@keyframes astro-pouso{
+ from{translate:var(--pouso-x) var(--pouso-y);scale:.92;opacity:.7}
+ to{translate:0 0;scale:1;opacity:1}
+}
+.astro-evento{
+ color:var(--c);--claro:color-mix(in srgb,var(--c) 38%,white);
+ --bruma:color-mix(in srgb,var(--c) 26%,transparent);
+ --curva:cubic-bezier(.17,.68,.26,1)
+}
+.astro-cometa{display:none}
+@supports (offset-path:path("M0 0L1 1")){
+ #board.fx-flow .astro-cometa:not([hidden]){
+  display:block;width:8px;height:8px;background:white;border-radius:50%;
+  box-shadow:0 0 3px white,0 0 9px 2px var(--c),0 0 23px 5px var(--c);
+  offset-rotate:auto;animation:astro-viajar calc(var(--dur) * .52) cubic-bezier(.32,.04,.2,.96) both
+ }
+ .astro-cometa:before{
+  content:"";position:absolute;right:3px;top:1px;height:6px;width:34px;border-radius:50%;
+  background:linear-gradient(90deg,transparent,var(--c) 66%,white);
+  clip-path:polygon(0 52%,95% 0,100% 100%)
+ }
+}
+@keyframes astro-viajar{
+ 0%{offset-distance:0%;opacity:0}
+ 22%,78%{opacity:1}
+ 100%{offset-distance:100%;opacity:0}
+}
+.astro-foco{transform:translate(-50%,-50%);opacity:calc(.65 + var(--intensity) * .35)}
+.astro-foco:before,.astro-foco:after{content:"";position:absolute;pointer-events:none}
+.astro-foco:before{
+ inset:-25px -32px;border-radius:50%;
+ background:radial-gradient(ellipse,var(--bruma),transparent 70%);
+ animation:astro-nebulosa var(--dur) var(--curva) both
+}
+@keyframes astro-nebulosa{
+ 0%{transform:scale(.35);opacity:0}
+ 40%{opacity:1}
+ to{transform:scale(1.35);opacity:0}
+}
+.astro-estrela{
+ width:4px;height:4px;translate:-50% -50%;border-radius:50%;
+ background:var(--claro);box-shadow:0 0 5px 1px var(--c);
+ animation:astro-acender calc(var(--dur) * .82) var(--curva) var(--espera) both
+}
+.astro-estrela:nth-of-type(3n+1){
+ width:13px;height:13px;background:white;
+ clip-path:polygon(50% 0,60% 37%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 37%)
+}
+.astro-estrela:nth-of-type(4n){width:2.5px;height:2.5px}
+@keyframes astro-acender{
+ from{transform:translate(var(--dx),var(--dy)) scale(.2) rotate(-55deg);opacity:0}
+ 46%{opacity:1;transform:translate(0,0) scale(1.14) rotate(0deg)}
+ 66%{opacity:.9}
+ to{transform:scale(.25);opacity:0}
+}
+[data-ritmo=irradiar] .astro-estrela{animation-name:astro-irradiar}
+[data-ritmo=cintilar] .astro-estrela{animation-name:astro-cintilar}
+@keyframes astro-irradiar{
+ from{transform:scale(.2);opacity:0}
+ 32%{transform:scale(1.25);opacity:1}
+ to{transform:translate(var(--dx),var(--dy)) rotate(40deg) scale(.25);opacity:0}
+}
+@keyframes astro-cintilar{
+ from{transform:translateY(6px) rotate(38deg) scale(.3);opacity:0}
+ 35%{transform:scale(1.15);opacity:1}
+ 65%{transform:translateY(-2px) scale(.78);opacity:.85}
+ to{transform:translateY(-10px) scale(.1);opacity:0}
+}
+/* Uma órbita inclinada se abre ao redor de um novo ramo principal. */
+#board.fx-orbit .astro-ramo .astro-foco:after{
+ inset:-3px -8px;border-radius:50%;border:1.5px solid var(--bruma);
+ border-top-color:var(--claro);border-bottom-color:var(--c);
+ box-shadow:0 0 14px var(--bruma),inset 0 0 10px var(--bruma);
+ animation:astro-orbita var(--dur) var(--curva) both
+}
+@keyframes astro-orbita{
+ from{opacity:0;transform:rotate(calc(var(--giro) * -3)) scale(.6,.22)}
+ 45%{opacity:1;transform:rotate(var(--giro)) scale(1)}
+ to{opacity:0;transform:rotate(calc(var(--giro) * 1.6)) scale(1.1,1.23)}
+}
+/* A palavra traça a própria constelação. O detalhe gira antes de se assentar. */
+.astro-traco{
+ position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--claro);
+ stroke-linejoin:round;stroke-linecap:round;stroke-width:1.15
+}
+.astro-traco path{
+ vector-effect:non-scaling-stroke;stroke-dasharray:1 1;
+ animation:astro-ligar var(--dur) ease-out both
+}
+@keyframes astro-ligar{
+ from{stroke-dashoffset:1;opacity:0}
+ 45%{stroke-dashoffset:0;opacity:.7}
+ to{stroke-dashoffset:0;opacity:0}
+}
+.astro-detalhe .astro-foco{animation:astro-espiral var(--dur) var(--curva) both}
+@keyframes astro-espiral{
+ from{transform:translate(-50%,-50%) rotate(calc(var(--giro) * 5)) scale(.54)}
+ 60%{transform:translate(-50%,-50%) rotate(calc(var(--giro) * -.5)) scale(1.08)}
+ to{transform:translate(-50%,-50%) rotate(0) scale(1)}
+}
+.astro-passo .astro-foco:after{
+ inset:auto 0 -3px;height:2px;border-radius:100%;transform-origin:left;
+ background:linear-gradient(90deg,transparent,var(--c),white);box-shadow:0 0 9px var(--c);
+ animation:astro-passo var(--dur) ease-out both
+}
+@keyframes astro-passo{
+ from{transform:scaleX(0);opacity:0}
+ 54%{transform:scaleX(1);opacity:1}
+ to{transform:scaleX(1);opacity:0}
+}
+/* A borda se fecha no lugar exato da exclusão e os grãos se dispersam. */
+.astro-saida .astro-foco:before{animation-direction:reverse}
+.astro-saida .astro-foco:after{
+ inset:-3px -7px;border:1.5px solid var(--claro);border-radius:50%;
+ box-shadow:0 0 16px var(--bruma),inset 0 0 16px var(--bruma);
+ animation:astro-recolher calc(.72 * var(--dur)) cubic-bezier(.4,0,.44,1) both
+}
+@keyframes astro-recolher{
+ from{opacity:.94;transform:rotate(0) scale(1)}
+ 52%{opacity:.8}
+ to{opacity:0;transform:rotate(calc(var(--giro) * 2)) scale(.1,.01)}
+}
+.astro-saida .astro-estrela{animation-name:astro-poeira}
+@keyframes astro-poeira{
+ from{opacity:.4;transform:scale(.5)}
+ 24%{opacity:1}
+ to{opacity:0;transform:translate(calc(1.7 * var(--dx)),calc(1.7 * var(--dy))) rotate(68deg) scale(.1)}
 }
 #board.fx-active #nodes .halo,#board.fx-active #nodes .halo:before,#board.fx-active #nodes .halo:after{animation-delay:var(--map-phase,0ms)}
 /* O gesto acompanha o ponteiro. Só a decoração de fundo faz uma pausa. */
