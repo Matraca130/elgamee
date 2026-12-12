@@ -1,77 +1,82 @@
-// Coordenadas do disco antes da inclinação. A semente fixa o sentido,
-// as nuvens e as estrelas quando o céu é redesenhado.
+// Una misma escala de 300 unidades para las texturas del plano y del fondo.
+// Se genera solo al montar cada galaxia. La vista mueve la textura ya pintada.
+export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro},opacidad=1){
+ const azar=()=>((semente=(Math.imul(semente,1664525)+1013904223)>>>0)/4294967296);
+ const ruido=()=>azar()+azar()+azar()-1.5;
+ const fase=azar()*2*Math.PI;
+ function nube(x,y,r,color,alfa){
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color);
+  g.addColorStop(.32,color+'82');
+  g.addColorStop(.7,color+'19');
+  g.addColorStop(1,color+'00');
+  ctx.globalAlpha=alfa*opacidad;
+  ctx.fillStyle=g;
+  ctx.fillRect(x-r,y-r,2*r,2*r);
+ }
+
+ nube(0,0,148,nevoa,.36);
+ nube(0,0,109,centro,.28);
+ const pasos=240/bracos;
+ const puntos=[];
+ for(let i=0;i<bracos;i++){
+  const inicio=fase+2*Math.PI*i/bracos+.23*ruido();
+  const largo=i===0?124:93+azar()*32;
+  const fuerza=i===0?1:.72+azar()*.28;
+  const paso=volta*(1+.065*ruido());
+  for(let j=0;j<pasos;j++){
+   const t=(j+azar())/pasos,r=9+t*largo;
+   const a=inicio+paso*Math.log(t+.13)+.125*Math.sin(13*t+inicio)+.045*Math.cos(42*t+i);
+   const ux=Math.cos(a),uy=Math.sin(a);
+   const ancho=7+14*t+2*Math.sin(22*t+inicio);
+   const luz=fuerza*(1-t*t)*(.7+.16*Math.sin(31*t+inicio)+.14*Math.cos(72*t+i));
+   // Cada segmento tiene un campo difuso, más ancho que los cúmulos jóvenes.
+   const x=ux*r,y=uy*r;
+   if(j%3===0)nube(x,y,ancho*(1.9+.7*azar()),nevoa,.52*luz);
+   const d=r+ruido()*ancho*.95;
+   const color=azar()<.14?'#ff8caa':gas;
+   nube(ux*d,uy*d,ancho*(.32+.99*azar()),color,.64*luz);
+   puntos.push({x,y,ux,uy,ancho,luz,color});
+  }
+ }
+ // Vetas de absorción en la cara interior de cada brazo. Se interrumpen
+ // a distinta escala para evitar una línea continua alrededor del núcleo.
+ for(const {x,y,ux,uy,ancho,luz} of puntos){
+  const d=ancho*(.4+.49*ruido());
+  nube(x-ux*d,y-uy*d,ancho*(.19+.56*azar()),'#0b0d20',luz*.86);
+ }
+ const estrellas=[centro,gas,'#cadcff','#fffbf4'];
+ for(const {x,y,ux,uy,ancho,luz,color} of puntos){
+  const d=ancho*(.14+.53*ruido());
+  const cx=x+d*ux,cy=y+d*uy;
+  nube(cx,cy,ancho*(.1+azar()*.48),color,luz*.74);
+  for(let k=0;k<13;k++){
+   const dispersion=ancho*(k<4 ? .32 : k<9 ? 1.18 : 3.8);
+   const ex=cx+ruido()*dispersion,ey=cy+ruido()*dispersion;
+   const r=.31+azar()**4*1.29;
+   if(r>1.36&&k<7)nube(ex,ey,3+azar()*3,color,.9*luz);
+   ctx.globalAlpha=opacidad*luz*(.54+.46*azar());
+   ctx.fillStyle=estrellas[k%4];
+   ctx.fillRect(ex,ey,r,r);
+  }
+ }
+ nube(0,0,66,centro,.29);
+ nube(0,0,34,centro,.46);
+ ctx.globalCompositeOperation='lighter';
+ nube(0,0,22,centro,.46);
+ nube(0,0,8,'#fff9e9',.67);
+}
+
+// El perfil y la inclinación del disco se conservan al redibujar el cielo.
 export function espiral(ctx,x,y,r,angulo,semilla){
  if(!(r>0))return;
- let estado=Math.imul(semilla|0,0x9e3779b1)^((semilla%1)*4294967296);
- function sorteio(){
-  estado=(Math.imul(estado,1664525)+1013904223)>>>0;
-  return estado/4294967296;
- }
- const ruido=()=>sorteio()+sorteio()+sorteio()-1.5;
- const fase=sorteio()*Math.PI*2;
- const abertura=(sorteio()<.5?1:-1)*(3.42+sorteio()*.92);
- const inclinacao=.58+sorteio()*.13;
- const opacidade=ctx.globalAlpha;
+ const perfil=semilla%2
+  ? {bracos:4,volta:-3.21,nevoa:'#6d47ba',gas:'#aca5ff',centro:'#ffb680'}
+  : {bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
  ctx.save();
  ctx.translate(x,y);
  ctx.rotate(angulo);
- ctx.scale(r/150,r/150);
- ctx.globalCompositeOperation='lighter';
-
- function luz(px,py,raio,cor,a){
-  const g=ctx.createRadialGradient(px,py,0,px,py,raio);
-  g.addColorStop(0,cor);
-  g.addColorStop(.38,cor+'79');
-  g.addColorStop(1,cor+'00');
-  ctx.fillStyle=g;
-  ctx.globalAlpha=a*opacidade;
-  ctx.fillRect(px-raio,py-raio,raio*2,raio*2);
- }
- ctx.save();
- ctx.scale(1,inclinacao);
- luz(0,0,150,'#454fba',.31);
- luz(0,0,93,'#7965d3',.15);
- ctx.restore();
-
- const estrelas=['#b1d2ff','#99aaff','#dacbff','#ffecde'];
- for(let braco=0;braco<4;braco++){
-  const inicio=fase+braco*Math.PI/2;
-  const comprimento=.82+.16*sorteio();
-  const forca=braco%2 ? .72 : 1;
-  // Espiral logarítmica com pequenas variações de densidade e largura.
-  for(let i=0;i<80;i++){
-   const t=(i+sorteio())/80;
-   const d=.043+comprimento*t;
-   const a=inicio+abertura*Math.log1p(3.7*d)+.05*Math.sin(16*d+inicio)+.02*Math.cos(32*d);
-   const px=142*d*Math.cos(a);
-   const py=142*d*Math.sin(a)*inclinacao;
-   const largura=4+16*d;
-   const intensidade=forca*(.5+.5*sorteio())*(1-t*t*t)*Math.min(1,d*4.5);
-   luz(px,py,largura*(1.15+sorteio()*.72),braco%2?'#ad65ff':'#5279ff',.12*intensidade);
-   // Uma faixa estreita de estrelas jovens acompanha o lado interno.
-   const faixa=1-.085*(1+Math.sin(9*d+inicio));
-   luz(px*faixa,py*faixa,largura*.56,'#c3d8ff',.21*intensidade);
-   if(i%4===0){
-    luz(px+ruido()*largura,py+ruido()*largura*inclinacao,largura*.78,
-        sorteio()<.24?'#ff82d2':'#6ad4ff',.4*intensidade);
-   }
-   for(let j=0;j<9;j++){
-    const espalhar=largura*(j<5 ? .53 : 2.15);
-    const ex=px+ruido()*espalhar;
-    const ey=py+ruido()*espalhar*inclinacao;
-    const tamanho=.36+sorteio()**4*1.16;
-    const cor=estrelas[Math.floor(sorteio()*estrelas.length)];
-    if(tamanho>1.4)luz(ex,ey,3.5,cor,.38*intensidade);
-    ctx.globalAlpha=opacidade*intensidade*(.35+.65*sorteio());
-    ctx.fillStyle=cor;
-    ctx.fillRect(ex,ey,tamanho,tamanho);
-   }
-  }
- }
- // Bojo mais arredondado que o disco, em tons quentes.
- ctx.scale(1,.82);
- luz(0,0,41,'#ff9543',.69);
- luz(0,0,21,'#ffab53',.68);
- luz(0,0,9,'#fff7c4',.92);
+ ctx.scale(r/150,r/150*(semilla%2 ? .76 : .48));
+ pintarDisco(ctx,{...perfil,semente:semilla},ctx.globalAlpha);
  ctx.restore();
 }

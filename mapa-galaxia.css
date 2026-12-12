@@ -58,12 +58,16 @@ main #hint,main #notice{background:#202449;border-color:#514f80;color:#f2eeff}
  #board .node.draft.leaf::before,#board #stars .constelaciones circle{animation:none!important}
 }
 
-/* La distancia se lee por el tamaño y el brillo. Cada centro es fijo en pantalla. */
+/* El puntero desplaza estas capas respecto de la pantalla, nunca del mapa. */
 #stars .astro-distante{position:absolute;pointer-events:none;height:auto;aspect-ratio:1;translate:-50% -50%}
 #stars .sistema{left:87%;top:20.5%;width:min(26%,37vh,405px)}
 #stars .planetas{left:8%;top:75%;width:min(16%,24vh,248px)}
 #stars .espiral{left:9%;top:19%;width:min(40%,59vh,560px)}
 #stars .hermana{left:88%;top:80%;width:min(23%,36vh,320px)}
+@media(min-width:900px) and (min-height:730px){
+ #stars .sistema{left:84%;top:max(16.5%,132px)}
+ #stars .planetas{left:17%;top:81%}
+}
 #board.fx-active:not(.fx-interacting,.dragging,.fx-hidden) #stars .astro-distante{
  transition:opacity .3s ease-out
 }
