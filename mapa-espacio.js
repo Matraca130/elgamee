@@ -1,4 +1,4 @@
-import {caja} from './mapa-recorrido.js';
+import {caja} from './mapa-recorrido.js?v=essencial-1';
 import {direction,vertical} from './mapa-trazos.js';
 
 // El centro del mapa puede haberse arrastrado. La etiqueta y su lado
@@ -17,8 +17,11 @@ function espacio(q,g,compact){
  // El puerto de conexión puede estar dentro de la caja del texto. Para
  // ubicar palabras reservamos el alto entero, incluidos los controles.
  const tema=q.n.parent===g.visible[0].n.id&&!q.etapa;
- b.t=Math.min(b.t,q.y-q.h/2-(tema||!q.n.parent?17:0));
- b.b=Math.max(b.b,q.y+q.h/2);
+ // La estrella de la hoja con hijos aparece abajo para dejar libre el control.
+ const debajo=q.n.pulse&&!tema&&q.n.parent&&!q.etapa&&(q.kids.length||q.n.collapsed);
+ const arriba=tema||!q.n.parent?17:q.n.pulse&&!debajo?16:0;
+ b.t=Math.min(b.t,q.y-q.h/2-arriba);
+ b.b=Math.max(b.b,q.y+q.h/2+(debajo?16:0));
  if(tema){b.l-=12;b.r+=12}
  if(!tema&&!q.etapa&&(q.kids.length||q.n.collapsed)&&q.n.parent){
   if(q.n.side<0)b.l-=9;else b.r+=9;
