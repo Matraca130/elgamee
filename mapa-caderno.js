@@ -47,7 +47,16 @@ function visibleRows(p,selected){
 
 export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,prepareLink,refreshPoints,corVisivel=n=>topicColor(n.color)}){
  let active=null,glow=null,pending=null,section='lists',lastDual;
- let width=readPref('largura'),height=readPref('altura');
+ const larguraInicial=readPref('largura'),alturaInicial=readPref('altura');
+ let width=larguraInicial,height=alturaInicial,dimensoes={},aoAjustar;
+ function configurarPainel(dados,aoSalvar){
+  aoAjustar=aoSalvar;
+  dimensoes=dados||{};
+  const area=panel.parentElement.getBoundingClientRect();
+  width=dimensoes.largura?area.width*dimensoes.largura:larguraInicial;
+  height=dimensoes.altura?area.height*dimensoes.altura:alturaInicial;
+  if(!panel.hidden)sizePanel();
+ }
  const concealed=new Set(),cache=new Map(),slots=new Map(),panes=[];
  let links,focusRow=null;
  const roles=['Explicación','Punto clave'];
@@ -114,7 +123,13 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
  function resizePanel(value,persist){
   if(phone.matches)height=value;else width=value;
   const next=sizePanel();
-  if(persist)setPref(phone.matches?'altura':'largura',next);
+  if(persist){
+   const eixo=phone.matches?'altura':'largura';
+   if(!aoAjustar){setPref(eixo,next);return}
+   const area=panel.parentElement.getBoundingClientRect();
+   dimensoes={...dimensoes,[eixo]:value?next/Math.max(1,phone.matches?area.height:area.width):0};
+   aoAjustar(dimensoes);
+  }
  }
  drag(outer,e=>{
   const initial=sizePanel();
@@ -588,5 +603,5 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   sizePanel();paint();
  }
  function close(){cancel();clearGlow();closeMenu();$('#board').classList.remove('from-memory')}
- return {draw,close,light,points,reveal,connectTo,cancel,setSection,isPicking:()=>!!pending};
+ return {draw,close,light,points,reveal,connectTo,cancel,setSection,configurarPainel,isPicking:()=>!!pending};
 }
