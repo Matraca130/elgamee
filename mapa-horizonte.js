@@ -1,4 +1,4 @@
-import {galaxiasMapa} from './mapa-galaxias.js?v=profundidad-1';
+import {galaxiasMapa} from './mapa-galaxias.js?v=solar-2';
 
 export function horizonteMapa(){
  let disco;
