@@ -45,7 +45,7 @@ function visibleRows(p,selected){
  return [...flags.map(n=>({id:n.id,flag:true,side:n.memorySide||0,title:n.title})),...p.memory];
 }
 
-export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,prepareLink,refreshPoints}){
+export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,prepareLink,refreshPoints,corVisivel=n=>topicColor(n.color)}){
  let active=null,glow=null,pending=null,section='lists',lastDual;
  let width=readPref('largura'),height=readPref('altura');
  const concealed=new Set(),cache=new Map(),slots=new Map(),panes=[];
@@ -461,7 +461,7 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   item.show.hidden=!off;
   root.dataset.topic=topic?.id||'';
   root.classList.toggle('connected',!!topic);
-  root.style.setProperty('--topic',topic?topicColor(topic.color):'#a2abbe');
+  root.style.setProperty('--topic',topic?corVisivel(topic):'#a2abbe');
   if(row.flag){
    // O mesmo botão mantém o foco e o vínculo quando a estrela muda no mapa.
    const estrela=!!find(page(),row.id)?.pulse;

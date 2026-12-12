@@ -37,6 +37,8 @@
 #board .fold:hover{background:var(--c);color:#080c1b}
 #board .leaf:before{background:color-mix(in srgb,var(--c) 62%,white);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent),0 0 13px color-mix(in srgb,var(--c) 74%,transparent)}
 #board .leaf:not(.forgot,.memory-glow,.memo-target) strong{color:color-mix(in srgb,var(--c) 14%,#f8f9ff)}
+#board:is([data-color-mode=keywords],[data-color-mode=level]) .leaf:not(.forgot,.memory-glow,.memo-target) strong{color:color-mix(in srgb,var(--c) 81%,white)}
+#board:is([data-color-mode=keywords],[data-color-mode=level]) .leaf.gv-membro:before{background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
 #board .leaf.selected:not(.memory-glow,.memo-target){background:color-mix(in srgb,var(--c) 11%,#0d1024)}
 #board .branch-glow{opacity:calc(.115 * var(--intensity))}
 #board .center .halo{
@@ -144,7 +146,7 @@
 #fx-open.fx-on i{color:#72fce5}
 #fx-open:is([aria-expanded=true],:hover){background:#352b60;border-color:#aa99ff}
 #fx-panel{
- position:fixed;width:min(320px,calc(100vw - 16px));z-index:12;overflow:auto;overscroll-behavior:contain;
+ position:fixed;width:min(368px,calc(100vw - 16px));z-index:12;overflow:auto;overscroll-behavior:contain;
  padding:15px 17px;border:1px solid #454a68;border-radius:17px;background:#14192bf9;
  color:#f7f7ff;box-shadow:0 15px 55px #010415ab,0 0 0 1px #080b1a88;backdrop-filter:blur(14px)
 }
@@ -157,7 +159,10 @@
 .fx-choices button{flex:1;gap:7px;padding:8px 4px;background:#0e1221;border:1px solid #303851;color:#cbd3e9;font-size:.88rem;font-weight:550}
 .fx-choices button:is(:hover,[aria-pressed=true]){background:#252444;color:white;border-color:#7972b9}
 .fx-choices button[aria-pressed=true]{background:#2d2854;border-color:#b39cff;box-shadow:0 0 0 1px #a78aff36}
-#fx-colors button{flex-direction:column;padding:11px 4px 7px}
+#fx-modes button,#fx-colors button{flex-direction:column;padding:11px 4px 7px}
+#fx-modes button{line-height:1.25;text-wrap:balance}
+#fx-modes svg{width:min(100%,68px);height:30px}
+#fx-panel #fx-mode-tip{font-size:.875rem;min-height:2.8em}
 #fx-colors span{display:flex;align-items:center}
 #fx-colors i{width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 1px #101427}
 #fx-colors i+i{margin-left:-2px}
