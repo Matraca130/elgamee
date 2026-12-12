@@ -194,10 +194,14 @@ function combinarRota(item,base,local,remote){
  if(route)out.route=route;else delete out.route;
  return out;
 }
+// Plegar o desplegar un tema al buscar no crea otro mapa en un equipo sin base.
+function sinPliegues(p){
+ return p.personaje?{...p,nodes:p.nodes.map(({collapsed,...n})=>n)}:p;
+}
 function conciliar(base,local,remote){
  if(!base?.nodes){
   // Sem base comum, aceitar somente diferenças de posição na mesma página.
-  if(semPosicao(local)===semPosicao(remote))return local;
+  if(semPosicao(sinPliegues(local))===semPosicao(sinPliegues(remote)))return local;
   return;
  }
  const l=partes(local),r=partes(remote);
@@ -291,9 +295,9 @@ function conciliar(base,local,remote){
 function preferirPreenchida(a,b){
  if(a.id!=='estudio-'+a.personaje||a.personaje!==b.personaje||!personajes.has(a.personaje))return;
  const [modelo]=readBook({v:1,pages:[fichaNueva(a.personaje)]}).pages;
- const original=JSON.stringify(modelo);
- if(JSON.stringify(a)===original)return b;
- if(JSON.stringify(b)===original)return a;
+ const original=JSON.stringify(sinPliegues(modelo));
+ if(JSON.stringify(sinPliegues(a))===original)return b;
+ if(JSON.stringify(sinPliegues(b))===original)return a;
 }
 
 export function mergeBooks(base,local,remote,uid,parts={},protegida){
@@ -360,9 +364,11 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}
  }
  meta=lerMeta();
+ const refletidas=[];
+ let baseDaAba=null;
  const show=(state,message)=>{if(mode!==state){mode=state;status(state,message)}};
  const saving=()=>show('saving','Sincronizando…');
- const done=()=>{dirtySince=null;show('account','Sincronizado')};
+ const done=()=>{dirtySince=null;refletidas.length=0;baseDaAba=null;show('account','Sincronizado')};
  const writeMeta=(userId,revision,sent)=>{
   meta={userId,revision,...sent};
   // Uma resposta atrasada vale para esta aba, mas não substitui a base
@@ -389,14 +395,35 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   timer=setTimeout(()=>sync(false),Math.max(0,delay));
   timer.unref?.();
  }
- function changed(){
+ function changed(refletida=false){
   if(blocked||stopped)return;
   hadLocal=true;
   const now=Date.now();
   dirtySince??=now;
-  editAt=Math.min(now+400,dirtySince+1600);
+  // A aba que escreveu envia primeiro. A outra ainda pode salvar o que
+  // recebeu caso o editor tenha sido fechado antes do envio.
+  editAt=refletida?now+poll:Math.min(now+400,dirtySince+1600);
   if(mode==='account'||mode==='large')saving();
   schedule();
+ }
+ // O evento storage traz o livro de outra aba. Nunca descartar uma edição
+ // própria, inclusive enquanto o PUT aguarda confirmação ou o editor está aberto.
+ function refletir(next){
+  if(blocked||editando()||movendo?.())return false;
+  const outra=lerMeta();
+  if(meta?.userId&&outra?.userId&&meta.userId!==outra.userId)return false;
+  const atual=fingerprint(fingerprints(readBook(getBook())));
+  if(refletidas.length){
+   if(atual!==refletidas.at(-1))return false;
+  }else if(meta?.pending||(meta?.base?atual!==fingerprint(meta.base):dirtySince!==null&&mode!=='signin'))return false;
+  // A próxima tecla pode chegar antes da confirmação da anterior. Guardar
+  // só as assinaturas observadas nesta sequência, sem notas ou imagens.
+  refletidas.push(fingerprint(fingerprints(next)));
+  if(refletidas.length>32)refletidas.shift();
+  if(outra?.userId&&outra.base&&Number.isSafeInteger(outra.revision)&&
+     outra.revision>(baseDaAba?.revision??meta?.revision??-1))baseDaAba=outra;
+  changed(true);
+  return true;
  }
  function wake(){
   if(doc?.visibilityState==='hidden')return;
@@ -415,7 +442,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   try{
    // A primeira leitura inclui o livro, mesmo com metadados persistidos.
    // Só depois de comparar a cópia local podemos aceitar a resposta abreviada.
-   const revision=full?null:meta?.revision;
+   const revision=full?null:meta?.revision,antesDaLeitura=baseDaAba;
    const path=revision==null?'/api/mapas':'/api/mapas?revision='+revision;
    const res=await fetchImpl(path,{credentials:'same-origin',cache:'no-store'});
    if(res.status===401){show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
@@ -423,7 +450,12 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    const data=await res.json();
    if(stopped||paused())return;
    if(!data.userId||!Number.isSafeInteger(data.revision)||data.revision<0)throw Error('invalid revision');
-   if(meta?.userId&&meta.userId!==data.userId){differentAccount();return}
+   if(meta?.userId&&meta.userId!==data.userId||baseDaAba&&baseDaAba.userId!==data.userId){differentAccount();return}
+   // Outra aba recebeu uma confirmação durante este GET. Reler antes de mesclar.
+   if(baseDaAba&&baseDaAba.revision>data.revision){
+    if(baseDaAba===antesDaLeitura)throw Error('invalid revision');
+    full=true;retryAt=Date.now()+150;return;
+   }
    // O gesto pode ter começado durante o GET. Não recriar nem enviar o mapa até soltá-lo.
    if(movendo?.()){retryAt=Date.now()+250;return}
    if(data.unchanged){
@@ -443,10 +475,11 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
     else {
      // Se a resposta do PUT se perdeu, o GET completo pode confirmar o envio
      // anterior. Uma edição feita depois dele continua pendente, sem conflito.
-     const recebida=fingerprints(remote);
-     const confirmado=meta?.userId===data.userId&&data.revision>meta.revision&&
-      meta.pending===fingerprint(recebida);
-     const prior=meta?.revision===data.revision||confirmado?{base:recebida}:meta;
+     const recebida=fingerprints(remote),assinatura=fingerprint(recebida);
+     const comum=baseDaAba&&baseDaAba.revision>(meta?.revision??-1)?baseDaAba:meta;
+     const confirmado=comum?.userId===data.userId&&data.revision>comum.revision&&
+      (comum.pending===assinatura||refletidas.includes(assinatura));
+     const prior=comum?.revision===data.revision||confirmado?{base:recebida}:comum;
      const result=mergeBooks(prior?.base||{},local,remote,uid,prior?.parts,protegida);
      merged=readBook(result.book);
      // Só a primeira leitura pode retomar a ficha de outro aparelho. Uma
@@ -459,7 +492,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
        merged.current=ativa.id;
       }
      }
-     if(result.conflicts)notice('Alterações diferentes foram preservadas. Confira as versões na aba ou em Todas as páginas.');
+     if(result.conflicts)notice('Se conservaron los cambios de ambos lados. Revisá Recuperar apuntes en el menú de guardado o la lista de páginas.');
     }
     if(JSON.stringify(merged)!==JSON.stringify(local)){
      setBook(merged);
@@ -485,8 +518,9 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    const response=await fetchImpl('/api/mapas',{method:'PUT',credentials:'same-origin',
     headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:data.userId,revision:data.revision,book:merged})});
    if(stopped)return;
-   // Um erro do proxy pode chegar depois de o servidor já ter gravado.
-   if([401,403,409,413].includes(response.status))writeMeta(data.userId,data.revision,anterior);
+   // No 409 outra aba pode ter enviado o mesmo livro primeiro. Só o GET
+   // completo, com a mesma assinatura, confirma esse envio.
+   if([401,403,413].includes(response.status))writeMeta(data.userId,data.revision,anterior);
    if(response.status===409){full=true;retryAt=Date.now()+150;return}
    if(response.status===401){full=true;show('signin','Entre para salvar na conta');retryAt=Date.now()+15000;return}
    if(response.status===403){differentAccount();return}
@@ -526,5 +560,5 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   win?.removeEventListener('focus',wake);
   doc?.removeEventListener('visibilitychange',wake);
  }
- return {start,stop,changed,status:()=>mode,syncNow:()=>sync()};
+ return {start,stop,changed,refletir,status:()=>mode,syncNow:()=>sync()};
 }
