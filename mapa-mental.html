@@ -14,12 +14,13 @@
 <link rel="stylesheet" href="./mapa-personajes.css">
 <link rel="stylesheet" href="./mapa-olvidos.css">
 <link rel="stylesheet" href="./mapa-ciclo.css">
-<link rel="stylesheet" href="./mapa-reagrupar.css">
+<link rel="stylesheet" href="./mapa-reagrupar.css?v=agrupar-3">
+<link rel="stylesheet" href="./mapa-grupo-previa.css">
 <link rel="stylesheet" href="./mapa-secuencia.css?v=tramo-1">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
 <link rel="stylesheet" href="./mapa-revisar.css">
-<script type="module" src="./mapa-mental.js?v=revisao-1"></script>
+<script type="module" src="./mapa-mental.js?v=agrupar-3"></script>
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -113,6 +114,20 @@
  <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
   <output aria-live="polite"></output>
   <button data-do="tramo-multi" lang="es" title="Conectar todas las etapas entre las dos palabras" hidden>Secuencia</button>
+  <button data-do="agrupar" aria-label="Agrupar" title="Agrupar seleção (G)" disabled><i data-i="folder"></i>Agrupar</button>
+  <div id="g-acoes" hidden>
+   <span id="g-ajuda" aria-live="polite"></span>
+   <button id="g-limpar" aria-label="Limpar" title="Limpar seleção">Limpar</button>
+   <div id="g-previa" hidden></div>
+   <div id="g-botoes">
+    <button id="g-trecho" aria-label="Intervalo" title="Marcar todas as palavras entre dois cliques">Intervalo</button>
+    <button id="g-faixa" hidden>Daqui em diante</button>
+    <button id="g-usar" aria-label="Usar existente" title="Escolher uma palavra do mapa como destino"><i data-i="scope"></i>Usar existente</button>
+    <button id="g-novo" aria-label="Novo grupo" title="Ver o grupo e confirmar sem digitar"><i data-i="plus"></i>Novo grupo</button>
+    <button id="g-voltar" hidden>Voltar</button>
+    <button id="g-mover" hidden><i data-i="folder"></i>Agrupar aqui</button>
+   </div>
+  </div>
   <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
   <button data-do="select" title="Sair da seleção (Esc)" data-i="close"></button>
  </div>
@@ -127,6 +142,7 @@
  <div class="shelf tools" role="toolbar" aria-label="Ferramentas do mapa">
   <button data-do="select" data-i="cursor" title="Selecionar e mover (V)" aria-pressed="true"></button>
   <button data-do="multi" title="Selecionar várias palavras (Shift + clique)" aria-controls="multi-bar"><i data-i="check"></i><span>Várias</span></button>
+  <button data-do="agrupar" class="g-abrir" aria-label="Agrupar" title="Agrupar palavras no mapa (G)" aria-controls="multi-bar"><i data-i="folder"></i><span>Agrupar</span></button>
   <button data-do="hand" data-i="hand" title="Mover o mapa (H)" aria-pressed="false"></button>
   <span class="hair"></span>
   <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>

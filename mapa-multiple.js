@@ -10,25 +10,30 @@ export function dentroDelMarco(cajas,inicio,fin,previos){
  return ids;
 }
 
-export function seleccionMultiple({board,grafo,barra,marco,cancelar}){
+export function seleccionMultiple({board,grafo,barra,marco,cancelar,aoMudar,permitido=()=>true}){
  const total=barra.querySelector('output'),boton=barra.querySelector('[data-do="delete"]');
+ const agrupar=barra.querySelector('[data-do="agrupar"]');
  let ids=new Set(),arrastre=null;
- function mostrar(siguientes){
-  cancelar();
+ function pintar(siguientes,forzar=false){
   for(const q of grafo().visible){
    const id=q.n.id;
-   if(ids.has(id)===siguientes.has(id))continue;
+   if(!forzar&&ids.has(id)===siguientes.has(id))continue;
    q.el.classList.toggle('multi-elegida',siguientes.has(id));
    if(siguientes.has(id))q.el.setAttribute('aria-pressed','true');
    else q.el.removeAttribute('aria-pressed');
   }
+ }
+ function mostrar(siguientes){
+  cancelar();pintar(siguientes);
   ids=siguientes;
   total.textContent=ids.size===0?'Clique nas palavras ou arraste':ids.size===1?'1 selecionada':ids.size+' selecionadas';
   boton.disabled=!ids.size;
-  barra.querySelector('[data-do="tramo-multi"]').hidden=ids.size!==2;
+  barra.querySelector('[data-do="tramo-multi"]').hidden=ids.size!==2||!!barra.classList?.contains('g-ativo');
+  if(agrupar)agrupar.disabled=!ids.size;
+  aoMudar?.(ids,!!arrastre);
  }
  function alternar(n){
-  if(!n?.parent)return;
+  if(!n?.parent||!permitido(n))return;
   const nuevos=new Set(ids);
   if(!nuevos.delete(n.id))nuevos.add(n.id);
   mostrar(nuevos);
@@ -42,7 +47,7 @@ export function seleccionMultiple({board,grafo,barra,marco,cancelar}){
  function mover(inicio,fin){
   if(!arrastre){
    const r=board.getBoundingClientRect();
-   const cajas=grafo().visible.filter(q=>q.n.parent).map(q=>{
+   const cajas=grafo().visible.filter(q=>q.n.parent&&permitido(q.n)).map(q=>{
     const c=(q.el.querySelector('.title-text')||q.el).getBoundingClientRect();
     return {id:q.n.id,left:c.left-r.left,right:c.right-r.left,top:c.top-r.top,bottom:c.bottom-r.top};
    });
@@ -56,7 +61,8 @@ export function seleccionMultiple({board,grafo,barra,marco,cancelar}){
  function soltar(inicio,fin){
   if(!arrastre)return;
   if(fin)mover(inicio,fin);else mostrar(arrastre.previos);
-  arrastre=null;marco.hidden=true;
+  arrastre=null;marco.hidden=true;aoMudar?.(ids,false);
  }
- return {modo,alternar,mover,soltar,seleccion:p=>p.nodes.filter(n=>ids.has(n.id))};
+ return {modo,alternar,mover,soltar,definir:lista=>mostrar(new Set(lista)),
+  repintar:()=>pintar(ids,true),marcadas:()=>[...ids],seleccion:p=>p.nodes.filter(n=>ids.has(n.id))};
 }
