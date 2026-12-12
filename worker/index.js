@@ -277,15 +277,32 @@ function datosPlan(parte){
  return typeof parte==='string'?parte:SITE_ASSETS[parte.ruta].base64;
 }
 
-function actualizarMapa(path,method){
+async function firmarEdicion(env){
+ // La única entrada firmada es el manifiesto de esta compilación.
+ const versao=ARCHIVO_PLAN.versao;
+ const pkcs8=Uint8Array.from(atob(env.ATLAS_RELEASE_SIGNING_KEY),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('pkcs8',pkcs8,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const firma=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,
+  new TextEncoder().encode(JSON.stringify(versao))));
+ if(firma.length!==64)throw Error('Firma no disponible');
+ return {versao,assinatura:btoa(String.fromCharCode(...firma))};
+}
+
+async function actualizarMapa(path,method,env){
  if(typeof ARCHIVO_PLAN==='undefined'||!ARCHIVO_PLAN.versao||!ARCHIVO_PLAN.web)
   return new Response(null,{status:404});
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
   'X-Content-Type-Options':'nosniff'};
+ if(path==='/atlas/iniciador.json'){
+  try{
+   const edicion=await firmarEdicion(env);
+   return new Response(method==='HEAD'?null:JSON.stringify(edicion),{headers});
+  }catch{return new Response(null,{status:503,headers})}
+ }
  if(method==='HEAD')return new Response(null,{headers});
- // Únicamente la interfaz del mapa. El índice no contiene ejecutables ni datos del usuario.
+ const indice=path==='/atlas/cliente.json'?ARCHIVO_PLAN.cliente:ARCHIVO_PLAN.web;
  const datos=path==='/atlas/versao.json'?ARCHIVO_PLAN.versao:
-  Object.fromEntries(Object.entries(ARCHIVO_PLAN.web).map(([ruta,i])=>[ruta,datosPlan(ARCHIVO_PLAN.partes[i])]));
+  Object.fromEntries(Object.entries(indice).map(([ruta,i])=>[ruta,datosPlan(ARCHIVO_PLAN.partes[i])]));
  return new Response(JSON.stringify(datos),{headers});
 }
 
@@ -304,13 +321,17 @@ function descargarPlan(method){
 
 export default {
  async fetch(request,env){
-  const path=new URL(request.url).pathname;
+  const {pathname:path,search}=new URL(request.url);
   if(path==='/api/progresso')return handleProgress(request,env);
   if(path==='/api/mapa-chat')return handleMapChat(request,env);
   if(path==='/api/mapas')return handleMapBook(request,env);
   if(path.startsWith('/api/mapas/vinculo/'))return handleMapDevice(request,env,path.slice('/api/mapas/vinculo/'.length));
   if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
+  if(path==='/atlas/iniciador.json'||path==='/atlas/cliente.json'){
+   if(search)return new Response(null,{status:400});
+   return actualizarMapa(path,request.method,env);
+  }
   if(path==='/atlas/versao.json'||path==='/atlas/mapa.json')return actualizarMapa(path,request.method);
   if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
   const key=path==='/'?'/index.html':path;

@@ -200,13 +200,15 @@ A edição local segue o [fluxo de autorização do ChatGPT](https://developers.
 
 A resposta aparece aos poucos no painel. Propostas de ramos exigem confirmação no mapa. Ao cancelar ou interromper uma consulta, o trecho incompleto não gera ações. Os testes automatizados usam sessões e respostas simuladas. O teste com uma conta real exige consentimento local do titular.
 
-## Atualizações automáticas do mapa
+## Atualizações automáticas do mapa e do iniciador
 
-O canal de entrega é a versão integrada no GitHub e publicada no Site oficial. Cada compilação gera o manifesto e o pacote com os mesmos recursos do mapa incluídos no ZIP. A edição de computador verifica o manifesto na abertura, a cada dez minutos enquanto o servidor está ativo e quando o navegador recupera a conexão. Em **Salvamento e cópias**, o estudante também pode escolher **Verificar agora**. A primeira passagem de uma edição sem atualizador exige baixar uma vez o novo ZIP.
+Cada compilação do Site oficial distribui o mesmo código integrado no GitHub e os recursos incluídos no ZIP. A edição de computador consulta a publicação na abertura, a cada dez minutos com o servidor ativo e quando o navegador recupera a conexão. Em **Salvamento e cópias**, o estudante pode ver o estado do iniciador e do mapa e escolher **Verificar agora**. A migração de uma edição anterior ao iniciador atualizável exige baixar uma vez o novo ZIP. Abra sempre o mesmo atalho depois disso.
 
-O servidor mantém uma única edição em memória durante o estudo. Ele aguarda até 1,6 segundo pela atualização na abertura. Se a transferência demorar mais, a nova edição fica preparada para a próxima inicialização. Antes de gravar o pacote em arquivo separado, confere o tamanho, o SHA-256, os nomes e as dependências da interface. Sem conexão, usa a última edição conferida ou o mapa do próprio ZIP. Uma atualização nunca altera o livro, os arquivos privados, os programas nativos ou as autorizações.
+O Worker assina o manifesto fixo desta compilação em **/atlas/iniciador.json** com a chave ECDSA P-256 mantida em segredo no Site. O verificador local usa a chave pública fixada em `chave.mjs`. Preserve essa identidade nas publicações posteriores. O servidor recusa a assinatura quando a chave está indisponível. Nunca assine parâmetros fornecidos pelo visitante. O manifesto liga o instante de publicação aos resumos SHA-256 independentes dos módulos e dos recursos do navegador.
 
-O canal serve apenas recursos do navegador, por HTTPS no endereço oficial e sem credenciais. Se o servidor local ou o iniciador mudar, o painel oferece um novo download. Para uma mudança incompatível de protocolo, incremente o formato no manifesto e no cliente, preservando a edição anterior nos computadores existentes. Antes de publicar, confira o ZIP e teste a passagem de uma edição anterior para a nova, inclusive ao reabrir sem internet.
+O atalho, o verificador e a chave pública da instalação são fixos. A lógica do iniciador, do servidor, das respostas, da autorização e da sincronização fica nos cinco módulos permitidos em **/atlas/cliente.json**. Uma nova edição entra numa pasta privada separada, com conferência da assinatura e do conteúdo a cada abertura. Se o servidor atualizado falhar ao iniciar, o atalho tenta a versão anterior e preserva a cópia original do ZIP. O navegador mantém a edição ativa durante o estudo. O mapa e os módulos baixados em segundo plano ficam para a próxima inicialização. Não altere a pasta original, os mapas, os PDFs ou os arquivos das contas durante a atualização.
+
+Uma alteração incompatível na base de confiança exige uma nova instalação. Antes de publicar, teste a assinatura, o conteúdo do ZIP, a troca de versão, a recuperação após falha e a abertura sem internet. Mantenha as rotas da edição anterior para computadores em transição.
 
 ## Sincronização com o computador
 

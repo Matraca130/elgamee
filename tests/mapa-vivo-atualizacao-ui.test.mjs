@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {painelComputador} from '../dist/mapa-vivo.js';
+import {ofrecerPlan} from '../dist/mapa-plan.js';
 
 function simular(t,ambiente){
  for(const [chave,valor] of Object.entries(ambiente)){
@@ -42,11 +43,48 @@ test('o painel de atualização mantém a versão ativa e separa conexão, mapa 
   assert.equal(button.disabled,false);
   assert.match(p.textContent,esperado);
   if(valor!=='falhou')assert.equal(a.hidden,!(novoCliente||valor==='incompativel'));
+  if(novoCliente)assert.match(p.textContent,/ZIP uma vez/);
   assert.equal(sync.textContent,'Sincronizar com o site');
  }
  chamadas.length=0;
  await painelComputador(elemento(),{compacto:true});
  assert.deepEqual(chamadas,['/sincronizar/estado']);
+});
+
+test('o iniciador e o mapa informam atualizações independentes sem pedir um novo ZIP a cada versão',async t=>{
+ const box=elemento();
+ let estado='atual',iniciador='atual',proxima;
+ simular(t,{document:{createElement:elemento},setTimeout:fn=>{proxima=fn},fetch:async url=>
+  url==='/sincronizar/estado'?Response.json({conectado:false}):Response.json({estado,iniciador,novoCliente:true})});
+ await painelComputador(box);
+ const {p,a,button}=box.filhos[1].campos;
+ assert.match(p.textContent,/automaticamente.*assinatura verificada/);
+ assert.equal(a.hidden,true);
+ for(const [mapa,cliente,mensagem] of [
+  ['pronta','atual',/mapa.*próxima vez.*Iniciador atualizado/],
+  ['pronta','pronto',/Assinatura.*mapa e o iniciador.*próxima abertura/],
+  ['incompativel','pronto',/Assinatura verificada.*próxima abertura/],
+  ['atual','offline',/Mapa atualizado.*Sem conexão/],
+  ['offline','offline',/Sem conexão.*mapa e o iniciador/],
+  ['atual','erro',/Falha.*última versão válida/],
+  ['atual','recuperado',/restaurou a última versão válida/],
+  ['atual','incompativel',/Baixe o novo ZIP/],
+  ['atual','verificando',/Verificando o iniciador/]
+ ]){
+  estado=mapa;iniciador=cliente;
+  await button.onclick();
+  assert.match(p.textContent,mensagem);
+  assert.equal(a.hidden,cliente!=='incompativel');
+  assert.equal(button.disabled,cliente==='verificando');
+ }
+ assert.equal(typeof proxima,'function');
+});
+
+test('a instalação orienta a troca única do ZIP antigo e o uso posterior do mesmo atalho',()=>{
+ const box=elemento();
+ ofrecerPlan(box,{local:false,setup:true});
+ for(const texto of ['ZIP uma vez','Ctrl+C','mesmo perfil','Abrir-Atlas.command','Abrir-Atlas.cmd','Node.js',
+  'mesmo atalho','automaticamente ao abrir','assinatura digital'])assert.ok(box.innerHTML.includes(texto),texto);
 });
 
 test('a reconexão só consulta o iniciador local e aceita quedas de rede',async t=>{

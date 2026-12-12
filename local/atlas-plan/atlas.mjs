@@ -49,7 +49,7 @@ async function archivo(path,dir,res,recursos){
 }
 
 export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder,
- atualizador=dir===root?atualizarMapa:null}={}){
+ iniciador,atualizador=dir===root||iniciador?atualizarMapa:null}={}){
  let auth,enlace,edicao,origin,flash='',entry='/inicio/'+random();
  const session='atlas_local='+random();
  let streaming=null;
@@ -65,7 +65,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
   enlace=await vinculos({dir:carpeta});
   if(atualizador){
    try{
-    edicao=await atualizador({dir,carpeta});
+    edicao=await atualizador({dir,carpeta,iniciador});
     server.once('close',()=>edicao.fechar());
    }catch{console.warn('Atlas vai usar o mapa incluído nesta pasta. Não foi possível verificar a versão.')}
   }
@@ -194,15 +194,24 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
  return {server,origin,entrada:origin+entry};
 }
 
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+export async function iniciarAtlas(opcoes={}){
+ const ligado=await abrirAtlas(opcoes);
+ const {entrada,server}=ligado;
  try{
-  const {entrada,server}=await abrirAtlas();
   const command=process.platform==='darwin'?'open':process.platform==='win32'?'rundll32.exe':'xdg-open';
   const args=process.platform==='win32'?['url.dll,FileProtocolHandler',entrada]:[entrada];
   const browser=spawn(command,args,{stdio:'ignore'});
   browser.once('error',()=>{console.error('No pude abrir el navegador predeterminado.');server.close()});
   browser.once('exit',code=>{if(code){console.error('Revisá tu navegador predeterminado.');server.close()}});
   console.log('Atlas se abre en tu navegador. Dejá esta ventana abierta mientras estudiás. Ctrl+C cierra Atlas.');
+  return ligado;
+ }catch(e){server.close();throw e}
+}
+
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ try{
+  const {iniciarComAtualizacao}=await import('./atalho.mjs');
+  await iniciarComAtualizacao({dir:root,carpeta:join(homedir(),'.atlas-viral','plan'),iniciar:iniciarAtlas});
  }catch(e){
   console.error(e.code==='EADDRINUSE'?'Atlas ya está abierto o el puerto está ocupado. Cerrá la instancia anterior y volvé a abrirlo.':mensaje(e));
   process.exitCode=1;
