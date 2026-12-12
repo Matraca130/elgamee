@@ -1,3 +1,5 @@
+import {galaxiasMapa} from './mapa-galaxias.js';
+
 // O centro geométrico do nó também inclui o nome, anotações e progresso.
 // O céu acompanha o centro do disco, inclusive no cartão horizontal compacto.
 export function centroDoHalo(q,halo){
@@ -35,6 +37,39 @@ export function horizonteMapa(){
    plasma.className='disco-fio';
    disco.append(plasma);
   }
-  halo.prepend(disco);
+  if(disco.parentElement!==halo)halo.prepend(disco);
  };
+}
+
+// O rótulo, o retrato e a árvore já estão estáveis antes de pintar a névoa.
+// A preferência desligada dispensa o worker e os dois canvases do céu.
+export function universoMapa(capa){
+ const montar=horizonteMapa();
+ let situar,posicao,compacto,ativo=false,pendente=false;
+ function pintar(){
+  pendente=false;
+  if(!ativo)return;
+  situar=galaxiasMapa(capa);
+  situar(posicao,compacto);
+ }
+ function acompanhar(centro){
+  // O arraste altera o translate dos nós sem recalcular o layout.
+  const deslocamento=centro.el.style.translate;
+  if(capa.style.translate!==deslocamento)capa.style.translate=deslocamento;
+ }
+ function atualizar(centro,compact,ligado){
+  ativo=ligado;
+  if(!ativo)return;
+  const halo=centro.el.querySelector('.halo');
+  montar(halo);
+  posicao=centroDoHalo(centro,halo);
+  compacto=compact;
+  if(situar)situar(posicao,compacto);
+  else if(!pendente){
+   pendente=true;
+   if(typeof requestIdleCallback==='function')requestIdleCallback(pintar,{timeout:350});
+   else requestAnimationFrame(pintar);
+  }
+ }
+ return {atualizar,acompanhar};
 }

@@ -55,19 +55,31 @@ body[data-luz="claro"] .astro-evento{--claro:color-mix(in srgb,var(--c) 38%,#344
 body[data-luz="claro"] .astro-estrela:nth-of-type(3n+1){background:#5953c0}
 body[data-luz="claro"] #time-alert:not([data-marco="1"],[data-marco="3"],[data-marco="0"]){--tm-luz:26 108 220}
 
-/* Reforçar só o traço pintado. O alvo transparente e o contorno de
-   seleção são caminhos independentes e preservam a área de clique. */
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-0"]{stroke:color-mix(in srgb,var(--map-color-0) 53%,#28125c)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-1"]{stroke:color-mix(in srgb,var(--map-color-1) 43%,#05323e)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-2"]{stroke:color-mix(in srgb,var(--map-color-2) 55%,#651039)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-3"]{stroke:color-mix(in srgb,var(--map-color-3) 48%,#672408)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-4"]{stroke:color-mix(in srgb,var(--map-color-4) 51%,#002b60)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-5"]{stroke:color-mix(in srgb,var(--map-color-5) 37%,#37460c)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-6"]{stroke:color-mix(in srgb,var(--map-color-6) 49%,#6b1659)}
-body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-7"]{stroke:color-mix(in srgb,var(--map-color-7) 42%,#073e30)}
+/* A cor ainda vem da paleta escolhida. Os quatro tons de corDoNivel
+   clareiam em uma faixa menor, com contraste inclusive no azul das bordas. */
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-0"]{--cor-fio:color-mix(in srgb,var(--map-color-0) 53%,#28125c)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-1"]{--cor-fio:color-mix(in srgb,var(--map-color-1) 43%,#05323e)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-2"]{--cor-fio:color-mix(in srgb,var(--map-color-2) 51%,#651039)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-3"]{--cor-fio:color-mix(in srgb,var(--map-color-3) 43%,#672408)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-4"]{--cor-fio:color-mix(in srgb,var(--map-color-4) 51%,#002b60)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-5"]{--cor-fio:color-mix(in srgb,var(--map-color-5) 34%,#37460c)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-6"]{--cor-fio:color-mix(in srgb,var(--map-color-6) 46%,#6b1659)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-7"]{--cor-fio:color-mix(in srgb,var(--map-color-7) 39%,#073e30)}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke*="--map-color-"]{
+ stroke:color-mix(in srgb,var(--cor-fio) var(--tom-fio,74%),#0d1939)
+}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke$=" 66%,white)"]{--tom-fio:82%}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke$=" 41%,white)"]{--tom-fio:90%}
+body[data-luz="claro"] :is(#paths,#mini) path[stroke$=" 25%,white)"]{--tom-fio:98%}
+/* Só as linhas finas do primeiro nível de palavras recebem opacidade
+   plena. Não revelar alvos transparentes, traços ocultos ou halos. */
+body[data-luz="claro"] #paths path[stroke*="--map-color-"][opacity="0.68"]:not(.edge-target,.branch-glow){opacity:1}
 body[data-luz="claro"] #paths :is(.map-wire,.se-flecha,.tr-linea,.se-punta,.gv-conexao){stroke:#485ca6}
 body[data-luz="claro"] #paths :is(.wire-guide,.cor-linea,.se-entrada){stroke:#057a72}
-body[data-luz="claro"] #paths .edge-target.edge-selected{stroke:#2b398e4a}
+body[data-luz="claro"] #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target:hover{stroke:#2b398e24}
+body[data-luz="claro"] #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target.edge-selected{
+ stroke:#2b398e4a;filter:none
+}
 body[data-luz="claro"] .gc-fundo{stroke:color-mix(in srgb,currentColor 47%,#142b4b)}
 body[data-luz="claro"] #mini :is(circle,rect[opacity]){stroke:#233e76;stroke-width:.8}
 body[data-luz="claro"] #mini rect:last-child{fill:#6753d413;stroke:#6045be}
@@ -84,6 +96,8 @@ body[data-luz="claro"] #board #nodes .node:is(.branch,.etapa-mapa){
  box-shadow:0 4px 14px #233d721a,inset 0 1px white
 }
 body[data-luz="claro"] #board .branch .label svg{color:var(--borda-no);filter:none}
+body[data-luz="claro"] #board .branch .label :is(button,.gv-pasta) svg{color:inherit}
+body[data-luz="claro"] #board .branch.gv-membro:not(.gv-destino,.forgot) .gv-linha>strong{color:#f4f7ff}
 body[data-luz="claro"] #board .branch .marcar-tema[aria-pressed=false]{color:var(--borda-no);background:white}
 body[data-luz="claro"] #board .node.leaf:before{background:var(--borda-no);box-shadow:0 0 0 3px #ffffff91}
 body[data-luz="claro"] #board .node:not(.gv-membro,.gv-destino) .title-text:not(.error-hojas *){
@@ -101,7 +115,9 @@ body[data-luz="claro"] #board .memory-point.memory-more{color:#005e55;background
 body[data-luz="claro"] #board .node:is(.selected,:focus-visible){outline-color:var(--borda-no)}
 body[data-luz="claro"] #board #nodes .leaf:is(.selected,:hover),
 body[data-luz="claro"] #board.ba-marcando #nodes .leaf{background:#ffffffbd}
-body[data-luz="claro"] #board #nodes .node:is(.multi-elegida,[data-tr-paso],.wire-target){
+body[data-luz="claro"] #board #nodes .node.g-proxima{background:#eee9ff;outline-color:#6352a8}
+body[data-luz="claro"] #board #nodes .node.g-destino{background:#fff1d8;outline-color:#995415}
+body[data-luz="claro"] #board #nodes .node:is(.multi-elegida,[data-tr-paso],.wire-target,.ex-destino){
  background:#d6fff5;outline-color:#097967
 }
 body[data-luz="claro"] #board #nodes .node:is(.memory-glow,.memo-target),
@@ -120,6 +136,8 @@ body[data-luz="claro"] header :is(h1,.brand,#saved,button:not(.ai,#time-fast,#ti
 body[data-luz="claro"] main #pages :is(#map-current,.bar-chevron,.tiny-shelf button,[data-do=volver]),
 body[data-luz="claro"] :is(.tools,.zoom)>button{color:var(--tinta-mapa)}
 body[data-luz="claro"] header .brand g{stroke:#574db3}
+body[data-luz="claro"] #pages #map-current .thumb.livre svg,
+body[data-luz="claro"] #pages #fx-open.fx-on i{color:var(--acao-mapa)}
 body[data-luz="claro"] #saved:not(.warn) svg{color:#08705d}
 body[data-luz="claro"] header #saved.warn,body[data-luz="claro"] header #saved.warn svg{color:#923b0b}
 body[data-luz="claro"] header :is(.memory-btn,#ex-open,#miss-open,#rs-abrir,#time-tools:not(.timing)),
