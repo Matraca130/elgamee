@@ -182,6 +182,19 @@ async function handleMapMcp(request,env){
  }catch{return tool('O mapa está indisponível no momento.',true);}
 }
 
+function descargarPlan(method){
+ const headers={'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Atlas-Plan.zip"',
+  'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'};
+ if(method==='HEAD')return new Response(null,{headers});
+ const bytes=new Uint8Array(ARCHIVO_PLAN.length);
+ let pos=0;
+ for(const parte of ARCHIVO_PLAN.partes){
+  const data=atob(typeof parte==='string'?parte:SITE_ASSETS[parte.ruta].base64);
+  for(let i=0;i<data.length;i++)bytes[pos++]=data.charCodeAt(i);
+ }
+ return new Response(bytes,{headers});
+}
+
 export default {
  async fetch(request,env){
   const path=new URL(request.url).pathname;
@@ -190,6 +203,7 @@ export default {
   if(path==='/api/mapas')return handleMapBook(request,env);
   if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
+  if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});
   const {type,base64}=SITE_ASSETS[key];

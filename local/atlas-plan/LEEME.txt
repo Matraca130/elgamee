@@ -1,0 +1,17 @@
+ATLAS VIRAL   /   Mapa con mi plan de ChatGPT
+
+1. Descomprimí el ZIP y mantené los archivos juntos. Necesitás Node.js 22 o posterior. La versión LTS está en https://nodejs.org/es/download.
+2. En Mac abrí Abrir-Atlas.command. En Windows abrí Abrir-Atlas.cmd. Otra opción en cualquier sistema es abrir una terminal en esta carpeta y ejecutar node atlas.mjs.
+3. Dejá abierta la ventana de Atlas. En tu navegador elegí Continuar con ChatGPT y autorizá el uso de tu plan si tu cuenta ofrece esa opción. El navegador vuelve al mapa. Solo la primera vez aparece un aviso de uso.
+4. Seleccioná una rama y tocá Hablar con IA. Hablá y hacé una pausa, o escribí y pulsá Enter. El dictado depende de tu navegador y del permiso del micrófono. El texto aparece debajo. Probá «Explicame esta rama» o «Creá las ramas Fértil y No fértil». Las ediciones se revisan antes de autorizarlas.
+5. Para terminar, cerrá el mapa y pulsá Ctrl+C en la ventana de Atlas. Abrí el mismo archivo la próxima vez. Para desconectar tu cuenta, usá el botón del plan, luego Cerrar sesión.
+
+Tus mapas
+La copia con apuntes incluye mis-mapas.json. Conservá esa carpeta y el ZIP en privado. En un navegador que todavía no tiene mapas locales, Atlas carga esa copia inicial. Si ya tenías una edición local, conservamos tu trabajo y podés importar el archivo desde el menú Exportar ou importar. Para pasar cambios de vuelta al sitio oficial, exportá tu copia e importala allí. No hay sincronización automática con la web. Los PDF se conectan por separado. Usá siempre el mismo perfil del navegador y exportá copias antes de borrar datos locales.
+
+Privacidad y uso
+El proceso escucha en 127.0.0.1, puerto 47831. Guarda la autorización en la carpeta privada .atlas-viral/plan de tu usuario. No compartas esa carpeta. El sitio público no recibe las credenciales. Los perfiles de ChatGPT de este equipo comparten los mapas del mismo perfil del navegador. La cuenta activa aparece en el panel del plan. Para elegir otra, seleccioná una cuenta guardada o Agregar otra cuenta y continuá con ChatGPT.
+
+Las preguntas envían a OpenAI tu texto, el contexto que elegiste y, si corresponde, el intercambio anterior de este panel. No importamos otras conversaciones de ChatGPT. El dictado usa el servicio de voz de tu navegador. No se requiere una clave API. El permiso de tu cuenta determina si hay modelos compatibles. Revisá los límites del plan y el uso de créditos en https://chatgpt.com/settings/usage. Atlas no cambia de forma automática a una cuenta de facturación por API.
+
+Si no tenés acceso, revisá el permiso de tu plan y su disponibilidad. Si Atlas ya está abierto, usá la ventana de terminal de esa sesión para cerrarlo antes de volver a iniciarlo.
