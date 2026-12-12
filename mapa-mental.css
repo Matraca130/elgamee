@@ -221,3 +221,40 @@ body.focus header{display:none}
 #board.compact .leaf.left:is(:has(.fold),.nested) .flag{left:-18px;right:auto}
 #board.compact .leaf:is(:has(.fold),.nested) strong{padding:0}
 #board .leaf:has(.fold) .flag{top:-2px}
+
+/* Trazos editables. La zona táctil conserva su ancho al alejar el mapa. */
+#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target{
+ pointer-events:stroke;stroke:transparent;stroke-width:16;vector-effect:non-scaling-stroke;cursor:pointer
+}
+#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target:hover{stroke:#beacff28;stroke-width:12}
+#paths path{stroke-linejoin:round}
+#board .leaf.routed:before{display:none}
+#board .leaf.routed:not(:has(.fold)) .miss-node{left:calc(100% + 2px);right:auto;top:50%}
+#board .leaf.routed:not(:has(.fold)) .flag{left:calc(100% + 30px);right:auto;top:50%}
+#board .leaf.routed.left:not(:has(.fold)) .miss-node{right:calc(100% + 2px);left:auto}
+#board .leaf.routed.left:not(:has(.fold)) .flag{right:calc(100% + 30px);left:auto}
+#selection .route-open{gap:4px;background:#30294c;color:#d7ceff;padding-inline:8px;font-size:.8rem;font-weight:640}
+#selection .route-open:hover{background:#514078}
+.route-panel fieldset{min-width:0;padding:0;margin:10px 0;border:0}
+.route-panel legend{font-size:.88rem;color:#c8cde0;margin-bottom:7px;padding:0}
+.route-panel fieldset>div{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px}
+.route-panel button[data-field]{flex-direction:column;border:1px solid #343f57;background:#101629;color:#cbd4ea;border-radius:10px;min-width:0;padding:9px 0;font-size:clamp(.69rem,2.7vw,.8rem);gap:6px}
+.route-panel button[data-field]:hover{border-color:#9b86e7}
+.route-panel button[aria-pressed=true]{background:#3e336a;color:white;border-color:#b69afa}
+.route-panel svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.route-preview{display:block;width:100%;height:clamp(65px,13dvh,101px);margin:14px 0;background:#0d1222;border:1px solid #303a53;border-radius:12px;color:#bda6ff;stroke-width:2.7}
+.route-preview circle{fill:#e7ddff;stroke:#9581dd}
+.route-preview circle:last-child{fill:#68e8d2;stroke:#2b948c}
+.route-bottom{display:flex;gap:10px;align-items:center;color:#b4bfd9;font-size:.77rem}
+.route-bottom button{padding:3px 4px;color:#cfbaff;font-size:.84rem}
+.route-bottom span{margin-left:auto;text-align:right}
+@media(max-width:380px){.route-panel fieldset>div{gap:2px}.route-panel button[data-field]{font-size:.65rem}}
+#board .node.leaf.routed:is(.left,.right):not(:has(.fold)),
+#board.compact .node.leaf.routed.nested:not(:has(.fold)){padding-inline:0;text-align:center}
+#board .leaf.left.fold-inline .fold{left:-23px}
+#board .leaf.right.fold-inline .fold{right:-23px}
+#board .node.leaf.vertical-exit:has(.fold) .miss-node{right:calc(50% + 11px)}
+#board .node.leaf.vertical-exit:has(.fold) .flag{left:calc(50% + 11px)}
+#board .leaf.vertical-exit .fold{box-shadow:0 0 0 2px #0d1024}
+#board.compact .node.leaf.routed.nested.left:not(:has(.fold)) .miss-node{right:calc(100% + 2px)}
+#board.compact .node.leaf.routed.nested.left:not(:has(.fold)) .flag{right:calc(100% + 30px)}

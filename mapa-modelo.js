@@ -1,3 +1,4 @@
+import {placeRoutes,orientedPage} from './mapa-trazos.js';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
@@ -22,6 +23,64 @@ export function makeNode(p,parent,title,note='',extra={}){
  p.nodes.push(node);
  return node;
 }
+export function pontosRelacionados(p,n){
+ if(!n||!find(p,n.id))return [];
+ const links=new Set(),vistos=new Set([n.id]),filhos=[],outros=[];
+ for(const {a,b} of p.links){
+  if(a===n.id)links.add(b);
+  if(b===n.id)links.add(a);
+ }
+ for(const item of p.nodes){
+  if(vistos.has(item.id))continue;
+  if(item.parent===n.id)filhos.push(item);
+  else if(links.has(item.id))outros.push(item);
+  vistos.add(item.id);
+ }
+ return filhos.concat(outros);
+}
+const limparTrecho=text=>text.replace(/\s+/g,' ').trim();
+export const chaveTrecho=text=>limparTrecho(text).normalize('NFC').toLowerCase();
+// A bandeira antiga (forgot) continua reservada para a lista de Memória.
+export function marcarTrecho(p,n,text){
+ const alvo=n&&find(p,n.id);
+ const titulo=typeof text==='string'?limparTrecho(text):'';
+ if(!alvo||!titulo||titulo.length>120)return null;
+ const chave=chaveTrecho(titulo);
+ let ponto=alvo;
+ if(chaveTrecho(alvo.title)!==chave){
+  ponto=p.nodes.find(item=>item.parent===alvo.id&&chaveTrecho(item.title)===chave)
+   ||makeNode(p,alvo,titulo);
+  alvo.collapsed=false;
+ }
+ ponto.forgot=true;
+ return ponto;
+}
+// Uma string vazia representa o tópico inteiro. Espaços sozinhos não criam uma marca.
+function textoOlvido(text){
+ if(text==='')return '';
+ if(typeof text!=='string')return null;
+ const trecho=limparTrecho(text);
+ return trecho&&trecho.length<=120?trecho:null;
+}
+function indiceOlvido(p,n,text){
+ const chave=chaveTrecho(text);
+ return p.olvidos?.findIndex(o=>o.topic===n.id&&chaveTrecho(o.text)===chave)??-1;
+}
+export function tieneOlvido(p,n,text=''){
+ return !!(p?.olvidos?.length&&n&&textoOlvido(text)!==null&&indiceOlvido(p,n,text)>=0&&find(p,n.id));
+}
+export function setOlvido(p,n,value,text=''){
+ const trecho=textoOlvido(text);
+ if(typeof value!=='boolean'||trecho===null||!p||!n||!find(p,n.id))return false;
+ const i=indiceOlvido(p,n,trecho);
+ if(value===(i>=0))return false;
+ if(value)(p.olvidos??=[]).push({topic:n.id,text:trecho});
+ else{
+  p.olvidos.splice(i,1);
+  if(!p.olvidos.length)delete p.olvidos;
+ }
+ return true;
+}
 export function descendants(p,id){
  const active=new Set([id]);
  // Parents precede children in normal documents and after import.
@@ -34,17 +93,33 @@ export function removeBranch(p,id){
  p.nodes=p.nodes.filter(n=>!ids.has(n.id));
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
  for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
+ if(p.olvidos){
+  p.olvidos=p.olvidos.filter(o=>!ids.has(o.topic));
+  if(!p.olvidos.length)delete p.olvidos;
+ }
+}
+// A rota pertence à conexão que chega ao nó ou ao elo entre dois nós.
+// O automático não grava campos novos em mapas antigos.
+export function readRoute(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
+ const exit=['top','bottom','left','right'].includes(raw.exit)?raw.exit:'auto';
+ const style=['straight','z','curve'].includes(raw.style)?raw.style:'auto';
+ if(exit!=='auto'||style!=='auto')return {exit,style};
+}
+function routeFields(raw){
+ const route=readRoute(raw);
+ return route?{route}:{};
 }
 export function copyBranch(from,id,to,parent){
  const ids=descendants(from,id), fork=new Map();
  const source=from.nodes.filter(n=>ids.has(n.id));
  const links=from.links.slice();
  for(const n of source){
-  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image});
+  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route)});
   if(n.pulse)ent.pulse=true;
   fork.set(n.id,ent);
  }
- for(const {a,b} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id});
+ for(const {a,b,route} of links)if(ids.has(a)&&ids.has(b))to.links.push({a:fork.get(a).id,b:fork.get(b).id,...routeFields(route)});
  return fork.get(id);
 }
 export function copyPage(src,name,mode){
@@ -54,18 +129,21 @@ export function copyPage(src,name,mode){
   out.id=uid();
   delete out.study;
   delete out.personaje;
+  delete out.olvidos;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
    n.forgot=false;n.memorySide=0;delete n.completo;
+   const route=n.parent&&readRoute(n.route);
+   if(route)n.route=route;else delete n.route;
   }
-  out.links=out.links.map(({a,b})=>({a:ids.get(a),b:ids.get(b)}));
+  out.links=out.links.map(({a,b,route})=>({a:ids.get(a),b:ids.get(b),...routeFields(route)}));
   rootOf(out).title=name;
   Object.assign(out,freshMemory(),{explanation:''});
   return out;
  }
  const out=page(name);
  if(mode==='template')for(const n of src.nodes.filter(n=>n.parent===rootOf(src).id)){
-  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{})});
+  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{}),...routeFields(n.route)});
  }
  return out;
 }
@@ -110,9 +188,9 @@ export function readBook(data){
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
    return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
-    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{})};
+    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(i?routeFields(n.route):{})};
   });
-  const links=p.links.map(({a,b})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b}});
+  const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
   // As bandeiras continuam nos tópicos. Somente as anotações livres entram nesta lista.
   if(p.memory!==undefined&&!Array.isArray(p.memory))bad();
   const rows=new Set();
@@ -123,8 +201,20 @@ export function readBook(data){
    return {id,text:str(row.text??'',16000),topic:ids.has(row.topic)?row.topic:null,side:row.side===1?1:0,
     w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
   });
+  if(p.olvidos!==undefined&&!Array.isArray(p.olvidos))bad();
+  const olvidos=[],vistos=new Set();
+  for(const entry of p.olvidos??[]){
+   if(!entry||typeof entry.topic!=='string')bad();
+   const {topic}=entry,text=textoOlvido(entry.text);
+   if(text===null)bad();
+   if(!ids.has(topic))continue;
+   const k=topic+':'+chaveTrecho(text);
+   if(vistos.has(k))continue;
+   vistos.add(k);
+   olvidos.push({topic,text});
+  }
   return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
-   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study)};
+   memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),...(olvidos.length?{olvidos}:{})};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  const repaso=readRepaso(data.repaso);
@@ -134,6 +224,7 @@ export function readBook(data){
 // Measure the real wrapped labels before packing subtrees. Offsets are manual,
 // relative to the automatic positions, and carry the whole branch with them.
 export function layout(p,sizes,compact=false){
+ p=orientedPage(p);
  const map=new Map(p.nodes.map(n=>[n.id,{...sizes.get(n.id),n,kids:[]}]));
  const root=map.get(rootOf(p).id);
  for(const item of map.values()){
@@ -191,6 +282,7 @@ export function layout(p,sizes,compact=false){
    }
   }
  }
+ placeRoutes(visible,compact);
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  for(const q of visible){
   left=Math.min(left,q.x-q.w/2);right=Math.max(right,q.x+q.w/2);
