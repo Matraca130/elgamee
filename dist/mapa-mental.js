@@ -1,9 +1,12 @@
+import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
+import {atajosDelMapa} from './mapa-atajos.js';
+import {controleAbas} from './mapa-abas.js';
 import {limpiarPares} from './mapa-pares.js';
 import {abrirRevisao} from './mapa-revisar-painel.js';
 import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1';
 import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
-import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
+import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=tamano-1';
 import {leerTamano,cambiarTamano,controlesTamano} from './mapa-tamano.js';
@@ -23,22 +26,22 @@ import {grupoNoMapa} from './mapa-reagrupar.js?v=agrupar-3';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
-import {editorCiclo} from './mapa-ciclo.js?v=secuencia-1';
+import {editorCiclo} from './mapa-ciclo.js?v=continuidad-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=versoes-1';
 import {abasDoMapa,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=tamano-1';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=agrupar-1';
-import {createMapSync} from './mapa-sync.js?v=tamano-1';
+import {createMapSync} from './mapa-sync.js?v=abas-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
-import {tituloDireto} from './mapa-titulo.js?v=memoria-direta-1';
+import {tituloDireto} from './mapa-titulo.js?v=continuidad-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=grupos-1';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=continuidad-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
-import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=memoria-direta-1';
+import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
 import {memoria} from './mapa-memoria.js?v=pares-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
@@ -64,6 +67,7 @@ const estatico=!conPlan&&!!document.querySelector('meta[name="atlas-progresso-lo
 let desconectado=false;
 function mostrarEstado(mode,message){
  const el=$('#saved');
+ if(el.dataset.falhaLocal)return;
  if(conPlan&&mode==='signin'){
   desconectado=true;
   message='Sincronizar com o site';
@@ -106,6 +110,8 @@ try{
  if(conPlan&&!originals)originals=await abrirCopia();
  book=originals?readBook(JSON.parse(originals)):initial();
 }catch{book=initial();loadError=true}
+let lecturaPendiente;
+const abas=controleAbas({key:KEY,initial:originals,protegida:temConversaLocal});
 const retomadaMapa=retomada();
 const deepLink=new URLSearchParams(location.search).get('pagina');
 const anterior=page();
@@ -115,20 +121,45 @@ if(retomar&&retomar!==anterior){
 }
 if(deepLink)window.history.replaceState(null,'',location.pathname);
 const sessaoRevisao=criarSessao(book);
+// Si dos pestañas editan a la vez, incorporar la otra versión antes de
+// reemplazar la copia local. Posponer el dibujo hasta terminar el gesto.
+function guardarLocal(actual){
+ const estado=$('#saved');
+ const unido=abas.save(actual);
+ clearTimeout(lecturaPendiente);lecturaPendiente=null;
+ if(estado.dataset.falhaLocal){
+  delete estado.dataset.falhaLocal;
+  mostrarEstado('local','Salvo neste navegador');
+ }
+ if(!unido)return actual;
+ if(unido.conflicts)notify('Se conservaron ambas versiones. Podés revisarlas en la pestaña.');
+ return unido.book;
+}
+function falloLocal(){
+ const status=$('#saved');
+ status.dataset.falhaLocal='1';status.classList.add('warn');
+ status.querySelector('span').textContent='Sem salvar · Exportar';
+ status.title='O navegador não salvou as mudanças. Exporte uma cópia.';
+ status.setAttribute('aria-label',status.title);
+ notify(status.title);
+}
 function persist(lembrar=true){
  sessaoRevisao.registrar(book);
  const status=$('#saved');
  try{
   if(loadError)throw Error();
   if(lembrar&&!document.hidden)retomadaMapa.escolher(page());
-  const saved=JSON.stringify(book);
-  localStorage.setItem(KEY,saved);
-  delete status.dataset.falhaLocal;
+  const nuevo=guardarLocal(book);
+  if(nuevo!==book){
+   retomadaMapa.receber(book.current,nuevo);
+   const anterior=book.current;
+   book=nuevo;
+   queueMicrotask(()=>{if(book===nuevo)refreshBook(nuevo,anterior)});
+  }
   if(sync)sync.changed();
   else {status.classList.remove('warn');status.querySelector('span').textContent='Salvo neste navegador'}
  }catch{
-  status.dataset.falhaLocal='1';status.classList.add('warn');status.querySelector('span').textContent='Sem salvar · Exportar';
-  notify('O navegador não salvou as mudanças. Exporte uma cópia no menu.');
+  falloLocal();
  }
 }
 let hadLocal=!!originals;
@@ -152,6 +183,20 @@ let pendingTitle=false,pendingAnchor,pendingBurst;
 const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,
  save:(n,value,defer)=>commit(()=>{if(value!==n.title)delete n.correccionId;n.title=value},autoFit,defer)
 });
+const campoDirecto=$('#map-title-editor'),panelTeclas=$('#teclas-nodo');
+const respaldo=respaldoEtapa();
+const guardarEtapa=()=>respaldo.guardar(draft,campoDirecto.value);
+campoDirecto.addEventListener('input',guardarEtapa);
+const tecladoDirecto=tecladoRaton({host:panelTeclas,words:campoDirecto,
+ onNext:()=>titles.finish(true,false,'Enter'),onSend:()=>titles.finish(true)
+});
+function ubicarTeclas(){
+ if(!tecladoDirecto.isOpen()||campoDirecto.hidden)return;
+ const r=campoDirecto.getBoundingClientRect();
+ const abajo=innerHeight-r.bottom>=r.top;
+ panelTeclas.style.top=(abajo?innerHeight-panelTeclas.offsetHeight-8:8)+'px';
+ panelTeclas.style.left=clamp((r.left+r.right-panelTeclas.offsetWidth)/2,6,innerWidth-panelTeclas.offsetWidth-6)+'px';
+}
 // Uma reconstrução durante pointerdown removeria a aba ou o botão que receberá o clique.
 function flushTitle(){if(pendingTitle)render(autoFit,pendingAnchor)}
 for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{
@@ -326,7 +371,7 @@ function refreshPoints(id){
 }
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
- if(tool==='tramo'||(tool==='multi'&&!grupo.vigente()))setTool('select');
+ if(tool==='multi'&&!grupo.vigente())setTool('select');
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
@@ -385,6 +430,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  }
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
  renderTabs();reflow(fit,anchorId);memory.draw();indicarDestino();
+ if(tool==='tramo')tramo.repintar();
  if(tool==='multi'&&grupo.ativo()){multi.repintar();grupo.repintar()}
  if(pendingBurst){
   if(!draft&&chosen===pendingBurst)followWord(pendingBurst);
@@ -641,12 +687,13 @@ function fitAll(scale){
 }
 let glide;
 function transform(){
+ atajos.ocultar();
  glide?.cancel();glide=null;
  const {x,y,z}=view;
  plane.style.transform=`translate(${x}px,${y}px) scale(${z})`;
  board.style.backgroundPosition=`${x}px ${y}px,center`;
  $('#pct').textContent=Math.round(z*100)+'%';
- drawMini();positionActions();titles.place();correccion.ubicar();
+ drawMini();positionActions();titles.place();ubicarTeclas();correccion.ubicar();
 }
 function zoom(factor,x,y){
  const f=frame();x??=f.cx;y??=f.cy;
@@ -690,7 +737,9 @@ function positionActions(){
  const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema (clic derecho)" lang="es">'+icon('flow')+'Palabras</button>';
  const error='<button class="marcar-error" lang="es" data-do="error" aria-controls="corregir-palabra" title="Marcar o corregir un error">'+
   icon('history')+(q.n.errorInicial?'Corregir':'Me equivoqué')+'</button>';
- selection.innerHTML=botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ const otra=draft?'<button type="button" data-do="otra" class="'+(draft.desde===undefined?'otra-palabra':'otra-etapa')+'" lang="es" title="Guardar y seguir escribiendo al mismo nivel">'+icon('plus')+(draft.desde===undefined?'Otra palabra':'Etapa')+'</button>':'';
+ const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
+ selection.innerHTML=otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.classList.toggle('se-lateral',!!q.etapa);
  selection.hidden=false;
@@ -699,6 +748,15 @@ function positionActions(){
   selection.style.left=centro+'px';
   selection.style.top=colocarBarra(graph,view,centro,ancho,alto,at,top+alto,h-bottom)+'px';
  };
+ if(draft){
+  // El control para seguir escribiendo queda al lado del campo incluso
+  // cuando otra rama haría saltar la barra completa al extremo del mapa.
+  const margen=Math.max(q.h*z/2,22)+10;
+  const at=py-margen>=top+alto?py-margen:py+margen+alto;
+  selection.style.left=clamp(px,boundary,w-boundary)+'px';
+  selection.style.top=clamp(at,top+alto,h-6)+'px';
+  return;
+ }
  if(q.etapa){
   const radio=q.w*z/2+Math.max(24,34*z);
   const lados=px<w/2?[1,-1]:[-1,1];
@@ -723,6 +781,7 @@ function choose(id){
  positionActions();
 }
 function setTool(next){
+ atajos.ocultar();
  const saindoDoGrupo=tool==='multi'&&grupo.ativo();
  clearEdge();
  if(next!=='link')apunte.cancelar();
@@ -1156,6 +1215,7 @@ function help(){
   <p>Para apagar uma palavra ou um ramo, pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes ou toque duas vezes na lixeira. O primeiro toque mostra os subtópicos afetados. Confirme em até três segundos ou use <kbd>Esc</kbd> para cancelar. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> restaura o ramo.</p>
   <p><b>Revisar sessão</b> verifica os textos adicionados ou alterados nesta aba, inclusive em outras fichas. Para alterar o mapa, confirme cada sugestão vermelha com OK. Nova sessão limpa apenas a lista da revisão.</p>
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
+  <p>Passe o mouse sobre uma palavra e clique em <b>+</b> para criar um subtópico. Use <b>+ Etapa</b> para continuar uma sequência. Clique nos seis pontos para selecionar ou arraste para mover. Enquanto escreve, <b>+ Otra palabra</b> ou <b>+ Etapa</b> salva e abre o próximo campo. O ícone de teclado permite digitar com o mouse. Use <b>Otra</b> para continuar e <b>Listo</b> para terminar.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
@@ -1290,14 +1350,28 @@ function act(key,anchor){
    if(autoFit)fitAll();
    break;
   }
+  case 'teclas-nodo':
+   if(draft){
+    if(tecladoDirecto.isOpen())tecladoDirecto.close();
+    else tecladoDirecto.open();
+    positionActions();ubicarTeclas();
+   }
+   break;
+  case 'otra':
+   if(draft){
+    const campo=$('#map-title-editor');
+    if(campo.value.trim())titles.finish(true,false,'Enter');
+    else campo.focus({preventScroll:true});
+   }
+   break;
   case 'memory-draft':
-   if(draft){draft.node.forgot=!draft.node.forgot;positionActions()}
+   if(draft){draft.node.forgot=!draft.node.forgot;guardarEtapa();positionActions()}
    break;
   case 'memory-word':
    mark(n);
    break;
   case 'pin-draft':
-   if(draft){draft.missed=!draft.missed;positionActions()}
+   if(draft){draft.missed=!draft.missed;guardarEtapa();positionActions()}
    break;
   case 'pin':
    if(n)memory.missed.change(n,!tieneOlvido(page(),n));
@@ -1350,7 +1424,7 @@ function act(key,anchor){
  }
 }
 document.addEventListener('pointerdown',e=>{
- if(e.target.closest('[data-do=pin-draft],[data-do=memory-draft]'))e.preventDefault();
+ if(e.target.closest('[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo]'))e.preventDefault();
  if(!e.target.closest('#popup,[data-do=menu],.kebab'))pop.hidden=true;
 });
 document.addEventListener('click',e=>{
@@ -1456,6 +1530,28 @@ board.addEventListener('click',e=>{
   notify('✓ '+root().title+' · Completado');
  }
 });
+const atajos=atajosDelMapa({
+ board,barra:$('#atajos-nodo'),page,
+ activo:()=>tool==='select'&&!gesture&&!pinch&&!memory.lists.isPicking(),
+ crear:({padre,desde})=>{
+  titles.finish(true);flushTitle();
+  const destino=find(page(),padre.id);
+  if(!destino)return;
+  rapido.escolher(page(),destino);choose(null);quick(destino,null,desde);
+ },
+ seleccionar:id=>choose(id),
+ obstaculos:(id,area)=>{
+  const {z,x,y}=view;
+  const limites=graph.visible.filter(q=>q.n.id!==id).map(q=>({
+   left:area.left+x+(q.x-q.w/2)*z,right:area.left+x+(q.x+q.w/2)*z,
+   top:area.top+y+(q.y-q.h/2)*z,bottom:area.top+y+(q.y+q.h/2)*z
+  }));
+  for(const el of [selection,$('#map-title-editor'),$('#pages'),$('.shelf.tools'),mini]){
+   if(!el.hidden)limites.push(el.getBoundingClientRect());
+  }
+  return limites;
+ }
+});
 function palabrasEn(n){
  rapido.escolher(page(),n);indicarDestino();titles.finish(true);setTool('select');recent=null;choose(null);
  memory.palabrasEn(n);
@@ -1506,7 +1602,12 @@ board.addEventListener('pointerdown',e=>{
  }
  if(e.target.closest('.memory-point,.cor-vinculo,.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
  if(e.target.closest('.flag,.miss-node')){e.preventDefault();recent=null;return}
- const pt=coords(e),el=e.target.closest('.node');
+ const atajo=e.target.closest('[data-atajo]');
+ if(atajo){
+  if(atajo.dataset.atajo!=='mover'){e.preventDefault();recent=null;return}
+  e.preventDefault();
+ }
+ const pt=coords(e),el=atajo?atajo.closest('#atajos-nodo'):e.target.closest('.node');
  pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
  if(pointers.size===2){
   if(gesture?.drag)finishDrag(gesture);
@@ -1522,7 +1623,7 @@ board.addEventListener('pointerdown',e=>{
  const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
  const sumar=tool==='select'&&n?.parent&&(e.shiftKey||e.ctrlKey||e.metaKey);
  const campo=e.target.closest('[data-error-field]')?.dataset.errorField;
- gesture={pt,id:e.pointerId,drag:false,n,edge,bloco,mover,sumar,campo,frente:!!e.target.closest('.error-cara'),intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ gesture={pt,asa:!!atajo,id:e.pointerId,drag:false,n,edge,bloco,mover,sumar,campo,frente:!!e.target.closest('.error-cara'),intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -1543,7 +1644,7 @@ board.addEventListener('pointermove',e=>{
  }
  if(!g.drag){
   g.drag=true;recent=null;if(!g.mover)autoFit=false;
-  flushTitle();board.classList.add('dragging');
+  atajos.ocultar();flushTitle();board.classList.add('dragging');
   if(g.mover){
    g.excluidos=descendants(g.mover,g.n.id);
    g.excluidos.add(g.n.parent);
@@ -1613,6 +1714,7 @@ function endGesture(e){
   notify(resumoGrupo(g.bloco.g));return;
  }
  if(g.sumar){iniciarMultiple(g.n);return}
+ if(g.asa&&g.n){recent=null;board.focus({preventScroll:true});choose(g.n.id);return}
  if(g.edge){selectEdge(g.edge);return}
  if(memory.lists.isPicking()&&!g.n){memory.lists.cancel();recent=null;return}
  if(tool==='select'&&!g.fold)memory.lists.light(g.n?.id,true);
@@ -1679,7 +1781,7 @@ document.addEventListener('keydown',e=>{
   if(teclaBorrar(e))borrarSeleccion(e.key);
   return;
  }
- if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
+ if(e.target.closest('#teclas-nodo,textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
  if(selectedEdge&&e.key==='Escape'){e.preventDefault();clearEdge();board.focus({preventScroll:true});return}
  if(tool==='tramo'){
   if(e.key==='Escape'){e.preventDefault();setTool('select');board.focus({preventScroll:true});return}
@@ -1749,7 +1851,8 @@ const memory=memoria({page,selected,refreshPoints,save:persist,escape,notify,mar
   let result;
   commit(()=>{
    result=organizarClaves(page(),texto,contexto,destinoId);
-   for(const n of result.added)ubicarRama(n);
+   const pasos=new Set(find(page(),destinoId)?.ciclo?.etapas.map(e=>e.id));
+   for(const n of result.added)if(!pasos.has(n.id))ubicarRama(n);
   },autoFit);
   if(result.added.length){
    const ultimo=result.added.at(-1),before=historyStack.at(-1),current=page();
@@ -1840,9 +1943,11 @@ function quick(parent=selected()||root(),at=null,desde){
  render(false);
  followWord(draft.node.id);
  titles.start(draft.node,false,finishDraft);
+ ubicarTeclas();
  if(draft?.desde!==undefined)$('#map-title-editor').title='Enter continúa la secuencia · Tab añade un detalle · Esc cancela';
 }
 function finishDraft(word,key,defer){
+ if(tecladoDirecto.isOpen()&&(!word||!['Enter','Tab','ShiftTab'].includes(key)))tecladoDirecto.close();
  const current=draft;
  draft=null;
  if(!current||page().id!==current.pageId)return;
@@ -1856,6 +1961,7 @@ function finishDraft(word,key,defer){
   if(child&&!current.at&&current.desde===undefined)ubicarRama(child);
   if(child)chosen=child.id;
  },false,defer,current.at?null:parent.id);
+ if(!word||child&&!$('#saved').dataset.falhaLocal)respaldo.guardar(current,'');
  if(defer){pendingBurst=child?.id;return}
  if(key==='ShiftTab')quick(find(page(),parent.parent)||root());
  else if(key==='Tab'&&(child||selected()))quick(child||selected());
@@ -1870,7 +1976,7 @@ function keepDraftVisible(){
  correccion.ubicar();
  if(!draft)return;
  followWord(draft.node.id);
- titles.place();
+ titles.place();ubicarTeclas();
 }
 new ResizeObserver(()=>{
  if(!gesture&&!pinch){render(autoFit);keepDraftVisible()}
@@ -1897,8 +2003,8 @@ const ciclos=editorCiclo({
   }else render(autoFit);
  }
 });
-function refreshBook(next){
- const samePage=next.current===book.current;
+function refreshBook(next,antes=book.current){
+ const samePage=next.current===antes;
  if(!samePage)chosen=null;
  if(draft&&(!samePage||!find(next.pages.find(p=>p.id===next.current),draft.parentId))){
   draft=null;titles.finish(false);
@@ -1909,50 +2015,67 @@ function refreshBook(next){
  render(!samePage||autoFit,draft?.parentId||chosen);
  keepDraftVisible();
 }
-window.addEventListener('storage',e=>{
- if(e.key!==KEY||!e.newValue||document.querySelector('dialog[open]:not(#catalogo-estudio)')||gesture||apunte.ocupado())return;
+function ocupado(){
+ return !!gesture||apunte.ocupado()||pendingTitle||!$('#map-title-editor').hidden||
+  document.querySelector('dialog[open]:not(#catalogo-estudio)')||
+  document.activeElement?.matches('textarea:not([readonly]),[contenteditable=true]');
+}
+function incorporarOtraAba(evento,retomar=false){
+ clearTimeout(lecturaPendiente);
+ lecturaPendiente=null;
+ if(loadError||$('#saved').dataset.falhaLocal)return;
+ if(ocupado()){
+  lecturaPendiente=setTimeout(()=>incorporarOtraAba(undefined,retomar),250);
+  return;
+ }
  try{
-  const latest=readBook(JSON.parse(e.newValue));
-  if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
-  // Otra pestaña puede estar viendo otra ficha con idéntico contenido.
-  // No reiniciar el editor ni borrar el historial por esa navegación.
+  const latest=abas.read(evento);
+  if(!latest)return;
+  const actual=retomar&&retomadaMapa.ultima(latest);
+  if(actual)latest.current=actual.id;
+  else if(latest.pages.some(p=>p.id===book.current))latest.current=book.current;
   if(JSON.stringify(latest)===JSON.stringify(readBook(book)))return;
   refreshBook(latest);sync?.changed();
- }catch{}
+ }catch{notify('Não foi possível recuperar a última ficha salva neste navegador.')}
+}
+window.addEventListener('storage',e=>{
+ if(e.key===KEY&&e.newValue)incorporarOtraAba(e.newValue);
 });
 render(true);
 
-
-// El historial del navegador puede reactivar una pestaña sin ejecutar el inicio.
 window.addEventListener('pageshow',e=>{
- if(!e.persisted||loadError||draft||document.querySelector('dialog[open]'))return;
- // Ler, sem regravar o livro antigo que o navegador manteve em memória.
- try{
-  const salvo=localStorage.getItem(KEY);
-  if(!salvo)return;
-  const atual=readBook(JSON.parse(salvo));
-  const ultima=retomadaMapa.ultima(atual);
-  if(ultima)atual.current=ultima.id;
-  if(JSON.stringify(atual)!==JSON.stringify(readBook(book)))refreshBook(atual);
- }catch{notify('Não foi possível recuperar a última ficha salva neste navegador.')}
+ if(e.persisted)incorporarOtraAba(undefined,true);
 });
 sync=estatico?null:createMapSync({
  emUso:retomadaMapa.emUso,
  fetchImpl:conPlan?solicitarMapa:fetch,
  paused:()=>desconectado,
  getBook:()=>book,
- movendo:()=>!!gesture?.n||!!gesture?.bloco||apunte.ocupado()||pendingTitle,
- editando:()=>!!draft||!!correccion.origen()||(box.open&&!!box.querySelector('#error-panel'))||
+ canWriteMeta:()=>!$('#saved').dataset.falhaLocal,
+ movendo:()=>!!lecturaPendiente||!!gesture?.n||!!gesture?.bloco||apunte.ocupado()||pendingTitle,
+ editando:()=>!!draft||!!correccion.origen()||(box.open&&!!box.querySelector('#secuencia,#error-panel'))||
   !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
   !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),
  setBook:next=>{
+  try{next=guardarLocal(next)}catch{falloLocal()}
   retomadaMapa.receber(book.current,next);
   refreshBook(next);
-  try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}
  },
  readBook,uid,hadLocal:hadLocal||loadError,initialBook,protegida:temConversaLocal,
  status:mostrarEstado,notice:notify
 });
+if(!loadError&&!location.search){
+ const pendiente=respaldo.recuperar(page());
+ if(pendiente){
+  quick(pendiente.padre,null,pendiente.desde);
+  if(draft){
+   draft.node.forgot=pendiente.forgot;draft.missed=pendiente.missed;
+   campoDirecto.value=pendiente.texto;campoDirecto.setSelectionRange(campoDirecto.value.length,campoDirecto.value.length);
+   guardarEtapa();titles.place();positionActions();
+   notify('Recuperé la etapa en curso. Hacé clic afuera para guardarla o usá Esc para descartarla.');
+  }
+ }
+}
 if(!loadError)sync?.start();
 const consultaInicial=new URLSearchParams(location.search);
 const resultado=consultaInicial.get('sincronizar');

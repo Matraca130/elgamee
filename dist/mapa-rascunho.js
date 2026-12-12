@@ -46,3 +46,29 @@ export function confirmarRascunho(p,draft,word){
  if(draft.missed)setOlvido(p,child,true);
  return child;
 }
+
+// Una interrupción antes de pagehide no debería perder el texto. Solo se
+// copia la etapa en curso, nunca una versión anterior de la ficha completa.
+export function respaldoEtapa(storage){
+ const clave=id=>'atlas-etapa-en-curso-v1:'+id;
+ function guardar(draft,texto){
+  if(draft?.desde===undefined)return;
+  try{
+   const destino=storage??sessionStorage;
+   const {pageId,parentId,desde,node,missed}=draft;
+   if(!texto.trim()){destino.removeItem(clave(pageId));return}
+   destino.setItem(clave(pageId),JSON.stringify({id:node.id,parentId,desde,texto,forgot:!!node.forgot,missed:!!missed}));
+  }catch{/* El guardado normal al confirmar sigue disponible. */}
+ }
+ function recuperar(p){
+  try{
+   const dato=JSON.parse((storage??sessionStorage).getItem(clave(p.id)));
+   if(!dato||typeof dato.texto!=='string'||!dato.texto.trim()||dato.texto.length>120||
+    typeof dato.desde!=='string'||find(p,dato.id))return;
+   const padre=find(p,dato.parentId);
+   if(!padre||dato.desde&&!padre.ciclo?.etapas.some(e=>e.id===dato.desde))return;
+   return {padre,desde:dato.desde,texto:dato.texto,forgot:dato.forgot===true,missed:dato.missed===true};
+  }catch{return}
+ }
+ return {guardar,recuperar};
+}

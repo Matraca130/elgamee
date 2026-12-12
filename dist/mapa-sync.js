@@ -59,7 +59,7 @@ function mergeRepaso(base={},local={},remote={}){
   return [id,a===base[id]?b:b===base[id]?a:false];
  }));
 }
-function snapshot(book){
+export function snapshot(book){
  return {
   base:fingerprints(book),
   parts:Object.fromEntries(book.pages.map(p=>[p.id,partes(p)]))
@@ -351,17 +351,25 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
 }
 
 export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida,movendo,
- fetchImpl=fetch,paused=()=>false,editando=()=>false,emUso=()=>false,localKey=META}){
+ fetchImpl=fetch,paused=()=>false,editando=()=>false,emUso=()=>false,canWriteMeta=()=>true,localKey=META}){
  const poll=2000,doc=globalThis.document,win=globalThis.window;
  let meta=null,started=false,running=false,blocked=false,stopped=false,timer,mode='connecting';
  let primeira=true;
  let full=true,dirtySince=null,editAt=0,retryAt=0,failures=0,again=false;
- try{meta=JSON.parse(localStorage.getItem(localKey)||'null')}catch{}
+ function lerMeta(){
+  try{return JSON.parse(localStorage.getItem(localKey)||'null')}catch{return null}
+ }
+ meta=lerMeta();
  const show=(state,message)=>{if(mode!==state){mode=state;status(state,message)}};
  const saving=()=>show('saving','Sincronizando…');
  const done=()=>{dirtySince=null;show('account','Sincronizado')};
  const writeMeta=(userId,revision,sent)=>{
   meta={userId,revision,...sent};
+  // Uma resposta atrasada vale para esta aba, mas não substitui a base
+  // mais nova de outra aba. A base em disco deve acompanhar a cópia local.
+  if(!canWriteMeta())return;
+  const atual=lerMeta();
+  if(atual?.userId&&(atual.userId!==userId||atual.revision>revision))return;
   try{localStorage.setItem(localKey,JSON.stringify(meta))}catch{notice('Não foi possível guardar o estado da sincronização neste navegador.')}
  };
  function differentAccount(){
@@ -453,7 +461,11 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
      }
      if(result.conflicts)notice('Alterações diferentes foram preservadas. Confira as versões na aba ou em Todas as páginas.');
     }
-    if(JSON.stringify(merged)!==JSON.stringify(local))setBook(merged);
+    if(JSON.stringify(merged)!==JSON.stringify(local)){
+     setBook(merged);
+     // Ao gravar, a página pode incorporar mudanças de outra aba.
+     merged=readBook(getBook());
+    }
    }
    primeira=false;hadLocal=true;
    const sent=snapshot(merged);

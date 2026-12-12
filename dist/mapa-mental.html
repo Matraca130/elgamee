@@ -25,7 +25,8 @@
 <link rel="stylesheet" href="./mapa-grupo-visual.css">
 <link rel="stylesheet" href="./mapa-contorno.css">
 <link rel="stylesheet" href="./mapa-tamano.css">
-<script type="module" src="./mapa-mental.js?v=agrupar-1"></script>
+<link rel="stylesheet" href="./mapa-atajos.css">
+<script type="module" src="./mapa-mental.js?v=continuidad-1"></script>
 </head>
 <body>
 <header>
@@ -92,6 +93,11 @@
  <div id="board" aria-label="Área do mapa mental" tabindex="0">
   <div id="stars" aria-hidden="true"></div>
   <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true"></svg><div id="lights" aria-hidden="true"></div><div id="nodes"></div></div>
+  <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
+   <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
+   <button type="button" data-atajo="palabra" data-i="plus"></button>
+   <button type="button" data-atajo="mover"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M5 3h2v2H5zM11 3h2v2h-2zM5 8h2v2H5zM11 8h2v2h-2zM5 13h2v2H5zM11 13h2v2h-2z"/></svg></button>
+  </div>
   <div id="multi-marco" aria-hidden="true" hidden></div>
  </div>
  <div id="pages">
@@ -109,6 +115,7 @@
  </div>
  <div id="hint" hidden></div>
  <div id="selection" hidden></div>
+ <div id="teclas-nodo" hidden></div>
  <div id="edge-actions" class="shelf" lang="es" role="toolbar" aria-label="Flecha seleccionada" hidden>
   <output aria-live="polite"></output>
   <button data-do="edit-edge">Trazado</button>

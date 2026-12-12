@@ -1,0 +1,9 @@
+# Ações com o mouse e continuidade das sequências
+
+Ao passar o mouse sobre um tópico, clique em **+** para escrever um filho. Clique nos seis pontos para selecionar o tópico ou arraste por eles para mover o ramo. Os controles procuram espaço livre perto da palavra e mantêm o tamanho na tela ao mudar o zoom. Durante a criação, **+ Otra palabra** confirma o texto e inicia outra palavra no mesmo nível. O ícone de teclado permite preencher o campo com o mouse. No teclado, **Otra** continua e **Listo** encerra a escrita.
+
+Em uma etapa numerada, **+ Etapa** insere o próximo passo e o **+** simples abre um detalhe. No título da sequência, **+ Etapa** acrescenta ao final. As palavras adicionadas em lote com destino explícito no título também seguem a sequência. Ao atualizar o mapa entre os dois cliques de **Secuencia**, o primeiro extremo continua selecionado se a página e a palavra permanecem visíveis.
+
+O texto de uma etapa em andamento tem uma cópia temporária por aba em `sessionStorage`. O editor de ciclos conserva também o ponto de inserção do texto ainda não enviado. Quando o navegador permite, a aba recupera o rascunho depois de uma interrupção. O livro recebe cada etapa confirmada e mantém o histórico por palavra. **Esc** no campo do mapa cancela a palavra atual.
+
+Cada aba compara a cópia local com a última versão que leu ou salvou. Se outra aba gravou durante um gesto ou uma edição, o mapa reúne as mudanças compatíveis antes de substituir a cópia. As versões incompatíveis ficam separadas. Eventos atrasados de armazenamento e confirmações de revisões antigas da conta não devem substituir a versão mais recente. Uma falha de gravação local mantém o aviso de exportação. As verificações estão em `tests/mapa-abas.test.mjs`, `tests/mapa-atajos.test.mjs`, `tests/mapa-ciclo-borrador.test.mjs` e `tests/mapa-tramo-vista.test.mjs`.
