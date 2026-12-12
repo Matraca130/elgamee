@@ -1,38 +1,91 @@
-import {extraerClaves} from './mapa-claves.js';
+import {extraerClaves,sugerirClaves,entradaSugerida} from './mapa-claves.js?v=raton-1';
 import {find,rootOf} from './mapa-modelo.js';
+import {tecladoRaton} from './mapa-teclado.js';
 
 const $=s=>document.querySelector(s);
 export function explicacionRapida({page,insertKeywords},toggle){
  const panel=$('#recall'),speech=$('#speech'),words=$('#fast-words'),status=$('#ex-result'),undo=$('#ex-undo');
- const label=$('label[for="speech"]'),language=$('#speechLang'),extract=$('#ex-extract');
+ const label=$('label[for="speech"]'),language=$('#speechLang'),extract=$('#ex-extract'),send=$('#ex-send');
  const original={label:label.textContent,hint:speech.placeholder};
- const drafts=new Map();
- let active,last,idioma='es-AR',anterior=language.value;
+ send.setAttribute('aria-label','Agregar');
+ const drafts=new Map(),found=$('#ex-found'),chips=$('#ex-suggestions'),batch=$('#ex-batch');
+ let active,last,idioma='es-AR',anterior=language.value,pending,sugerencias=[],current=words;
  const abierta=()=>panel.classList.contains('quick-explain');
+ const keyboard=tecladoRaton({host:$('#ex-keyboard'),words,speech,onSend:field=>field===words?enviar():desdeTexto()});
+ const campoBotones=[[words,$('#ex-type-words')],[speech,$('#ex-type-speech')]];
+ function indicarTeclado(){
+  for(const [field,button] of campoBotones)button.setAttribute('aria-expanded',String(keyboard.isOpen()&&current===field));
+ }
+ for(const [field,button] of campoBotones){
+  button.onpointerdown=e=>e.preventDefault();
+  button.onclick=()=>{
+   if(keyboard.isOpen()&&current===field)keyboard.close();
+   else{current=field;keyboard.open(field)}
+   indicarTeclado();
+  };
+  field.addEventListener('focus',()=>{current=field;indicarTeclado()});
+ }
  function modo(on){
   if(abierta()!==on){
    if(on){anterior=language.value;language.value=idioma}
    else{idioma=language.value;language.value=anterior}
   }
+  if(!on){
+   clearTimeout(pending);keyboard.close();indicarTeclado();
+  }
   panel.classList.toggle('quick-explain',on);
-  $('#ex-open').setAttribute('aria-expanded',String(on));
-  speech.placeholder=on?'Explicá el tema con tus palabras. «Al mapa» organiza las que reconoce.':original.hint;
+  for(const b of [$('#ex-open'),$('#ex-words-open')])b.setAttribute('aria-expanded',String(on));
+  speech.placeholder=on?'Explicá el tema o dictalo. También podés seleccionar una frase para agregarla al mapa.':original.hint;
   language.setAttribute('aria-label',on?'Idioma del dictado':'Idioma do ditado');
   speech.setAttribute('lang',language.value);
   status.textContent='';last=null;
   if(!on)label.textContent=original.label;
  }
  language.addEventListener('change',()=>speech.setAttribute('lang',language.value));
+ const seleccion=()=>speech.value.slice(speech.selectionStart,speech.selectionEnd).trim();
+ function actualizarSeleccion(){
+  if(!abierta())return;
+  const texto=seleccion()?'Usar selección':'Al mapa';
+  if(extract.lastElementChild.textContent!==texto)extract.lastElementChild.textContent=texto;
+  extract.setAttribute('aria-label',texto);
+  extract.disabled=!speech.value.trim();
+ }
+ for(const event of ['select','selectionchange','keyup','pointerup'])speech.addEventListener(event,actualizarSeleccion);
+ function actualizarSugerencias(){
+  clearTimeout(pending);
+  if(!abierta())return;
+  const {palabras,origen}=sugerirClaves(page(),speech.value);
+  found.hidden=!palabras.length;
+  batch.hidden=palabras.length<2;
+  $('#ex-from').textContent=origen;
+  if(palabras.length===sugerencias.length&&palabras.every((t,i)=>sugerencias[i]===t))return;
+  sugerencias=palabras;
+  chips.replaceChildren(...palabras.map(texto=>{
+   const b=document.createElement('button');
+   const entrada=entradaSugerida(page(),texto,palabras);
+   b.type='button';b.textContent=texto;b.title='Agregar «'+entrada.replace('\n',' → ')+'» al mapa';
+   b.onclick=e=>{if(e.detail<2)insertar(entrada)};
+   return b;
+  }));
+ }
+ batch.onclick=e=>{if(e.detail<2)insertar(sugerencias.join('\n'))};
+ function textoCambiado(){
+  if(!abierta())return;
+  actualizarSeleccion();clearTimeout(pending);
+  pending=setTimeout(actualizarSugerencias,180);
+ }
  function draw(){
   const p=page();
   if(active!==p.id){
    if(active&&words.value)drafts.set(active,words.value);
    active=p.id;words.value=drafts.get(active)||'';drafts.delete(active);
    status.textContent='';last=null;
+   if(keyboard.isOpen()){keyboard.close();indicarTeclado()}
   }
   if(abierta()){
    label.textContent=rootOf(p).title;
-   extract.disabled=!speech.value.trim();
+   send.disabled=!words.value.trim();
+   actualizarSeleccion();actualizarSugerencias();
    if(last&&!last.canUndo()){last=null;status.textContent=''}
    undo.hidden=!last;
   }
@@ -58,27 +111,29 @@ export function explicacionRapida({page,insertKeywords},toggle){
   status.textContent=lineas.join('\n');
   return true;
  }
+ words.addEventListener('input',()=>{send.disabled=!words.value.trim()});
  function enviar(){
-  if(insertar(words.value))words.value='';
-  words.focus();
-  status.scrollIntoView({block:'nearest'});
+  if(insertar(words.value)){
+   words.value='';words.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  words.focus({preventScroll:keyboard.isOpen()});
+  if(!keyboard.isOpen())status.scrollIntoView({block:'nearest'});
  }
  function desdeTexto(){
-  const seleccion=speech.value.slice(speech.selectionStart,speech.selectionEnd).trim();
-  const entrada=seleccion||extraerClaves(speech.value).join('\n');
+  const entrada=seleccion()||extraerClaves(speech.value).join('\n');
   if(entrada)insertar(entrada);
   else{last=null;undo.hidden=true;status.textContent='Seleccioná una palabra del texto o escribila en Palabras clave.'}
-  speech.focus();
+  speech.focus({preventScroll:keyboard.isOpen()});
  }
  undo.onclick=()=>{
   if(last?.canUndo()){
-   last.undo();status.textContent='Se deshizo la última entrada. Tu explicación se conservó.';
+   last.undo();status.textContent='Se deshizo la última entrada.';
   }
   undo.hidden=true;last=null;
  };
  extract.onpointerdown=e=>e.preventDefault();
  extract.onclick=desdeTexto;
- $('#ex-send').onclick=enviar;
+ send.onclick=enviar;
  for(const field of [words,speech]){
   field.addEventListener('keydown',e=>{
    if(!abierta()||e.isComposing)return;
@@ -90,5 +145,5 @@ export function explicacionRapida({page,insertKeywords},toggle){
    if(!e.repeat)(field===words?enviar:desdeTexto)();
   });
  }
- return {modo,draw,abierta};
+ return {modo,draw,abierta,textoCambiado};
 }

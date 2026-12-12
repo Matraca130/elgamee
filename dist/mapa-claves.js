@@ -95,3 +95,45 @@ export function organizarClaves(p,texto,contexto=''){
  }
  return {added,duplicates:entradas.length-added.length};
 }
+
+// Las sugerencias solo se convierten en ramas con un clic. Limitar la lectura a
+// esta página, sin consultar documentos conectados, otras fichas ni el portapapeles.
+export function sugerirClaves(p,explicacion=p.explanation||''){
+ const usadas=new Set(p.nodes.map(n=>clave(n.title)));
+ const nombres=new Set(p.nodes.map(n=>normal(n.title)));
+ const hayHuevo=[...grupos[0].labels].some(t=>nombres.has(t));
+ const sugerencias=[];
+ function incluir(texto){
+  const id=clave(texto);
+  if(!id||usadas.has(id)||sugerencias.length>=10)return;
+  usadas.add(id);sugerencias.push(texto);
+ }
+ for(const palabra of extraerClaves(explicacion))incluir(palabra);
+ let limite=24000;
+ for(const n of p.nodes){
+  if(!limite||sugerencias.length>=10)break;
+  if(!n.note)continue;
+  const fragmento=n.note.slice(0,limite);
+  limite-=fragmento.length;
+  for(const palabra of extraerClaves(fragmento))incluir(palabra);
+ }
+ if(sugerencias.length)return {origen:'De tu texto',palabras:sugerencias};
+ // Accesos para el ejemplo de Ascaris cuando no hay un texto escrito.
+ const ascaris=p.personaje?.startsWith('ascaris-')||contiene(normal(rootOf(p).title),'ascaris');
+ const ejemplo=!p.personaje&&['corticado','descorticado','decorticado'].some(t=>nombres.has(t));
+ if(hayHuevo&&(ascaris||ejemplo||grupos[0].labels.has(normal(rootOf(p).title)))){
+  for(const t of ['corticado','descorticado','fértil','infértil','embrionado'])incluir(t);
+  return {origen:'Para huevo',palabras:sugerencias};
+ }
+ if(!hayHuevo&&ascaris)incluir('huevo');
+ return {origen:'Sugerencias',palabras:sugerencias};
+}
+
+// Si la explicación menciona el huevo y se elige primero una de sus variantes,
+// incluir el término de origen en el mismo lote. Deshacer revierte ambos.
+export function entradaSugerida(p,termino,opciones){
+ if(grupoDe(normal(termino))!==grupos[0])return termino;
+ if(p.nodes.some(n=>grupos[0].labels.has(normal(n.title))))return termino;
+ const origen=opciones.find(t=>grupos[0].labels.has(normal(t)));
+ return origen?origen+'\n'+termino:termino;
+}

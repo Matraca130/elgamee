@@ -1,0 +1,23 @@
+#recall #ex-keyboard{
+ padding:7px 5px;margin:10px 0 0;border-radius:12px;background:#f0eff8;
+ border:1px solid #e3e1f1;user-select:none;-webkit-user-select:none;scroll-margin-block:10px
+}
+#recall #ex-keyboard>div{display:flex;gap:3px}
+#recall #ex-keyboard>div+div{margin-top:4px}
+#recall #ex-keyboard button{
+ flex:1 1 0;min-width:0;min-height:33px;padding:0;line-height:1.1;
+ font-size:.9375rem;font-weight:550;background:white;color:#28243f;border-radius:6px;
+ box-shadow:0 1px 1px #30295226;touch-action:manipulation
+}
+#recall #ex-keyboard .especial{flex:1.4;background:#e0dcf6;color:#49378e}
+#recall #ex-keyboard .espacio{flex:3}
+#recall #ex-keyboard .enviar{flex:2.4;color:white;background:#684cce;white-space:nowrap}
+#recall #ex-keyboard button[aria-pressed=true]{background:#d2c7ff;color:#372074;box-shadow:inset 0 0 0 1px #8e78e0}
+#recall #ex-keyboard button:hover:enabled{background:#dfd9ff;color:#342077}
+#recall #ex-keyboard .enviar:hover:enabled{background:#5032ba;color:white}
+#recall #ex-keyboard button:active:enabled{transform:translateY(1px);box-shadow:none}
+@container paper (max-width:320px){
+ #recall #ex-keyboard{padding-inline:3px}
+ #recall #ex-keyboard>div{gap:2px}
+ #recall #ex-keyboard .enviar{flex:2.8}
+}
