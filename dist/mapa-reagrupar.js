@@ -1,6 +1,6 @@
 import {raicesGrupo} from './mapa-reagrupar-modelo.js?v=agrupar-2';
 import {faixaGrupo} from './mapa-grupo-faixa.js';
-import {previaGrupo} from './mapa-grupo-previa.js';
+import {nomeLivre,previaGrupo} from './mapa-grupo-previa.js';
 
 export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
  const $=q=>barra.querySelector(q);
@@ -9,6 +9,9 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
  const ajuda=$('#g-ajuda'),trecho=$('#g-trecho'),painel=$('#g-previa'),botoes=$('#g-botoes');
  const foco=()=>board.focus({preventScroll:true});
  let p,origem,ancora,destino,previa,fase='marcar',ids=new Set(),proximos=[],realces=[];
+ const direto=()=>fase==='juntar';
+ const primeiraMarca=()=>ids.values().next().value;
+ const vigente=()=>p===pagina()||direto()&&p.id===pagina().id;
  function realcar(lista=[]){
   const mapa=grafo().map;
   for(const id of realces)mapa.get(id)?.el?.classList.remove('g-proxima');
@@ -30,6 +33,15 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
  function mostrar(){
   if(!p)return;
   realcar();
+  if(direto()){
+   const primeiro=grafo().map.get(primeiraMarca())?.n;
+   total.textContent='Juntar';
+   ajuda.textContent=primeiro?'Escolha o par de «'+primeiro.title+'»':'Toque em duas palavras';
+   ajuda.title=ajuda.textContent;
+   limpar.hidden=!ids.size;
+   botoes.hidden=painel.hidden=true;
+   return;
+  }
   const ativos=raicesGrupo(p,ids);
   const ultimo=ids.has(ancora)?ancora:[...ids].at(-1);
   const filhos=origem?grafo().map.get(origem.id)?.kids.filter(q=>!q.etapa&&q.el).map(q=>q.n.id):[];
@@ -61,16 +73,47 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
   }
   board.classList.toggle('g-escolhendo',fase==='destino'||fase==='trecho');
  }
- function iniciar(n){
-  p=pagina();origem=n;ancora=null;fase='marcar';
+ function abrir(n,modo){
+  if(p)terminar();
+  p=pagina();origem=n;ancora=null;fase=modo;
   barra.classList.add('g-ativo');acoes.hidden=false;
+  barra.classList.toggle('g-direto',direto());
   board.classList.add('g-ativo');
+ }
+ function iniciar(n){
+  abrir(n,'marcar');
   const atuais=multi.marcadas().map(id=>grafo().map.get(id)?.n).filter(Boolean);
   const iniciais=atuais.length?atuais:n?.parent&&!grafo().map.get(n.id)?.kids.length?[n]:[];
   const livres=iniciais.filter(t=>!grafo().map.get(t.id)?.etapa);
   if(livres.length<iniciais.length)avisar('Etapas numeradas ficam no ciclo. Selecione os detalhes ou o ciclo inteiro.');
   multi.definir(livres.map(t=>t.id));
   foco();
+ }
+ function juntar(iniciais=[]){
+  abrir(null,'juntar');
+  multi.definir(iniciais);
+  foco();
+ }
+ function impedimento(id){
+  const q=grafo().map.get(id);
+  if(!q?.el||q.el.classList.contains('draft'))return 'Escolha uma palavra visível no mapa.';
+  if(!q.n.parent)return 'Marque as palavras que saem do tema central.';
+  if(q.etapa)return 'As etapas numeradas são organizadas em Ciclo.';
+ }
+ function recusar(mensagem){
+  const primeiro=primeiraMarca();
+  multi.definir(primeiro&&!impedimento(primeiro)?[primeiro]:[]);
+  avisar(mensagem);
+ }
+ function juntarMarcadas(){
+  // Uma seleção vinda de Várias precisa ser válida por inteiro.
+  for(const id of ids){
+   const erro=impedimento(id);
+   if(erro)return recusar(erro);
+  }
+  if(ids.size<2)return mostrar();
+  if(raicesGrupo(p,ids).length<2)return recusar('Essas palavras já estão no mesmo ramo. Escolha outro ramo.');
+  try{guardar(p,[...ids],{titulo:nomeLivre(p)})}catch(e){recusar(e.message)}
  }
  function sairDaEtapa(){
   realcar();alvo(null);
@@ -83,11 +126,15 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
   sairDaEtapa();
   p=origem=ancora=null;ids=new Set();proximos=[];
   board.classList.remove('g-escolhendo','g-ativo');
-  barra.classList.remove('g-ativo');acoes.hidden=true;
+  barra.classList.remove('g-ativo','g-direto');acoes.hidden=true;
  }
  function atualizar(selecao,arrastando){
   if(!p)return;
   ids=selecao;
+  if(direto()){
+   if(arrastando){total.textContent='Juntar';return}
+   return juntarMarcadas();
+  }
   if(arrastando)return;
   if(!ids.has(ancora))ancora=[...ids].at(-1);
   mostrar();
@@ -104,6 +151,7 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
   }
   if(!n.parent){avisar('Marque as palavras que saem do tema central.');return}
   if(grafo().map.get(n.id)?.etapa){avisar('As etapas numeradas são organizadas em Ciclo.');return}
+  if(direto())return multi.alternar(n);
   if((fase==='trecho'||intervalo)&&ancora){
    const entre=faixaGrupo(p,grafo(),ancora,n.id);
    if(entre.length){
@@ -116,7 +164,7 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
   multi.alternar(n);
  }
  function voltarSelecao(){
-  if(fase==='marcar')return false;
+  if(fase==='marcar'||direto())return false;
   sairDaEtapa();mostrar();foco();return true;
  }
  function criar(){
@@ -137,8 +185,16 @@ export function grupoNoMapa({pagina,grafo,board,barra,multi,guardar,avisar}){
  trecho.onclick=()=>{fase='trecho';mostrar();foco()};
  usar.onclick=()=>{fase='destino';mostrar();foco()};
  voltar.onclick=voltarSelecao;novo.onclick=criar;mover.onclick=confirmar;
- return {iniciar,terminar,atualizar,clicar,voltarSelecao,confirmar,prever,
-  ativo:()=>!!p,escolhendo:()=>fase!=='marcar',intervalo:()=>fase==='trecho',vigente:()=>p===pagina(),
-  repintar(){if(p){alvo(destino);mostrar()}}
+ return {iniciar,juntar,direto,terminar,atualizar,clicar,voltarSelecao,confirmar,prever,
+  ativo:()=>!!p,escolhendo:()=>fase!=='marcar'&&!direto(),intervalo:()=>fase==='trecho',vigente,
+  repintar(){
+   if(!p||!vigente())return;
+   if(direto()){
+    p=pagina();
+    const erro=ids.size&&impedimento(primeiraMarca());
+    if(erro)return recusar(erro);
+   }
+   alvo(destino);mostrar();
+  }
  };
 }

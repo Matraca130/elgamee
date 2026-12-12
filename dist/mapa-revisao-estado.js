@@ -1,4 +1,4 @@
-import {limitePlano} from './mapa-revisao-ia.js?v=estado-1';
+import {limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 
 // Sem respostas válidas, "zero erros" poderia parecer uma aprovação.
 export function resultadoRevisao(avaliacoes){

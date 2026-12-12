@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d101a">
 <title>Mapa mental · Atlas Viral</title>
 <link rel="stylesheet" href="./mapa-mental.css?v=pasillos-1">
-<link rel="stylesheet" href="./mapa-chat.css?v=estado-1">
+<link rel="stylesheet" href="./mapa-chat.css?v=gpt-1">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=palavra-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
 <link rel="stylesheet" href="./mapa-efeitos.css?v=niveis-1">
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="./mapa-secuencia.css?v=pasos-2">
 <link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
 <link rel="stylesheet" href="./mapa-teclado.css">
-<link rel="stylesheet" href="./mapa-revisar.css?v=estado-1">
+<link rel="stylesheet" href="./mapa-revisar.css?v=gpt-1">
 <link rel="stylesheet" href="./mapa-errores.css?v=corregir-1">
 <link rel="stylesheet" href="./mapa-grupo-visual.css?v=nome-1">
 <link rel="stylesheet" href="./mapa-contorno.css?v=entrar-1">
@@ -29,7 +29,8 @@
 <link rel="stylesheet" href="./mapa-barra.css?v=grupos-1">
 <link rel="stylesheet" href="./mapa-tela-mover.css">
 <link rel="stylesheet" href="./mapa-tela.css">
-<script type="module" src="./mapa-mental.js?v=pasos-2"></script>
+<link rel="stylesheet" href="./mapa-bolinha.css">
+<script type="module" src="./mapa-mental.js?v=bolinha-1"></script>
 </head>
 <body>
 <header>
@@ -150,6 +151,8 @@
  <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
   <output aria-live="polite"></output>
   <div id="tamano-varias"></div>
+  <button type="button" id="ba-limpar" class="ba-rapida">Limpar</button>
+  <button type="button" id="ba-juntar" class="ba-rapida" disabled>Juntar</button>
   <button data-do="tramo-multi" aria-label="Secuencia" lang="es" title="Crear una secuencia con las palabras marcadas" hidden>Secuencia</button>
   <button data-do="agrupar" aria-label="Agrupar" title="Agrupar seleção (G)" disabled><i data-i="folder"></i>Agrupar</button>
   <div id="g-acoes" hidden>
@@ -334,6 +337,28 @@
 <dialog id="box" aria-labelledby="heading"></dialog>
 <div id="teclas-nodo" hidden></div>
 <div id="popup" hidden></div>
+<div id="ba-area" hidden>
+ <button id="ba-botao" type="button" aria-label="Bolinha de atalhos" aria-expanded="false" aria-controls="ba-menu" title="Atalhos do mapa · Arraste para mover ou use Alt + setas">
+  <svg class="ba-pontos" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+   <circle cx="6.7" cy="6.7" r="3.55"/><circle cx="17.3" cy="6.7" r="3.55" fill="#89f0d5"/>
+   <circle cx="6.7" cy="17.3" r="3.55"/><circle cx="17.3" cy="17.3" r="3.55"/>
+  </svg><i data-i="close"></i><span hidden></span>
+ </button>
+ <div id="ba-menu" role="group" aria-label="Atalhos do mapa" hidden>
+  <div class="ba-topo"><strong>Atalhos</strong><small></small></div>
+  <div class="ba-grade">
+   <button type="button" data-ba="multi"><i data-i="check"></i><span>Selecionar</span></button>
+   <button type="button" data-ba="unir" title="Criar um grupo sem precisar ligar as palavras" aria-label="Juntar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.8" y="4" width="20.4" height="16" rx="5" stroke-dasharray="3 2"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></svg>
+    <span>Juntar</span>
+   </button>
+   <button type="button" data-ba="ligar"><i data-i="link"></i><span>Conectar</span></button>
+   <button type="button" data-ba="tramo"><i data-i="flow"></i><span>Sequência</span></button>
+   <button type="button" data-ba="desfazer"><i data-i="undo"></i><span>Desfazer</span></button>
+   <button type="button" data-ba="ver"><i data-i="fit"></i><span>Enquadrar</span></button>
+  </div>
+ </div>
+</div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <noscript>Ative o JavaScript para editar seu mapa.</noscript>
 </body>

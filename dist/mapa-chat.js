@@ -1,5 +1,5 @@
 import {painelComputador} from './mapa-vivo.js';
-import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js?v=estado-1';
+import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js?v=gpt-1';
 import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js';
 import {consultarMapa} from './mapa-chat-consulta.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
@@ -66,6 +66,14 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
    <section class="ap-box" data-mc="subscription"></section>
    <section class="mv-conta" data-mc="vinculo" hidden></section>
    <p class="mc-review" data-mc="intro" hidden></p>
+   <div class="mc-select" ${conPlan?'hidden':''}>
+    <select data-mc="motor" aria-label="Cómo consultar">
+     <option value="chatgpt">Mi ChatGPT</option>
+     <option value="browser">IA del navegador</option>
+     ${reviewing?'':'<option value="notes">Buscar en mis apuntes</option>'}
+    </select>${icon('down')}
+   </div>
+   <p class="mc-destino" data-mc="destino" hidden></p>
    <div class="mc-select" ${reviewing?'hidden':''}>
     <select data-mc="scope" aria-label="Apuntes para la consulta"></select>${icon('down')}
    </div>
@@ -106,7 +114,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
     <button data-mc="download" class="mc-border" hidden>Descargar IA y responder</button>
     <button data-mc="go" class="mc-border">Consultar a ChatGPT</button>
    </div>
-   <details data-mc="options" class="mc-options" ${reviewing?'open':''}>
+   <details data-mc="options" class="mc-options">
     <summary>${icon('link')} ChatGPT y contexto ${icon('down')}</summary>
     <details data-mc="preview">
      <summary>Ver pregunta y apuntes ${icon('down')}</summary>
@@ -156,12 +164,12 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   </div>`;
  const el=key=>dialog.querySelector('[data-mc="'+key+'"]');
  const input=el('question'),scope=el('scope'),answer=el('answer'),options=el('options');
- const aviso=el('status');
+ const aviso=el('status'),motor=el('motor');
  const status=(text,estado='idle')=>{
   if(reviewing)aviso.dataset.review=estado;
   if(aviso.textContent!==text)aviso.textContent=text;
  };
- const preparada=()=>status(reviewing&&input.value.trim()?'Revisión sin enviar. Tocá Enviar para que la IA revise tu explicación.':'');
+ const preparada=()=>status(reviewing&&input.value.trim()?'Revisión sin enviar. Revisá el texto antes de continuar.':'');
  const draftKey=chaveRascunho(pageId),sentKey=chaveEnvio(pageId);
  const controller=new AbortController(),{signal}=controller;
  let approval=null,job=null,last=null,watch='',thread=null,loaded=false;
@@ -191,6 +199,17 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   return 'Página “'+title+'”\n'+all;
  }
  function message(){return [input.value.trim(),context()].filter(Boolean).join('\n\n')}
+ const conComplemento=()=>bridge&&!local&&context().length<=20000;
+ function destino(){
+  const ayuda=el('destino');
+  if(conPlan)return;
+  const gpt=motor.value==='chatgpt';
+  ayuda.hidden=!gpt;
+  el('send').textContent=gpt?(bridge?'Enviar a ChatGPT':'Copiar y abrir'):motor.value==='notes'?'Buscar':'Consultar';
+  ayuda.textContent=!bridge?'Pegá la consulta y enviala en ChatGPT con la cuenta de tu plan.':
+   conComplemento()?'Se compartirán la pregunta y los apuntes elegidos. Reemplazan la consulta anterior del complemento.':
+   'La consulta irá a esta conversación de ChatGPT. Leé la respuesta ahí.';
+ }
  function ready(){
   if(input.value.trim())return true;
   status('Escribí o dictá tu pregunta.');
@@ -280,10 +299,6 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
  },{signal});
 
  const lang=el('lang'),micButton=el('mic');
- if(bridge&&!local&&!reviewing){
-  el('intro').hidden=false;
-  el('intro').textContent='Si hace falta usar ChatGPT, se compartirá la pregunta con los apuntes elegidos. Reemplaza la consulta anterior de tu cuenta.';
- }
  lang.value=read('atlas-mapa-voz')==='pt-BR'?'pt-BR':'es-AR';
  lang.onchange=()=>{save('atlas-mapa-voz',lang.value);mic.cancelar();status('')};
  const mic=voz({
@@ -292,7 +307,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
    micButton.setAttribute('aria-pressed',String(active));
    micButton.title=active?'Cancelar dictado':'Hablar';
    micButton.setAttribute('aria-label',micButton.title);
-   status(active?partial||'Escuchando… Hablá y hacé una pausa para enviar.':'');
+   status(active?partial||'Escuchando… Hacé una pausa para revisar el dictado.':'');
   },
   fallo:msg=>{if(dialog.open){status(msg);input.focus()}},
   recibido:text=>{
@@ -300,7 +315,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
    const value=(input.value.trimEnd()+' '+text).trim();
    if(value.length>input.maxLength){status('El dictado supera 2000 caracteres. Probá con un pedido más corto.');return}
    input.value=value;update();
-   if(!reviewing)void submit();else preparada();
+   status('Dictado listo. Revisalo antes de continuar.','pending');
   }
  });
  micButton.hidden=lang.hidden=!Speech;
@@ -312,7 +327,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   if(reviewing)status('Revisión sin completar. '+reason,download||watch?'pending':'error');
   el('reason').hidden=reviewing;
   el('reason').textContent=reason;
-  el('go').textContent=bridge&&!local&&context().length<=20000?'Consultar a ChatGPT':'Copiar y abrir ChatGPT';
+  el('go').textContent=watch?'Copiar pedido y abrir ChatGPT':!bridge||motor.value==='chatgpt'?'Copiar y abrir ChatGPT':'Consultar a ChatGPT';
   el('fallback').hidden=false;
   el('download').hidden=!download;
  }
@@ -322,18 +337,30 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   input.value='';update();
   el('result').scrollIntoView({block:'nearest'});
  }
- async function submit(download=false,cloud=false){
+ async function submit(download=false){
   if(!ready())return;
   reset();
   const q=input.value.trim(),ctx=context();
-  const plan=!reviewing&&!cloud&&planFor(q);
+  const plan=!reviewing&&planFor(q);
   if(plan){preview(plan);return}
+  const gpt=conPlan||motor.value==='chatgpt';
+  if(gpt&&!conPlan&&!conComplemento()){
+   if(bridge)await native.onclick();
+   else el('open').click();
+   return;
+  }
+  if(!gpt&&motor.value==='notes'){
+   const notes=consultarMapa(q,ctx);
+   if(notes)finish(notes,'Tus apuntes',q);
+   else fallback('No encontré una respuesta en los apuntes elegidos.');
+   return;
+  }
   const pending=new AbortController();
   job=pending;
   const active=()=>dialog.open&&job===pending&&!pending.signal.aborted;
   el('send').hidden=el('quick').hidden=true;
   el('stop').hidden=false;
-  status(conPlan?'Consultando a ChatGPT…':reviewing?'Comprobando la IA del navegador…':'Buscando una respuesta…','busy');
+  status(gpt?'Consultando a ChatGPT…':'Comprobando la IA del navegador…','busy');
   const parcial=(text,label)=>{
    if(!active())return;
    status(reviewing?'Recibiendo la respuesta · '+label:'','busy');
@@ -342,16 +369,26 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   try{
    if(conPlan){
     const anterior=last?.scope===scope.value?last.prompt+'\n'+last.text:'';
+    const origen=()=>{
+     const modelo=el('subscription').querySelector('[data-ap=model]')?.value;
+     return modelo?'ChatGPT · '+modelo:'ChatGPT';
+    };
     const text=await consultarPlan({pregunta:q,contexto:ctx,anterior,signal:pending.signal,
-     parcial:text=>parcial(text,'ChatGPT')
+     parcial:text=>parcial(text,origen())
     });
-    if(active())finish(text,'ChatGPT',q);
+    if(active())finish(text,origen(),q);
     return;
    }
-   const state=cloud?'unavailable':await estadoIA();
-   if(!active())return;
-   const notes=reviewing?'':consultarMapa(q,ctx);
-   if(!cloud&&(download||state==='available'||state==='downloading')){
+   if(!gpt){
+    const state=await estadoIA();
+    if(!active())return;
+    if(state==='unavailable'||state==='downloadable'&&!download){
+     status('');
+     const necesita=state==='downloadable';
+     fallback(necesita?'La IA del navegador requiere una descarga inicial que puede ocupar varios GB.':
+      'La IA del navegador no está disponible. Podés consultar a ChatGPT.',necesita);
+     return;
+    }
     if(reviewing)status('Esperando la respuesta de la IA del navegador…','busy');
     const previous=last?.scope===scope.value?last.prompt+'\n'+last.text:'';
     const text=await responderIA({pregunta:q,contexto:ctx,anterior:previous,signal:pending.signal,descargar:download,
@@ -359,7 +396,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
      parcial:text=>parcial(text,'IA del navegador')
     });
     if(active())finish(text,'IA del navegador',q);
-   }else if(bridge&&!local&&(cloud||!notes)&&ctx.length<=20000){
+   }else{
     // Se comparte únicamente la pregunta y el contexto mostrado. La respuesta
     // debe volver con el mismo identificador, nunca como una orden ejecutable.
     status('Consultando a ChatGPT…','busy');
@@ -381,15 +418,6 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
      }
     },30000);
     signal.addEventListener('abort',()=>clearTimeout(waitId),{once:true});
-   }else if(notes&&!cloud){
-    finish(notes,'Tus apuntes',q);
-    if(state==='downloadable')fallback('Podés usar la IA del navegador para ampliar la respuesta. La primera descarga puede ocupar varios GB.',true);
-   }else{
-    status('');
-    const available=state==='downloadable';
-    fallback(available?'La IA del navegador requiere una descarga inicial que puede ocupar varios GB.':
-     (ctx&&!reviewing?'No encontré la respuesta en estos apuntes. ':'')+'La IA del navegador no está disponible. Podés consultar a ChatGPT.');
-    el('download').hidden=!available;
    }
   }catch(error){
    if(!active())return;
@@ -401,11 +429,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
     return;
    }
    if(watch){options.open=true;fallback('El pedido está guardado. Enviá la solicitud por el complemento para recibir la respuesta acá.')}
-   else{
-    const found=reviewing?'':consultarMapa(q,ctx);
-    if(found)finish(found,'Tus apuntes',q);
-    fallback(error.message||'No pude generar la respuesta. Probá otra vez.');
-   }
+   else fallback(error.message||'No pude generar la respuesta. Probá otra vez.');
   }finally{if(job===pending)stop()}
  }
  function retry(){
@@ -414,9 +438,10 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
  el('download').onclick=()=>{retry();void submit(true)};
  el('go').onclick=()=>{
   retry();
-  if(bridge&&!local&&context().length<=20000){void submit(false,true);return}
-  options.open=true;
-  el('open').click();
+  if(watch){options.open=true;el('relay').click();return}
+  if(motor.value==='chatgpt'){el('open').click();return}
+  motor.value='chatgpt';destino();last=null;
+  void submit();
  };
  el('send').onclick=()=>void submit();
  el('stop').onclick=()=>{reset();status(reviewing?'Revisión detenida.':'Consulta detenida.','pending')};
@@ -428,12 +453,12 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
  };
  input.oninput=()=>{reset(true);update()};
  answer.oninput=()=>{hidePlan();update()};
- scope.onchange=()=>{reset();last=null;update()};
+ scope.onchange=motor.onchange=()=>{reset(true);last=null;update();destino()};
  function sample(text,send=false){
   reset();input.value=text;update();
   if(send)void submit();else input.focus();
  }
- el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',true);
+ el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',conPlan||motor.value!=='chatgpt');
  el('create').onclick=()=>sample('Creá las ramas ');
  el('erase').onclick=()=>scope.value==='branch'?sample('Borrá esta rama',true):sample('Borrá la rama ');
  function applyLink(){
@@ -461,9 +486,10 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   manual.hidden=true;
   try{
    if(!navigator.clipboard?.writeText){event.preventDefault();throw Error()}
-   await navigator.clipboard.writeText(relay?call:message());
+   await navigator.clipboard.writeText(relay?el('call').textContent:message());
    status('Copiado. Pegalo en ChatGPT y envialo.','pending');
   }catch{
+   options.open=true;
    if(!relay){el('preview').open=true;el('message').select()}
    else{
     const range=document.createRange();range.selectNodeContents(el('call'));
@@ -478,11 +504,12 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
  const native=el('native');
  native.hidden=!bridge;
  native.onclick=async()=>{
-  if(!ready())return;
+  if(!ready()||native.disabled)return;
   mic.cancelar();native.disabled=true;
   const pedido=message();
-  if(reviewing)status('Enviando la consulta a ChatGPT…','busy');
-  const vigente=()=>!reviewing||dialog.open&&!job&&!watch&&pedido===message();
+  status('Enviando la consulta a ChatGPT…','busy');
+  const origen=motor.value;
+  const vigente=()=>dialog.open&&!job&&!watch&&pedido===message()&&motor.value===origen;
   try{
    await window.openai.sendFollowUpMessage({prompt:pedido});
    if(vigente())status(reviewing?'Enviado a ChatGPT. Consultá la respuesta en esa conversación.':'Enviado. Revisá la respuesta en esta conversación.','pending');
@@ -500,6 +527,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
    if(watch){watch='';status('No hay una consulta pendiente en tu cuenta.','error')}
    return;
   }
+  el('call').textContent=call+' Verificá que el identificador sea '+item.id+'. Si es otro, no respondas al mapa.';
   const same=read(sentKey)===item.id&&(!reviewing||item.context===review);
   el('origin').textContent=same?'Consulta de esta página':'Última consulta de la cuenta';
   el('posted').textContent=item.question;
@@ -512,7 +540,7 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   }
   if(watch===item.id&&item.answer){
    watch='';options.open=false;el('fallback').hidden=true;finish(item.answer,'ChatGPT',item.question);
-  }else if(!loaded&&same&&!job&&!(reviewing&&bridge&&!truncated)&&(!input.value||input.value.trim()===item.question)&&context()===item.context){
+  }else if(!loaded&&same&&!job&&motor.value==='chatgpt'&&(!input.value||input.value.trim()===item.question)&&context()===item.context){
    if(item.answer){
     showReply(item.question,'ChatGPT',item.answer);
     if(!reviewing){input.value='';update()}
@@ -594,10 +622,11 @@ export function abrirChat({pageId,title,branch,all,review,pending=[],truncated=f
   consultarPlan=panelPlan(el('subscription'),{reset:()=>{reset();last=null},signal,setup});
  }else{
   ofrecerPlan(el('subscription'),{local,backup,setup,detener:()=>mic.cancelar()});
+  el('subscription').querySelector('summary').textContent='Usar mi plan en la edición de escritorio';
  }
- if(reviewing){
-  if(bridge&&!truncated)void native.onclick();else preparada();
- }else if(!setup&&Speech&&!input.value.trim())mic.iniciar();
+ motor.value='chatgpt';destino();
+ if(reviewing)preparada();
+ else if(!setup&&Speech&&!input.value.trim())mic.iniciar();
  else if(!setup)input.focus();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)mic.cancelar()},{signal});
  if(local)return;
