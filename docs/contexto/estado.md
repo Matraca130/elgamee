@@ -2,7 +2,7 @@
 
 Revisado em 11 de dezembro de 2026.
 
-- **[Memória no mapa](../../dist/mapa-mental.html).** O marcador com **+** junto à palavra salva na lista sem abrir o painel. O botão **Memória** da própria palavra também funciona durante a criação. A interrogação continua reservada para **Olvidos**.
+- **[Memória no mapa](../../dist/mapa-mental.html).** O marcador com **+** junto à palavra salva na lista sem abrir o painel. A estrela destaca a palavra em amarelo. Guardada também em **Memória**, ela fica turquesa no mapa e ganha uma estrela na lista. O botão **Memória** da própria palavra também funciona durante a criação. A interrogação continua reservada para **Olvidos**.
 
 - **[Erros no mapa](../../dist/mapa-mental.html).** Use **Me equivoqué** para manter a primeira tentativa sob a resposta correta, na própria palavra ou nota. Você pode corrigir depois e reabrir as duas versões clicando na folha de baixo.
 

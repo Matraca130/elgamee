@@ -56,6 +56,9 @@
 #recall .memo-flag .memo-link{color:#be6e0b}
 .memo-flag .memo-link svg{fill:#ffcd79}
 #recall .memo-row .memo-name{color:var(--ink);padding:7px 3px;width:100%;text-align:left;justify-content:flex-start;font:600 1rem/1.45 system-ui;overflow-wrap:anywhere}
+#recall .memo-row.memo-starred button.memo-name{color:#00665f;font-weight:700}
+#recall .memo-row.memo-starred .memo-link{color:#00756c}
+#recall .memo-row.memo-starred .memo-link svg{fill:#20b9ab}
 #recall .memo-row .memo-done{color:#137962}
 #recall .memo-row .memo-more{color:#747c92}
 .memo-area{min-width:min(66px,100%);max-width:100%;position:relative}
@@ -82,6 +85,8 @@
 #rec-target summary::marker{color:#8270c7}
 #recall #rec-target .pin{color:#86500b;background:#fff3df;font-size:.87rem}
 #recall #rec-target .marked,#recall .cue.marked{background:#ffe7bd;color:#89500a}
+#recall #rec-target .marked.memo-starred{background:#d3f9f3;color:#00665f}
+#recall .cue.memo-starred svg{width:16px;height:16px;flex:none}
 #recall .cue,#recall .pin-text{background:#efedfc;color:#523ba1}
 #rec-scroll{color:var(--ink);scrollbar-color:#c0c3d7 transparent}
 #recall .rec-unit,#recall #quotes details{border-color:var(--rule)}
