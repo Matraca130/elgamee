@@ -1,4 +1,4 @@
-import {explicacionRapida} from './mapa-explicar.js';
+import {explicacionRapida} from './mapa-explicar.js?v=raton-1';
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js';
 import {icon} from './mapa-icones.js';
 import {rootOf} from './mapa-modelo.js';
@@ -88,6 +88,9 @@ export function memoria(options){
   const quick=section==='rapida';
   const isMiss=section==='olvidos';
   const wasHidden=memory.hidden;
+  if(quick&&open&&rapida.abierta()&&!wasHidden){
+   $(focus).focus();$(focus).scrollIntoView({block:'nearest'});return;
+  }
   const viewingMisses=!$('#olvidos').hidden;
   open??=wasHidden||isMiss!==viewingMisses||quick!==rapida.abierta();
   rapida.modo(!!open&&quick);
@@ -170,7 +173,7 @@ export function memoria(options){
   catch{status.textContent='Não foi possível remover os textos.'}
  };
  database('readonly',s=>s.get('indice')).then(value=>{if(value&&!docs.length){docs=validate({type:'atlas-fontes-v1',docs:value});menu()}}).catch(()=>{status.textContent='Conecte seus PDFs para esta sessão.'});
- function saveAnswer(){page().explanation=speech.value;$('#ex-extract').disabled=!speech.value.trim();$('#check-words').hidden=true;msg.textContent='';save()}
+ function saveAnswer(){page().explanation=speech.value;rapida.textoCambiado();$('#check-words').hidden=true;msg.textContent='';save()}
  speech.oninput=saveAnswer;
  function stop(){
   const old=recording;recording=null;old?.stop();
