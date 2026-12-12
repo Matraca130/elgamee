@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Pontos essenciais](../decisoes/mapa-mental.md#tamanho-do-título)**. A estrela amplia e destaca o título em um clique. Também funciona com várias palavras de uma vez. Na bolinha, **Ver essenciais** reúne os títulos grandes por ramo, mesmo com o mapa afastado.
+
 - **[Trocar de mapa](../../dist/mapa-mental.html)**. Clique no título atual e escolha diretamente **Intestinales**, **Zoonóticos** ou outra unidade da [GP Cursada](../decisoes/mapa-mental.md#trocar-de-microorganismo-no-modo-foco). **Mis mapas** usa os mesmos grupos. A busca na barra também aceita siglas e títulos salvos.
 
 - **[Linhas do mapa](../decisoes/mapa-mental.md#saída-e-forma-das-linhas).** As sequências reservam o espaço entre os passos. Se um cruzamento persistir, **Ver** no aviso junto ao zoom mostra onde mover o ramo ou ajustar o traçado.

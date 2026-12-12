@@ -1,9 +1,9 @@
 import {barraMapa} from './mapa-barra.js?v=grupos-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
-import {atalhosFlutuantes} from './mapa-bolinha.js';
+import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
 import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
-import {atajosDelMapa} from './mapa-atajos.js?v=entrar-1';
+import {atajosDelMapa} from './mapa-atajos.js?v=essencial-1';
 import {entradaGrupo,incluirNoGrupo,confirmarEntrada} from './mapa-grupo-soltar.js?v=entrar-1';
 import {controleAbas} from './mapa-abas.js?v=ficha-1';
 import {limpiarPares} from './mapa-pares.js';
@@ -13,13 +13,13 @@ import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
 import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
 import {painelComputador,painelSite,solicitarMapa,observarEdicao} from './mapa-vivo.js';
-import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=tamano-1';
-import {leerTamano,cambiarTamano,controlesTamano} from './mapa-tamano.js';
-import {separarMapa,colocarBarra} from './mapa-espacio.js?v=pasillos-1';
+import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=essencial-1';
+import {tamanoVisible,alternarEsencial,cambiarTamano,controlesTamano} from './mapa-tamano.js?v=essencial-1';
+import {separarMapa,colocarBarra} from './mapa-espacio.js?v=essencial-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js?v=entrar-1';
-import {caja} from './mapa-recorrido.js?v=pasillos-1';
+import {caja} from './mapa-recorrido.js?v=essencial-1';
 import {planDeRutas} from './mapa-rutas-limpias.js?v=libres-1';
 import {conexiones,apuntar} from './mapa-enlaces.js?v=cruces-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
@@ -36,9 +36,9 @@ import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=libres-1';
-import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=ficha-1';
+import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=essencial-1';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=grupos-1';
-import {createMapSync} from './mapa-sync.js?v=libres-1';
+import {createMapSync} from './mapa-sync.js?v=essencial-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=bolinha-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
@@ -53,12 +53,12 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=tamano-1';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=essencial-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,coresDoMapa,branchLight,celebrate,syncPhase} from './mapa-efeitos.js?v=barra-1';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=libres-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=essencial-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
  const {receberNoPC}=await import('./mapa-revisao-pc.js');
@@ -486,7 +486,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  sizes.clear();
  for(const el of nodes.children){
   const id=el.dataset.id,pai=grupos.destinos.get(id),grupo=grupos.membros.get(id);
-  const tamano=leerTamano(porId.get(id).textSize);
+  const tamano=tamanoVisible(porId.get(id));
   if(tamano!==100){
    el.classList.add('texto-ajustado');
    el.style.setProperty('--tam-titulo',tamano+'%');
@@ -829,7 +829,7 @@ function positionActions(){
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top,bottom}=frame();
  if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
- const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['pulse','star','Brilho contínuo'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','mic','Hablar con IA sobre esta rama'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
+ const buttons=[['add','plus','Criar subtópico'],['edit','edit','Editar e ver nota'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','mic','Hablar con IA sobre esta rama'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
  const missed=draft?!!draft.missed:tieneOlvido(page(),q.n);
  const action=accionOlvido(missed);
  const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
@@ -845,7 +845,6 @@ function positionActions(){
  const otra=draft?'<button type="button" data-do="otra" class="'+(draft.desde===undefined?'otra-palabra':'otra-etapa')+'" lang="es" title="Guardar y seguir escribiendo al mismo nivel">'+icon('plus')+(draft.desde===undefined?'Otra palabra':'Etapa')+'</button>':'';
  const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
  selection.innerHTML=otra+teclado+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
- selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.classList.toggle('se-lateral',!!q.etapa&&!draft);
  selection.hidden=false;
  const ancho=selection.offsetWidth,alto=selection.offsetHeight,boundary=ancho/2+5;
@@ -1088,6 +1087,15 @@ function palavrasMarcadas(){
 function comandoRapido(chave){
  if(gesture||pinch||tramo.ocupado())return;
  titles.finish(true);flushTitle();
+ if(chave==='essenciais'){
+  verEssenciais({page,modal,escape,localizarPalabra:n=>{
+   if(correccion.origen())correccion.cancelar();
+   memory.lists.cancel();
+   localizarPalabra(n);
+   graph.map.get(n.id)?.el?.focus({preventScroll:true});
+  }});
+  return;
+ }
  if(correccion.origen())correccion.cancelar();
  const ids=palavrasMarcadas();
  const focar=()=>board.focus({preventScroll:true});
@@ -1432,8 +1440,9 @@ function help(){
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p>Passe o mouse sobre uma palavra e clique em <b>+</b> para criar um subtópico. Use <b>+ Etapa</b> para continuar uma sequência. Clique nos seis pontos para selecionar ou arraste para mover. Enquanto escreve, <b>+ Otra palabra</b> ou <b>+ Etapa</b> salva e abre o próximo campo. O ícone de teclado permite digitar com o mouse. Use <b>Otra</b> para continuar e <b>Listo</b> para terminar.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
+  <p>Passe o mouse sobre uma palavra e clique na estrela, ou selecione uma ou várias palavras e toque em <b>Essencial</b>. A estrela destaca e amplia o título para pelo menos 160%. Toque de novo para voltar ao tamanho anterior. Na bolinha de atalhos, <b>Ver essenciais</b> reúne os pontos de cada ramo em letras grandes.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
-  <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
+  <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista.</p>
   <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
   <p>Digite direto no mapa ou clique em <b>+ Paso</b>. <kbd>Enter</kbd> salva e abre o próximo passo. Com o campo vazio, <kbd>Enter</kbd> termina. <kbd>Esc</kbd> descarta só o texto em edição e sai. Clique de novo em uma palavra ou no × da barra para retirá-la da sequência. Reabra pelo seletor de sequências ou clique numa seta e em <b>Editar secuencia</b>. <b>Todo el grupo</b> inclui o grupo inteiro. Para alinhar irmãos como etapas de um ciclo, use <b>En columna</b>.</p>
   <p>Para escrever dentro de um grupo, passe o mouse sobre o nome e clique no <b>+</b> da mesma cor. Para incluir uma palavra existente, arraste-a até o contorno acender e solte. <kbd>Esc</kbd> cancela o arraste e <b>Desfazer</b> restaura o ramo.</p>
@@ -1508,22 +1517,32 @@ function secuencia(n,marcadas,desdeCiclo=false,idRuta=null){
   if(!$('#saved').dataset.falhaLocal)notify(ids.length===1?'Primera etapa lista. Tocá + Etapa para seguir.':ids.length+' etapas conectadas en orden.');
  }});
 }
-function ajustarTexto(accion){
+function ajustarTexto(accion,directo){
  if(draft||gesture||grupo.ativo())return;
  const varias=tool==='multi',ids=varias?multi.marcadas():null;
- const elegidas=varias?multi.seleccion(page()):[selected()].filter(Boolean);
+ const elegidas=varias?multi.seleccion(page()):[directo||selected()].filter(Boolean);
  if(!elegidas.length)return;
  titles.finish(true);recent=null;
- // Un solo paso de Deshacer, con el zoom actual y la primera palabra fija.
- commit(()=>cambiarTamano(elegidas,accion),false,false,ids?.[0]||elegidas[0].id);
- if(varias){setTool('multi');multi.definir(ids)}
+ const estrella=accion==='pulse',ancla=ids?.[0]||elegidas[0].id;
+ // Un solo paso de Deshacer. Mantener la escala y anclar la palabra elegida.
+ if(directo&&chosen&&chosen!==ancla)choose(null);
+ commit(()=>estrella?alternarEsencial(elegidas):cambiarTamano(elegidas,accion),false,false,ancla);
+ // La selección por círculos ya se restaura en render.
+ if(varias&&!paginaMarcada){setTool('multi');multi.definir(ids)}
+ if(estrella&&elegidas[0].pulse){
+  if(!varias)followWord(ancla);
+  celebrate(graph.map.get(ancla)?.el);
+ }
+ if(directo)return;
  const barra=varias?$('#tamano-varias'):selection;
- const boton=barra.querySelector('[data-do="texto-'+accion+'"]:enabled')||barra.querySelector('button:enabled');
+ const clave=estrella?'pulse':'texto-'+accion;
+ const boton=barra.querySelector('[data-do="'+clave+'"]:enabled')||barra.querySelector('button:enabled');
  boton?.focus({preventScroll:true});
 }
 function act(key,anchor){
  const n=selected();
  pop.hidden=true;
+ if(key==='pulse'){ajustarTexto(key);return}
  if(key.startsWith('texto-')){ajustarTexto(key.slice(6));return}
  if(key==='tramo-multi'&&tool==='multi'){
   const ids=multi.marcadas();
@@ -1606,13 +1625,6 @@ function act(key,anchor){
   case 'pin':
    if(n)memory.missed.change(n,!tieneOlvido(page(),n));
    selection.querySelector('.action-pin')?.focus({preventScroll:true});
-   break;
-  case 'pulse':
-   if(!n)break;
-   commit(()=>{if(n.pulse)delete n.pulse;else n.pulse=true},false);
-   if(n.pulse)celebrate(graph.map.get(n.id)?.el);
-   if(n.pulse&&!board.classList.contains('fx-active'))notify('Destaque fixo enquanto as animações estão pausadas.');
-   selection.querySelector('[data-do=pulse]')?.focus({preventScroll:true});
    break;
   case 'claves-tema':if(n&&!draft)palabrasEn(n);break;
   case 'rapida':
@@ -1748,6 +1760,7 @@ board.addEventListener('click',e=>{
 });
 const atajos=atajosDelMapa({
  board,barra:$('#atajos-nodo'),page,
+ destacar:n=>ajustarTexto('pulse',n),enBorrador:()=>!!draft,
  activo:()=>tool==='select'&&!gesture&&!pinch&&!memory.lists.isPicking(),
  crear:({padre,desde,noGrupo})=>{
   titles.finish(true);flushTitle();
@@ -2375,6 +2388,7 @@ iniciarTela({barra,configurarPainel:memory.lists.configurarPainel,preservar(apli
 bolinha=atalhosFlutuantes({
  area:board,executar:comandoRapido,
  estado:()=>({
+  essenciais:page().nodes.filter(n=>n.pulse).length,
   quantidade:palavrasMarcadas().length,desfazer:historyStack.length>0,
   modo:grupo.direto()?'unir':paginaMarcada?'multi':tool==='link'?'ligar':tool==='tramo'?'tramo':''
  })

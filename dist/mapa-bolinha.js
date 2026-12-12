@@ -31,7 +31,8 @@ export function atalhosFlutuantes({area,estado,executar}){
  }
  function atualizar(){
   if(menu.hidden)return;
-  const {quantidade:n,modo,desfazer}=estado();
+  const {quantidade:n,modo,desfazer,essenciais}=estado();
+  acao('essenciais').querySelector('b').textContent=String(essenciais);
   resumo.textContent=n?n+(n===1?' selecionada':' selecionadas'):'Arraste a bolinha para mover';
   acao('unir').querySelector('span').textContent=modo==='unir'?'Cancelar':n>=2?'Juntar '+n:'Juntar';
   acao('unir').setAttribute('aria-label',acao('unir').textContent.trim());
@@ -39,7 +40,7 @@ export function atalhosFlutuantes({area,estado,executar}){
   acao('ligar').disabled=n>2;
   acao('desfazer').disabled=!desfazer;
   for(const b of comandos){
-   if(b.dataset.ba!=='desfazer'&&b.dataset.ba!=='ver')b.setAttribute('aria-pressed',String(modo===b.dataset.ba));
+   if(['multi','unir','ligar','tramo'].includes(b.dataset.ba))b.setAttribute('aria-pressed',String(modo===b.dataset.ba));
   }
   posicionar();
  }
@@ -51,7 +52,7 @@ export function atalhosFlutuantes({area,estado,executar}){
   if(!e.detail)foco(comandos[0]);
  };
  for(const b of comandos)b.onclick=()=>{
-  fechar();
+  fechar(b.dataset.ba==='essenciais');
   executar(b.dataset.ba);
  };
  raiz.addEventListener('keydown',e=>{
@@ -83,4 +84,37 @@ export function atalhosFlutuantes({area,estado,executar}){
  };
  mostrar();
  return {contar,atualizar,fechar};
+}
+
+// Ler a ficha, inclusive os ramos recolhidos. Como o pai vem antes dos
+// filhos, cada palavra herda o tema em uma única passagem pelo mapa.
+export function verEssenciais({page,modal,escape,localizarPalabra}){
+ const {id,nodes}=page(),centro=nodes[0],ramos=[],porId=new Map();
+ for(const n of nodes){
+  if(n===centro)continue;
+  let ramo=porId.get(n.parent);
+  if(n.parent===centro.id){
+   ramo={tema:n,itens:[]};
+   ramos.push(ramo);
+  }else if(n.pulse)ramo.itens.push(n);
+  porId.set(n.id,ramo);
+ }
+ const palavra=n=>'<button type="button" data-essencial="'+escape(n.id)+'"'+
+  (n.forgot?' class="ba-memoria" aria-description="Na Memória"':'')+'>'+escape(n.title)+'</button>';
+ const lista=ramos.filter(({tema,itens})=>tema.pulse||itens.length).map(({tema,itens})=>
+  '<section><h3>'+(tema.pulse?palavra(tema):escape(tema.title))+'</h3>'+itens.map(palavra).join('')+'</section>').join('');
+ const corpo=centro.pulse||lista?
+  '<p>Toque em uma palavra para localizá-la no mapa.</p>'+(centro.pulse?palavra(centro):'')+
+  '<div class="ba-ramos">'+lista+'</div>':
+  '<p>Toque na estrela de uma palavra para ampliá-la no mapa e vê-la aqui.</p>';
+ modal('Pontos essenciais','<div id="ba-leitura">'+corpo+'</div>');
+ const painel=document.getElementById('ba-leitura');
+ painel.onclick=e=>{
+  const alvo=e.target.closest('[data-essencial]');
+  if(!alvo)return;
+  const atual=page();
+  const n=atual.id===id&&atual.nodes.find(item=>item.id===alvo.dataset.essencial&&item.pulse);
+  painel.closest('dialog').close();
+  if(n)localizarPalabra(n);
+ };
 }

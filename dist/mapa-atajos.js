@@ -1,3 +1,4 @@
+import {accionEsencial} from './mapa-tamano.js?v=essencial-1';
 import {find,clamp} from './mapa-modelo.js';
 import {esCiclo} from './mapa-ciclo-plantillas.js';
 
@@ -28,8 +29,9 @@ export function ubicarAtajos(rect,w,h,derecha,area,otros,ancla=rect,eje=h/2){
  return mejor;
 }
 
-export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstaculos}){
+export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstaculos,destacar,enBorrador}){
  const mas=barra.querySelector('[data-atajo="palabra"]'),paso=barra.querySelector('[data-atajo="etapa"]');
+ const estrella=barra.querySelector('[data-atajo="esencial"]');
  const asa=barra.querySelector('[data-atajo="mover"]');
  let espera;
  function ocultar(){
@@ -55,6 +57,10 @@ export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstacu
   const titulo=(b,texto)=>{
    b.title=texto;b.setAttribute('aria-label',texto+' · '+n.title);
   };
+  estrella.hidden=enBorrador();
+  estrella.setAttribute('aria-pressed',String(!!n.pulse));
+  estrella.classList.toggle('en-memoria',!!n.forgot);
+  titulo(estrella,accionEsencial(n.pulse));
   titulo(asa,'Clic para seleccionar o arrastrá para mover');
   titulo(mas,grupo?'Adicionar palavra ao grupo':detalle?'Agregar detalle':'Agregar palabra clave');
   if(grupo)mas.title=mas.getAttribute('aria-label');
@@ -95,6 +101,12 @@ export function atajosDelMapa({board,barra,page,activo,crear,seleccionar,obstacu
   if(!boton||barra.hidden||!activo())return;
   const id=barra.dataset.id;
   if(boton===asa){if(!e.detail)seleccionar(id);return}
+  if(boton===estrella){
+   const n=find(page(),id);
+   ocultar();
+   if(n)destacar(n);
+   return;
+  }
   const destino=destinoDelBoton(page(),id,boton===paso);
   if(destino&&boton===mas&&barra.classList.contains('grupo'))destino.noGrupo=true;
   ocultar();

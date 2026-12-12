@@ -2,7 +2,7 @@ import {layout} from './mapa-modelo.js';
 import {cruza} from './mapa-recorrido.js';
 import {axes,edgePort,naturalSide,opposite,vertical} from './mapa-trazos.js';
 import {etiqueta,radio} from './mapa-espacio.js';
-import {leerTamano} from './mapa-tamano.js';
+import {tamanoVisible} from './mapa-tamano.js?v=essencial-1';
 
 // Un pegado puede sumar varias etiquetas antes de volver a medir el DOM.
 // Al recibir su primer hijo, una hoja se contrae al ancho de su texto.
@@ -12,7 +12,7 @@ function medidas(p,graph,compact){
  return new Map(p.nodes.map(n=>{
   const anterior=graph.map.get(n.id),hasKids=parents.has(n.id);
   const q=anterior?.n?.title===n.title?anterior:null;
-  const factor=leerTamano(n.textSize)/100;
+  const factor=tamanoVisible(n)/100;
   const textWidth=(n.title?.length||1)*(compact?10:9)*factor;
   const ancho=compact?width:width*Math.max(1,factor);
   const folded=hasKids&&n.parent&&n.parent!==root.id;
