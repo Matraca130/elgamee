@@ -227,6 +227,19 @@ body.focus header{display:none}
  pointer-events:stroke;stroke:transparent;stroke-width:16;vector-effect:non-scaling-stroke;cursor:pointer
 }
 #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target:hover{stroke:#beacff28;stroke-width:12}
+#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target.edge-selected{stroke:#7ef5e566;stroke-width:10;filter:drop-shadow(0 0 5px #6afae0)}
+#board .leaf.no-line:before{display:none}
+#edge-actions:not([hidden])~.tools{display:none}
+#edge-actions{left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);border-color:#457f7d;z-index:4}
+#edge-actions output{max-width:min(32vw,340px);padding:0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b4f8eb;font-size:.92rem}
+#edge-actions button{min-height:40px;white-space:nowrap;flex:none}
+#edge-actions [data-do=erase-edge]{color:#ffbec8;background:#4b2736;padding-inline:11px}
+#edge-actions [data-do=erase-edge]:hover{color:white;background:#8a304a}
+@container map (max-width:760px){
+ #edge-actions{flex-wrap:wrap;justify-content:center;max-width:min(340px,100% - 8px)}
+ #edge-actions output{max-width:100%;width:100%;text-align:center;padding:4px}
+ #edge-actions button{padding-inline:6px}
+}
 #paths path{stroke-linejoin:round}
 #board .leaf.routed:before,#board .leaf.wire-auto:before{display:none}
 #board .leaf.routed:not(:has(.fold)) .miss-node{left:calc(100% + 2px);right:auto;top:50%}

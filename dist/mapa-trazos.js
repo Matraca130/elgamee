@@ -20,7 +20,7 @@ export function orientedPage(p){
   for(const e of n.ciclo?.etapas??[])etapas.set(e.id,side||n.side||ladoInicial);
   if(!side)return n;
   inherited.set(n.id,side);
-  if(etapas.has(n.id)&&n.route)return {...n,side,route:undefined};
+  if(etapas.has(n.id)&&n.route)return {...n,side,route:n.route.hidden?{hidden:true}:undefined};
   return side===n.side?n:{...n,side};
  })};
 }

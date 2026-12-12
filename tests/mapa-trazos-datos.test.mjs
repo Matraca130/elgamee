@@ -79,6 +79,9 @@ test('la sincronización combina el trazo de una rama con el de un enlace sin cr
  assert.deepEqual(readBook(remote),local);
  await sync.syncNow();
  assert.equal(revision,3);
+ // Ocultar una línea en un equipo y cambiar su trazado en otro.
+ local.pages[0].nodes[4].route.hidden=true;
+ remote.pages[0].nodes[4].route.style='curve';
  local.pages[0].nodes[3].route.style='straight';
  local.pages[0].links[0].route.exit='left';
  remote.pages[0].nodes[3].route.exit='right';
@@ -88,6 +91,8 @@ test('la sincronización combina el trazo de una rama con el de un enlace sin cr
  await sync.syncNow();
  assert.equal(local.pages.length,1);
  assert.equal(local.pages[0].nodes[3].note,'Nota guardada');
+ assert.deepEqual(local.pages[0].nodes[4].route,{exit:'bottom',style:'curve',hidden:true});
+ assert.deepEqual(remote.pages[0].nodes[4].route,local.pages[0].nodes[4].route);
  assert.deepEqual(local.pages[0].nodes[3].route,{exit:'right',style:'straight'});
  assert.deepEqual(local.pages[0].links[0].route,{exit:'left',style:'curve'});
  delete local.pages[0].nodes[3].route;

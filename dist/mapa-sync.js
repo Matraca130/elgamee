@@ -1,5 +1,5 @@
-import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js';
-import {alinharNovas,semPosicao} from './mapa-unificar.js';
+import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js?v=flechas-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=flechas-1';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
@@ -178,7 +178,7 @@ function combinarRamo(hash,a,b){
 // editarem a mesma propriedade, preferir o envio local, como no arraste.
 function combinarRota(item,base,local,remote){
  const valor=k=>(local?.[k]??'auto')===(base?.[k]??'auto')?remote?.[k]:local?.[k];
- const route=readRoute({exit:valor('exit'),style:valor('style')});
+ const route=readRoute({exit:valor('exit'),style:valor('style'),hidden:valor('hidden')});
  const out={...item};
  if(route)out.route=route;else delete out.route;
  return out;
