@@ -1,4 +1,4 @@
-import {puntosLibres} from './mapa-puntos-libres.js';
+import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
 import {explorarPalabra} from './mapa-explorar.js?v=subciclos-1';
@@ -63,8 +63,8 @@ import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca} from './mapa-plasma.js';
-import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=gestos-1';
-import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,celebrate,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=orbita-1';
+import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
+import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=cosmos-1';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,outline,readBook,layout} from './mapa-modelo.js?v=niveles-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
@@ -246,7 +246,7 @@ $('#fx-escribir').onclick=()=>{
  termos.practicar();
 };
 $('#fx-termos').onclick=()=>{$('#fx-close').click();comandoRapido('termos')};
-let pendingTitle=false,pendingAnchor,pendingBurst;
+let pendingTitle=false,pendingAnchor,pendingFollow;
 const titles=tituloDireto({page,board,tabs,scale:()=>view.z,notify,addChild:quick,finDeEdicion:termos.terminar,
  save:(n,value,defer)=>{
   const antes={title:n.title,note:n.note};
@@ -555,9 +555,9 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  bolinha?.atualizar();
  libres.actualizar();
  termos.redesenhou();
- if(pendingBurst){
-  if(!draft&&chosen===pendingBurst)followWord(pendingBurst);
-  celebrate(graph.map.get(pendingBurst)?.el);pendingBurst=null;
+ if(pendingFollow){
+  if(!draft&&chosen===pendingFollow)followWord(pendingFollow);
+  pendingFollow=null;
  }
 }
 function reflow(fit,anchorId){
@@ -584,10 +584,11 @@ function reflow(fit,anchorId){
   el.classList.toggle('nested',q.nested);
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
  }
+ const vistaAnterior=plane.style.transform;
  drawEdges();
  if(fit)fitAll(undefined,false);else transform();
  const esquecidos=new Set((page().olvidos||[]).filter(o=>!o.text).map(o=>o.topic));
- movimento.organizar(page().id,graph.visible,draft?.node.id,esquecidos);
+ movimento.organizar(page().id,graph.visible,draft?.node.id,esquecidos,page().nodes,vistaAnterior);
 }
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
@@ -1089,7 +1090,6 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
     item.n.dx=point.x-item.x;item.n.dy=point.y-item.y;
     reflow(false);persist();
    }
-   if(!node)celebrate(graph.map.get(chosen)?.el);
    termos.escrever(node||selected(),antes);
   },node?'Salvar':'Adicionar');
  controlesOlvido($('#edit-marks'),page(),node,{toggle:(item,value)=>pendingMarks.set(item,value)});
@@ -2303,7 +2303,6 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
   if(result.added.length){
    const ultimo=result.added.at(-1),before=historyStack.at(-1),current=page();
    if(!autoFit)followWord(ultimo.id);
-   for(const n of result.added.slice(-10))celebrate(graph.map.get(n.id)?.el);
    for(const n of result.added)termos.escrever(n);
    result.canUndo=()=>page()===current&&historyStack.at(-1)===before;
    result.undo=()=>{if(result.canUndo())rewind(true)};
@@ -2323,7 +2322,6 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
   },false,false,parent.id);
   if(!child)return;
   followWord(child.id);
-  celebrate(graph.map.get(child.id)?.el);
   if(nova)termos.escrever(child);else termos.rever(child);
   notify('Palavra marcada em Memória.');
  },
@@ -2431,7 +2429,7 @@ function finishDraft(word,key,defer){
  },false,defer,current.at?null:parent.id);
  if(!word||child&&!$('#saved').dataset.falhaLocal)respaldo.guardar(current,'');
  if(child)termos.escrever(child,undefined,null,defer);
- if(defer){pendingBurst=child?.id;return}
+ if(defer){pendingFollow=child?.id;return}
  if(current.libre){
   if(child&&['Enter','Tab','ShiftTab'].includes(key))escribirPaso();
   else if(key==='Escape'||key==='Enter'&&!word)tramo.confirmar();
@@ -2446,7 +2444,6 @@ function finishDraft(word,key,defer){
  }else if(child)followWord(child.id);
  else if(key==='Escape'&&selected()?.parent===parent.id)followWord(chosen);
  if(child?.agrupado)confirmarEntrada(graph,parent.id,child.id);
- else if(child)celebrate(graph.map.get(child.id)?.el);
 }
 function keepDraftVisible(){
  correccion.ubicar();
@@ -2510,6 +2507,7 @@ const ciclos=editorCiclo({
  }
 });
 function refreshBook(next,antes=book.current){
+ movimento.reiniciar();
  const samePage=next.current===antes;
  if(!samePage)chosen=null;
  if(draft&&(!samePage||!find(next.pages.find(p=>p.id===next.current),draft.parentId))){

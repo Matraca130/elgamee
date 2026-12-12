@@ -115,6 +115,29 @@ export function puntosLibres({page,uid,guardar,notify}){
   guardarBtn.disabled=!(palabra.value.trim()||significado.value.trim());
   eliminar.textContent='Eliminar';
  }
+ // La estrella nace sobre el icono para acompañar un arrastre inmediato.
+ // Al borrar sólo quedan la posición y el color, sin copiar el texto.
+ function pulsar(el,salida=false){
+  if(!el||document.hidden||!buscar('board').matches('.fx-active.fx-cosmos:not(.fx-hidden)')||
+     matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const icono=el.querySelector('i'),luz=document.createElement('b');
+  let semilla=0;
+  for(const c of el.dataset.punto)semilla=(31*semilla+c.charCodeAt(0))>>>0;
+  luz.className='pl-pulsar';
+  luz.setAttribute('aria-hidden','true');
+  luz.style.setProperty('--pl-giro',((semilla%2?1:-1)*(36+semilla%48))+'deg');
+  luz.style.setProperty('--pl-ritmo',((salida?320:510)+semilla%120)+'ms');
+  if(salida){
+   const base=capa.getBoundingClientRect(),r=icono.getBoundingClientRect();
+   colocar(luz,{x:r.left+r.width/2-base.left,y:r.top+r.height/2-base.top});
+   luz.style.color=el.style.getPropertyValue('--pl-color');
+   capa.append(luz);
+  }else icono.append(luz);
+  // Si se oculta antes del primer cuadro el navegador no emite animationend.
+  const fin=setTimeout(()=>luz.remove(),680);
+  luz.onanimationend=()=>{clearTimeout(fin);luz.remove()};
+  luz.addEventListener('animationcancel',luz.onanimationend);
+ }
  function terminar(accion){
   const {pagina:origen,p}=edicion;
   if(origen!==page()||(p&&!lista().includes(p))||(!p&&lista().length>=LIMITE)){
@@ -129,7 +152,10 @@ export function puntosLibres({page,uid,guardar,notify}){
    if(p)puntos[puntos.indexOf(p)]=dato;
    else puntos.push(dato);
   }
-  editor.close();registrar(puntos);ocultar();
+  editor.close();
+  if(accion==='eliminar')pulsar(elementos.get(p.id),true);
+  registrar(puntos);ocultar();
+  if(!p&&accion==='guardar')pulsar(elementos.get(puntos.at(-1).id));
  }
  nuevo.onclick=()=>editar();
  buscar('pl-cerrar').onclick=()=>editor.close();
@@ -210,6 +236,7 @@ export function puntosLibres({page,uid,guardar,notify}){
   const puntos=lista();
   if(pagina!==page()){
    soltar();ocultar();
+   for(const luz of capa.querySelectorAll('.pl-pulsar'))luz.remove();
    if(editor.open)editor.close();
    pagina=page();
   }

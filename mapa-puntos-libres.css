@@ -43,7 +43,32 @@ body.map-immersive #puntos-libres{margin-top:var(--pl-cabecera,68px)}
 }
 @keyframes pl-orbita{to{transform:rotate(1turn)}}
 @keyframes pl-luz{from{opacity:.25;transform:scale(.84)}to{opacity:.64;transform:scale(1.22)}}
+/* El anillo se abre al crear y vuelve hacia la estrella al confirmar el borrado. */
+.pl-pulsar{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:1;display:none}
+.pl-pulsar::before,.pl-pulsar::after{
+ content:"";position:absolute;inset:-13px;animation:pl-estrella var(--pl-ritmo) ease-in-out both
+}
+.pl-pulsar::before{
+ animation-name:pl-onda;border-radius:50%;border:1px solid currentColor;
+ box-shadow:0 0 7px currentColor,inset 0 0 6px currentColor
+}
+.pl-pulsar::after{
+ background:radial-gradient(circle,white 18%,currentColor 66%,transparent);
+ clip-path:polygon(50% 0,59% 40%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 40%)
+}
+#puntos-libres>.pl-pulsar::before,#puntos-libres>.pl-pulsar::after{animation-direction:reverse}
+@keyframes pl-onda{
+ 0%{opacity:0;transform:scale(.24)}
+ 33%{opacity:.8}
+ 100%{opacity:0;transform:scale(1.6)}
+}
+@keyframes pl-estrella{
+ 0%{opacity:0;transform:rotate(var(--pl-giro)) scale(.1)}
+ 36%{opacity:1;transform:rotate(0deg) scale(1.1)}
+ 100%{opacity:0;transform:rotate(calc(-1 * var(--pl-giro))) scale(.45)}
+}
 @media(prefers-reduced-motion:no-preference){
+ #board.fx-active.fx-cosmos:not(.fx-hidden)~#puntos-libres .pl-pulsar{display:block}
  .pl-punto i::after{animation:pl-orbita 4.3s linear var(--pl-inicio) infinite}
  .pl-punto i::before{animation:pl-luz 1.9s ease-in-out var(--pl-inicio) infinite alternate}
  #board:is(:not(.fx-active),.fx-hidden)~#puntos-libres i::before,
