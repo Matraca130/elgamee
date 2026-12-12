@@ -136,6 +136,8 @@ export function copyBranch(from,id,to,parent){
  const links=from.links.slice();
  for(const n of source){
   const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route)});
+  // A marca pertence à ligação com o pai, não à palavra isolada.
+  if(n.agrupado===true&&fork.has(n.parent))ent.agrupado=true;
   if(n.errorInicial)ent.errorInicial={...n.errorInicial};
   if(n.pulse)ent.pulse=true;
   fork.set(n.id,ent);
@@ -227,7 +229,8 @@ export function readBook(data){
    const errorInicial=leerErrorInicial(n.errorInicial);
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
    return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
-    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{})};
+    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{}),
+    ...(i&&n.agrupado===true?{agrupado:true}:{})};
   });
   const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
   // Os ciclos são grafos dirigidos sobre os filhos. A árvore continua acíclica.
