@@ -43,7 +43,7 @@ import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=ficha-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=continuidad-1';
-import {memoria} from './mapa-memoria.js?v=pares-1';
+import {memoria} from './mapa-memoria.js?v=niveis-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
@@ -52,7 +52,7 @@ import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=revisao-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=revisao-1';
 import {ondaBranca} from './mapa-plasma.js';
-import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
+import {installEffects,coresDoMapa,branchLight,celebrate,syncPhase} from './mapa-efeitos.js?v=niveis-1';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=tamano-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -62,7 +62,14 @@ const retrato=p=>personajes.has(p.personaje)?
 const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths'), tabs=$('#tabs'), selection=$('#selection'), box=$('#box'), pop=$('#popup'), mini=$('#mini');
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
-installEffects(board);
+let coresVisiveis=new Map();
+const corVisivel=n=>topicColor(coresVisiveis.get(n.id)??n.color);
+installEffects(board,()=>{
+ if(!graph)return;
+ coresVisiveis=coresDoMapa(projetarRascunho(page(),draft).nodes,board.dataset.colorMode);
+ for(const {el,n} of graph.visible)el.style.setProperty('--c',corVisivel(n));
+ drawEdges();drawMini();memory.draw();titles.place();
+});
 const KEY='atlas-viral-mapas-1';
 const estatico=!conPlan&&!!document.querySelector('meta[name="atlas-progresso-local"]');
 let desconectado=false;
@@ -394,6 +401,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
  const p=orientedPage(projetarRascunho(page(),draft)),base=root();
+ coresVisiveis=coresDoMapa(p.nodes,board.dataset.colorMode);
  if(!selected())chosen=null;
  limparRealce();
  grupos=gruposVisuais(p.nodes,draft?.node.id);
@@ -427,7 +435,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const flag=n===draft?.node?'':botaoMemoria(n);
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
  }).join('');
  paintPoints();
  syncPhase(nodes);
@@ -580,8 +588,9 @@ function drawEdges(){
  }
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,pr=graph.map.get(n.parent),top=!pr.n.parent;
-  const membro=grupos.membros.get(n.id),col=membro?.cor||topicColor(n.color);
-  const corPai=grupos.destinos.get(n.parent)?.cor||topicColor(pr.n.color);
+  const membro=grupos.membros.get(n.id),porRamo=board.dataset.colorMode==='branch';
+  const col=porRamo&&membro?membro.cor:corVisivel(n);
+  const corPai=porRamo&&grupos.destinos.get(n.parent)?.cor||corVisivel(pr.n);
   if(n.route?.hidden)continue;
   if(q.etapa){
    // Los demás pasos reciben únicamente las flechas reales del recorrido.
@@ -726,7 +735,7 @@ function drawMini(){
  const xx=x=>x*scale+tx,yy=y=>y*scale+ty;
  svg.push(`<g transform="translate(${tx} ${ty}) scale(${scale})">`,...edgeList.map(e=>stroke(e.d,e.col,1.2/scale,.6)),'</g>');
  for(const q of graph.visible.slice(1)){
-  const c=topicColor(q.n.color);
+  const c=corVisivel(q.n);
   svg.push(`<rect x="${xx(q.x)-6}" y="${yy(q.y)-1.9}" width="12" height="3.8" rx="1.9" fill="${c}" opacity=".95"/>`);
  }
  const r=graph.visible[0];
@@ -864,6 +873,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  const isRoot=node===root(),isBranch=(node?node.parent:parent.id)===root().id;
  const colorIndex=page().nodes.filter(n=>n.parent===root().id).length%colors.length;
  let color=node?.color??(isBranch?colorIndex:parent.color),avatar=page().avatar;
+ const porNivel=board.dataset.colorMode==='level'||(board.dataset.colorMode==='keywords'&&!isBranch);
  const label=isRoot?'Editar página':node?'Editar tópico':isBranch?'Novo tópico':'Novo subtópico';
  const extra=preset?'Resposta do ChatGPT':'';
  const guesses=isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
@@ -874,7 +884,9 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
    <textarea id="note" maxlength="16000" placeholder="O que você quer lembrar?">${escape(node?.note??preset)}</textarea>
    <p hidden id="micHelp">Não foi possível iniciar a voz. Confira a permissão do microfone ou dite pelo teclado.</p>
    <div id="edit-marks" lang="es"></div>`+
-  (isRoot&&page().personaje?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':'<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
+  (isRoot&&page().personaje?'':isRoot?'<label>Personagem do jogo</label><div id="portraits" class="swatches"></div>':
+   porNivel?'<p>Cor automática pelo nível. Para escolher a cor deste tópico, selecione <b>Por ramo</b> em <b>Efeitos</b>.</p>':
+   '<label>Cor do tópico</label><div id="colors" class="swatches"></div>'),()=>{
    const title=$('#title').value.trim(),note=$('#note').value.trim();
    if(!title||note.length>16000)return false;
    commit(()=>{
@@ -907,7 +919,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  if(isRoot){
   const names=['Chagasico','Taquizoíto','Influenza','Gato','Ovo','Barbeiro','Sem personagem'];
   swatch($('#portraits'),portraits.map((av,i)=>[av,names[i],thumb(av)]),avatar,x=>avatar=x);
- }else{
+ }else if(!porNivel){
   const names=['Violeta','Turquesa','Rosa','Âmbar','Azul','Lima','Orquídea','Verde'];
   swatch($('#colors'),colors.map((c,i)=>[i,names[i],`<span style="--c:${topicColor(i)}"></span>`]),color,x=>color=Number(x));
  }
@@ -1891,7 +1903,7 @@ function ubicarRama(node,p=page()){
  const r=elegirSalida({p,parent,node,graph,compact});
  if(r)node.route=r;
 }
-const memory=memoria({page,selected,refreshPoints,save:persist,escape,notify,mark,commit,modal,
+const memory=memoria({page,selected,refreshPoints,corVisivel,save:persist,escape,notify,mark,commit,modal,
  insertKeywords:(texto,contexto,destinoId)=>{
   let result;
   commit(()=>{

@@ -70,6 +70,14 @@ Os exemplos de Chagas, toxoplasmose e influenza usam a [guia de Chagas](../../di
 
 ## Cores, formas e animações
 
+Em **Efeitos → Cores do mapa**, escolha como as palavras recebem cor.
+
+- **Por ramo** mantém as cores escolhidas com o lápis. Cada palavra nova herda a cor do ramo.
+- **Após o tema** preserva as cores de Morfologia, Patogenia e dos demais temas. A primeira palavra abaixo de cada tema é o nível 1. Todas as palavras desse nível têm a mesma cor.
+- **Por nível** usa a mesma cor para todos os temas que saem do centro. Os filhos deles recebem a segunda cor, os netos recebem a terceira e assim por diante.
+
+Nos dois modos automáticos, mover uma palavra para outro nível atualiza a cor dela e dos seus descendentes. A paleta se repete depois de oito cores. O modo vale para todos os mapas neste navegador. Voltar a **Por ramo** recupera as cores manuais. Os contornos de grupo e os destaques de estrela e memória continuam visíveis.
+
 Em **Efeitos**, escolha a paleta Neon, Pastel ou Clássica e o formato Cápsula ou Cartão. O painel permite combinar a órbita central, as luzes nos ramos e as estrelas de fundo. A pausa mantém a combinação escolhida. As preferências visuais ficam neste navegador em `atlas-mapa-efeitos-v1`. A opção de movimento reduzido do dispositivo suspende as animações decorativas.
 
 Selecione um tópico e toque na estrela **Brilho contínuo** para destacar a palavra em amarelo. Se a palavra também estiver em **Memória**, o texto, o contorno, a estrela e o marcador ficam turquesa. A lista de Memória mostra uma estrela turquesa ao lado da palavra. As marcas funcionam em qualquer ordem e continuam distintas com as animações pausadas. Toque novamente na estrela para remover apenas o destaque. O destaque acompanha o tópico na conta, nas cópias e na exportação como `pulse: true`. Desfazer e refazer também se aplicam a essa escolha. As cores de cada tópico continuam editáveis pelo lápis. Trocar de paleta preserva essas escolhas e as marcações de Memória.
