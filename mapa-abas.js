@@ -1,5 +1,5 @@
-import {readBook,uid} from './mapa-modelo.js?v=tamano-1';
-import {mergeBooks,snapshot} from './mapa-sync.js?v=ficha-1';
+import {readBook,uid} from './mapa-modelo.js?v=puntos-1';
+import {mergeBooks,snapshot} from './mapa-sync.js?v=puntos-1';
 
 const abrir=texto=>readBook(JSON.parse(texto));
 

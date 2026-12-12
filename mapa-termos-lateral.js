@@ -20,7 +20,7 @@ export function projetarPalavra(q,{x,y,z}){
  return {left:x+(q.x-q.w/2)*z,right:x+(q.x+q.w/2)*z,
   top:y+(q.y-q.h/2)*z,bottom:y+(q.y+q.h/2)*z};
 }
-const controles='#ba-botao,#map-title-editor,#selection,#atajos-nodo,#teclas-nodo,#multi-bar,#tramo-bar,#mini,.shelf.tools,.shelf.zoom,#edge-actions';
+const controles='#ba-botao,#puntos-libres>button,#map-title-editor,#selection,#atajos-nodo,#teclas-nodo,#multi-bar,#tramo-bar,#mini,.shelf.tools,.shelf.zoom,#edge-actions';
 export function lateralTermo({board,caixa,botao,vista,recolher}){
  let fixa=ler(),ancora=null,pos=null,gesto=null,quadro=0,bloquear=false;
  const disponivel=()=>vista&&!caixa.hidden&&caixa.parentElement===board.parentElement;

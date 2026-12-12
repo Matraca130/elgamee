@@ -1,4 +1,4 @@
-import {lateralTermo} from './mapa-termos-lateral.js?v=lateral-1';
+import {lateralTermo} from './mapa-termos-lateral.js?v=puntos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 
 // A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
