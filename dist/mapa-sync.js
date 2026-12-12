@@ -1,5 +1,6 @@
-import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js?v=grupos-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=grupos-1';
+import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js?v=pares-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=pares-1';
+import {paresValidos} from './mapa-pares.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
@@ -146,7 +147,7 @@ function acrescentar(base,local,remote,renomeados){
    marcados.add(match);
   }
   if(!match){itens.push(novo);continue}
-  if(local.links.some(e=>e.a===node.id||e.b===node.id)||local.memory?.some(row=>row.topic===node.id))return;
+  if(local.links.some(e=>e.a===node.id||e.b===node.id)||local.memory?.some(row=>row.topic===node.id||row.pair===node.id))return;
   usados.add(match);renomeados.set(node.id,match);
  }
  return itens;
@@ -272,6 +273,8 @@ function conciliar(base,local,remote){
  else delete result.olvidos;
  if(result.links.some(e=>!seen.has(e.a)||!seen.has(e.b))||
     result.memory?.some(row=>seen.has(row.id)||(row.topic&&!seen.has(row.topic))))return;
+ // Uma bandeira usada no novo par pode ter sido removida ou movida em outro dispositivo.
+ if(!paresValidos(result))return;
  return result;
 }
 

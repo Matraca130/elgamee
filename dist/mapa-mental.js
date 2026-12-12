@@ -1,3 +1,4 @@
+import {limpiarPares} from './mapa-pares.js';
 import {abrirRevisao} from './mapa-revisar-painel.js';
 import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1';
 import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
@@ -26,7 +27,7 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
-import {createMapSync} from './mapa-sync.js?v=corregir-1';
+import {createMapSync} from './mapa-sync.js?v=pares-1';
 import {retomada} from './mapa-retomar.js';
 import {tituloDireto} from './mapa-titulo.js?v=memoria-direta-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
@@ -35,17 +36,17 @@ import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=grupos-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=memoria-direta-1';
-import {memoria} from './mapa-memoria.js?v=estrela-1';
+import {memoria} from './mapa-memoria.js?v=pares-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=grupos-1';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=pares-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=revisao-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=revisao-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=corregir-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=pares-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -156,6 +157,7 @@ for(const event of ['pointerup','pointercancel'])document.addEventListener(event
 function commit(change,fit=true,defer=false,anchorId,correcao){
  const before=JSON.stringify(book),oldPage=page();
  change();
+ limpiarPares(page());
  if(oldPage!==page())suspendStudy(oldPage);
  if(before!==JSON.stringify(book)){remember(before,correcao);persist()}
  if(defer){pendingTitle=true;pendingAnchor=anchorId}else render(fit,anchorId);
@@ -244,6 +246,71 @@ function botaoMemoria(n,naBarra=false){
    <path class="memory-symbol" d="${marca}"/>
   </svg>${naBarra?'<span>Memória</span>':''}</button>`;
 }
+// Medir los puntos junto con la palabra evita que tapen otra rama. Durante
+// la escritura se actualiza solo la etiqueta, sin reconstruir el editor.
+const renderedPoints=new WeakMap(),expandedPoints=new WeakSet();
+function paintPoints(revealId){
+ const byTopic=memory.lists.points(),changed=[];
+ const topics=new Map(page().nodes.map(n=>[n.id,n]));
+ for(const el of nodes.children){
+  const list=byTopic.get(el.dataset.id)||[],prev=renderedPoints.get(el);
+  if(!prev&&!list.length)continue;
+  const topic=topics.get(el.dataset.id);
+  if(revealId&&list.findIndex(p=>p.id===revealId)>=3)expandedPoints.add(topic);
+  const expanded=expandedPoints.has(topic);
+  if(prev?.list.length===list.length&&prev.expanded===expanded&&list.every(({id,titulo,imagen,marca},i)=>
+    id===prev.list[i].id&&titulo===prev.list[i].titulo&&imagen===prev.list[i].imagen&&marca===prev.list[i].marca))continue;
+  changed.push(el);
+  const label=el.dataset.baseLabel??=el.getAttribute('aria-label');
+  el.querySelector('.memory-points')?.remove();
+  el.classList.toggle('memory-key',list.some(p=>p.marca));
+  el.setAttribute('aria-label',label);
+  if(!list.length){renderedPoints.delete(el);continue}
+  renderedPoints.set(el,{list,expanded});
+  const points=document.createElement('span');points.className='memory-points';
+  const labels=[];
+  for(const [i,point] of list.entries()){
+   if(i===3&&!expanded)break;
+   const text=point.marca?'Punto clave':point.titulo||'Manuscrito';
+   const btn=document.createElement('button');btn.type='button';btn.className='memory-point';btn.lang='es';
+   btn.dataset.point=point.id;
+   btn.title='Ver en Memoria · '+text;
+   btn.setAttribute('aria-label',btn.title);
+   if(point.imagen){
+    const img=new Image();img.src=point.imagen;img.alt='';img.draggable=false;btn.append(img);
+   }
+   const span=document.createElement('span');
+   span.textContent=text;btn.append(span);points.append(btn);labels.push(text);
+  }
+  if(list.length>3){
+   const toggle=document.createElement('button');
+   toggle.type='button';toggle.className='memory-point memory-more';
+   toggle.textContent=expanded?'Ver menos':'Ver '+(list.length-3)+' más';
+   toggle.setAttribute('aria-expanded',String(expanded));
+   points.append(toggle);
+  }
+  el.setAttribute('aria-label',label+' · Memoria · '+labels.join(' · '));
+  el.append(points);
+ }
+ return changed;
+}
+let pointFrame,pointToReveal;
+function refreshPoints(id){
+ pointToReveal=id;
+ if(pointFrame)return;
+ pointFrame=requestAnimationFrame(()=>{
+  pointFrame=null;
+  const changed=paintPoints(pointToReveal);pointToReveal=null;
+  let anchor;
+  for(const el of changed){
+   const size=sizes.get(el.dataset.id),w=el.offsetWidth,h=el.offsetHeight;
+   if(size&&(w!==size.w||h!==size.h)){
+    Object.assign(size,{w,h});anchor=el.dataset.id;
+   }
+  }
+  if(anchor)reflow(autoFit,anchor);
+ });
+}
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
  if(tool==='tramo'||(tool==='multi'&&!grupo.vigente()))setTool('select');
@@ -286,6 +353,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
   return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true">'+icon('star')+'</i>':''}</div>`;
  }).join('');
+ paintPoints();
  syncPhase(nodes);
  sizes.clear();
  for(const el of nodes.children){
@@ -434,9 +502,9 @@ function drawEdges(){
     }
     from[0]=joint;
    }
-   if(vert&&nested&&!pr.n.note&&!pr.n.image&&!pr.n.errorInicial)from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
+   if(vert&&nested&&!pr.n.note&&!pr.n.image&&!pr.n.errorInicial&&!renderedPoints.has(pr.el))from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
    const to=edgePort(q,opposite[side],isLeaf?(vert?4:port):0);
-   if(vert&&isLeaf&&!q.n.note&&!q.n.image&&!q.n.errorInicial)to[1]=q.y+(side==='top'?1:-1)*18;
+   if(vert&&isLeaf&&!q.n.note&&!q.n.image&&!q.n.errorInicial&&!renderedPoints.has(q.el))to[1]=q.y+(side==='top'?1:-1)*18;
    d=routePath(from,to,side,route.style);
    if(vert&&isLeaf)trazos.punto(to,col);
   }else if(!route&&movido){
@@ -1018,7 +1086,7 @@ function help(){
   <p>O sinal de interrogação e <b>No me acuerdo</b> registram um esquecimento em <b>Olvidos</b>. Em <b>Memória → Explicar</b>, marque um ponto relacionado ou um trecho sem parar o ditado. Toque em <b>Ya lo recuerdo</b> ou no ✓ de Olvidos para retirar apenas esse esquecimento.</p>
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
-  <p>Use <b>Dividir</b> e arraste a barra central. O olho oculta uma lista, e a lixeira limpa apenas aquela lista. Juntar preserva os dois lados.</p>
+  <p>Em <b>Memória</b>, use <b>Dividir</b> para escrever a explicação à esquerda e o ponto-chave à direita na mesma linha. <kbd>Tab</kbd> passa de um lado ao outro. Clique no ponto turquesa do mapa para rever o par. Para ligar anotações existentes, arraste o elo até a outra linha. O olho da direita oculta os pontos no mapa. A lixeira limpa apenas a lista escolhida. Juntar preserva os dois lados.</p>
   <p>Em <b>Nova página</b> você escolhe o que reaproveitar. O botão de cópia na barra inferior traz um ramo de qualquer página.</p>
   <p>Os personagens são ilustrações do jogo. Os vínculos e as anotações podem ser alterados livremente.</p>
   ${(sources[page().avatar]||[]).map(([title,url])=>`<a target="_blank" rel="noopener" href="${url}">${title}</a>`).join('')}`);
@@ -1252,6 +1320,18 @@ board.addEventListener('click',e=>{
   if(destino){localizarPalabra(destino);graph.map.get(destino.id)?.el.focus({preventScroll:true})}
   return;
  }
+ const point=e.target.closest('.memory-point');
+ if(point&&tool==='select'){
+  if(point.classList.contains('memory-more')){
+   const topic=find(page(),point.closest('.node').dataset.id);
+   if(expandedPoints.has(topic))expandedPoints.delete(topic);else expandedPoints.add(topic);
+   refreshPoints();return;
+  }
+  const id=point.dataset.point;
+  memory.toggle(true,'lists');
+  memory.lists.reveal(id);
+  return;
+ }
  const flag=e.target.closest('.flag,.miss-node');
  if(flag){
   const id=flag.closest('.node').dataset.id;
@@ -1324,7 +1404,7 @@ board.addEventListener('pointerdown',e=>{
  if(memory.lists.isPicking()&&e.target.closest('.node')){
   e.preventDefault();recent=null;memory.lists.connectTo(find(page(),e.target.closest('.node').dataset.id));return;
  }
- if(e.target.closest('.cor-vinculo,.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
+ if(e.target.closest('.memory-point,.cor-vinculo,.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda')){recent=null;return}
  if(e.target.closest('.flag,.miss-node')){e.preventDefault();recent=null;return}
  const pt=coords(e),el=e.target.closest('.node');
  pointers.set(e.pointerId,pt);board.setPointerCapture(e.pointerId);
@@ -1499,7 +1579,7 @@ document.addEventListener('keydown',e=>{
   if(teclaBorrar(e))borrarSeleccion(e.key);
   return;
  }
- if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo'))return;
+ if(e.target.closest('textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
  if(selectedEdge&&e.key==='Escape'){e.preventDefault();clearEdge();board.focus({preventScroll:true});return}
  if(tool==='tramo'){
   if(e.key==='Escape'){e.preventDefault();setTool('select');board.focus({preventScroll:true});return}
@@ -1564,7 +1644,7 @@ function ubicarRama(node,p=page()){
  const r=elegirSalida({p,parent,node,graph,compact});
  if(r)node.route=r;
 }
-const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal,
+const memory=memoria({page,selected,refreshPoints,save:persist,escape,notify,mark,commit,modal,
  insertKeywords:(texto,contexto,destinoId)=>{
   let result;
   commit(()=>{

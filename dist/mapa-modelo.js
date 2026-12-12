@@ -1,6 +1,7 @@
 import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {leerErrorInicial} from './mapa-errores.js';
+import {limpiarPares} from './mapa-pares.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -107,6 +108,7 @@ export function removeBranch(p,id){
  for(const n of p.nodes)if(ids.has(n.correccionId))delete n.correccionId;
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
  for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
+ limpiarPares(p);
  if(p.olvidos){
   p.olvidos=p.olvidos.filter(o=>!ids.has(o.topic));
   if(!p.olvidos.length)delete p.olvidos;
@@ -277,8 +279,10 @@ export function readBook(data){
    if(ids.has(id)||rows.has(id))bad();
    rows.add(id);
    return {id,text:str(row.text??'',16000),topic:ids.has(row.topic)?row.topic:null,side:row.side===1?1:0,
-    w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image)};
+    w:size(row.w,25,100,100),h:row.h===0?0:size(row.h,38,1200,0),image:validImage(row.image),
+    ...(typeof row.pair==='string'?{pair:row.pair}:{})};
   });
+  limpiarPares({nodes,memory});
   if(p.olvidos!==undefined&&!Array.isArray(p.olvidos))bad();
   const olvidos=[],vistos=new Set();
   for(const entry of p.olvidos??[]){

@@ -116,7 +116,11 @@ As bandeiras continuam em cada tópico. Toque no nome de uma marca para localiza
 
 Arraste o elo até o tópico ou toque no elo e depois no destino. A seta só acompanha o gesto. Um toque no elo ligado alterna o brilho do tópico. A ligação usa o identificador do tópico e permanece ao renomear. Excluir um ramo desliga suas notas livres e preserva o texto e o manuscrito.
 
-**Dividir** abre duas listas lado a lado. Arraste a barra central ou use as setas do teclado. **Juntar** preserva a lista de origem de cada item. Use o olho para estudar sem ver uma das listas. A lixeira pede confirmação antes de limpar a lista visível correspondente. A limpeza mantém os tópicos e aceita Desfazer. Em telas estreitas, a Memória fica abaixo do mapa e a barra externa ajusta a altura.
+**Dividir** mostra **Explicación** à esquerda e **Punto clave** à direita. Escrever na célula vazia da mesma linha forma o par. Tab leva da explicação ao ponto. Para ligar duas notas existentes, arraste o elo ou clique no elo e na linha da outra coluna. A altura e a rolagem das duas colunas acompanham os pares. **Separar el par** conserva os dois textos. **Juntar** mantém os vínculos e os lados originais.
+
+O ponto aparece em turquesa no tema da explicação, no tema do ponto se só ele estiver ligado, ou no centro da página se o par estiver solto. Um clique no ponto abre a Memória e destaca o par. O olho da direita esconde os pontos também no mapa. A lista mantém o texto integral e o mapa mostra até três linhas por ponto. **Ver … más** expande os pontos adicionais. O tamanho da etiqueta entra no cálculo das posições e das linhas. Os pontos nunca viram ramos adicionais ou marcas de Olvidos.
+
+O campo opcional `pair` referencia pelo ID a outra metade na mesma página. Fica na nota direita, ou na esquerda se a direita for uma bandeira. As notas antigas que compartilham um tópico já aparecem no mapa e só formam par automático se houver uma única candidata livre de cada lado. A barra central ajusta a largura de cada coluna. A lixeira pede confirmação e aceita Desfazer. Em telas estreitas o painel fica abaixo do mapa.
 
 A página guarda as notas em `memory`, a divisão em `memoryDual` e `memorySplit`, e o lado das marcas em `memorySide`. As páginas antigas começam com as marcas na primeira lista. A cópia de segurança e a sincronização incluem as duas listas. Uma página duplicada começa uma nova tentativa vazia. O tamanho externo do painel fica por navegador. Ocultar itens é temporário.
 

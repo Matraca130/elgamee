@@ -3,7 +3,7 @@ import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './
 import {icon} from './mapa-icones.js';
 import {rootOf} from './mapa-modelo.js';
 import {olvidos} from './mapa-olvidos.js';
-import {caderno} from './mapa-caderno.js?v=estrela-1';
+import {caderno} from './mapa-caderno.js?v=pares-1';
 const $=s=>document.querySelector(s);
 const memory=$('#recall'),speech=$('#speech'),msg=$('#rev-status'),source=$('#source-choice');
 const label=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el};
