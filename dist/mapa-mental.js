@@ -1,8 +1,9 @@
 import {abrirRevisao} from './mapa-revisar-painel.js';
-import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js';
+import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=errores-1';
+import {abrirError,hojasError} from './mapa-errores-panel.js';
 import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
 import {painelComputador,painelSite,solicitarMapa} from './mapa-vivo.js';
-import {elegirSalida} from './mapa-auto-salida.js';
+import {elegirSalida} from './mapa-auto-salida.js?v=errores-1';
 import {arrasteRamo} from './mapa-arraste.js';
 import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
 import {conexiones,apuntar} from './mapa-enlaces.js';
@@ -33,12 +34,12 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=flechas-1';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=revisao-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=revisao-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=flechas-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -238,7 +239,9 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  });
  nodes.innerHTML=visible.map(n=>{
   const count=counts.get(n.id),isBase=n.id===base.id,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
-  const label=escape(n.title),title='<strong><span class="title-text">'+label+'</span></strong>',desc=n.note?`<span class="desc">${escape(n.note)}</span>`:'';
+  const label=escape(n.title);
+  const title=hojasError(n,'title',escape)||'<strong><span class="title-text">'+label+'</span></strong>';
+  const desc=hojasError(n,'note',escape)||(n.note?`<span class="desc">${escape(n.note)}</span>`:'');
   const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
    '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="Abrir ciclo biológico" title="Abrir ciclo biológico">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
   const orden=etapas.get(n.id);
@@ -389,9 +392,9 @@ function drawEdges(){
     }
     from[0]=joint;
    }
-   if(vert&&nested&&!pr.n.note&&!pr.n.image)from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
+   if(vert&&nested&&!pr.n.note&&!pr.n.image&&!pr.n.errorInicial)from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
    const to=edgePort(q,opposite[side],isLeaf?(vert?4:port):0);
-   if(vert&&isLeaf&&!q.n.note&&!q.n.image)to[1]=q.y+(side==='top'?1:-1)*18;
+   if(vert&&isLeaf&&!q.n.note&&!q.n.image&&!q.n.errorInicial)to[1]=q.y+(side==='top'?1:-1)*18;
    d=routePath(from,to,side,route.style);
    if(vert&&isLeaf)trazos.punto(to,col);
   }else if(!route&&movido){
@@ -528,7 +531,9 @@ function positionActions(){
  const secuencia='<button class="se-abrir" data-do="secuencia" title="Secuencia desde esta palabra (S)" lang="es">'+icon('cycle')+'Secuencia</button>';
  const seguir=q.etapa||q.n.ciclo?'<button class="se-sumar" data-do="siguiente" title="Insertar la siguiente etapa" lang="es">'+icon('plus')+'Etapa</button>':'';
  const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema (clic derecho)" lang="es">'+icon('flow')+'Palabras</button>';
- selection.innerHTML=pin+(draft?'':palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ const error='<button class="marcar-error" lang="es" data-do="error" aria-haspopup="dialog" title="Marcar o corregir un error">'+
+  icon('history')+(q.n.errorInicial?'Ver corrección':'Me equivoqué')+'</button>';
+ selection.innerHTML=pin+(draft?'':error+palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.classList.toggle('se-lateral',!!q.etapa);
  selection.hidden=false;
@@ -895,6 +900,17 @@ function chat(request){
   },{once:true});
  }
 }
+function marcarError(n,campo){
+ if(!n||draft)return;
+ titles.finish(true);flushTitle();recent=null;
+ const pagina=page().id;
+ abrirError({n,campo,box,modal,
+  obtener:()=>page().id===pagina&&find(page(),n.id),
+  guardar:cambio=>{
+   choose(null);commit(cambio,autoFit,false,n.id);
+  }
+ });
+}
 function revisarSessao(){
  titles.finish(true);flushTitle();memory.stop();memory.lists.cancel();setTool('select');
  const anterior={...view},ajustar=autoFit;
@@ -915,6 +931,7 @@ function revisarSessao(){
 function help(){
 
  modal('Como usar o mapa',`<p><b>Clique em um tópico</b> para ver as ações. Use o pequeno círculo na ponta do ramo para recolher ou abrir os subtópicos.</p>
+  <p>Selecione uma palavra e toque em <b>Me equivoqué</b>. Corrija a palavra ou a nota agora ou escolha <b>Marcar para después</b>. A correção aparece em cima e a primeira resposta fica na folha vermelha embaixo. Toque nela para comparar os textos completos. <b>Quitar marca</b> mantém o texto atual.</p>
   <p>Clique na linha e em <b>Borrar flecha</b> ou pressione <kbd>Delete</kbd> uma vez. As palavras e notas ficam no lugar. Em um ramo, a linha fica oculta. Para mostrá-la outra vez, use <b>Conectar</b> nos mesmos tópicos. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> desfaz a alteração.</p>
   <p>Para apagar várias palavras de uma vez, escolha <b>Várias</b> ou use <kbd>Shift</kbd> + clique. Clique nas palavras para marcar ou desmarcar, ou arraste um retângulo em volta delas. Confira a quantidade e toque duas vezes em <b>Apagar</b>. O tema central fica protegido.</p>
   <p>Para apagar uma palavra ou um ramo, pressione <kbd>Delete</kbd> ou <kbd>⌫</kbd> duas vezes ou toque duas vezes na lixeira. O primeiro toque mostra os subtópicos afetados. Confirme em até três segundos ou use <kbd>Esc</kbd> para cancelar. <kbd>Ctrl Z</kbd> ou <kbd>⌘ Z</kbd> restaura o ramo.</p>
@@ -991,6 +1008,7 @@ function act(key,anchor){
  switch(key){
   case 'erase-edge':edgeAction(true);break;
   case 'edit-edge':edgeAction(false);break;
+  case 'error':marcarError(n);break;
   case 'multi':iniciarMultiple();break;
   case 'menu':menu(anchor);break;
   case 'help':help();break;
@@ -1232,7 +1250,8 @@ board.addEventListener('pointerdown',e=>{
  const edge=tool==='select'&&!e.button&&!memory.lists.isPicking()?edgeList[e.target.dataset.edge]:null;
  const mover=e.shiftKey&&n?.parent&&tool==='select'&&!e.target.closest('.fold')?page():null;
  const sumar=tool==='select'&&n?.parent&&(e.shiftKey||e.ctrlKey||e.metaKey);
- gesture={pt,id:e.pointerId,drag:false,n,edge,mover,sumar,intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
+ const campo=e.target.closest('[data-error-field]')?.dataset.errorField;
+ gesture={pt,id:e.pointerId,drag:false,n,edge,mover,sumar,campo,intervalo:e.shiftKey,marco:tool==='multi'&&!e.button,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),clientX:e.clientX,clientY:e.clientY,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -1315,6 +1334,9 @@ function endGesture(e){
  if(g.edge){selectEdge(g.edge);return}
  if(memory.lists.isPicking()&&!g.n){memory.lists.cancel();recent=null;return}
  if(tool==='select'&&!g.fold)memory.lists.light(g.n?.id,true);
+ if(tool==='select'&&g.n&&g.campo&&(!g.title||g.n.title===g.n.errorInicial?.title)){
+  marcarError(g.n,g.campo);return;
+ }
  if(tool==='select'&&g.n&&g.title){
   recent=null;flushTitle();choose(g.n.id);titles.start(g.n);return;
  }
@@ -1589,7 +1611,7 @@ sync=estatico?null:createMapSync({
  paused:()=>desconectado,
  getBook:()=>book,
  movendo:()=>!!gesture?.n||apunte.ocupado()||pendingTitle,
- editando:()=>!!draft||
+ editando:()=>!!draft||(box.open&&!!box.querySelector('#error-panel'))||
   !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
   !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),
  setBook:next=>{

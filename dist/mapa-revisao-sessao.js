@@ -1,3 +1,5 @@
+import {guardarError} from './mapa-errores.js';
+
 // Inventário de texto da aba. Só o livro contém os textos. O armazenamento
 // da sessão guarda pares de assinaturas dos campos alterados, inclusive no undo.
 const chaveSessao='atlas-revisao-sessao-v1';
@@ -187,6 +189,7 @@ export function aplicarSugestao(book,item,novoTexto){
  }
  if(novoTexto.length>atual.limite)throw Error('A sugestão ultrapassa o limite deste campo.');
  if(novoTexto===atual.texto)return false;
- alvo[atributo]=novoTexto;
+ if(atributo==='title'||atributo==='note')guardarError(alvo,atributo,novoTexto);
+ else alvo[atributo]=novoTexto;
  return true;
 }

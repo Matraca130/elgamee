@@ -2,6 +2,8 @@
 
 Revisado em 11 de dezembro de 2026.
 
+- **[Erros no mapa](../../dist/mapa-mental.html).** Use **Me equivoqué** para manter a primeira tentativa sob a resposta correta, na própria palavra ou nota. Você pode corrigir depois e reabrir as duas versões clicando na folha de baixo.
+
 - **[Revisar sessão](../../dist/mapa-mental.html).** O botão revisa o conteúdo alterado na aba e destaca as propostas em vermelho. Cada correção requer **OK**. Os iniciadores do Mac e do Windows preparam o Node.js no primeiro uso. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
 
 - **[Plano do ChatGPT](../../dist/mapa-mental.html?plan=descargar).** Na versão oficial, **Hablar con IA** permite baixar a edição local com ou sem anotações. A conta é autorizada no computador e as respostas aparecem no painel do mapa. Use **Sincronizar com o site** para vincular os mapas à sua conta e acompanhar as edições nos dois sentidos. Consulte [edição local](../decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt).

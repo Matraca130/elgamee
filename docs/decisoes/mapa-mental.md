@@ -194,6 +194,12 @@ Com o mapa visível, cada cliente pergunta pela revisão do livro a cada dois se
 
 O navegador guarda as alterações enquanto está sem conexão e tenta reenviar ao voltar à rede. Em uma disputa de gravação, o cliente busca a versão atual e reconcilia as mudanças antes de tentar novamente. Alterações incompatíveis de conteúdo ficam em fichas separadas. O cliente bloqueia o envio se a identidade do Site for diferente da registrada no navegador. O GitHub Pages mantém o armazenamento local. PDFs vinculados, autorização da IA e instalação de versões do aplicativo ficam fora da sincronização.
 
+## Erro e correção no mapa
+
+Selecione a palavra e use **Me equivoqué** para corrigir seu título ou a nota. O mapa preenche a folha de baixo com a resposta que estava escrita. A de cima recebe a correção. **Marcar para después** deixa a resposta inicial em vermelho e mostra **Por corregir** até a revisão. Um clique na folha de baixo reabre o par completo. **Quitar marca** conserva o valor atual. Desfazer e refazer incluem a marca e a correção na mesma operação.
+
+O campo opcional `errorInicial` do nó guarda somente a primeira versão de `title` ou `note` para cada marca. A resposta vigente continua no título ou na nota que o restante do mapa usa. Corrigir outra vez mantém a primeira tentativa. A aprovação de uma sugestão de título ou nota na revisão de sessão segue a mesma regra. Apenas abrir a revisão ou dispensar uma sugestão mantém o mapa intacto. A marca é independente da bandeira de Memória e de Olvidos.
+
 ## Revisar sessão
 
 O botão **Revisar sessão** envia para avaliação as alterações textuais desta aba desde a abertura ou desde **Nova sessão**. O registro atravessa recargas na aba e a primeira abertura da cópia pessoal em um navegador vazio. Ele guarda assinaturas dos valores e ignora movimentos, rascunhos vazios, reversões e textos que chegaram apenas pela sincronização. **Revisar ficha inteira** inclui o conteúdo já existente da ficha atual.

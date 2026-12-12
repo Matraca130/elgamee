@@ -1,5 +1,6 @@
 import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
+import {leerErrorInicial} from './mapa-errores.js';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -135,6 +136,7 @@ export function copyBranch(from,id,to,parent){
  const links=from.links.slice();
  for(const n of source){
   const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route)});
+  if(n.errorInicial)ent.errorInicial={...n.errorInicial};
   if(n.pulse)ent.pulse=true;
   fork.set(n.id,ent);
  }
@@ -222,9 +224,10 @@ export function readBook(data){
    ids.add(n.id);
    depth.set(n.id,i?depth.get(n.parent)+1:0);
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
+   const errorInicial=leerErrorInicial(n.errorInicial);
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
    return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
-    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(i?routeFields(n.route):{})};
+    color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{})};
   });
   const links=p.links.map(({a,b,route})=>{if(!ids.has(a)||!ids.has(b)||a===b)bad();return {a,b,...routeFields(route)}});
   // Os ciclos são grafos dirigidos sobre os filhos. A árvore continua acíclica.
@@ -386,6 +389,26 @@ export function layout(p,sizes,compact=false){
   }
  }
  if(oriented)placeRoutes(visible,compact);
+ // Una segunda hoja puede crecer sobre el padre si el usuario ya había
+ // arrastrado la palabra. Separar sólo la vista, sin cambiar sus dx/dy.
+ function despejar(p,x=0,y=0){
+  for(const q of p.kids){
+   q.x+=x;q.y+=y;
+   let dx=0,dy=0;
+   if(q.n.errorInicial||p.n.errorInicial){
+    const horizontal=(q.w+p.w)/2+18-Math.abs(q.x-p.x);
+    const alto=(q.h+p.h)/2+18-Math.abs(q.y-p.y);
+    if(horizontal>0&&alto>0){
+     const lado=direction(q);
+     if(vertical(lado)||lado==='auto'&&alto<=horizontal)dy=(q.y>=p.y?1:-1)*alto;
+     else dx=(q.x>=p.x?1:-1)*horizontal;
+     q.x+=dx;q.y+=dy;
+    }
+   }
+   if(q.kids.length)despejar(q,x+dx,y+dy);
+  }
+ }
+ if(visible.some(q=>q.n.errorInicial))despejar(root);
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  for(const q of visible){
   const rim=q.etapa?q.anchoEtapa/2+returnSpace:q.w/2;

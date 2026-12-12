@@ -159,6 +159,10 @@ test('cada correção substitui só o campo revisado, inclusive após corrigir o
  ]){
   const item=itens.find(i=>i.campo===campo&&(!no||i.no===no));
   assert.equal(aplicarSugestao(book,structuredClone(item),'Novo'),true);
+  if(campo==='titulo'||campo==='nota'){
+   const n=esperado.pages[0].nodes.find(n=>n.id===no);
+   (n.errorInicial??={})[campo==='titulo'?'title':'note']=item.texto;
+  }
   aplicar(esperado.pages[0]);
   assert.deepEqual(book,esperado,campo);
   assert.throws(()=>aplicarSugestao(book,item,'Outra alteração'));
