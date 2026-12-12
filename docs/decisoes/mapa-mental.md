@@ -138,6 +138,16 @@ Um toque na linha abre **Trazado de ramas** para essa ligação. Ao selecionar o
 
 ## Ciclo biológico
 
+### Sequência no mapa
+
+O mapa mostra uma linha do tema até a primeira etapa e setas entre as etapas, na mesma ordem e com os mesmos desvios do editor. Os passos formam uma coluna numerada. A volta à primeira etapa só aparece se houver uma seta de retorno. Ao tocar na seta, o editor abre o passo de origem. As anotações e as subramificações continuam ligadas ao passo que as contém.
+
+Para aproveitar uma lista de ramos já escrita, selecione o tema da lista ou uma das palavras, abra **Secuencia** ou pressione **S** e confira a ordem. Desmarque o que ficar fora da sequência e use as setas para subir ou descer os itens. **Conectar en orden** cria as ligações usando os próprios tópicos e alinha os passos. É possível desfazer a operação de uma vez. **Ordenar** no editor abre a mesma lista.
+
+Num ramo novo chamado *Ciclo* ou *Ciclo biológico*, digitar subtópicos já cria uma sequência. Dentro de uma etapa, **+ Etapa** intercala o próximo passo sem quebrar o caminho existente. **Enter** continua a sequência, **Tab** cria um detalhe e **Esc** descarta a palavra em edição. Ao digitar, só a prévia recebe a nova seta até a palavra ser confirmada. As listas antigas não são convertidas sem confirmação.
+
+### Editor e modelos
+
 Abra **Ciclo** na barra do mapa ou use o ícone circular no ramo **Ciclo biológico**. A ferramenta funciona em qualquer página. Se não existir um ramo de ciclo, a primeira etapa cria o ramo. Abrir ou examinar uma prévia não altera o livro. As etapas usam os subtópicos da própria página. O modo não cria outra sessão, não conclui um tema e não altera o cronômetro.
 
 - Escreva uma etapa e confirme com Enter, cole uma lista com uma etapa por linha ou separe os nomes com →. Para incluir os detalhes na mesma operação, use `Etapa | Lugar | Hospedador`. Também é possível incluir um subtópico existente.

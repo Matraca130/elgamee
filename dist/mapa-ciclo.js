@@ -2,7 +2,7 @@ import {icon} from './mapa-icones.js';
 import {rootOf,makeNode,find,setOlvido,tieneOlvido} from './mapa-modelo.js';
 import {personajes} from './mapa-estudio.js';
 import {agregarEtapas,cicloCerrado,conectarEtapas,desconectarEtapas,quitarEtapa} from './mapa-ciclo-modelo.js';
-import {ejemplo,plantillas,plantillaDe,leerSecuencia,ramaCiclo} from './mapa-ciclo-plantillas.js';
+import {ejemplo,plantillas,plantillaDe,leerSecuencia,ramaCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {esc,dibujar} from './mapa-ciclo-vista.js';
 
 const btn=(accion,figura,texto,clase='',atributos='')=>`<button type="button" data-bc="${accion}" class="${clase}" ${atributos}>${figura?icon(figura):''}${texto}</button>`;
@@ -13,7 +13,7 @@ const crearAncla=p=>makeNode(p,rootOf(p),'Ciclo biológico','',{icon:'cycle'});
 const numero=(c,id)=>c.etapas.findIndex(e=>e.id===id)+1;
 const salidas=(c,id)=>c.enlaces.filter(l=>l.de===id);
 
-export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,alSalir}){
+export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,alSalir,ordenar}){
  const dlg=document.createElement('dialog');
  dlg.id='bio-ciclo';dlg.lang='es';dlg.setAttribute('aria-labelledby','bc-titulo');
  document.body.append(dlg);
@@ -116,6 +116,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   return `<div class="bc-inicio"><section>
    <h3>Armá el recorrido</h3>
    <p>Las etapas quedan conectadas en el orden que escribas. Después podés agregar lugares, hospedadores y rutas alternativas.</p>
+   ${ancla&&p.nodes.some(t=>t.parent===ancla.id)?`<div class="bc-oferta"><strong>${esc(ancla.title)}</strong>Ya tenés ramas escritas. ${btn('ordenar','cycle','Conectar en orden','bc-ordenar')}</div>`:''}
    ${entrada(p,ancla)}
    <h4>Plantillas editables</h4>
    <div class="bc-modelos">${claves.map(k=>{
@@ -193,6 +194,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    ${!c?inicio(p,ancla):`<div class="bc-cuerpo">
     <div class="bc-trabajo">
      <div class="bc-sub"><span>${conectando?'Tocá la etapa de destino':repaso?'Elegí una etapa para recordar':vista?'Plantilla · '+plantillas[modelo].alias:'Tocá una etapa o una transición para editarla'}</span>
+      ${!vista&&!repaso&&!conectando?btn('ordenar','cycle','Ordenar','bc-ordenar'):''}
       ${puedeCerrar?btn('cerrar','cycle','Cerrar ciclo','bc-cerrar','title="Unir la última etapa con la primera"'):''}
       ${conectando?btn('conectar','','Cancelar'):''}</div>
      <div class="bc-mapa" role="group" aria-label="Recorrido del ciclo"></div>
@@ -267,6 +269,10 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    if(etapa||evento){seleccionar(etapa||evento,fin);return}
    switch(bc){
     case 'salir':dlg.close();return;
+    case 'ordenar':
+     if(!ancla||vista||repaso)return;
+     dlg.addEventListener('close',()=>{if(page()===p)ordenar(ancla)},{once:true});
+     dlg.close();return;
     case 'ejemplo':previsualizar(b.dataset.clave);return;
     case 'volver':{
      const copia=borrador;iniciar();borrador=copia;break;

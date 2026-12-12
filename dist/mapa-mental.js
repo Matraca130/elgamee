@@ -1,14 +1,17 @@
 import {organizarClaves} from './mapa-claves.js';
 import {elegirSalida} from './mapa-auto-salida.js';
 import {arrasteRamo} from './mapa-arraste.js';
-import {caja,ruta,trazo} from './mapa-recorrido.js';
+import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
 import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js';
-import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js';
+import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=secuencia-1';
 import {reagrupar} from './mapa-reagrupar-modelo.js';
 import {abrirGrupo} from './mapa-reagrupar.js';
-import {editorCiclo} from './mapa-ciclo.js';
-import {esCiclo} from './mapa-ciclo-plantillas.js';
+import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
+import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js';
+import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
+import {editorCiclo} from './mapa-ciclo.js?v=secuencia-1';
+import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
@@ -16,7 +19,7 @@ import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
 import {createMapSync} from './mapa-sync.js';
 import {tituloDireto} from './mapa-titulo.js';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
-import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js';
+import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=secuencia-1';
 import {memoria} from './mapa-memoria.js';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
@@ -26,7 +29,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js?v=voz-1';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=secuencia-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -188,16 +191,17 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
    '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="Abrir ciclo biológico" title="Abrir ciclo biológico">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
   const orden=etapas.get(n.id);
-  const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo?'':icon(n.icon||'flow');
+  const numero=orden?'<span class="bc-orden" aria-hidden="true">'+orden+'</span>':'';
+  const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
   const content=isBase?`<div class="halo">${retrato(p)}</div>${title}`:
-    isTopic?`<div class="label">${control}${title}${ciclo}</div>`:(orden?'<span class="bc-orden">'+orden+'</span>':'')+title+ciclo;
+    numero+(isTopic?`<div class="label">${control}${title}${ciclo}</div>`:title+ciclo);
   const action=(n.forgot?'Retirar da Memória':'Guardar na Memória')+' · '+label;
   const loss=accionOlvido(missed.has(n.id))+' · '+label;
   const miss=n===draft?.node?'':`<button class="miss-node${details.has(n.id)?' has-details':''}" lang="es" title="${loss}" aria-label="${loss}" aria-pressed="${missed.has(n.id)}">${icon('doubt')}</button>`;
   const flag=n===draft?.node?'':`<button class="flag" title="${action}" aria-label="${action}" aria-pressed="${!!n.forgot}">${icon('flag')}</button>`;
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
  }).join('');
  syncPhase(nodes);
  sizes.clear();
@@ -263,6 +267,15 @@ function drawEdges(){
  graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
+  if(q.etapa){
+   // Los demás pasos reciben únicamente las flechas reales del recorrido.
+   if(q.etapa===1){
+    const d=entradaCiclo(pr,q,graph.cajas);
+    trazos.lineaRama(d,col,2.6,.9,'se-entrada',n.id);
+    target(d,n.id,{ciclo:pr.n.id},col);
+   }
+   continue;
+  }
   const nested=q.nested;
   const movido=n.dx||n.dy||(!redrawLights&&q.el.style.translate!==pr.el.style.translate);
   const route=n.route,explicit=route&&route.exit!=='auto';
@@ -304,7 +317,7 @@ function drawEdges(){
    const edge=x>pr.x?x+q.w/2+12:x-q.w/2-12;
    d=standard([px,a],[x,b],'bottom',y<pr.y+pr.h/2+100?`M${px} ${a} C${px} ${py+8} ${x} ${b-14} ${x} ${b}`:
     `M${px} ${a} Q${px} ${py} ${px+off/2} ${py} H${edge} V${y} H${x}`);
-  }else if(compact&&pr.n.parent===root().id){
+  }else if(compact&&pr.n.parent===root().id&&!pr.etapa){
    const dir=q.kids.length||n.collapsed?s:1;
    const a=pr.x-dir*(pr.w/2-6),b=x-dir*(w/2+10);
    d=standard([a,pr.y],[b,y],'bottom',`M${a} ${pr.y} C${a-dir*20} ${pr.y} ${b-dir*8} ${y} ${b} ${y}`);
@@ -332,8 +345,17 @@ function drawEdges(){
   trazos.lineaRama(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68,'',n.id);
   target(d,pr.n.id,q.n.id,col);
  }
+ const pares=new Set();
+ for(const {de,a,d,punta,retorno,ancla} of flechasCiclo(graph,compact)){
+  const col=retorno?'#cfb1ff':'#7cebd9';
+  trazos.lineaRama(d,col,2.9,.98,'se-flecha');
+  trazos.lineaRama(punta,col,3.3,1,'se-punta');
+  target(d,de,{ciclo:ancla},col);
+  pares.add(de+'>'+a);
+ }
  for(const link of page().links){
   const {a,b,route}=link;
+  if(pares.has(a+'>'+b)||pares.has(b+'>'+a))continue;
   const m=graph.map.get(a),n=graph.map.get(b);
   if(!m?.box||!n?.box)continue;
   const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
@@ -408,10 +430,24 @@ function positionActions(){
   '<button class="route-open" data-do="routes" title="Trazado de ramas" lang="es">'+icon('tree')+'Ramas</button>':'';
  const agrupar=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)?
   '<button class="group-open" data-do="agrupar" title="Agrupar ramas (G)" lang="es">'+icon('folder')+'Agrupar</button>':'';
- selection.innerHTML=pin+(draft?'':agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ const secuencia='<button class="se-abrir" data-do="secuencia" title="Ordenar en secuencia (S)" lang="es">'+icon('cycle')+'Secuencia</button>';
+ const seguir=q.etapa||q.n.ciclo?'<button class="se-sumar" data-do="siguiente" title="Insertar la siguiente etapa" lang="es">'+icon('plus')+'Etapa</button>':'';
+ selection.innerHTML=pin+(draft?'':seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
+ selection.classList.toggle('se-lateral',!!q.etapa);
  selection.hidden=false;
  const boundary=selection.offsetWidth/2+5;
+ if(q.etapa){
+  const alto=selection.offsetHeight;
+  const radio=q.w*z/2+Math.max(24,34*z);
+  const lados=px<w/2?[1,-1]:[-1,1];
+  const lado=lados.find(s=>s===1?px+radio+2*boundary<=w:px-radio-2*boundary>=0);
+  if(lado){
+   selection.style.left=px+lado*(radio+boundary)+'px';
+   selection.style.top=clamp(py+alto/2,top+alto,h-85)+'px';
+   return;
+  }
+ }
  selection.style.left=clamp(px,boundary,w-boundary)+'px';
  let at=py-Math.max(19,q.h/2*z)-20;
  if(at<top+selection.offsetHeight)at=py+q.h/2*z+selection.offsetHeight+10;
@@ -441,7 +477,7 @@ function modal(title,content,submit,accept='Salvar',danger=false){
   if(submit&&submit()!==false)box.close();
  };
  if(!box.open)box.showModal();
- const input=box.querySelector('input:not([type=hidden])');
+ const input=box.querySelector('input:not([type=hidden],[type=checkbox],[type=radio])');
  if(input){input.focus();input.select()}
 }
 const titleInput=(value,caption='Título')=>`<label for="title">${caption}</label><input id="title" required maxlength="120" pattern=".*\\S.*" autocomplete="off" value="${escape(value)}" placeholder="Escreva uma palavra ou ideia">`;
@@ -677,6 +713,7 @@ function help(){
   <p><b>Clique no texto</b> de um tópico ou da aba ativa para renomear. <kbd>Enter</kbd> ou um clique fora salva. <kbd>Esc</kbd> cancela.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
+  <p>Para ligar um passo ao próximo, selecione a lista ou uma de suas palavras e toque em <b>Secuencia</b> ou pressione <kbd>S</kbd>. Confira a ordem e toque em <b>Conectar en orden</b>. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
   <p>Selecione um tema e toque em <b>Agrupar</b> ou pressione <kbd>G</kbd>. Marque os ramos e escolha o destino ou escreva o nome de um novo grupo. Para mover apenas um ramo, segure <kbd>Shift</kbd> e arraste até outro tema. Use Desfazer para voltar.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
@@ -706,6 +743,20 @@ function guardarGrupo(p,ids,opciones){
  commit(()=>{chosen=reagrupar(p,ids,opciones).id});
  notify('Ramas agrupadas en «'+selected().title+'».');
 }
+function secuencia(n){
+ if(!n||draft)return;
+ titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
+ const p=page();
+ ordenarEnMapa({p,n,box,modal,escape,guardar:(ancla,ids,cerrar)=>{
+  if(p!==page()||find(p,ancla.id)!==ancla)throw Error('El mapa cambió. Volvé a abrir Secuencia.');
+  if(!ids.length){
+   box.addEventListener('close',()=>{if(p===page())quick(ancla,null,'')},{once:true});
+   return;
+  }
+  commit(()=>{ordenarSecuencia(p,ancla,ids,cerrar);chosen=null});
+  notify(ids.length===1?'Primera etapa lista. Tocá + Etapa para seguir.':ids.length+' etapas conectadas en orden.');
+ }});
+}
 function act(key,anchor){
  const n=selected();
  pop.hidden=true;
@@ -732,6 +783,14 @@ function act(key,anchor){
   case 'redo':rewind(false);break;
   case 'add':quick();break;
   case 'routes':editRoute(n);break;
+  case 'secuencia':secuencia(n);break;
+  case 'siguiente':{
+   if(!n||draft)break;
+   const padre=find(page(),n.parent);
+   if(padre?.ciclo?.etapas.some(e=>e.id===n.id))quick(padre,null,n.id);
+   else if(n.ciclo)quick(n,null,'');
+   break;
+  }
   case 'agrupar':{
    if(!n||draft)break;
    titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
@@ -768,8 +827,13 @@ function act(key,anchor){
    titles.finish(true);memory.lists.cancel();recent=null;
    setTool(tool==='link'?'select':'link');break;
   case 'select':case 'hand':setTool(key===tool?'select':key);break;
-  case 'organize':
+  case 'organize':{
+   const tema=n&&origenSecuencia(page(),n);
+   if(tema&&esCiclo(tema)&&!tema.ciclo&&page().nodes.filter(t=>t.parent===tema.id).length>1){
+    secuencia(tema);break;
+   }
    choose(null);commit(()=>page().nodes.forEach(n=>{n.dx=n.dy=0;n.collapsed=false}));notify('Mapa organizado e expandido.');break;
+  }
   case 'fit':
    choose(null);commit(()=>page().nodes.forEach(n=>n.collapsed=false));break;
   case 'less':zoom(1/1.22);break;
@@ -947,7 +1011,8 @@ function endGesture(e){
  if(g.edge){
   recent=null;
   const {node,item}=g.edge;
-  editRoute(find(page(),node),typeof item==='string'?find(page(),item):item);
+  if(item?.ciclo)ciclos.abrir(find(page(),node));
+  else editRoute(find(page(),node),typeof item==='string'?find(page(),item):item);
   return;
  }
  if(memory.lists.isPicking()&&!g.n){memory.lists.cancel();recent=null;return}
@@ -1004,6 +1069,7 @@ document.addEventListener('keydown',e=>{
  if(k==='escape'){setTool('select');choose(null);pop.hidden=true;document.body.classList.remove('focus');return}
  if(!pop.hidden)return;
  let action=ctrl?({'k':'search','z':e.shiftKey?'redo':'undo','y':'redo'}[k]):({'e':'rapida','k':'claves','v':'select','h':'hand','l':'link','f':'fit','+':'more','=':'more','-':'less','delete':'delete','backspace':'delete','?':'help'}[k]);
+ if(!ctrl&&k==='s'&&tool==='select'&&selected()&&!gesture)action='secuencia';
  if(!ctrl&&k==='g'&&tool==='select'&&selected()&&!gesture)action='agrupar';
  if(!ctrl&&k==='f2'&&tool==='select'){
   e.preventDefault();titles.start(selected()||root());return;
@@ -1103,13 +1169,14 @@ function followWord(id){
   glide=plane.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:180,easing:'ease-out'});
  }
 }
-function quick(parent=selected()||root(),at=null){
+function quick(parent=selected()||root(),at=null,desde){
  board.classList.remove('from-memory');
  recent=null;autoFit=false;
- draft=iniciarRascunho(page(),parent,at);
+ draft=iniciarRascunho(page(),parent,at,desde);
  render(false);
  followWord(draft.node.id);
  titles.start(draft.node,false,finishDraft);
+ if(draft?.desde!==undefined)$('#map-title-editor').title='Enter continúa la secuencia · Tab añade un detalle · Esc cancela';
 }
 function finishDraft(word,key,defer){
  const current=draft;
@@ -1122,13 +1189,13 @@ function finishDraft(word,key,defer){
  commit(()=>{
   if(!word)return;
   child=confirmarRascunho(page(),current,word);
-  if(child&&!current.at)ubicarRama(child);
+  if(child&&!current.at&&current.desde===undefined)ubicarRama(child);
   if(child)chosen=child.id;
  },false,defer,current.at?null:parent.id);
  if(defer){pendingBurst=child?.id;return}
  if(key==='ShiftTab')quick(find(page(),parent.parent)||root());
  else if(key==='Tab'&&(child||selected()))quick(child||selected());
- else if(key==='Enter'&&child)quick(parent);
+ else if(key==='Enter'&&child)quick(parent,null,current.desde===undefined?undefined:child.id);
  else if(child)followWord(child.id);
  if(child)celebrate(graph.map.get(child.id)?.el);
 }
@@ -1142,7 +1209,7 @@ new ResizeObserver(()=>{
 }).observe(board);
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,keepDraftVisible);
 const ciclos=editorCiclo({
- page,paginas:()=>book.pages,commit,deshacer:()=>rewind(true),
+ ordenar:secuencia,page,paginas:()=>book.pages,commit,deshacer:()=>rewind(true),
  escribir:(editar,inicio)=>{
   if(inicio)remember(JSON.stringify(book));
   editar();persist();
