@@ -2,6 +2,8 @@
 
 Revisado em 11 de dezembro de 2026.
 
+- **[Memória no mapa](../../dist/mapa-mental.html).** O marcador com **+** junto à palavra salva na lista sem abrir o painel. O botão **Memória** da própria palavra também funciona durante a criação. A interrogação continua reservada para **Olvidos**.
+
 - **[Erros no mapa](../../dist/mapa-mental.html).** Use **Me equivoqué** para manter a primeira tentativa sob a resposta correta, na própria palavra ou nota. Você pode corrigir depois e reabrir as duas versões clicando na folha de baixo.
 
 - **[Revisar sessão](../../dist/mapa-mental.html).** O botão revisa o conteúdo alterado na aba e destaca as propostas em vermelho. Cada correção requer **OK**. Os iniciadores do Mac e do Windows preparam o Node.js no primeiro uso. [Revisão e instalação](../decisoes/mapa-mental.md#revisar-sessão).
