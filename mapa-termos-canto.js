@@ -1,0 +1,122 @@
+import {arteTermo} from './mapa-termos-arte.js?v=termos-1';
+
+// A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
+// No ciclo, reutilizamos o lugar do ícone no cabeçalho do próprio diálogo.
+export function cantoTermos({board,indice,no,podeEspiar}){
+ const faixas=document.getElementById('pages');
+ const caixa=document.createElement('div');
+ caixa.className='mt-canto';
+ caixa.hidden=true;
+ const botao=document.createElement('button');
+ botao.type='button';
+ botao.className='mt-mini';
+ botao.setAttribute('aria-expanded','false');
+ botao.setAttribute('aria-description','Passe o mouse ou toque para ampliar. Esc recolhe a prévia.');
+ const previa=document.createElement('div');
+ previa.className='mt-previa';
+ previa.setAttribute('aria-hidden','true');
+ previa.hidden=true;
+ caixa.append(botao,previa);
+ const mapa=board.parentElement;
+ mapa.append(caixa);
+ let atual,espera,alvo,ciclo;
+ const movimento=()=>board.classList.contains('fx-active');
+ const permitido=t=>t&&indice.ativo()&&!indice.oculto(t.id);
+ function recolher(){
+  if(previa.hidden)return;
+  previa.hidden=true;
+  botao.setAttribute('aria-expanded','false');
+  previa.replaceChildren();
+ }
+ function ampliar(){
+  if(caixa.hidden||!atual||!previa.hidden)return;
+  const nome=document.createElement('span');
+  nome.textContent=atual.nome;
+  previa.innerHTML=arteTermo(atual.tipo,atual.id);
+  previa.append(nome);
+  previa.hidden=false;
+  botao.setAttribute('aria-expanded','true');
+ }
+ function cancelar(){
+  clearTimeout(espera);alvo=null;
+ }
+ function limpar(){
+  cancelar();recolher();
+  caixa.hidden=true;atual=null;ciclo=null;
+  botao.replaceChildren();
+  if(caixa.parentElement!==mapa)mapa.append(caixa);
+ }
+ function atualizar(){
+  // A barra reserva o mesmo espaço antes e depois da primeira palavra.
+  // Uma troca de desenho nunca desloca um botão que o usuário ia clicar.
+  faixas.classList.toggle('mt-reserva',indice.ativo());
+  caixa.classList.toggle('mt-estatico',!movimento());
+  if(!permitido(atual))limpar();
+ }
+ function mostrar(t,dialogo=null){
+  cancelar();
+  if(!permitido(t))return;
+  const destino=dialogo?.querySelector('.bc-insignia')||mapa;
+  recolher();
+  if(caixa.parentElement!==destino)destino.append(caixa);
+  ciclo=dialogo;
+  atual=t;
+  caixa.classList.toggle('mt-estatico',!movimento());
+  botao.setAttribute('aria-label','Miniatura · '+t.nome);
+  botao.innerHTML=arteTermo(t.tipo,t.id);
+  caixa.hidden=false;
+ }
+ // Apenas o botão recebe eventos. A imagem ampliada não captura o ponteiro,
+ // não recebe foco nem precisa reorganizar o mapa.
+ botao.addEventListener('pointerenter',e=>{
+  if(e.pointerType==='mouse'&&!e.buttons)ampliar();
+ });
+ botao.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')recolher()});
+ botao.addEventListener('pointerdown',e=>{if(e.button===0)e.preventDefault()});
+ botao.onclick=e=>{
+  if(!previa.hidden&&e.pointerType!=='mouse'){recolher();return}
+  recolher();ampliar();
+ };
+ botao.onblur=recolher;
+ botao.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' ')e.stopPropagation();
+ });
+ document.addEventListener('keydown',e=>{
+  cancelar();
+  if(!previa.hidden&&e.key==='Escape'){
+   e.preventDefault();e.stopImmediatePropagation();
+  }
+  recolher();
+ },true);
+ document.addEventListener('pointerdown',e=>{
+  cancelar();
+  if(!caixa.contains(e.target))recolher();
+ },true);
+ document.addEventListener('wheel',()=>{cancelar();recolher()},{capture:true,passive:true});
+ window.addEventListener('blur',()=>{cancelar();recolher()});
+ document.addEventListener('close',e=>{if(e.target===ciclo)limpar()},true);
+ // Não contar uma nova confirmação, selecionar nem recriar o desenho durante
+ // uma passagem rápida do mouse pelo mapa ou ao cruzar as partes do mesmo nó.
+ board.addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse'||e.buttons||!indice.ativo())return;
+  const el=e.target.closest('.node:not(.draft)');
+  if(!el||el.contains(e.relatedTarget)||!podeEspiar())return;
+  cancelar();alvo=el;
+  espera=setTimeout(()=>{
+   if(alvo!==el||!el.isConnected||!podeEspiar())return;
+   const t=indice.rever(no(el.dataset.id));
+   if(t&&t.id!==atual?.id)mostrar(t);
+  },260);
+ });
+ board.addEventListener('pointerout',e=>{
+  if(alvo&&!alvo.contains(e.relatedTarget))cancelar();
+ });
+ new MutationObserver(()=>{
+  if(['dragging','fx-hidden','fx-interacting'].some(k=>board.classList.contains(k))){
+   cancelar();recolher();
+  }
+  if(caixa.classList.contains('mt-estatico')===movimento())atualizar();
+ }).observe(board,{attributes:true,attributeFilter:['class']});
+ atualizar();
+ return {mostrar,limpar,recolher,atualizar};
+}

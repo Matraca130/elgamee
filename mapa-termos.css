@@ -2,15 +2,48 @@
 #ba-menu [data-ba=termos]{color:#abf8e8;background:#19373e}
 #ba-menu [data-ba=termos] svg{color:#8cf3de}
 #fx-termos{width:100%;justify-content:flex-start;color:#b9f6e9;background:#20393f;margin-top:9px}
-.mt-efeito,#mt-amostra{background:radial-gradient(ellipse at 50% 50%,#29395b 0,#151e36 78%)}
-.mt-efeito{
- position:fixed;z-index:15;pointer-events:none;user-select:none;
- width:clamp(88px,10vw,118px);aspect-ratio:1.25;border:1px solid #8dbdf354;
- border-radius:26%;box-shadow:0 8px 30px #02071666,0 0 20px #8ce4ef20
+/* A miniatura fica fora do plano do mapa e não altera o espaço de escrita. */
+main #pages.mt-reserva:not(.tm-livre){right:54px}
+main>.mt-canto{
+ position:absolute;top:7px;right:10px;z-index:6;
 }
+body.tl-sem-topo:not(.map-immersive) main>.mt-canto{right:64px}
+body.map-immersive main>.mt-canto{top:75px}
+#board:is(.dragging,.fx-interacting,.fx-hidden)~.mt-canto .mt-art *{animation-play-state:paused}
+body.tl-movendo .mt-canto{visibility:hidden}
+.mt-canto{width:46px;height:44px;user-select:none;-webkit-user-select:none}
+.mt-canto .mt-mini,.mt-previa,#mt-amostra{
+ background:radial-gradient(ellipse at 50% 45%,#29395b,#151e36 78%)
+}
+.mt-canto .mt-mini{
+ width:100%;height:100%;padding:2px;border-radius:13px;
+ border:1px solid #8cb7df59;box-shadow:0 2px 8px #02071640;cursor:zoom-in;
+}
+.mt-canto .mt-mini:is(:hover,:focus-visible,[aria-expanded=true]){
+ background:#233655;border-color:#83dfce;box-shadow:0 0 0 2px #83dfce26;
+}
+.mt-canto .mt-mini[aria-expanded=true]{cursor:zoom-out}
+.mt-previa{
+ position:absolute;top:calc(100% + 6px);right:0;pointer-events:none;
+ width:clamp(112px,20vmin,164px);padding:5px 8px 10px;
+ border-radius:17px;border:1px solid #8dbdf354;box-shadow:0 8px 25px #03091c7a;
+ text-align:center;font-size:.83rem;color:#e4f8ff;line-height:1.25;font-weight:580;
+}
+.mt-canto .mt-art{width:100%;height:100%}
+.mt-canto .mt-previa .mt-art{height:auto;aspect-ratio:1.25}
+.mt-previa span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#bio-ciclo .bc-insignia:has(.mt-canto:not([hidden])){display:grid;background:none;border:0;position:relative;z-index:3}
+.bc-insignia:has(.mt-canto:not([hidden]))>svg{display:none}
+.bc-insignia .mt-previa{left:0;right:auto}
+@container map (max-width:590px){
+ main>.mt-canto{right:6px;top:4px;width:44px}
+ main #pages.mt-reserva:not(.tm-livre){right:50px}
+}
+@container map (max-height:460px){main>.mt-canto{top:0}}
+@media(max-width:780px),(max-height:530px){body.map-immersive main>.mt-canto{top:60px}}
 @media(prefers-reduced-motion:no-preference){
- .mt-efeito:not(.mt-estatico){animation:mt-passagem 2s ease both}
- @keyframes mt-passagem{0%{opacity:0;transform:translateY(5px) scale(.92)}10%,87%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-5px)}}
+ .mt-canto:not(.mt-estatico) .mt-previa{animation:mt-ampliar .14s ease-out}
+ @keyframes mt-ampliar{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 }
 #box:has(#mt-revisao){width:min(550px,95vw);padding:clamp(13px,3vw,22px)}
 #mt-revisao .mt-foco{
