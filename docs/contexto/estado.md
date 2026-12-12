@@ -2,6 +2,8 @@
 
 Revisado em 11 de dezembro de 2026.
 
+- **[Ciclo biológico](../../dist/mapa-mental.html?ciclo=1).** As etapas do ciclo são subtópicos do mapa. É possível colar sequências, criar bifurcações e praticar com os nomes ocultos. As prévias de Ascaris e Trichuris são opcionais. [Uso e armazenamento](../decisoes/mapa-mental.md#ciclo-biológico).
+
 - **[Personajes](../../dist/mapa-mental.html?personajes=1).** A coleção de estudo reúne 128 retratos por nome e forma. Ao completar uma ficha, toque no retrato ou em **Completado** para repetir a [onda de plasma branco](../decisoes/mapa-mental.md#onda-de-conclusão). Cada ficha começa com oito temas em espanhol, sem respostas. As marcas de conclusão ficam no livro de mapas e aparecem no catálogo. [Regras de progresso e acervo](../decisoes/mapa-mental.md#personajes-e-progresso-por-tema).
 
 - **[Olvidos](../../dist/mapa-mental.html).** O sinal de interrogação marca o que faltou lembrar. O painel de Olvidos reúne esses pontos por página, separado das bandeiras e anotações de Memória. Consulte [como marcar e resolver um esquecimento](../decisoes/mapa-mental.md#olvidos).

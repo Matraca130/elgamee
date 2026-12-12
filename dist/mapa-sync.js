@@ -1,4 +1,4 @@
-import {chaveTrecho,readRoute} from './mapa-modelo.js';
+import {chaveTrecho,readRoute,remapCiclo} from './mapa-modelo.js';
 import {alinharNovas,semPosicao} from './mapa-unificar.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
@@ -12,6 +12,8 @@ const fingerprint=value=>{
 // Guardamos assinaturas, sem repetir textos, desenhos ou histórico no armazenamento.
 // Metadados antigos com apenas a assinatura geral continuam válidos.
 const chaveOlvido=({topic,text})=>fingerprint([topic,chaveTrecho(text)]);
+const etapaId=e=>e.id,parId=e=>e.de+'>'+e.a;
+const assinaturas=(rows,id)=>rows.map(row=>[id(row),fingerprint(row)]);
 const chaveElo=({a,b})=>a+':'+b;
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
 function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],...mapa}){
@@ -25,7 +27,12 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
   rotas,
-  nodes:nodes.map(({id,completo,dx=0,dy=0,route,...node})=>[id,fingerprint(node),!!completo,dx,dy,...(route?[route]:[])])
+  nodes:nodes.map(({id,completo,dx=0,dy=0,route,ciclo,...node})=>{
+   const info=[id,fingerprint(node),!!completo,dx,dy];
+   if(route||ciclo)info.push(route??null);
+   if(ciclo)info.push({etapas:assinaturas(ciclo.etapas,etapaId),enlaces:assinaturas(ciclo.enlaces,parId)});
+   return info;
+  })
  };
 }
 // O prefixo @ é reservado, pois os IDs de página aceitam apenas letras, números, _ e -.
@@ -57,6 +64,36 @@ function origem(base,l,r){
  if(l===base)return 'remote';
  return null;
 }
+// A sequência e os dados de cada etapa ou seta podem mudar separadamente.
+// Duas ordens incompatíveis ou uma edição concorrente à exclusão preservam
+// ambas as versões da página. Nunca salve texto de estudo nas assinaturas.
+function combinarLista(base=[],local=[],remote=[],id){
+ const l=new Map(local.map(e=>[id(e),e])),r=new Map(remote.map(e=>[id(e),e]));
+ const antes=new Map(base),keys=m=>JSON.stringify([...m.keys()]);
+ const ordem=origem(keys(antes),keys(l),keys(r));
+ if(!ordem)return;
+ const lista=ordem==='local'?l:r;
+ for(const [k,hash] of antes){
+  if(!lista.has(k)&&(l.has(k)||r.has(k))&&fingerprint(l.get(k)??r.get(k))!==hash)return;
+ }
+ const result=[];
+ for(const k of lista.keys()){
+  const left=l.get(k),right=r.get(k);
+  const src=origem(antes.get(k)??null,fingerprint(left),fingerprint(right));
+  if(!src)return;
+  result.push(src==='local'?left:right);
+ }
+ return result;
+}
+function combinarCiclo(base,local,remote,renomeados){
+ if(local&&renomeados.size)local=remapCiclo(local,key=>renomeados.get(key)??key);
+ const etapas=combinarLista(base?.etapas,local?.etapas,remote?.etapas,etapaId);
+ const enlaces=combinarLista(base?.enlaces,local?.enlaces,remote?.enlaces,parId);
+ if(!etapas||!enlaces)return;
+ const ids=new Set(etapas.map(etapaId));
+ if(enlaces.some(e=>!ids.has(e.de)||!ids.has(e.a)))return;
+ return {etapas,enlaces};
+}
 // Cada tópico ou trecho pode ser resolvido separadamente. Uma marca que já
 // existia na base só permanece se os dois dispositivos ainda a mantiverem.
 function mergeOlvidos(base=[],local=[],remote=[],renomeados){
@@ -82,6 +119,7 @@ function acrescentar(base,local,remote,renomeados){
  const marcados=new Set([...(local.olvidos||[]),...(remote.olvidos||[])].map(item=>item.topic));
  // A escolha do pai também determina a qual ramo pertence uma marca.
  for(const {nodes} of [local,remote]){
+  for(const n of nodes)if(n.ciclo)for(const etapa of n.ciclo.etapas)marcados.add(etapa.id);
   for(let i=nodes.length-1;i>=n;i--)if(marcados.has(nodes[i].id))marcados.add(nodes[i].parent);
  }
  const chave=({id,...node})=>JSON.stringify(node);
@@ -113,7 +151,7 @@ function acrescentar(base,local,remote,renomeados){
 function migrarNo(old,a,b){
  for(const n of [a,b]){
   if(!n)continue;
-  const {id,completo,route,...conteudo}=n;
+  const {id,completo,route,ciclo,...conteudo}=n;
   for(const pos of [n,n===a?b:a]){
    if(!pos)continue;
    const {dx,dy}=pos;
@@ -149,7 +187,7 @@ function conciliar(base,local,remote){
  const renomeados=new Map();
  const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote,renomeados);
  if(!estrutura)return;
- const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route])=>[id,{hash,feito,dx,dy,route}]));
+ const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route,ciclo])=>[id,{hash,feito,dx,dy,route,ciclo}]));
  const anterior=index(base),esq=index(l),dir=index(r);
  const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
  const a=nodesById(local),b=nodesById(remote),nodes=[];
@@ -160,7 +198,8 @@ function conciliar(base,local,remote){
   const left=esq.get(id),right=dir.get(id);
   if(!left||!right){
    const outro=left||right;
-   if(outro&&(old.hash!==outro.hash||old.feito!==outro.feito))return;
+   if(outro&&(old.hash!==outro.hash||old.feito!==outro.feito||
+      JSON.stringify(old.ciclo)!==JSON.stringify(outro.ciclo)))return;
   }
  }
  for(const n of estrutura){
@@ -169,6 +208,12 @@ function conciliar(base,local,remote){
   const body=origem(old?.hash,left.hash,right.hash),done=origem(old?.feito,left.feito,right.feito);
   if(!body||!done)return;
   const merged=combinarRota((body==='local'?a:b).get(id),old?.route,left.route,right.route);
+  if(old?.ciclo||left.ciclo||right.ciclo){
+   const ciclo=combinarCiclo(old?.ciclo,a.get(id).ciclo,b.get(id).ciclo,renomeados);
+   if(!ciclo)return;
+   if(ciclo.etapas.length)merged.ciclo=ciclo;
+   else delete merged.ciclo;
+  }
   // Um arraste é um par indivisível. Se ambos moveram o mesmo tópico,
   // o envio local mais recente prevalece sem criar outra ficha ou sessão.
   const pos=old&&left.dx===old.dx&&left.dy===old.dy?right:left;
@@ -184,8 +229,10 @@ function conciliar(base,local,remote){
   return combinarRota(link,base.rotas?.[key],l.rotas[key],r.rotas[key]);
  });
  const seen=new Set();
+ const parents=new Map(nodes.map(n=>[n.id,n.parent]));
  for(const n of nodes){
   if(n.parent!=null&&!seen.has(n.parent))return;
+  if(n.ciclo?.etapas.some(e=>parents.get(e.id)!==n.id))return;
   seen.add(n.id);
  }
  const olvidos=mergeOlvidos(base.olvidos,local.olvidos,remote.olvidos,renomeados);
