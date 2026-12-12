@@ -32,7 +32,7 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=versoes-1';
 import {abasDoMapa,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=tamano-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=agrupar-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=galeria-1';
 import {createMapSync} from './mapa-sync.js?v=abas-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=continuidad-1';
@@ -242,6 +242,11 @@ function celebrarFicha(aprendido=false){
 // Mantener la versión elegida al ir a otra pestaña y volver en esta sesión.
 const escolhas=new Map();
 const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
+ mapas:()=>abasDoMapa(book,escolhas),actual:()=>book.current,retrato,
+ abrirMapa:id=>{
+  if(!book.pages.some(p=>p.id===id)){notify('El mapa cambió. Volvé a abrir Mis mapas.');return}
+  openPage(id);celebrarFicha();
+ },
  celebrar:(alvo,dialog)=>ondaBranca(board,alvo,dialog),
  registrar:(clave,valor)=>{
   book.repaso={...book.repaso,[clave]:valor};
@@ -1038,19 +1043,14 @@ function verVersoes(personaje){
    confirmarUniao(copiasDaFicha,repetidas,'Copias reunidas. Se conservó la versión abierta.'),'Unir copias');
  };
 }
-function search(onlyPages=false){
+function search(){
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- modal(onlyPages?'Minhas páginas':'Buscar nos mapas',`<input type="search" id="query" aria-label="Buscar" placeholder="${onlyPages?'Nome da página':'Tópico ou palavra das notas'}"><div id="hits" class="results"></div>`);
+ modal('Buscar nos mapas',`<input type="search" id="query" aria-label="Buscar" placeholder="Tópico ou palavra das notas"><div id="hits" class="results"></div>`);
  const fill=()=>{
   const query=clean($('#query').value.trim()),results=[],abas=abasDoMapa(book,escolhas);
-  const labels=rotulosDeVersao(onlyPages?abas.map(a=>a.p):book.pages);
+  const labels=rotulosDeVersao();
   const coincide=n=>clean(n.title+' '+n.note).includes(query);
   for(const {p,versoes} of abas){
-   if(onlyPages){
-    const q=coincide(rootOf(p))?p:versoes.find(q=>coincide(rootOf(q)));
-    if(q)results.push({p:q,n:rootOf(q),total:versoes.length});
-    continue;
-   }
    // Un resultado por palabra compartida. Las notas diferentes siguen disponibles.
    const vistas=new Set();
    for(const q of [p,...versoes.filter(q=>q!==p)])for(const n of q.nodes){
@@ -1060,17 +1060,15 @@ function search(onlyPages=false){
     vistas.add(clave);results.push({p:q,n});
    }
   }
-  $('#hits').innerHTML=results.slice(0,200).map(({p,n,total},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}${total>1?' · '+total+' versiones':labels.has(p)?' · '+labels.get(p):''}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
+  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}${labels.has(p)?' · '+labels.get(p):''}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
   $('#hits').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const {p,n}=results[+b.dataset.hit];box.close();
    for(let at=find(p,n.parent);at;at=find(p,at.parent))at.collapsed=false;
    openPage(p.id);
-   if(!onlyPages){
-    choose(n.id);const item=graph.map.get(n.id);
-    if(view.z<.95){
-     const f=frame();view={x:f.cx-item.x,y:f.cy-item.y,z:1};autoFit=false;transform();
-    }
+   choose(n.id);const item=graph.map.get(n.id);
+   if(view.z<.95){
+    const f=frame();view={x:f.cx-item.x,y:f.cy-item.y,z:1};autoFit=false;transform();
    }
   };
  };
@@ -1310,7 +1308,7 @@ function act(key,anchor){
   case 'multi':iniciarMultiple();break;
   case 'menu':menu(anchor);break;
   case 'help':help();break;
-  case 'list':search(true);break;
+  case 'list':fichas.abrir('mapas');break;
   case 'personajes':fichas.abrir();break;
   case 'ciclo':{
    const id=anchor.closest('.node')?.dataset.id;

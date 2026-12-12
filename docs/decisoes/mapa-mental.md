@@ -162,7 +162,11 @@ O campo opcional personaje da página identifica o retrato no catálogo e comple
 
 ### Nomes da cursada e dos parciais
 
-A entrada **Personajes** abre **Cursada**. A seleção de 46 nomes segue as videoaulas do segundo parcial de GP Cursada Microbiología, pp. 125–299. É um recorte de estudo. As famílias de carrapatos ficam identificadas e não contam como espécies. O botão **Todos** mantém os 128 desenhos e as fichas anteriores. A mesma espécie em dois estágios vale uma vez em Cursada.
+A entrada **Personajes** abre **Cursada** como galeria. A primeira tela reúne Intestinales, Tisulares, Zoonóticos e Ectoparásitos em Parasitología. Virología tem Respiratorios, Hepatitis, VIH, Herpesvirus e Arbovirus y hantavirus. Cada grupo mostra retratos e a quantidade de nomes aprendidos. **Volver** ou Esc retorna ao ponto da galeria em que o aluno estava. A busca também encontra o nome diretamente, sem exigir a escolha de uma unidade. **Ver todas las fichas** abre os retratos da cursada juntos.
+
+**Mis mapas** abre as páginas salvas em cartões, inclusive páginas livres e títulos personalizados. **Lista** é uma opção temporária. Ao reabrir o seletor, a galeria volta a ser a vista inicial. O seletor usa as mesmas páginas, formas e marcas de progresso. Abrir a galeria ou mudar a vista não cria fichas.
+
+A seleção de 46 nomes segue as videoaulas do segundo parcial de GP Cursada Microbiología, pp. 125–299. É um recorte de estudo. As famílias de carrapatos ficam identificadas e não contam como espécies. O botão **Todos** mantém os 128 desenhos e as fichas anteriores. A mesma espécie em dois estágios vale uma vez em Cursada.
 
 Em **Parciales**, cada pergunta indica a fonte. O critério é o que a questão pede, por exemplo, quatro gêneros ou quatro pares de gênero e espécie. As 14 consignas ativas vêm de Parciales, pp. 1–2, e 2.º Parcial Micro 2025, pp. 1–11. A versão de quatro geohelmintos inclui a de três de Testimonios, pp. 2 e 6. As sugestões de nomes para completar as listas seguem o Banco de preguntas, pp. 6, 13, 14 e 20. A pergunta de três gêneros de triatomíneos é um exercício opcional, fora da contagem inicial. A seção 2.2 do manual da OPAS está ligada à questão.
 
