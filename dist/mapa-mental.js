@@ -10,8 +10,9 @@ import {separarMapa,colocarBarra} from './mapa-espacio.js?v=contorno-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js';
-import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
-import {conexiones,apuntar} from './mapa-enlaces.js';
+import {caja} from './mapa-recorrido.js?v=cruces-1';
+import {planDeRutas} from './mapa-rutas-limpias.js';
+import {conexiones,apuntar} from './mapa-enlaces.js?v=cruces-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
 import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
@@ -470,6 +471,28 @@ function drawEdges(){
  const raiz=graph.visible[0].n.id,stems=new Set();
  graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
  contornos.desenhar(graph,grupos,compact);
+ const plan=graph.rutas=planDeRutas(graph.cajas),ramas=[],enlaces=[];
+ const flechas=flechasCiclo(graph,compact),pares=new Set();
+ for(const {de,a,d,punta} of flechas){
+  plan.fija(d);plan.fija(punta);
+  pares.add(de+'>'+a);
+ }
+ for(const link of page().links){
+  const {a,b,route}=link;
+  if(pares.has(a+'>'+b)||pares.has(b+'>'+a))continue;
+  const m=graph.map.get(a),n=graph.map.get(b);
+  if(!m?.box||!n?.box)continue;
+  const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
+  const d=route&&routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style);
+  if(d)plan.fija(d);
+  enlaces.push({link,m,n,d});
+ }
+ function tronco(pr,s,color){
+  if(stems.has(pr))return;
+  stems.add(pr);
+  const x=pr.x+s*pr.w/2;
+  trazos.lineaRama(`M${x+s*2} ${pr.y} H${x+s*29}`,color,2.4,.96);
+ }
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,pr=graph.map.get(n.parent),top=!pr.n.parent;
   const membro=grupos.membros.get(n.id),col=membro?.cor||topicColor(n.color);
@@ -479,6 +502,7 @@ function drawEdges(){
    // Los demás pasos reciben únicamente las flechas reales del recorrido.
    if(q.etapa===1){
     const d=entradaCiclo(pr,q,graph.cajas);
+    plan.fija(d,pr.box);
     trazos.lineaRama(d,col,2.6,.9,'se-entrada',n.id);
     target(d,n.id,{ciclo:pr.n.id},col);
    }
@@ -489,17 +513,14 @@ function drawEdges(){
   const route=n.route,explicit=route&&route.exit!=='auto';
   const lateral=s===1?'right':'left';
   const isLeaf=!top,port=compact?10:12;
-  let d,puntoMovil=false;
+  let d;
   const standard=(from,to,side,original)=>route?routePath(from,to,side,route.style):original;
   if(explicit){
    const side=route.exit,vert=vertical(side);
    const from=edgePort(pr,side,2);
    if(nested&&!vert&&side===(pr.n.side===1?'right':'left')){
     const joint=pr.x+s*(pr.w/2+29);
-    if(!stems.has(pr)){
-     trazos.lineaRama(`M${from[0]} ${pr.y} H${joint}`,corPai,2.4,.96);
-     stems.add(pr);
-    }
+    tronco(pr,s,corPai);
     from[0]=joint;
    }
    if(vert&&nested&&!pr.n.note&&!pr.n.image&&!pr.n.errorInicial&&!renderedPoints.has(pr.el))from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
@@ -508,17 +529,8 @@ function drawEdges(){
    d=routePath(from,to,side,route.style);
    if(vert&&isLeaf)trazos.punto(to,col);
   }else if(!route&&movido){
-   const camino=ruta(pr.box,q.box,graph.cajas);
-   const fin=camino.at(-1);
-   if(isLeaf&&fin.x!==x-(compact&&!nested&&!q.kids.length&&!n.collapsed?1:s)*(w/2+port)){
-    puntoMovil=true;
-    if(fin.y!==y||!q.kids.length&&!n.collapsed)trazos.punto([fin.x,fin.y],col);
-   }
-   if(nested&&!stems.has(pr)&&camino[0].x===pr.x+s*(pr.w/2+29)){
-    stems.add(pr);
-    trazos.lineaRama(`M${pr.x+s*(pr.w/2+2)} ${pr.y} H${camino[0].x}`,corPai,2.4,.96);
-   }
-   d=trazo(camino);
+   // Los temas desplazados pueden cambiar de punto de salida.
+   d=null;
   }else if(compact&&top){
    const a=pr.y+pr.h/2,b=y-q.h/2,off=x>pr.x?65:x===pr.x?0:-65;
    const px=pr.x+off,py=a+14;
@@ -537,13 +549,25 @@ function drawEdges(){
    // O centro do botão de recolher fica 29 px além do texto. Um único
    // traço liga a palavra a esse ponto, de onde partem todas as curvas.
    const rim=pr.x+s*pr.w/2,joint=nested?rim+s*29:rim;
-   if(nested&&!stems.has(pr)){
-    stems.add(pr);
-    trazos.lineaRama(`M${rim+s*2} ${pr.y} H${joint}`,corPai,2.4,.96);
-   }
    const end=x-s*(w/2+port);
    d=standard([joint,pr.y],[end,y],lateral,curve(joint,pr.y,end,y));
   }
+  const linea=(route||top&&d)?plan.fija(d,pr.box):plan.rama(pr.box,q.box,d);
+  ramas.push({q,pr,top,linea,membro,col,corPai});
+ }
+ plan.resolver();
+ for(const {q,pr,top,linea,membro,col,corPai} of ramas){
+  const {x,y,w,n,nested}=q,s=n.side,port=compact?10:12;
+  const {camino,d}=linea;
+  let puntoMovil=false;
+  if(camino){
+   const fin=camino.at(-1);
+   if(!top&&fin.x!==x-(compact&&!nested&&!q.kids.length&&!n.collapsed?1:s)*(w/2+port)){
+    puntoMovil=true;
+    if(fin.y!==y||!q.kids.length&&!n.collapsed)trazos.punto([fin.x,fin.y],col);
+   }
+   if(nested&&camino[0].x===pr.x+s*(pr.w/2+29))tronco(pr,s,corPai);
+  }else if(nested&&(!n.route||n.route.exit==='auto'))tronco(pr,s,corPai);
   if(puntoMovil!==!!q.puntoMovil){
    q.el.classList.toggle('wire-auto',puntoMovil);
    q.puntoMovil=puntoMovil;
@@ -554,22 +578,14 @@ function drawEdges(){
   else trazos.lineaRama(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68,'',n.id);
   target(d,pr.n.id,q.n.id,col);
  }
- const pares=new Set();
- for(const {de,a,d,punta,retorno,ancla} of flechasCiclo(graph,compact)){
+ for(const {de,a,d,punta,retorno,ancla} of flechas){
   const col=retorno?'#cfb1ff':'#7cebd9';
   trazos.lineaRama(d,col,2.9,.98,'se-flecha');
   trazos.lineaRama(punta,col,3.3,1,'se-punta');
   target(d,de,{ciclo:ancla,de,a},col,punta);
-  pares.add(de+'>'+a);
  }
- for(const link of page().links){
-  const {a,b,route}=link;
-  if(pares.has(a+'>'+b)||pares.has(b+'>'+a))continue;
-  const m=graph.map.get(a),n=graph.map.get(b);
-  if(!m?.box||!n?.box)continue;
-  const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
-  const d=route?routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style):
-   trazo(ruta(m.box,n.box,graph.cajas));
+ for(const {link,m,n,d:fija} of enlaces){
+  const {a,b}=link,d=fija||plan.enlace(m.box,n.box,true).d;
   trazos.manual(a,b,d);
   target(d,a,link,'#d9d1ff');
  }
@@ -578,8 +594,8 @@ function drawEdges(){
   if(!q.n.correccionId)continue;
   const destino=graph.map.get(q.n.correccionId);
   if(!destino?.box)continue;
-  const camino=ruta(q.box,destino.box,graph.cajas),fin=camino.at(-1);
-  trazos.lineaRama(trazo(camino),'#74f5cb',2,.86,'cor-linea');
+  const {d,fin}=plan.enlace(q.box,destino.box,true);
+  trazos.lineaRama(d,'#74f5cb',2,.86,'cor-linea');
   trazos.punto([fin.x,fin.y],'#74f5cb');
  }
  trazos.fin(redrawLights);

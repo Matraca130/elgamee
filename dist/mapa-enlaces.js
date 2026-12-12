@@ -108,7 +108,7 @@ export function apuntar({board,guia,activo,origen,grafo,elegir,mundo}){
   }
   const {x,y}=mundo(e);
   const fin=b?.box||{x,y,l:x,r:x,t:y,b:y};
-  actualizar(guia,trazo(ruta(a.box,fin,b?g.cajas:[])));
+  actualizar(guia,b&&g.rutas?g.rutas.enlace(a.box,fin).d:trazo(ruta(a.box,fin,b?g.cajas:[])));
  }
  board.addEventListener('pointerdown',e=>{
   if(!activo()||e.button!==0)return;

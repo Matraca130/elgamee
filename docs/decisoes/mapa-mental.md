@@ -170,6 +170,8 @@ Com as duas opções em **Auto**, a ligação pontilhada e os ramos reposicionad
 
 Um toque na linha ou na ponta da seta destaca a ligação e mostra as duas palavras. **Borrar flecha**, Delete ou ⌫ remove só a ligação escolhida. A seta de volta e as demais etapas de uma sequência continuam intactas. Nos ramos e na entrada da primeira etapa, o mapa oculta a linha com `route.hidden` para manter a hierarquia e as posições. **Conectar** nos mesmos dois tópicos restaura a linha. Esc cancela a seleção e Ctrl+Z ou ⌘Z desfaz a remoção.
 
+Ao mover uma palavra, o mapa procura um caminho curto que deixe o texto livre e evite cruzar as outras linhas. Vários ramos podem compartilhar a saída até a altura de cada palavra. Toque no trecho depois da bifurcação para selecionar uma única ligação. As setas do ciclo e os traçados escolhidos à mão têm prioridade. Se o espaço for insuficiente, ainda pode haver cruzamentos. O cálculo não muda a posição nem os dados das palavras.
+
 Com a linha selecionada, **Trazado** abre **Trazado de ramas** e **Editar ciclo** abre o editor da sequência. Ao selecionar o tópico, **Ramas** permite escolher uma ligação ou todas as saídas diretas. A direção explícita posiciona a subárvore acima, abaixo, à esquerda ou à direita. Os deslocamentos manuais continuam relativos. Ligações entre tópicos preservam as posições. O botão **Restablecer** seguido de **Aplicar** recupera o traçado automático. As opções de saída e estilo ficam no campo opcional `route` do filho ou da ligação. O livro e os identificadores continuam os mesmos.
 
 ## Ciclo biológico
