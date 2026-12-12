@@ -1,3 +1,4 @@
+import {fichaNueva} from '../dist/mapa-estudio.js';
 import {freshStudy,startStudy,actStudy} from '../dist/mapa-tempo-modelo.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +21,7 @@ function conta(t,local,remote=null,meta=null){
   return Response.json({revision:++state.revision});
  };
  state.sync=createMapSync({getBook:()=>state.local,setBook:b=>{state.local=b},uid,readBook,
-  hadLocal:true,initialBook:JSON.stringify(local),status:()=>{},notice:m=>state.notices.push(m)});
+  hadLocal:true,initialBook:JSON.stringify(local),movendo:()=>state.movendo,status:()=>{},notice:m=>state.notices.push(m)});
  return state;
 }
 
@@ -114,4 +115,57 @@ test('Dois dispositivos da mesma conta recuperam a sessão e o histórico por p�
  assert.equal(first.local.pages[1].study,undefined);
  assert.deepEqual(first.notices.concat(other.notices),[]);
  assert.equal(first.local.pages.length,2);
+});
+
+test('Uma confirmação perdida entre arrastes não multiplica a ficha ou o cronômetro',async t=>{
+ const p=fichaNueva('ascaris-lumbricoides-huevo');
+ p.study=freshStudy();
+ startStudy(p.study,{label:'Revisão'},1000);
+ p.memory.push(note(p));
+ const s=conta(t,book(p));
+ await s.sync.syncNow();
+ for(const i of [1,3,5]){
+  Object.assign(p.nodes[i],{dx:12,dy:30});
+  s.onPut=()=>{s.revision++;throw Error('Resposta perdida depois de salvar')};
+  await s.sync.syncNow();
+  assert.equal(s.sync.status(),'offline');
+  s.onPut=null;
+  Object.assign(p.nodes[i],{dx:34,dy:-18});
+  await s.sync.syncNow();
+  assert.equal(s.sync.status(),'account');
+  assert.deepEqual(readBook(s.remote),readBook(book(p)));
+  assert.equal(s.local.pages[0],p);
+ }
+ assert.deepEqual(s.notices,[]);
+});
+
+test('Sem assinaturas comuns, só a posição difere e fica o último arraste local',async t=>{
+ const p=fichaNueva('ascaris-lumbricoides-huevo');
+ p.nodes[3].note='Apontamento';
+ const remoto=structuredClone(p);
+ Object.assign(remoto.nodes[3],{dx:57,dy:-15});
+ Object.assign(p.nodes[3],{dx:-12,dy:32});
+ const s=conta(t,book(p),book(remoto));
+ await s.sync.syncNow();
+ await s.sync.syncNow();
+ assert.deepEqual(readBook(s.remote),readBook(book(p)));
+ assert.deepEqual(s.notices,[]);
+});
+
+test('Um GET que termina durante o arraste não solta o ramo nem publica a posição intermediária',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const p=fichaNueva('ascaris-lumbricoides-huevo'),s=conta(t,book(p));
+ await s.sync.syncNow();
+ s.remote.pages[0].nodes[3].note='Anotação remota';s.revision++;
+ const leitura=s.sync.syncNow();
+ s.movendo=true;p.nodes[3].dx=12;
+ await leitura;
+ assert.equal(s.local.pages[0],p);
+ assert.equal(s.revision,2);
+ p.nodes[3].dx=38;s.movendo=false;
+ await s.sync.syncNow();
+ assert.equal(s.remote.pages.length,1);
+ assert.equal(s.remote.pages[0].nodes[3].dx,38);
+ assert.equal(s.remote.pages[0].nodes[3].note,'Anotação remota');
+ assert.deepEqual(s.notices,[]);
 });

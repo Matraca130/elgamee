@@ -11,7 +11,7 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js';
 import {initial,sources} from './mapa-exemplos.js';
 import {abrirChat,temConversaLocal} from './mapa-chat.js';
-import {copiasIguais,importarPaginas} from './mapa-unificar.js';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js';
@@ -485,28 +485,40 @@ function search(onlyPages=false){
  $('#query').oninput=fill;fill();
  box.querySelector('form').onsubmit=e=>{e.preventDefault();$('#hits button')?.click()};
 }
+function confirmarUniao(calcular,selecionadas,mensagem){
+ const ativa=book.current;
+ return ()=>{
+  const atuais=calcular(book,temConversaLocal);
+  if(ativa!==book.current||atuais.size!==selecionadas.size||[...atuais].some(id=>!selecionadas.has(id))){
+   notify('Os mapas mudaram. Confira as cópias novamente.');backup();return false;
+  }
+  commit(()=>{book.pages=book.pages.filter(p=>!atuais.has(p.id))},false);
+  notify(mensagem);
+ };
+}
 function backup(){
  const repetidas=copiasIguais(book,temConversaLocal);
+ const posicoes=outrasPosicoes(book,temConversaLocal);
  const resumo=repetidas.size?
   `<button type="button" id="unify">${icon('pages')}Revisar cópias idênticas (${repetidas.size})</button>`:
-  `<p class="map-clean">${icon('check')} Nenhuma cópia idêntica para unir.</p>`;
+  posicoes.size?'':`<p class="map-clean">${icon('check')} Nenhuma cópia idêntica para unir.</p>`;
  modal('Salvamento e cópias',`<p>Entre com a mesma conta nos seus dispositivos para sincronizar os mapas. Mudanças compatíveis são reunidas. Versões em conflito ficam separadas.</p>
   <div class="results"><a href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top">Entrar com ChatGPT</a>
   <button type="button" id="download">${icon('download')}Exportar todos os mapas (.json)</button>
   <button type="button" id="import">${icon('upload')}Importar mapas</button>
-  ${resumo}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
+  ${resumo}
+  ${posicoes.size?`<button type="button" id="unify-layout">${icon('pages')}Revisar outras posições desta ficha (${posicoes.size})</button>`:''}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
+ if(posicoes.size)$('#unify-layout').onclick=()=>{
+  modal('Manter esta disposição?',`<p>Você vai manter a ficha aberta de <b>${escape(root().title)}</b> e remover ${posicoes.size===1?'uma cópia':posicoes.size+' cópias'} em que só muda a posição dos tópicos.</p>
+   <p>As anotações, as marcas e o histórico são iguais. Você pode desfazer com Ctrl+Z.</p>`,
+   confirmarUniao(outrasPosicoes,posicoes,'Disposição da ficha aberta mantida.'),'Manter esta disposição');
+ };
  if(repetidas.size)$('#unify').onclick=()=>{
   const lista=book.pages.filter(p=>repetidas.has(p.id));
   modal('Unir cópias idênticas?',`<p>Uma página de cada grupo vai ficar no mapa. As páginas com anotações diferentes, sessões em andamento ou conversas locais ficam separadas.</p>
    <ul>${lista.map(p=>'<li>'+escape(rootOf(p).title)+'</li>').join('')}</ul>
-   <p>Você pode desfazer com Ctrl+Z.</p>`,()=>{
-    const atuais=copiasIguais(book,temConversaLocal);
-    if(atuais.size!==repetidas.size||[...atuais].some(id=>!repetidas.has(id))){
-     notify('Os mapas mudaram. Confira as cópias novamente.');backup();return false;
-    }
-    commit(()=>{book.pages=book.pages.filter(p=>!atuais.has(p.id))},false);
-    notify('Cópias idênticas reunidas.');
-   },'Unir cópias');
+   <p>Você pode desfazer com Ctrl+Z.</p>`,
+   confirmarUniao(copiasIguais,repetidas,'Cópias idênticas reunidas.'),'Unir cópias');
  };
  $('#download').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(studyBackup(book),null,2)],{type:'application/json'}));
@@ -918,6 +930,7 @@ render(true);
 
 sync=createMapSync({
  getBook:()=>book,
+ movendo:()=>!!gesture?.n,
  setBook:next=>{
   refreshBook(next);
   try{localStorage.setItem(KEY,JSON.stringify(book))}catch{notify('Não foi possível guardar uma cópia neste navegador.')}

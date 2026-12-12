@@ -1,4 +1,4 @@
-import {alinharNovas} from './mapa-unificar.js';
+import {alinharNovas,semPosicao} from './mapa-unificar.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
 const META='atlas-viral-mapas-sync-v1';
@@ -14,7 +14,7 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,...mapa})
  return {
   mapa:fingerprint(mapa),study:fingerprint(study),explanation:fingerprint(explanation),
   memoria:fingerprint([memory,memorySplit,memoryDual]),
-  nodes:nodes.map(({id,completo,...node})=>[id,fingerprint(node),!!completo])
+  nodes:nodes.map(({id,completo,dx=0,dy=0,...node})=>[id,fingerprint(node),!!completo,dx,dy])
  };
 }
 // O prefixo @ é reservado, pois os IDs de página aceitam apenas letras, números, _ e -.
@@ -72,8 +72,28 @@ function acrescentar(base,local,remote){
  }
  return itens;
 }
+// As assinaturas anteriores incluíam o deslocamento. Reconheça a posição
+// antiga mesmo quando um lado moveu o ramo e o outro editou o texto.
+function migrarNo(old,a,b){
+ for(const n of [a,b]){
+  if(!n)continue;
+  const {id,completo,...conteudo}=n;
+  for(const pos of [n,n===a?b:a]){
+   if(!pos)continue;
+   const {dx,dy}=pos;
+   if(fingerprint({...conteudo,dx,dy})!==old.hash)continue;
+   delete conteudo.dx;delete conteudo.dy;
+   return {...old,hash:fingerprint(conteudo),dx,dy};
+  }
+ }
+ return old;
+}
 function conciliar(base,local,remote){
- if(!base?.nodes)return;
+ if(!base?.nodes){
+  // Sem base comum, aceitar somente diferenças de posição na mesma página.
+  if(semPosicao(local)===semPosicao(remote))return local;
+  return;
+ }
  const l=partes(local),r=partes(remote);
  const src=k=>origem(base[k],l[k],r[k]);
  const mapa=src('mapa'),tempo=src('study'),texto=src('explanation'),memoria=src('memoria');
@@ -83,11 +103,13 @@ function conciliar(base,local,remote){
  const ordem=origem(ids(base),ids(l),ids(r));
  const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote);
  if(!estrutura)return;
- const index=p=>new Map(p.nodes.map(([id,hash,feito])=>[id,{hash,feito}]));
+ const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy])=>[id,{hash,feito,dx,dy}]));
  const anterior=index(base),esq=index(l),dir=index(r);
  const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
  const a=nodesById(local),b=nodesById(remote),nodes=[];
- for(const [id,old] of anterior){
+ for(const [id,prev] of anterior){
+  const old=prev.dx===undefined?migrarNo(prev,a.get(id),b.get(id)):prev;
+  anterior.set(id,old);
   // Se um dispositivo removeu o ramo que o outro editou, mantenha as duas versões.
   const left=esq.get(id),right=dir.get(id);
   if(!left||!right){
@@ -101,6 +123,10 @@ function conciliar(base,local,remote){
   const body=origem(old?.hash,left.hash,right.hash),done=origem(old?.feito,left.feito,right.feito);
   if(!body||!done)return;
   const merged={...(body==='local'?a:b).get(id)};
+  // Um arraste é um par indivisível. Se ambos moveram o mesmo tópico,
+  // o envio local mais recente prevalece sem criar outra ficha ou sessão.
+  const pos=old&&left.dx===old.dx&&left.dy===old.dy?right:left;
+  merged.dx=pos.dx;merged.dy=pos.dy;
   if((done==='local'?left:right).feito)merged.completo=true;
   else delete merged.completo;
   nodes.push(merged);
@@ -128,8 +154,8 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
   if(lh===rh){if(lp)pages.push(lp);continue}
   if(lh===before){if(rp)pages.push(rp);continue}
   if(rh===before){if(lp)pages.push(lp);continue}
-  if(lp&&rp&&before){
-   const merged=conciliar(parts[id],lp,rp);
+  if(lp&&rp){
+   const merged=conciliar(before?parts[id]:null,lp,rp);
    if(merged){pages.push(merged);continue}
   }
   conflicts++;
@@ -145,7 +171,7 @@ export function mergeBooks(base,local,remote,uid,parts={},protegida){
  return {book:{v:1,pages,current:pages.some(p=>p.id===local.current)?local.current:pages[0].id,...(repaso?{repaso}:{})},conflicts};
 }
 
-export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida}){
+export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook,status,notice,protegida,movendo}){
  let meta=null,started=false,running=false,dirty=false,timer=null,mode='connecting',blocked=false;
  try{meta=JSON.parse(localStorage.getItem(META)||'null')}catch{}
  const show=(state,message)=>{mode=state;status(state,message)};
@@ -156,6 +182,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
  };
  async function sync(){
   if(running||blocked){dirty=true;return}
+  if(movendo?.()){schedule(250);return}
   running=true;dirty=false;
   try{
    show('saving','Sincronizando…');
@@ -163,6 +190,9 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    if(res.status===401){show('signin','Entre para salvar na conta');return}
    if(!res.ok)throw Error('network');
    const data=await res.json();
+   // Um gesto pode ter começado durante o GET. Não substitua o objeto
+   // que o ponteiro está movendo nem envie uma posição intermediária.
+   if(movendo?.()){schedule(250);return}
    if(meta?.userId&&meta.userId!==data.userId){
     blocked=true;show('conflict','Conta diferente · Ver opções');
     notice('Este navegador tem mapas de outra conta. Exporte-os antes de trocar de conta.');return;

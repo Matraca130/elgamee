@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {initial} from '../dist/mapa-exemplos.js';
 import {page,makeNode,copyPage,readBook,uid} from '../dist/mapa-modelo.js';
 import {freshStudy,startStudy} from '../dist/mapa-tempo-modelo.js';
-import {importarPaginas,copiasIguais} from '../dist/mapa-unificar.js';
+import {importarPaginas,copiasIguais,outrasPosicoes} from '../dist/mapa-unificar.js';
 import {mergeBooks} from '../dist/mapa-sync.js';
 import {fichaNueva} from '../dist/mapa-estudio.js';
 
@@ -71,4 +71,23 @@ test('A limpeza automática não remove cópias preexistentes do usuário e não
  assert.equal(mergeBooks({},local,remote,uid).book.pages.length,3);
  assert.equal(mergeBooks({},local,local,uid).book.pages.length,2);
  assert.equal(mergeBooks({},local,readBook(book(copy(a))),uid).book.pages.length,2);
+});
+
+test('A revisão manual de posições conserva a ficha aberta e protege conteúdo, histórico e conversas',()=>{
+ const p=fichaNueva('ascaris-lumbricoides-huevo'),q=copy(p);
+ q.nodes[1].dx=18;
+ const nota=copy(q),marca=copy(q),outra=copy(q),conversa=copy(q),tempo=copy(q);
+ nota.nodes[1].note='Rever';
+ marca.nodes[3].completo=true;
+ outra.personaje='ascaris-lumbricoides-adulto';
+ tempo.study=freshStudy();
+ const b=book(p,q,nota,marca,outra,conversa,tempo),antes=structuredClone(b);
+ const protegida=id=>id===conversa.id;
+ assert.deepEqual([...outrasPosicoes(b,protegida)],[q.id]);
+ assert.deepEqual(b,antes);
+ b.current=q.id;
+ assert.deepEqual([...outrasPosicoes(b,protegida)],[p.id]);
+ q.study=freshStudy();startStudy(q.study,{},1000);
+ p.study=structuredClone(q.study);
+ assert.equal(outrasPosicoes(b).size,0);
 });
