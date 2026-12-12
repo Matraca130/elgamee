@@ -1,5 +1,5 @@
-import {chaveTrecho,readBook,readRoute,remapCiclo} from './mapa-modelo.js?v=pares-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=pares-1';
+import {chaveTrecho,readBook,readRoute,remapCiclo} from './mapa-modelo.js?v=tamano-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=tamano-1';
 import {paresValidos} from './mapa-pares.js';
 import {fichaNueva,personajes} from './mapa-estudio.js?v=versoes-1';
 
@@ -17,7 +17,7 @@ const chaveOlvido=({topic,text})=>fingerprint([topic,chaveTrecho(text)]);
 const etapaId=e=>e.id,parId=e=>e.de+'>'+e.a;
 const assinaturas=(rows,id)=>rows.map(row=>[id(row),fingerprint(row)]);
 const chaveElo=({a,b})=>a+':'+b;
-const hashNo=({id,completo,dx,dy,route,ciclo,...node})=>fingerprint(node);
+const hashNo=({id,completo,dx,dy,route,ciclo,textSize,...node})=>fingerprint(node);
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
 function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],...mapa}){
  const rotas={};
@@ -31,10 +31,12 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
   olvidos:olvidos.map(chaveOlvido),
   rotas,
   nodes:nodes.map(node=>{
-   const {id,completo,dx=0,dy=0,route,ciclo}=node;
+   const {id,completo,dx=0,dy=0,route,ciclo,textSize}=node;
    const info=[id,hashNo(node),!!completo,dx,dy];
    if(route||ciclo)info.push(route??null);
    if(ciclo)info.push({etapas:assinaturas(ciclo.etapas,etapaId),enlaces:assinaturas(ciclo.enlaces,parId)});
+   // Preservar os índices de rota e ciclo nos metadados anteriores.
+   if(textSize)info[7]=textSize;
    return info;
   })
  };
@@ -158,7 +160,7 @@ function acrescentar(base,local,remote,renomeados){
 function migrarNo(old,a,b){
  for(const n of [a,b]){
   if(!n)continue;
-  const {id,completo,route,ciclo,...conteudo}=n;
+  const {id,completo,route,ciclo,textSize,...conteudo}=n;
   for(const pos of [n,n===a?b:a]){
    if(!pos)continue;
    const {dx,dy}=pos;
@@ -208,7 +210,7 @@ function conciliar(base,local,remote){
  const renomeados=new Map();
  const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote,renomeados);
  if(!estrutura)return;
- const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route,ciclo])=>[id,{hash,feito,dx,dy,route,ciclo}]));
+ const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route,ciclo,textSize])=>[id,{hash,feito,dx,dy,route,ciclo:ciclo??undefined,textSize}]));
  const anterior=index(base),esq=index(l),dir=index(r);
  const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
  const a=nodesById(local),b=nodesById(remote),nodes=[];
@@ -240,6 +242,11 @@ function conciliar(base,local,remote){
   // o envio local mais recente prevalece sem criar outra ficha ou sessão.
   const pos=old&&left.dx===old.dx&&left.dy===old.dy?right:left;
   merged.dx=pos.dx;merged.dy=pos.dy;
+  // Alterar o destaque ou voltar a 100% não substitui uma nota ou um
+  // arraste recebido de outro dispositivo, nem cria outra sessão.
+  const tamanho=old&&left.textSize===old.textSize?right.textSize:left.textSize;
+  if(tamanho)merged.textSize=tamanho;
+  else delete merged.textSize;
   if((done==='local'?left:right).feito)merged.completo=true;
   else delete merged.completo;
   nodes.push(merged);
