@@ -1,3 +1,4 @@
+import {indiceFichas} from './mapa-estudio.js?v=versoes-1';
 // Uma aba em segundo plano também pode gravar o livro. A última escolha
 // explícita tem uma chave independente, sem copiar notas ou títulos.
 const chave='atlas-viral-mapa-ultima-ficha-v1';
@@ -29,7 +30,8 @@ export function retomada(storage){
   interagiu=true;salvar(p);
  }
  function abrir(livro,destino){
-  const direta=destino&&livro.pages.find(p=>p.id===destino||p.personaje===destino||p.avatar===destino);
+  const direta=destino&&(livro.pages.find(p=>p.id===destino)||
+   indiceFichas(livro.pages).get(destino)||livro.pages.find(p=>p.avatar===destino));
   if(direta){escolher(direta);return direta}
   return localizarFicha(livro,inicial);
  }

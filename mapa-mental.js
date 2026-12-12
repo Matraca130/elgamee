@@ -26,10 +26,11 @@ import {editorCiclo} from './mapa-ciclo.js?v=secuencia-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
-import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
+import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=versoes-1';
+import {abasDoMapa,copiasDaFicha,resumoVersao} from './mapa-versoes.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
-import {createMapSync} from './mapa-sync.js?v=pares-1';
-import {retomada} from './mapa-retomar.js';
+import {createMapSync} from './mapa-sync.js?v=versoes-1';
+import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=memoria-direta-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
@@ -192,6 +193,8 @@ function celebrarFicha(aprendido=false){
   ondaBranca(board,nodes.querySelector('.center .halo'));
  }
 }
+// Mantener la versión elegida al ir a otra pestaña y volver en esta sesión.
+const escolhas=new Map();
 const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
  celebrar:(alvo,dialog)=>ondaBranca(board,alvo,dialog),
  registrar:(clave,valor)=>{
@@ -199,7 +202,7 @@ const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
   persist();
  },elegir:(id,aprendido)=>{
  titles.finish(true);memory.stop();chosen=null;setTool('select');
- const existente=indiceFichas(book.pages).get(id);
+ const existente=abasDoMapa(book,escolhas).find(({p})=>p.personaje===id)?.p;
  if(existente){openPage(existente.id);celebrarFicha(aprendido);return}
  const p=fichaNueva(id);
  if(book.pages.some(q=>q.id===p.id))p.id=uid();
@@ -208,9 +211,9 @@ const fichas=catalogo({paginas:()=>book.pages,repaso:()=>book.repaso||{},
  notify('Agregá tus palabras con + y marcá cada tema al terminar.');
 }});
 // O nome continua editável. A indicação de versão nunca é gravada no título.
-function rotulosDeVersao(){
+function rotulosDeVersao(paginas=book.pages){
  const grupos=new Map(),labels=new Map();
- for(const p of book.pages){
+ for(const p of paginas){
   const name=rootOf(p).title.trim().toLowerCase();
   if(!grupos.has(name))grupos.set(name,[]);
   grupos.get(name).push(p);
@@ -227,9 +230,17 @@ function renderTabs(){
  timer.refresh();
  fichas.actualizar();
  document.title=root().title+' · Mapa mental · Atlas Viral';
- const labels=rotulosDeVersao();
- tabs.innerHTML=book.pages.map(p=>`<button data-id="${p.id}" class="tab" ${p===page()?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${labels.has(p)?'<small class="map-version">'+labels.get(p)+'</small>':''}${p===page()?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`).join('');
- tabs.querySelector('[aria-current]')?.scrollIntoView({inline:'nearest',block:'nearest'});
+ const ativa=page();
+ if(ativa.personaje)escolhas.set(ativa.personaje,ativa.id);
+ const abas=abasDoMapa(book,escolhas),labels=rotulosDeVersao(abas.map(a=>a.p));
+ tabs.innerHTML=abas.map(({p,versoes})=>{
+  const tab=`<button data-id="${p.id}" class="tab" ${p===ativa?'aria-current="page"':''} title="${escape(rootOf(p).title)}">${retrato(p)}${p.personaje&&progreso(p).estado==='completo'?'<span class="hecha" title="Completado">'+icon('check')+'</span>':''}<span class="name">${escape(rootOf(p).title)}</span>${labels.has(p)?'<small class="map-version">'+labels.get(p)+'</small>':''}${p===ativa?'<span class="kebab" title="Opções da página">'+icon('more')+'</span>':''}</button>`;
+  if(versoes.length===1)return tab;
+  const titulo='Ver '+versoes.length+' versiones de '+escape(rootOf(p).title);
+  return `<div class="tab-set">${tab}<button type="button" lang="es" class="versions" data-versions="${p.personaje}" title="${titulo}" aria-label="${titulo}">${icon('pages')}${versoes.length} versiones</button></div>`;
+ }).join('');
+ const aba=tabs.querySelector('[aria-current]');
+ (aba?.closest('.tab-set')||aba)?.scrollIntoView({inline:'nearest',block:'nearest'});
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
 }
@@ -926,15 +937,58 @@ function erasePage(){
   });
  },'Excluir',true);
 }
+function verVersoes(personaje){
+ const grupo=abasDoMapa(book,escolhas).find(({p})=>p.personaje===personaje);
+ if(!grupo)return;
+ const {p,versoes}=grupo,ativa=book.current===p.id;
+ const repetidas=ativa?copiasDaFicha(book,temConversaLocal):new Set();
+ const todas=versoes.map((q,i)=>{
+  const nome=escape(rootOf(q).title);
+  const marca=ativa&&q===p?'Abierta':repetidas.has(q.id)?'Mismos apuntes':'';
+  return `<button type="button" data-versao="${q.id}" ${ativa&&q===p?'aria-current="page"':''}>
+   ${retrato(q)}<span><strong>${i+1} · ${nome}</strong><small>${resumoVersao(q)}</small>
+   ${marca?'<small class="version-current">'+marca+'</small>':''}</span></button>`;
+ }).join('');
+ modal('Versiones de la ficha',`<div lang="es"><p>Elegí cuál abrir. Todas tus versiones se conservan en una sola pestaña.</p>
+  <div class="results version-list">${todas}</div>
+  ${repetidas.size?`<button type="button" id="version-clean" class="version-clean">${icon('pages')}Revisar copias con los mismos apuntes (${repetidas.size})</button>`:''}</div>`);
+ box.querySelector('.version-list').onclick=e=>{
+  const b=e.target.closest('[data-versao]');if(!b)return;
+  const q=book.pages.find(q=>q.id===b.dataset.versao&&q.personaje===personaje);
+  box.close();
+  if(q)openPage(q.id);else notify('La ficha cambió. Volvé a abrir las versiones.');
+ };
+ if(repetidas.size)$('#version-clean').onclick=()=>{
+  if(book.current!==p.id){box.close();notify('La ficha cambió. Volvé a abrir las versiones.');return}
+  const numeros=versoes.flatMap((q,i)=>repetidas.has(q.id)?[i+1]:[]).join(', ');
+  modal('¿Unir las copias?',`<p lang="es">Se conserva la versión ${versoes.indexOf(p)+1} de <b>${escape(rootOf(p).title)}</b>. Se retiran ${repetidas.size===1?'la versión':'las versiones'} ${numeros}.</p>
+   <p lang="es">Tienen los mismos apuntes, marcas e historial. Solo pueden cambiar la posición de las palabras y las ramas plegadas. Podés usar Deshacer para recuperarlas.</p>`,
+   confirmarUniao(copiasDaFicha,repetidas,'Copias reunidas. Se conservó la versión abierta.'),'Unir copias');
+ };
+}
 function search(onlyPages=false){
  const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  modal(onlyPages?'Minhas páginas':'Buscar nos mapas',`<input type="search" id="query" aria-label="Buscar" placeholder="${onlyPages?'Nome da página':'Tópico ou palavra das notas'}"><div id="hits" class="results"></div>`);
  const fill=()=>{
-  const query=clean($('#query').value.trim()),results=[],labels=rotulosDeVersao();
-  for(const p of book.pages)for(const n of (onlyPages?[rootOf(p)]:p.nodes)){
-   if(clean(n.title+' '+n.note).includes(query))results.push({p,n});
+  const query=clean($('#query').value.trim()),results=[],abas=abasDoMapa(book,escolhas);
+  const labels=rotulosDeVersao(onlyPages?abas.map(a=>a.p):book.pages);
+  const coincide=n=>clean(n.title+' '+n.note).includes(query);
+  for(const {p,versoes} of abas){
+   if(onlyPages){
+    const q=coincide(rootOf(p))?p:versoes.find(q=>coincide(rootOf(q)));
+    if(q)results.push({p:q,n:rootOf(q),total:versoes.length});
+    continue;
+   }
+   // Un resultado por palabra compartida. Las notas diferentes siguen disponibles.
+   const vistas=new Set();
+   for(const q of [p,...versoes.filter(q=>q!==p)])for(const n of q.nodes){
+    if(!coincide(n))continue;
+    const clave=JSON.stringify([n.id,n.parent,n.title,n.note]);
+    if(vistas.has(clave))continue;
+    vistas.add(clave);results.push({p:q,n});
+   }
   }
-  $('#hits').innerHTML=results.slice(0,200).map(({p,n},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}${labels.has(p)?' · '+labels.get(p):''}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
+  $('#hits').innerHTML=results.slice(0,200).map(({p,n,total},i)=>`<button type="button" data-hit="${i}">${retrato(p)}<span>${escape(n.title)}<small>${n===rootOf(p)?(p.nodes.length-1)+' tópicos':escape(rootOf(p).title)}${total>1?' · '+total+' versiones':labels.has(p)?' · '+labels.get(p):''}</small></span></button>`).join('')||'<p>Nenhum resultado.</p>';
   $('#hits').onclick=e=>{
    const b=e.target.closest('button');if(!b)return;
    const {p,n}=results[+b.dataset.hit];box.close();
@@ -1277,6 +1331,8 @@ document.addEventListener('click',e=>{
  act(btn.dataset.do,btn);
 });
 tabs.onclick=e=>{
+ const botao=e.target.closest('[data-versions]');
+ if(botao){titles.finish(true);verVersoes(botao.dataset.versions);return}
  const tab=e.target.closest('.tab');if(!tab)return;
  if(e.target.closest('.kebab')){if(pop.hidden)menu(tab,true);else pop.hidden=true;return}
  if(tab.dataset.id!==book.current){openPage(tab.dataset.id);celebrarFicha();return}

@@ -34,6 +34,13 @@ export function marcar(p,n){
  }
  return progreso(p);
 }
+// Con el mismo avance, es mejor mostrar los apuntes que una ficha vacía.
+function anotaciones(p){
+ return (p.explanation?.length||0)+(p.olvidos?.length||0)+(p.links?.length||0)+
+  (p.memory||[]).reduce((s,m)=>s+1+m.text.length,0)+
+  p.nodes.reduce((s,n)=>s+1+n.note.length+(n.image?1:0)+(n.forgot?1:0)+(n.pulse?1:0)+
+   (n.ciclo?.etapas.length||0)+(n.errorInicial?1:0),0);
+}
 // El catálogo abre una ficha real. No suma marcas de versiones diferentes.
 function masAvanzada(p,actual){
  const a=progreso(p),b=progreso(actual);
@@ -42,6 +49,8 @@ function masAvanzada(p,actual){
  if(diferencia)return diferencia>0;
  if(a.hechos!==b.hechos)return a.hechos>b.hechos;
  if((a.total===0)!==(b.total===0))return a.total>0;
+ const detalle=anotaciones(p)-anotaciones(actual);
+ if(detalle)return detalle>0;
  // El orden de llegada puede cambiar al sincronizar. Desempatar por ID estable.
  const original='estudio-'+p.personaje;
  return p.id===original||(actual.id!==original&&p.id<actual.id);
