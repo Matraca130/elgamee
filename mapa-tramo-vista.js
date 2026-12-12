@@ -1,13 +1,14 @@
 import {grupoSecuencia} from './mapa-tramo.js';
 import {find,uid} from './mapa-modelo.js';
 import {guardarSecuencia,intervaloLibre} from './mapa-secuencias-libres.js';
-import {arrastreSecuencia} from './mapa-secuencia-arrastre.js';
+import {arrastreSecuencia} from './mapa-secuencia-arrastre.js?v=toque-2';
 
-export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,editar,redibujar,fallo}){
+export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,editar,redibujar,fallo,escribiendo,escribir,terminarTexto}){
  const $=selector=>barra.querySelector(selector);
  const visible=id=>document.getElementById('n-'+id);
  const aviso=$('output'),lista=$('.tr-lista'),volver=$('.tr-reiniciar'),rutas=$('.tr-rutas');
  const todo=$('.tr-grupo'),listo=$('.tr-conectar'),borrar=$('.tr-borrar');
+ const tira=$('.tr-pasos'),nuevo=$('.tr-escribir');
  const modos={clic:$('.tr-clic'),arrastre:$('.tr-arrastre'),intervalo:$('.tr-intervalo')};
  let pagina,ids=[],marcas=[],grupo=[],modo='clic',sobre=null,idRuta=null;
  const ruta=()=>pagina?.secuencias?.find(r=>r.id===idRuta);
@@ -19,14 +20,14 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
  const clave=p=>'atlas-seleccion-secuencia-1:'+p.id;
  function recordar(){
   try{
-   if(!idRuta)sessionStorage.removeItem(clave(pagina));
-   else sessionStorage.setItem(clave(pagina),JSON.stringify({idRuta,modo}));
+   sessionStorage.setItem(clave(pagina),JSON.stringify({idRuta,modo}));
   }catch{}
  }
  function recuperar(){
   const p=page();
   try{
    const dato=JSON.parse(sessionStorage.getItem(clave(p)));
+   if(dato?.idRuta===null&&Object.hasOwn(modos,dato.modo))return {ids:[],idRuta:null,modo:dato.modo};
    const actual=p.secuencias?.find(r=>r.id===dato?.idRuta);
    if(actual)return {ids:actual.ids,idRuta:actual.id,modo:dato.modo};
    if(!Array.isArray(dato?.ids)||!dato.ids.length||new Set(dato.ids).size!==dato.ids.length||
@@ -34,9 +35,9 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
    return {ids:dato.ids,modo:dato.extremos?'intervalo':'clic'};
   }catch{}
  }
- function pintar(pasos){
+ function pintar(pasos,previa=false){
   for(const el of marcas){
-   delete el.dataset.trPaso;
+   delete el.dataset.trPaso;delete el.dataset.trPrevia;
    el.removeAttribute('aria-pressed');
   }
   marcas=[];
@@ -44,15 +45,15 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
    const el=visible(id);
    if(!el)return;
    el.dataset.trPaso=i+1;
-   el.setAttribute('aria-pressed','true');
+   if(previa&&!ids.includes(id))el.dataset.trPrevia='';
+   else el.setAttribute('aria-pressed','true');
    marcas.push(el);
   });
  }
- function mostrarRutas(){
+ function mostrarRutas(nombres){
   const todas=pagina.secuencias||[];
   rutas.hidden=!todas.length;
   if(rutas.hidden)return;
-  const nombres=new Map(pagina.nodes.map(n=>[n.id,n.title]));
   const opciones=[new Option('+ Nueva','')];
   for(const [i,r] of todas.entries()){
    const primero=nombres.get(r.ids[0]),ultimo=nombres.get(r.ids.at(-1));
@@ -62,6 +63,26 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   rutas.replaceChildren(...opciones);
   rutas.value=idRuta||'';
   rutas.title=rutas.selectedOptions[0]?.text||'Elegir secuencia';
+ }
+ // Conservar el foco y el desplazamiento al pasar el puntero por un intervalo.
+ let ultimaTira;
+ function mostrarPasos(nombres){
+  const firma=JSON.stringify(ids.map(id=>[id,nombres.get(id)]));
+  if(firma===ultimaTira)return;
+  ultimaTira=firma;
+  tira.hidden=!ids.length;
+  const alFinal=ids.length>tira.childElementCount;
+  const scroll=tira.scrollLeft;
+  tira.replaceChildren(...ids.map((id,i)=>{
+   const b=document.createElement('button'),nombre=nombres.get(id);
+   b.type='button';
+   b.title='Quitar el paso '+(i+1)+' · '+nombre;
+   b.setAttribute('aria-label',b.title);
+   b.textContent=(i+1)+'. '+nombre;
+   b.onclick=()=>{quitar(id);board.focus({preventScroll:true})};
+   return b;
+  }));
+  tira.scrollLeft=alFinal?tira.scrollWidth:scroll;
  }
  function mostrar(){
   sobre=null;
@@ -73,9 +94,14 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   grupo=grupoSecuencia(pagina,indice,ids);
   todo.hidden=grupo.length<2||grupo.length===n;
   todo.textContent='Todo el grupo ('+grupo.length+')';
-  mostrarRutas();
-  const ayuda=modo==='intervalo'?(n?'Elegí hasta dónde':'Elegí el inicio y el final'):
-   modo==='arrastre'?'Pasá por las palabras sin soltar':n?'Seguí o tocá un paso para quitarlo':'Tocá las palabras en orden';
+  const nombres=new Map(pagina.nodes.map(n=>[n.id,n.title]));
+  mostrarRutas(nombres);mostrarPasos(nombres);
+  const escribiendoPaso=escribiendo?.();
+  nuevo.textContent=escribiendoPaso?'Siguiente':'+ Paso';
+  nuevo.setAttribute('aria-label',nuevo.textContent);
+  nuevo.title=escribiendoPaso?'Guardar este paso y escribir el siguiente (Enter)':'Escribir un paso nuevo en el mapa';
+  const ayuda=escribiendoPaso?'Enter sigue · Enter vacío termina':modo==='intervalo'?(n?'Elegí hasta dónde':'Elegí el inicio y el final'):
+   modo==='arrastre'?'Pasá por las palabras sin soltar':n?'Tocá de nuevo para quitar o escribí':'Tocá palabras o escribí el primer paso';
   aviso.textContent=(n?n+(n===1?' paso':' pasos')+' · ':'')+ayuda;
   const estado=$('.tr-estado');
   estado.hidden=!n;
@@ -88,9 +114,33 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   pagina=actual;
   if(!idRuta)return true;
   const actualizada=ruta();
-  if(!actualizada)return false;
+  if(!actualizada){
+   ids=[];idRuta=null;sobre=null;recordar();
+   return true;
+  }
   ids=[...actualizada.ids];
   return true;
+ }
+ // Una copia de conflicto puede tener el mismo contenido y otro ID de página.
+ function reanudarCopia(p){
+  if(!pagina||p.id===pagina.id||JSON.stringify({...p,id:pagina.id})!==JSON.stringify(pagina))return;
+  olvidar();pagina=p;recordar();
+ }
+ // Deshacer la eliminación del último paso también recupera la selección.
+ function restaurarRuta(){
+  if(!pagina||idRuta||page().id!==pagina.id)return;
+  const anteriores=new Set(pagina.secuencias?.map(r=>r.id));
+  const restauradas=page().secuencias?.filter(r=>!anteriores.has(r.id));
+  if(restauradas?.length===1){
+   idRuta=restauradas[0].id;recordar();
+  }
+ }
+ // Confirmar la palabra y su pertenencia en la misma entrada de Deshacer.
+ function incorporar(n){
+  if(!vigente())return;
+  const pasos=[...ids,n.id];
+  idRuta=guardarSecuencia(pagina,idRuta,pasos);
+  ids=pasos;recordar();
  }
  function cambiar(pasos){
   if(!vigente()){salir();return}
@@ -114,17 +164,20 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   else{recordar();mostrar();redibujar?.()}
   board.focus({preventScroll:true});
  }
+ function olvidar(){
+  try{sessionStorage.removeItem(clave(pagina))}catch{}
+ }
  function cancelar(){
   arrastre.cancelar();
   const misma=pagina?.id===page().id;
   pintar([]);ids=[];idRuta=null;
-  if(pagina)recordar();
+  if(pagina)olvidar();
   grupo=[];sobre=pagina=null;modo='clic';barra.hidden=true;
   board.classList.remove('tr-activo');
   if(misma)redibujar?.();
  }
  function confirmar(){
-  salir();board.focus({preventScroll:true});
+  terminarTexto?.();salir();board.focus({preventScroll:true});
  }
  function sumar(nuevos){
   if(!vigente()){salir();return}
@@ -132,32 +185,35 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   if(pasos.length!==ids.length)cambiar(pasos);
  }
  const hasta=id=>intervaloLibre(pagina,grupos(),grafo?.(),ids.at(-1),id);
+ function quitar(id){
+  if(vigente()&&ids.includes(id))cambiar(ids.filter(paso=>paso!==id));
+ }
  function elegir(n,carpeta=false){
   if(!n||!vigente())return;
   if(!find(pagina,n.id)||!visible(n.id)){mostrar();return}
-  if(modo==='intervalo'&&ids.length&&ids.at(-1)!==n.id){
+  if(ids.includes(n.id))return quitar(n.id);
+  if(modo==='intervalo'&&ids.length){
    sumar(hasta(n.id));return;
   }
   if(modo==='clic'&&carpeta){
    const miembros=grupoSecuencia(pagina,grupos(),[n.id]);
    if(miembros.length)return sumar(miembros);
   }
-  if(ids.includes(n.id))cambiar(ids.filter(id=>id!==n.id));
-  else sumar([n.id]);
+  sumar([n.id]);
  }
  function repintar(){
   if(!pagina)return;
   if(!vigente()){salir();return}
   const id=sobre;
   mostrar();
-  if(modo!=='intervalo'||!ids.length||!id||id===ids.at(-1)||!visible(id)||!find(pagina,id))return;
+  if(modo!=='intervalo'||!ids.length||!id||ids.includes(id)||!visible(id)||!find(pagina,id))return;
   sobre=id;
   const pasos=[...new Set([...ids,...hasta(id)])];
-  pintar(pasos);
+  pintar(pasos,true);
   aviso.textContent=pasos.length+' pasos · '+find(pagina,ids.at(-1)).title+' → '+find(pagina,id).title;
  }
  function anticipar(e){
-  if(modo!=='intervalo'||!ids.length||e.buttons)return;
+  if(modo!=='intervalo'||!ids.length||e.buttons||escribiendo?.())return;
   const id=e.target.closest('.node')?.dataset.id;
   if(sobre===id)return;
   sobre=id;repintar();
@@ -169,14 +225,15 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   arrastre.cancelar();modo=tipo;recordar();mostrar();board.focus({preventScroll:true});
  };
  rutas.onchange=()=>activar([],modo,rutas.value||null);
- volver.onclick=()=>cambiar(ids.slice(0,-1));
- borrar.onclick=()=>{cambiar([]);notify('Secuencia eliminada. Podés deshacer con Ctrl+Z o ⌘Z.')};
+ volver.onclick=()=>{cambiar(ids.slice(0,-1));board.focus({preventScroll:true})};
+ borrar.onclick=()=>{cambiar([]);board.focus({preventScroll:true});notify('Secuencia eliminada. Podés deshacer con Ctrl+Z o ⌘Z.')};
  todo.onclick=()=>{cambiar(grupo);board.focus({preventScroll:true})};
+ nuevo.onclick=escribir;
  listo.onclick=confirmar;
  lista.onclick=()=>{
   if(!vigente()||!ids.length)return;
   const n=find(pagina,ids[0]),seleccion=ids.slice(),id=idRuta;
   salir();editar(n,seleccion,false,id);
  };
- return {activar,cancelar,elegir,confirmar,vigente,repintar,recuperar,ocupado:arrastre.ocupado,activa:()=>idRuta};
+ return {activar,cancelar,elegir,confirmar,vigente,repintar,recuperar,incorporar,reanudarCopia,restaurarRuta,ultimo:()=>ids.at(-1),cantidad:()=>ids.length,ocupado:arrastre.ocupado,activa:()=>idRuta};
 }
