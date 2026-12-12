@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {page,makeNode,rootOf,readBook,find} from '../dist/mapa-modelo.js';
+import {tramoEnMapa} from '../dist/mapa-tramo-vista.js';
+
+function mapa(t){
+ let p=page('Prueba');
+ const pasos=['A','B','C'].map(titulo=>makeNode(p,rootOf(p),titulo));
+ const controles={output:{},'.tr-lista':{},'.tr-reiniciar':{}};
+ const barra={querySelector:s=>controles[s]};
+ const eventos={},avisos=[],guardados=[],ediciones=[];
+ const board={classList:{add(){},remove(){}},focus(){},addEventListener:(k,fn)=>eventos[k]=fn};
+ let elementos;
+ const original=Object.getOwnPropertyDescriptor(globalThis,'document');
+ t.after(()=>original?Object.defineProperty(globalThis,'document',original):delete globalThis.document);
+ Object.defineProperty(globalThis,'document',{configurable:true,value:{getElementById:id=>elementos.get(id)}});
+ const tramo=tramoEnMapa({board,barra,page:()=>p,notify:m=>avisos.push(m),
+  salir:()=>tramo.cancelar(),editar:n=>ediciones.push(n),
+  commit:fn=>{
+   fn();
+   guardados.push(readBook(JSON.parse(JSON.stringify({v:1,pages:[p]}))).pages[0]);
+   render();
+  }
+ });
+ function render(oculto){
+  elementos=new Map(p.nodes.filter(n=>n.id!==oculto).map(n=>['n-'+n.id,{dataset:{id:n.id}}]));
+  tramo.repintar();
+ }
+ render();
+ return {tramo,barra,controles,pasos,avisos,guardados,ediciones,render,
+  actualizar(fn=()=>{}){p=structuredClone(p);fn(p);render();return p},
+  marcas:()=>pasos.map(n=>elementos.get('n-'+n.id)?.dataset.trPaso),
+  sobre:n=>eventos.pointerover({target:{closest:()=>elementos.get('n-'+n.id)}})
+ };
+}
+
+test('la secuencia atraviesa un redibujado y una actualización antes del segundo clic',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar(null);tramo.elegir(a);
+ ui.render();
+ assert.deepEqual(ui.marcas(),[1,undefined,undefined]);
+ ui.sobre(c);
+ assert.deepEqual(ui.marcas(),[1,2,3]);
+ const actual=ui.actualizar(p=>find(p,a.id).title='Nuevo inicio');
+ assert.deepEqual(ui.marcas(),[1,2,3]);
+ assert.match(ui.controles.output.textContent,/Nuevo inicio/);
+ assert.equal(ui.guardados.length,0);
+ tramo.elegir(c);
+ assert.equal(ui.guardados.length,1);
+ const ciclo=rootOf(ui.guardados[0]).ciclo;
+ assert.deepEqual(ciclo.etapas.map(e=>e.id),[a.id,b.id,c.id]);
+ assert.deepEqual(ciclo.enlaces.map(e=>[e.de,e.a]),[[a.id,b.id],[b.id,c.id]]);
+ assert.deepEqual(rootOf(actual).ciclo,ciclo);
+ assert.equal(ui.barra.hidden,true);
+ assert.ok(ui.marcas().every(x=>x===undefined));
+});
+
+test('un segundo clic sobre el mismo ID desmarca y Editar lista usa el nodo vigente',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b]}=ui;
+ tramo.activar(a);
+ const nueva=ui.actualizar();
+ tramo.elegir(find(nueva,a.id));
+ assert.ok(ui.controles['.tr-lista'].hidden);
+ assert.ok(ui.marcas().every(x=>x===undefined));
+ tramo.elegir(b);
+ const actual=ui.actualizar();
+ ui.controles['.tr-lista'].onclick();
+ assert.equal(ui.ediciones[0],find(actual,b.id));
+ assert.equal(ui.guardados.length,0);
+});
+
+test('un extremo final obsoleto no borra la primera elección ni se guarda',t=>{
+ const ui=mapa(t),{tramo,pasos:[a,b,c]}=ui;
+ tramo.activar(a);ui.sobre(c);
+ ui.actualizar(p=>p.nodes.pop());
+ tramo.elegir(c);
+ assert.deepEqual(ui.marcas(),[1,undefined,undefined]);
+ assert.equal(ui.guardados.length,0);
+ tramo.elegir(b);
+ assert.equal(rootOf(ui.guardados[0]).ciclo.etapas.length,2);
+});
+
+for(const razon of ['cambio de página','eliminación','rama plegada']){
+ test('se cancela sin guardar si el inicio deja de estar disponible por '+razon,t=>{
+  const ui=mapa(t),{tramo,pasos:[a,,c]}=ui;
+  tramo.activar(a);ui.sobre(c);
+  if(razon==='cambio de página')ui.actualizar(p=>p.id='otra');
+  else if(razon==='eliminación')ui.actualizar(p=>p.nodes.splice(1,1));
+  else ui.render(a.id);
+  assert.equal(ui.barra.hidden,true);
+  tramo.elegir(c);
+  assert.equal(ui.guardados.length,0);
+  assert.ok(ui.marcas().every(x=>x===undefined));
+ });
+}

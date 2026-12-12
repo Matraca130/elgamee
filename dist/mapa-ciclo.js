@@ -36,11 +36,37 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   clearTimeout(anuncio);el.textContent=texto;el.hidden=false;
   anuncio=setTimeout(()=>el.hidden=true,3600);
  }
+ // El texto pendiente pertenece a esta pestaña. Aún no es una etapa del libro.
+ const claveBorrador=()=>'atlas-ciclo-borrador-v1:'+paginaId+':'+(anclaId??'');
+ const pendientes=new Map();
+ let recuperado='';
+ function guardarBorrador(clave=claveBorrador(),texto=borrador){
+  const dato=texto.trim()?{texto,actual,rama}:null;
+  try{
+   if(dato)sessionStorage.setItem(clave,JSON.stringify(dato));
+   else sessionStorage.removeItem(clave);
+   pendientes.delete(clave);
+  }catch{pendientes.set(clave,dato)}
+ }
+ function recuperarBorrador(ancla){
+  borrador=recuperado='';
+  try{
+   const clave=claveBorrador();
+   const dato=pendientes.has(clave)?pendientes.get(clave):JSON.parse(sessionStorage.getItem(clave));
+   if(typeof dato?.texto!=='string'||!dato.texto.trim()||dato.texto.length>16000)return;
+   borrador=dato.texto;
+   recuperado='Borrador recuperado. Enter para agregar.';
+   if(ancla?.ciclo?.etapas.some(e=>e.id===dato.actual)){
+    actual=dato.actual;rama=dato.rama===true;
+   }else if(dato.actual)recuperado='Borrador recuperado. Revisá dónde insertarlo.';
+  }catch{/* Un borrador ilegible no impide abrir el ciclo. */}
+ }
  function iniciar(n){
   const p=page(),ancla=ramaCiclo(p,n);
   paginaId=p.id;anclaId=ancla?.id;
   actual=ancla?.ciclo?.etapas.some(e=>e.id===n?.id)?n.id:ancla?.ciclo?.etapas.at(-1)?.id;
-  modelo=vista=repaso=ultimoCampo=null;conectando=rama=false;ediciones=0;borrador='';
+  modelo=vista=repaso=ultimoCampo=null;conectando=rama=false;ediciones=0;
+  recuperarBorrador(ancla);
  }
  function abrir(n,clave){
   iniciar(n);
@@ -72,15 +98,17 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   if(vista||paginaId!==page().id)throw Error('Volvé a abrir el ciclo desde tu mapa.');
   commit(fn);ediciones++;ultimoCampo=null;
  }
- function sumar(filas,modo){
-  const {p,ancla}=contexto();
+ function sumar(filas,modo,confirmarTexto=false){
+  const {p,ancla}=contexto(),clave=claveBorrador();
   let ids;
   cambiar(()=>{
    const lugar=ancla||crearAncla(p);
    ids=agregarEtapas(p,lugar,filas,actual||'',modo);
    anclaId=lugar.id;
   });
-  borrador='';rama=conectando=false;actual=ids.at(-1);
+  if(confirmarTexto||clave!==claveBorrador())guardarBorrador(clave,'');
+  if(confirmarTexto)borrador=recuperado='';
+  rama=conectando=false;actual=ids.at(-1);
   pintar();mostrarActual();
   if(modo!=='cerrado')$('#bc-nueva')?.focus({preventScroll:true});
  }
@@ -103,7 +131,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    <div class="bc-fila"><label for="bc-nueva">${rama?'Rama desde '+numero(c,actual):referencia}</label>
     ${c?btn('rama','tree',rama?'Cancelar rama':'Nueva rama','','aria-pressed="'+!!rama+'"'):''}
    </div>
-   <div class="bc-fila"><textarea rows="${c?1:3}" id="bc-nueva" maxlength="16000" placeholder="${c?'Nombre de la etapa':'Huevo → Larva → Adulto'}" enterkeyhint="next">${esc(borrador)}</textarea>
+   <div class="bc-fila"><textarea rows="${c?1:3}" id="bc-nueva" maxlength="16000" placeholder="${c?'Nombre de la etapa':'Huevo → Larva → Adulto'}" enterkeyhint="next"></textarea>
    <button type="submit" class="primary">${icon('plus')}${c?'Añadir':'Crear'}</button></div>
    <small>Enter agrega · Shift + Enter separa etapas · También podés usar <b>Etapa | Lugar | Hospedador</b></small>
    ${libres.length?`<details class="bc-existentes"><summary>Usar subtópicos del mapa (${libres.length})</summary>
@@ -175,6 +203,10 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  function pintar(){
   observer.disconnect();ultimoCampo=null;
   const {p,ancla}=contexto(),c=ancla?.ciclo;
+  if(!vista&&anclaId!==ancla?.id){
+   anclaId=ancla?.id;actual=null;rama=false;
+   recuperarBorrador(ancla);
+  }
   if(c&&!c.etapas.some(e=>e.id===actual))actual=c.etapas.at(-1).id;
   if(!c){actual=null;repaso=null;conectando=rama=false}
   const estado=c&&cicloCerrado(ancla);
@@ -203,6 +235,12 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
     <section class="bc-lateral" aria-label="Detalle de la etapa">${ficha(p,ancla)}</section>
    </div>`}
    <div role="status" class="bc-aviso" hidden></div>`;
+  const nueva=$('#bc-nueva');
+  if(nueva&&borrador){
+   nueva.value=borrador;
+   guardarBorrador();
+   if(recuperado){mensaje(recuperado);recuperado=''}
+  }
   guardado();
   const mapa=$('.bc-mapa');
   if(mapa){
@@ -215,6 +253,10 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   conectando=rama=false;
   repaso=new Set();actual=contexto().ancla.ciclo.etapas[0].id;
   pintar();mostrarActual();
+ }
+ function terminarRepaso(){
+  repaso=null;
+  if(!vista&&borrador.trim())recuperarBorrador(contexto().ancla);
  }
  function seleccionar(id,fin){
   const {ancla}=contexto();
@@ -231,7 +273,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  }
  dlg.addEventListener('submit',e=>{
   e.preventDefault();
-  try{sumar(leerSecuencia($('#bc-nueva').value),rama?'rama':'insertar')}catch(error){mensaje(error.message)}
+  try{sumar(leerSecuencia($('#bc-nueva').value),rama?'rama':'insertar',true)}catch(error){mensaje(error.message)}
  });
  dlg.addEventListener('keydown',e=>{
   if(e.isComposing)return;
@@ -247,7 +289,10 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  });
  dlg.addEventListener('input',e=>{
   const el=e.target,k=el.dataset.campo;
-  if(el.id==='bc-nueva'){borrador=el.value;return}
+  if(el.id==='bc-nueva'){
+   if(!vista&&!repaso&&paginaId===page().id){borrador=el.value;guardarBorrador()}
+   return;
+  }
   if(!k||vista||repaso||paginaId!==page().id)return;
   const {p,ancla}=contexto(),c=ancla.ciclo,n=find(p,actual);
   const obj=k==='evento'?salidas(c,actual).find(d=>d.a===el.dataset.fin):
@@ -274,9 +319,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
      dlg.addEventListener('close',()=>{if(page()===p)ordenar(ancla)},{once:true});
      dlg.close();return;
     case 'ejemplo':previsualizar(b.dataset.clave);return;
-    case 'volver':{
-     const copia=borrador;iniciar();borrador=copia;break;
-    }
+    case 'volver':iniciar(find(page(),anclaId));break;
     case 'aplicar':aplicar();return;
     case 'rama':rama=!rama;conectando=false;pintar();$('#bc-nueva').focus();return;
     case 'usar':case 'todos':sumar((b.dataset.ids||b.dataset.id).split(',').map(id=>({id})),rama?'rama':'insertar');return;
@@ -303,7 +346,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
      if(!ediciones)return;
      deshacer();ediciones--;conectando=rama=false;break;
     case 'localizar':dlg.close();alSalir(actual);return;
-    case 'repaso':if(!repaso){repasar();return}repaso=null;break;
+    case 'repaso':if(!repaso){repasar();return}terminarRepaso();break;
     case 'revelar':repaso.add(actual);break;
     case 'avanzar':{
      const siguiente=c.etapas.find(t=>!repaso.has(t.id));
@@ -316,7 +359,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   }catch(error){mensaje(error.message)}
  });
  dlg.addEventListener('cancel',e=>{
-  if(conectando||rama||repaso){e.preventDefault();conectando=rama=false;repaso=null;pintar()}
+  if(conectando||rama||repaso){e.preventDefault();conectando=rama=false;if(repaso)terminarRepaso();pintar()}
  });
  dlg.addEventListener('close',()=>{observer.disconnect();dlg.replaceChildren();alSalir()});
  function actualizar(){

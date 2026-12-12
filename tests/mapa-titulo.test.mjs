@@ -111,3 +111,17 @@ test('abrir Efeitos durante a digitação mantém o rascunho até a confirmaçã
  input.value+='sito';press('Enter');
  assert.deepEqual(words,[['Parasito','Enter',false]]);
 });
+test('se puede continuar desde los botones de escritura con un solo guardado por paso',t=>{
+ const {node,input,edit,events}=setup(t),words=[];
+ edit.start(node,false,(...args)=>words.push(args));
+ input.value='Paso siguiente';
+ for(const control of ['[data-do=otra]','[data-do=teclas-nodo]','#teclas-nodo']){
+  const target={closest:selector=>selector.includes(control)?target:null};
+  events.pointerdown({target});
+  assert.equal(input.hidden,false);
+  assert.equal(words.length,0);
+ }
+ edit.finish(true,false,'Enter');
+ input.onblur();
+ assert.deepEqual(words,[['Paso siguiente','Enter',false]]);
+});
