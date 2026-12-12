@@ -106,3 +106,31 @@
 @media(max-height:690px),(max-width:720px){
  #ex-feedback:has(#ex-result:not(:empty)){position:static}
 }
+
+/* La acción flota en el viewport, fuera del panel desplazable. */
+#ex-flotante{
+ position:fixed;z-index:42;max-width:min(250px,calc(100vw - 16px));min-height:44px;
+ padding:7px 13px;display:flex;flex-direction:column;gap:2px;
+ background:#4931a8;color:white;border:1px solid #907ce3;border-radius:11px;
+ box-shadow:0 5px 18px #130b4140;touch-action:none;user-select:none
+}
+#ex-flotante span{display:flex;align-items:center;gap:7px;max-width:100%}
+#ex-flotante b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem;font-weight:650}
+#ex-flotante svg{height:16px;width:16px}
+#ex-flotante small{font-size:.76rem;color:#eee9ff;font-weight:450}
+#ex-flotante:after{content:'';position:absolute;width:10px;height:10px;bottom:-5px;left:var(--punta);background:inherit;transform:translateX(-50%) rotate(45deg)}
+#ex-flotante.ex-abajo:after{bottom:auto;top:-5px}
+#ex-flotante:hover{background:#583ac5}
+#ex-flotante.ex-moving{pointer-events:none;opacity:.9;cursor:grabbing}
+#ex-flotante.ex-moving:after,#ex-flotante.ex-moving small{display:none}
+#board .node.ex-destino,#board.ex-picking .node:hover{
+ outline:3px solid #75efd6;outline-offset:3px;box-shadow:0 0 25px #26ffcc48;background-color:#153f46
+}
+#board.ex-picking .node,#board.ex-picking .node .title-text{cursor:copy!important}
+#board.ex-picking~#selection{display:none}
+#board .node.ex-fijo:not(:hover){outline:2px dashed #94e8d1;outline-offset:4px}
+#selection .ex-tema{background:#453371;color:#eee9ff;font-size:.84rem;padding-inline:8px;gap:5px}
+#selection .ex-tema:hover{background:#6448b8}
+#ex-target{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#f1eeff;border-radius:9px;padding:5px 4px 5px 11px;margin-bottom:9px;color:#44318f;font-size:.9rem}
+#ex-target span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#recall #ex-target button{color:#5432ac;background:#fff;font-size:.84rem;min-height:32px;padding-inline:8px}

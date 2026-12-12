@@ -1,4 +1,4 @@
-import {organizarClaves} from './mapa-claves.js?v=raton-1';
+import {organizarClaves} from './mapa-claves.js?v=seleccion-1';
 import {elegirSalida} from './mapa-auto-salida.js';
 import {arrasteRamo} from './mapa-arraste.js';
 import {caja,ruta,trazo} from './mapa-recorrido.js?v=secuencia-1';
@@ -22,7 +22,7 @@ import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=secuencia-1';
-import {memoria} from './mapa-memoria.js?v=raton-1';
+import {memoria} from './mapa-memoria.js?v=seleccion-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
@@ -439,7 +439,8 @@ function positionActions(){
   '<button class="group-open" data-do="agrupar" title="Agrupar ramas (G)" lang="es">'+icon('folder')+'Agrupar</button>':'';
  const secuencia='<button class="se-abrir" data-do="secuencia" title="Ordenar en secuencia (S)" lang="es">'+icon('cycle')+'Secuencia</button>';
  const seguir=q.etapa||q.n.ciclo?'<button class="se-sumar" data-do="siguiente" title="Insertar la siguiente etapa" lang="es">'+icon('plus')+'Etapa</button>':'';
- selection.innerHTML=pin+(draft?'':seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema (clic derecho)" lang="es">'+icon('flow')+'Palabras</button>';
+ selection.innerHTML=pin+(draft?'':palabras+seguir+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.classList.toggle('se-lateral',!!q.etapa);
  selection.hidden=false;
@@ -788,7 +789,7 @@ function help(){
   <p>Para ligar um passo ao próximo, selecione a lista ou uma de suas palavras e toque em <b>Secuencia</b> ou pressione <kbd>S</kbd>. Confira a ordem e toque em <b>Conectar en orden</b>. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
   <p>Selecione um tema e toque em <b>Agrupar</b> ou pressione <kbd>G</kbd>. Marque os ramos e escolha o destino ou escreva o nome de um novo grupo. Para mover apenas um ramo, segure <kbd>Shift</kbd> e arraste até outro tema. Use Desfazer para voltar.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
-  <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Você também pode selecionar parte da explicação e clicar em <b>Usar selección</b>.</p>
+  <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
   <p>Use <b>+</b> e escreva direto no novo ramo. <kbd>Enter</kbd> salva e abre outro no mesmo nível. <kbd>Tab</kbd> abre um subtópico. <kbd>Shift Tab</kbd> volta um nível. Clique fora para concluir ou use <kbd>Esc</kbd> para descartar a palavra atual. Marque uma palavra pela bandeira ou com <kbd>M</kbd>.</p><p><kbd>Tab</kbd> abre a escrita rápida no tópico selecionado. <kbd>Enter</kbd> edita. <kbd>L</kbd> ativa a ligação. Toque nos dois tópicos ou arraste de um para o outro. Repita para remover a linha pontilhada. Esc cancela. <kbd>F</kbd> enquadra tudo. <kbd>Ctrl K</kbd> busca em todas as páginas.</p>
   <p>Abra o <b>Cronômetro</b> no topo. Use Livre para medir o tempo, Pomodoro para alternar foco e descanso ou Por etapa para definir três limites. Toque na etapa em que está trabalhando. O histórico da página separa criação, escrita e revisão, descontando as pausas.</p>
@@ -887,6 +888,7 @@ function act(key,anchor){
    if(n.pulse&&!board.classList.contains('fx-active'))notify('Destaque fixo enquanto as animações estão pausadas.');
    selection.querySelector('[data-do=pulse]')?.focus({preventScroll:true});
    break;
+  case 'claves-tema':if(n&&!draft)palabrasEn(n);break;
   case 'rapida':
   case 'claves':
    titles.finish(true);setTool('select');
@@ -1003,6 +1005,16 @@ board.addEventListener('click',e=>{
   celebrarFicha();
   notify('✓ '+root().title+' · Completado');
  }
+});
+function palabrasEn(n){
+ titles.finish(true);setTool('select');recent=null;choose(null);
+ memory.palabrasEn(n);
+}
+board.addEventListener('contextmenu',e=>{
+ const el=e.target.closest('.node:not(.draft)');
+ if(!el||draft||e.target.closest('button,input,textarea,[contenteditable=true]'))return;
+ const n=find(page(),el.dataset.id);
+ if(n){e.preventDefault();palabrasEn(n)}
 });
 board.addEventListener('pointerdown',e=>{
  if(e.button>1||pointers.size>=2)return;
@@ -1194,10 +1206,10 @@ function ubicarRama(node){
  if(r)node.route=r;
 }
 const memory=memoria({page,selected,save:persist,escape,notify,mark,commit,modal,
- insertKeywords:(texto,contexto)=>{
+ insertKeywords:(texto,contexto,destinoId)=>{
   let result;
   commit(()=>{
-   result=organizarClaves(page(),texto,contexto);
+   result=organizarClaves(page(),texto,contexto,destinoId);
    for(const n of result.added)ubicarRama(n);
   },autoFit);
   if(result.added.length){
