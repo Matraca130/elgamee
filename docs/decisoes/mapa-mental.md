@@ -4,6 +4,14 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Tamanho do título
+
+Clique em um tema ou palavra e use **A−** ou **A+**. Cada clique muda o tamanho em 10 pontos percentuais, de 70% a 200%. A porcentagem entre os botões restaura 100%. O ajuste vale só para o título selecionado. O zoom do mapa, os ícones, as notas e os demais títulos mantêm o próprio tamanho.
+
+Para ajustar vários títulos, use **Várias** ou **Shift + clique**. Se os tamanhos forem diferentes, a barra mostra **Mixto**. Cada título cresce ou diminui a partir do próprio tamanho. Clique em **Mixto** para restaurar todos os selecionados. Um único **Desfazer** reverte o último ajuste da seleção inteira.
+
+O mapa mede os títulos antes de organizar os ramos. O campo opcional `textSize` pertence ao nó e só é gravado quando difere de 100%. A sincronização trata o tamanho como escolha visual independente de alterações de texto e posição.
+
 ## Apagar um ramo ou uma palavra-chave
 
 Para apagar várias palavras, clique em **Várias** ou use **Shift + clique**. Clique em cada palavra, clique novamente para desmarcar ou arraste um retângulo sobre um grupo de títulos. A barra mostra a quantidade selecionada. Toque duas vezes em **Apagar** ou **Delete** para excluir o conjunto. Subtópicos que também estejam selecionados contam uma vez. Os tópicos ligados apenas por linhas pontilhadas são preservados. **Esc** sai da seleção e **Desfazer** restaura o conjunto em um passo. Arrastar com **Shift** no modo normal continua movendo uma única rama para outro tema.

@@ -1,0 +1,30 @@
+/* Medir la tipografía en el plano del mapa. La nota, la imagen, los
+   indicadores del grupo y los botones mantienen su tamaño habitual. */
+#board .node.texto-ajustado .title-text{font-size:var(--tam-titulo);line-height:1.25}
+#board:not(.compact) .branch.texto-ampliado:not(.etapa-mapa){max-width:calc(235px * var(--tam-factor))}
+#board:not(.compact) .leaf.texto-ampliado:not(.etapa-mapa):has(.fold){max-width:calc(214px * var(--tam-factor))}
+#board:not(.compact) .leaf.texto-ampliado:not(.etapa-mapa):not(:has(.fold)){max-width:calc(66px + 214px * var(--tam-factor))}
+#board .node.texto-ajustado strong{min-width:0;max-width:100%}
+#board .node.texto-ajustado .label{min-width:0}
+
+.tamano-texto{
+ display:inline-flex;flex:none;align-items:stretch;gap:1px;padding:2px;
+ border-radius:9px;background:#10182a;box-shadow:inset 0 0 0 1px #34445d
+}
+#multi-bar.g-ativo #tamano-varias{display:none}
+#tamano-varias{display:flex}
+:is(#selection,#multi-bar) .tamano-texto button{
+ border-radius:7px;min-width:34px;padding:3px 5px;min-height:29px;
+ color:#c5e2ff;background:#20334e;font-size:1rem;font-weight:670;letter-spacing:-.025em
+}
+:is(#selection,#multi-bar) .tamano-texto [data-do=texto-menos]{font-size:.86rem}
+:is(#selection,#multi-bar) .tamano-texto [data-do=texto-normal]{
+ width:51px;font-size:.81rem;background:transparent;font-variant-numeric:tabular-nums;color:#e3ecff;font-weight:600
+}
+:is(#selection,#multi-bar) .tamano-texto button:enabled:is(:hover,:focus-visible){background:#34567e;color:white}
+:is(#selection,#multi-bar) .tamano-texto button:enabled:active{background:#a6ddff;color:#112139}
+:is(#selection,#multi-bar) .tamano-texto [data-do=texto-normal]:disabled{opacity:.85}
+.tamano-estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(pointer:coarse){
+ :is(#selection,#multi-bar) .tamano-texto button{min-height:38px;min-width:40px}
+}
