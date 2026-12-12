@@ -1,3 +1,4 @@
+import {comBase,baseInicial} from './mapa-vivo.js';
 // La autorización del plan solo está disponible en la aplicación local.
 export const conPlan=Boolean(globalThis.document?.querySelector('meta[name="atlas-plan-local"]'));
 const uso='https://chatgpt.com/settings/usage';
@@ -17,7 +18,7 @@ async function post(path,datos={},signal){
 const pedir=async(...args)=>(await post(...args)).json();
 export async function abrirCopia(){
  const {book}=await pedir('copia');
- return book?JSON.stringify(book):null;
+ return book?JSON.stringify(baseInicial(book)):null;
 }
 export async function leerRespuesta(stream,parcial){
  const reader=stream.pipeThrough(new TextDecoderStream()).getReader();
@@ -96,7 +97,7 @@ export function panelPlan(box,{reset,signal,setup}){
   btn.textContent=state.enabled?'Usando mi plan de ChatGPT':'Conectar mi plan de ChatGPT';
   notice.textContent=state.aviso||'';
   get('account').textContent=active?'Cuenta activa · '+active.label:'Autorizá tu suscripción para recibir respuestas en el mapa.';
-  message.textContent=state.enabled?'':'Las consultas usan los límites de tu plan o los créditos que hayas autorizado. Tu mapa queda en este navegador.';
+  message.textContent=state.enabled?'':'Las consultas usan los límites de tu plan o los créditos que hayas autorizado. La sincronización del mapa se configura por separado.';
   accounts.replaceChildren(...state.accounts.map(a=>new Option(a.label,a.id)),new Option('Agregar otra cuenta',''));
   accounts.hidden=!state.accounts.length;
   if(active)accounts.value=active.id;
@@ -168,7 +169,7 @@ export function ofrecerPlan(box,{local,backup,setup,detener}){
   <summary>Usar mi suscripción de ChatGPT</summary>
   <p>Descargá la edición para computadora. Al abrirla, autorizá tu plan en ChatGPT. Las respuestas aparecen en el mapa y consumen el uso de tu plan.</p>
   <p>Necesitás <a href="https://nodejs.org/es/download" target="_blank" rel="noreferrer">Node.js 22 o posterior</a>. Descomprimí el ZIP y abrí <strong>Abrir-Atlas.command</strong> en Mac o <strong>Abrir-Atlas.cmd</strong> en Windows.</p>
-  <p>La copia local se guarda por separado. Podés importar y exportar mapas desde el menú.</p>
+  <p>Para mantener el mapa al día en ambos lugares, abrí la nueva versión en tu computadora y elegí <strong>Sincronizar com o site</strong>. Autorizá la cuenta que usás en el sitio.</p>
   <button data-ap="download" class="mc-primary" ${local?'hidden':''}>Descargar con mis mapas</button>
   <p data-ap="info" role="status" ${local?'hidden':''}>El archivo contendrá tus apuntes de este navegador. Guardalo en privado. Los PDF quedan aparte.</p>
   <a class="mc-border" href="${url}" download>Descargar sin apuntes</a>
@@ -182,7 +183,7 @@ export function ofrecerPlan(box,{local,backup,setup,detener}){
    const {zipPlan}=await import('./mapa-plan-zip.js');
    const res=await fetch(descarga,{cache:'no-store',credentials:'omit'});
    if(!res.ok)throw Error();
-   const bytes=new TextEncoder().encode(JSON.stringify(backup()));
+   const bytes=new TextEncoder().encode(JSON.stringify(comBase(backup())));
    const pack=zipPlan([['Atlas-Plan/mis-mapas.json',bytes]],new Uint8Array(await res.arrayBuffer()));
    const a=document.createElement('a');
    a.href=URL.createObjectURL(new Blob([pack],{type:'application/zip'}));

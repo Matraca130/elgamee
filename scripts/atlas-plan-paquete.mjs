@@ -2,8 +2,8 @@ import {readFile} from 'node:fs/promises';
 import {zipPlan} from '../dist/mapa-plan-zip.js';
 
 // Lista pública explícita. Nunca leemos el directorio del usuario ni los apuntes.
-const archivos=['atlas.mjs','sesion.mjs','respuestas.mjs','Abrir-Atlas.command','Abrir-Atlas.cmd','LEEME.txt'];
-const recurso=/^\/(?:mapa-[a-z0-9-]+\.(?:css|js)|personajes-estudio\.js|personajes-estudio\/[a-z0-9_-]+\.webp|(?:elenco-sprites|estudos-toxo-auli|influenza-broto-b)\.webp)$/i;
+const archivos=['atlas.mjs','sesion.mjs','vinculo.mjs','respuestas.mjs','Abrir-Atlas.command','Abrir-Atlas.cmd','LEEME.txt'];
+const recurso=/^\/(?:mapa-(?!vincular\.)[a-z0-9-]+\.(?:css|js)|personajes-estudio\.js|personajes-estudio\/[a-z0-9_-]+\.webp|(?:elenco-sprites|estudos-toxo-auli|influenza-broto-b)\.webp)$/i;
 
 export async function paquetePlan(assets){
  const directos=await Promise.all(archivos.map(async name=>[

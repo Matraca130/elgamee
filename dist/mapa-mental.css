@@ -288,3 +288,19 @@ body.focus header{display:none}
 @container map (max-width:880px){.shelf.tools .hair{display:none}.shelf.tools{gap:0}}
 @container map (max-width:440px){.shelf.tools{overflow-x:auto;max-width:calc(100% - 8px)}.shelf.tools button{min-width:31px;padding-inline:4px}}
 @container map (max-width:350px){.shelf.tools button{min-width:28px}.shelf.tools [data-do=multi]{padding-inline:2px}}
+
+/* Estado da conta e vínculo da edição para computador */
+#saved[data-sync=account] svg{color:#72dfc0}
+#saved[data-sync=saving] svg{color:#c2acff}
+#saved[data-sync=signin] svg{color:#ffbd87}
+.mv-conta{background:#14192a;border:1px solid #3b4460;border-radius:13px;padding:12px 14px;overflow-wrap:anywhere;text-align:left}
+#box .mv-conta p,.map-chat .mv-conta p{font-size:.96rem;line-height:1.48;margin:0;color:#ced5e9}
+#box .mv-conta p+p,.mv-conta details,.mv-conta button{margin-top:10px}
+.map-chat .mv-conta{margin:0 0 12px}
+.mv-conta .mv-acao,.map-chat .mv-conta .mv-acao{width:100%;font-weight:650;background:#b7a4ff;color:#18162c;justify-content:center;padding:10px}
+.mv-conta .mv-acao:hover,.map-chat .mv-conta .mv-acao:hover{background:#cfbfff;color:#191633}
+.mv-conta .mv-sair{color:#f8b9b7;padding:5px 0;text-align:left}
+.mv-aparelho{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #373e55;margin-top:10px;padding-top:9px;font-size:.89rem}
+.mv-aparelho button{margin:0;flex-shrink:0}
+#box .mv-conta summary{color:#c8b6ff}
+@media(max-width:410px){.mv-aparelho{display:block}.mv-aparelho button{display:block}}
