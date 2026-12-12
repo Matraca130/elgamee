@@ -3,7 +3,9 @@ import {readBook,uid} from './mapa-modelo.js';
 import {suspendStudy} from './mapa-tempo-paginas.js';
 
 // O chamador verifica a identidade da página ou da ficha antes de comparar.
-export const semPosicao=({id,nodes,...p})=>JSON.stringify({...p,nodes:nodes.map(({dx,dy,...n})=>n)});
+export const semPosicao=({id,nodes,links,...p})=>JSON.stringify({
+ ...p,nodes:nodes.map(({dx,dy,route,...n})=>n),links:links?.map(({route,...link})=>link)
+});
 
 // Para cópias antigas, o próprio aluno escolhe qual disposição manter.
 // Não agrupar por título, cruzar formas ou mexer nas cópias na importação.

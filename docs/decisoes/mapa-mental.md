@@ -107,3 +107,7 @@ Em **Parciales**, cada pergunta indica a fonte. O critério é o que a questão 
 O módulo mapa-cursada.js desconta primeiro os nomes conhecidos e os que ainda serão estudados na cursada. Apenas o que falta para a quantidade pedida entra nos extras. Um nome alternativo já aprendido pode substituir uma sugestão. Uma espécie aprendida ajuda com o gênero. Marcar somente o gênero não completa a espécie. Cada marca manual tem prioridade sobre o avanço calculado pelas fichas.
 
 A opção **Lo sé** não cria uma página nem completa seus oito temas. As marcas e as escolhas de perguntas ficam no campo opcional repaso do livro. A sincronização combina cada chave em separado, incluindo valores falsos explícitos. O histórico de edição do mapa preserva as escolhas. Ao importar uma cópia entram apenas marcas ausentes, inclusive se todas as páginas já existirem. Ver tests/mapa-cursada.test.mjs e tests/mapa-repaso-sync.test.mjs.
+
+### Saída e forma das linhas
+
+Um toque na linha abre **Trazado de ramas** para essa ligação. Ao selecionar o tópico, **Ramas** permite escolher uma ligação ou todas as saídas diretas. A direção explícita posiciona a subárvore acima, abaixo, à esquerda ou à direita. Os deslocamentos manuais continuam relativos. Ligações entre tópicos preservam as posições. O botão **Restablecer** seguido de **Aplicar** recupera o traçado automático. As opções de saída e estilo ficam no campo opcional `route` do filho ou da ligação. O livro e os identificadores continuam os mesmos.

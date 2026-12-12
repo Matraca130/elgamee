@@ -1,3 +1,5 @@
+import {openRoutes} from './mapa-trazos-panel.js';
+import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
@@ -159,7 +161,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  pendingTitle=false;
  compact=board.clientWidth<=620;
  board.classList.toggle('compact',compact);
- const p=projetarRascunho(page(),draft),base=root();
+ const p=orientedPage(projetarRascunho(page(),draft)),base=root();
  if(!selected())chosen=null;
  const counts=new Map(),hidden=new Set();
  const missed=new Set(),details=new Set();
@@ -182,7 +184,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const flag=n===draft?.node?'':`<button class="flag" title="${action}" aria-label="${action}" aria-pressed="${!!n.forgot}">${icon('flag')}</button>`;
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
  }).join('');
  syncPhase(nodes);
  sizes.clear();
@@ -205,6 +207,9 @@ function reflow(fit,anchorId){
  if(prior&&!fit)view=anchorBranch(view,prior,graph.map.get(anchorId));
  for(const {n,el,x,y} of graph.visible){
   const parent=graph.map.get(n.parent);
+  const kids=graph.map.get(n.id).kids;
+  el.classList.toggle('vertical-exit',kids.some(k=>vertical(k.n.route?.exit)));
+  el.classList.toggle('fold-inline',kids.length>0&&kids.every(k=>k.n.route?.exit&&k.n.route.exit!=='auto'&&k.n.route.exit!==(n.side===1?'right':'left')));
   el.classList.toggle('nested',!!parent?.n.parent&&parent.n.parent!==root().id);
   el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('selected',chosen===n.id);
  }
@@ -213,48 +218,96 @@ function reflow(fit,anchorId){
 }
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
+let edgeList=[];
+function editRoute(node,link){
+ if(!node)return;
+ const p=page();
+ openRoutes({p,node,link,modal,box,save:changes=>{
+  if(p!==page()){notify('El mapa cambió. Volvé a elegir la rama.');return}
+  const moved=changes.some(([item,r])=>item.parent&&(item.route?.exit||'auto')!==(r?.exit||'auto'));
+  choose(null);
+  commit(()=>{
+   for(const [item,r] of changes){
+    if(r)item.route=r;else delete item.route;
+   }
+  },moved||autoFit);
+ }});
+}
 function drawEdges(){
  const edges=[],lights=[];
+ edgeList=[];
+ function target(d,node,item,col){
+  const i=edgeList.push({d,node,item,col})-1;
+  edges.push(stroke(d,'transparent',16,1,`class="edge-target" data-edge="${i}"`));
+ }
  let primary=0,secondary=0;
  const redrawLights=!board.classList.contains('dragging');
- const visible=new Set(graph.visible);
+ const visible=new Set(graph.visible),stems=new Set();
  for(const q of graph.visible.slice(1)){
   const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
   const nested=!top&&pr.n.parent!==root().id;
+  const route=n.route,explicit=route&&route.exit!=='auto';
+  const lateral=s===1?'right':'left';
+  const isLeaf=!top,port=compact?10:12;
   let d;
-  if(compact&&top){
+  const standard=(from,to,side,original)=>route?routePath(from,to,side,route.style):original;
+  if(explicit){
+   const side=route.exit,vert=vertical(side);
+   const from=edgePort(pr,side,2);
+   if(nested&&!vert&&side===(pr.n.side===1?'right':'left')){
+    const joint=pr.x+s*(pr.w/2+29);
+    if(!stems.has(pr)){
+     edges.push(stroke(`M${from[0]} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96));
+     stems.add(pr);
+    }
+    from[0]=joint;
+   }
+   if(vert&&nested&&!pr.n.note&&!pr.n.image)from[1]=pr.y+(side==='top'?-1:1)*Math.min(pr.h/2+2,16);
+   const to=edgePort(q,opposite[side],isLeaf?(vert?4:port):0);
+   if(vert&&isLeaf&&!q.n.note&&!q.n.image)to[1]=q.y+(side==='top'?1:-1)*18;
+   d=routePath(from,to,side,route.style);
+   if(vert&&isLeaf)edges.push(`<circle cx="${to[0]}" cy="${to[1]}" r="4" fill="${col}"/>`);
+  }else if(compact&&top){
    const a=pr.y+pr.h/2,b=y-q.h/2,off=x>pr.x?65:x===pr.x?0:-65;
    const px=pr.x+off,py=a+14;
    const edge=x>pr.x?x+q.w/2+12:x-q.w/2-12;
-   d=y<pr.y+pr.h/2+100?`M${px} ${a} C${px} ${py+8} ${x} ${b-14} ${x} ${b}`:
-    `M${px} ${a} Q${px} ${py} ${px+off/2} ${py} H${edge} V${y} H${x}`;
+   d=standard([px,a],[x,b],'bottom',y<pr.y+pr.h/2+100?`M${px} ${a} C${px} ${py+8} ${x} ${b-14} ${x} ${b}`:
+    `M${px} ${a} Q${px} ${py} ${px+off/2} ${py} H${edge} V${y} H${x}`);
   }else if(compact&&pr.n.parent===root().id){
    const dir=q.kids.length||n.collapsed?s:1;
    const a=pr.x-dir*(pr.w/2-6),b=x-dir*(w/2+10);
-   d=`M${a} ${pr.y} C${a-dir*20} ${pr.y} ${b-dir*8} ${y} ${b} ${y}`;
+   d=standard([a,pr.y],[b,y],'bottom',`M${a} ${pr.y} C${a-dir*20} ${pr.y} ${b-dir*8} ${y} ${b} ${y}`);
   }else if(top){
    const a=pr.x+s*57,b=pr.y-pr.h/2+85;
    const end=x-s*w/2;
-   d=`M${a} ${b} C${a+s*86} ${b} ${end-s*62} ${y} ${end} ${y}`;
+   d=standard([a,b],[end,y],lateral,`M${a} ${b} C${a+s*86} ${b} ${end-s*62} ${y} ${end} ${y}`);
   }else{
    // O centro do botão de recolher fica 29 px além do texto. Um único
    // traço liga a palavra a esse ponto, de onde partem todas as curvas.
    const rim=pr.x+s*pr.w/2,joint=nested?rim+s*29:rim;
-   if(nested&&pr.kids[0]===q)edges.push(stroke(`M${rim+s*2} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96));
-   d=curve(joint,pr.y,x-s*(w/2+(compact?10:12)),y);
+   if(nested&&!stems.has(pr)){
+    stems.add(pr);
+    edges.push(stroke(`M${rim+s*2} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96));
+   }
+   const end=x-s*(w/2+port);
+   d=standard([joint,pr.y],[end,y],lateral,curve(joint,pr.y,end,y));
   }
   if(redrawLights)lights.push(branchLight(d,col,top?primary++:secondary++,top));
   if(top)edges.push(stroke(d,col,11,.11,'class="branch-glow"'));
   edges.push(stroke(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68));
+  target(d,pr.n.id,q.n.id,col);
  }
- for(const {a,b} of page().links){
+ for(const link of page().links){
+  const {a,b,route}=link;
   const m=graph.map.get(a),n=graph.map.get(b);
   if(!visible.has(m)||!visible.has(n))continue;
   const diff=n.x-m.x,side=Math.sign(diff);
-  const d=Math.abs(diff)<m.w/2+n.w/2+40?
+  const dir=route?.exit&&route.exit!=='auto'?route.exit:naturalSide(m,n);
+  const d=route?routePath(edgePort(m,dir),edgePort(n,opposite[dir]),dir,route.style):Math.abs(diff)<m.w/2+n.w/2+40?
     `M${m.x} ${m.y} Q${m.x+250*(m.n.side||1)} ${(m.y+n.y)/2} ${n.x} ${n.y}`:
     curve(m.x+side*m.w/2,m.y,n.x-side*n.w/2,n.y);
   edges.push(stroke(d,'#d9d1ff',2,.84,'stroke-dasharray="6 6"'));
+  target(d,a,link,'#d9d1ff');
  }
  paths.innerHTML=edges.join('');
  if(redrawLights){
@@ -296,9 +349,9 @@ function drawMini(){
  miniProjection={scale,tx,ty};
  const svg=[],{w,h,top,bottom}=frame();
  const xx=x=>x*scale+tx,yy=y=>y*scale+ty;
+ svg.push(`<g transform="translate(${tx} ${ty}) scale(${scale})">`,...edgeList.map(e=>stroke(e.d,e.col,1.2/scale,.6)),'</g>');
  for(const q of graph.visible.slice(1)){
-  const pr=graph.map.get(q.n.parent),c=topicColor(q.n.color);
-  svg.push(stroke(curve(xx(pr.x),yy(pr.y),xx(q.x),yy(q.y)),c,1.2,.6));
+  const c=topicColor(q.n.color);
   svg.push(`<rect x="${xx(q.x)-6}" y="${yy(q.y)-1.9}" width="12" height="3.8" rx="1.9" fill="${c}" opacity=".95"/>`);
  }
  const r=graph.visible[0];
@@ -318,7 +371,9 @@ function positionActions(){
  const missed=draft?!!draft.missed:tieneOlvido(page(),q.n);
  const action=accionOlvido(missed);
  const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
- selection.innerHTML=pin+(draft?'':buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
+ const routes=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)||page().links.some(l=>l.a===q.n.id||l.b===q.n.id)?
+  '<button class="route-open" data-do="routes" title="Trazado de ramas" lang="es">'+icon('tree')+'Ramas</button>':'';
+ selection.innerHTML=pin+(draft?'':routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
  selection.querySelector('[data-do=pulse]')?.setAttribute('aria-pressed',String(!!q.n.pulse));
  selection.hidden=false;
  const boundary=selection.offsetWidth/2+5;
@@ -617,6 +672,7 @@ function act(key,anchor){
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;
   case 'add':quick();break;
+  case 'routes':editRoute(n);break;
   case 'pin-draft':
    if(draft){draft.missed=!draft.missed;positionActions()}
    break;
@@ -741,7 +797,8 @@ board.addEventListener('pointerdown',e=>{
   pinch=fingers();gesture=null;recent=null;return;
  }
  const n=tool!=='hand'&&!e.button&&el?find(page(),el.dataset.id):null;
- gesture={pt,id:e.pointerId,drag:false,n,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),dx:n?.dx||0,dy:n?.dy||0,view:{...view}};
+ const edge=tool==='select'&&!e.button&&!memory.lists.isPicking()?edgeList[e.target.dataset.edge]:null;
+ gesture={pt,id:e.pointerId,drag:false,n,edge,retrato:!!e.target.closest('.center .halo'),title:!!e.target.closest('.title-text'),fold:!!e.target.closest('.fold'),dx:n?.dx||0,dy:n?.dy||0,view:{...view}};
 });
 board.addEventListener('pointermove',e=>{
  if(!pointers.has(e.pointerId))return;
@@ -776,6 +833,12 @@ function endGesture(e){
   return;
  }
  if(e.type==='pointercancel'||tool==='hand')return;
+ if(g.edge){
+  recent=null;
+  const {node,item}=g.edge;
+  editRoute(find(page(),node),typeof item==='string'?find(page(),item):item);
+  return;
+ }
  if(memory.lists.isPicking()&&!g.n){memory.lists.cancel();recent=null;return}
  if(tool==='select'&&!g.fold)memory.lists.light(g.n?.id,true);
  if(tool==='select'&&g.n&&g.title){

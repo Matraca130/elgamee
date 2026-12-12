@@ -1,4 +1,4 @@
-import {chaveTrecho} from './mapa-modelo.js';
+import {chaveTrecho,readRoute} from './mapa-modelo.js';
 import {alinharNovas,semPosicao} from './mapa-unificar.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
@@ -12,12 +12,20 @@ const fingerprint=value=>{
 // Guardamos assinaturas, sem repetir textos, desenhos ou histórico no armazenamento.
 // Metadados antigos com apenas a assinatura geral continuam válidos.
 const chaveOlvido=({topic,text})=>fingerprint([topic,chaveTrecho(text)]);
+const chaveElo=({a,b})=>a+':'+b;
+// A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
 function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],...mapa}){
+ const rotas={};
+ if(mapa.links)mapa.links=mapa.links.map(({route,...link})=>{
+  if(route)rotas[chaveElo(link)]=route;
+  return link;
+ });
  return {
   mapa:fingerprint(mapa),study:fingerprint(study),explanation:fingerprint(explanation),
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
-  nodes:nodes.map(({id,completo,dx=0,dy=0,...node})=>[id,fingerprint(node),!!completo,dx,dy])
+  rotas,
+  nodes:nodes.map(({id,completo,dx=0,dy=0,route,...node})=>[id,fingerprint(node),!!completo,dx,dy,...(route?[route]:[])])
  };
 }
 // O prefixo @ é reservado, pois os IDs de página aceitam apenas letras, números, _ e -.
@@ -105,7 +113,7 @@ function acrescentar(base,local,remote,renomeados){
 function migrarNo(old,a,b){
  for(const n of [a,b]){
   if(!n)continue;
-  const {id,completo,...conteudo}=n;
+  const {id,completo,route,...conteudo}=n;
   for(const pos of [n,n===a?b:a]){
    if(!pos)continue;
    const {dx,dy}=pos;
@@ -115,6 +123,15 @@ function migrarNo(old,a,b){
   }
  }
  return old;
+}
+// Uma mudança de saída e outra de estilo podem coexistir. Se os dois
+// editarem a mesma propriedade, preferir o envio local, como no arraste.
+function combinarRota(item,base,local,remote){
+ const valor=k=>(local?.[k]??'auto')===(base?.[k]??'auto')?remote?.[k]:local?.[k];
+ const route=readRoute({exit:valor('exit'),style:valor('style')});
+ const out={...item};
+ if(route)out.route=route;else delete out.route;
+ return out;
 }
 function conciliar(base,local,remote){
  if(!base?.nodes){
@@ -132,7 +149,7 @@ function conciliar(base,local,remote){
  const renomeados=new Map();
  const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote,renomeados);
  if(!estrutura)return;
- const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy])=>[id,{hash,feito,dx,dy}]));
+ const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route])=>[id,{hash,feito,dx,dy,route}]));
  const anterior=index(base),esq=index(l),dir=index(r);
  const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
  const a=nodesById(local),b=nodesById(remote),nodes=[];
@@ -151,7 +168,7 @@ function conciliar(base,local,remote){
   if(!left||!right){nodes.push(n);continue}
   const body=origem(old?.hash,left.hash,right.hash),done=origem(old?.feito,left.feito,right.feito);
   if(!body||!done)return;
-  const merged={...(body==='local'?a:b).get(id)};
+  const merged=combinarRota((body==='local'?a:b).get(id),old?.route,left.route,right.route);
   // Um arraste é um par indivisível. Se ambos moveram o mesmo tópico,
   // o envio local mais recente prevalece sem criar outra ficha ou sessão.
   const pos=old&&left.dx===old.dx&&left.dy===old.dy?right:left;
@@ -162,6 +179,10 @@ function conciliar(base,local,remote){
  }
  const result={...pages[mapa],nodes,study:pages[tempo].study,explanation:pages[texto].explanation,
   memory:m.memory,memorySplit:m.memorySplit,memoryDual:m.memoryDual};
+ result.links=result.links.map(link=>{
+  const key=chaveElo(link);
+  return combinarRota(link,base.rotas?.[key],l.rotas[key],r.rotas[key]);
+ });
  const seen=new Set();
  for(const n of nodes){
   if(n.parent!=null&&!seen.has(n.parent))return;
