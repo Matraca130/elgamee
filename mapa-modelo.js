@@ -259,10 +259,16 @@ export function outline(p,id){
 export function validImage(raw){
  return typeof raw==='string'&&raw.length<=100000&&/^data:image\/(?:webp|png|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(raw)?raw:'';
 }
+// Los extremos conservan las marcas históricas de «Lo sé» y de Parciales.
+export function nivelRepaso(marca){
+ if(marca===true)return 3;
+ return marca===1||marca===2?marca:0;
+}
 function readRepaso(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return;
  const keys=Object.keys(raw).filter(id=>/^[a-z][a-z0-9-]{0,63}$/.test(id)
-  &&!['constructor','proto','prototype'].includes(id)&&typeof raw[id]==='boolean').sort();
+  &&!['constructor','proto','prototype'].includes(id)
+  &&(typeof raw[id]==='boolean'||(fichasValidas.has(id)&&[1,2].includes(raw[id])))).sort();
  if(keys.length)return Object.fromEntries(keys.map(id=>[id,raw[id]]));
 }
 export function readBook(data){

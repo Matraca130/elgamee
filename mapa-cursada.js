@@ -1,4 +1,5 @@
 import {personajes,indiceFichas,progreso} from './mapa-estudio.js';
+import {nivelRepaso} from './mapa-modelo.js?v=niveles-1';
 
 // Selección de las videoclases del segundo parcial. Una entrada por nombre,
 // aunque en el atlas haya varias formas, estadios o serotipos.
@@ -77,8 +78,8 @@ export function planDeEstudio(paginas,repaso={}){
  const finalizadas=new Set([...fichas.values()].filter(p=>p.personaje&&progreso(p).estado==='completo').map(p=>p.personaje));
  const clases=cursada.map(item=>{
   const formas=item.formas.map(f=>f.id);
-  const sabe=repaso[item.id]??formas.some(id=>finalizadas.has(id));
-  return {...item,sabe,enClase:true,ficha:formas.find(id=>fichas.has(id))||item.id};
+  const nivel=nivelRepaso(repaso[item.id]??formas.some(id=>finalizadas.has(id)));
+  return {...item,nivel,sabe:nivel===3,enClase:true,ficha:formas.find(id=>fichas.has(id))||item.id};
  });
  const aprendidos=new Map(clases.map(c=>[c.id,c]));
  function resolver(item){
