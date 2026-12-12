@@ -4,6 +4,14 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Agrupar ramos
+
+Selecione o tema que contém os ramos e toque em **Agrupar** ou pressione **G**. Marque um ou mais ramos do mesmo nível. Por exemplo, em *Huevo*, marque *Corticado* e *Descorticado* e escolha *Fértil*. O ramo *No fértil* continua no lugar. Se *Fértil* ainda não existir, digite o nome para criar o grupo intermediário. A prévia mostra o caminho antes da confirmação. Esse exemplo ilustra a edição e não altera as fichas salvas.
+
+Ao partir de um ramo sem filhos, ele já aparece marcado. Quando há filhos, **Este tema** permite mover o próprio ramo. Digite parte do nome de outro destino na página para encontrá-lo pelo caminho. Com o mouse, também é possível segurar **Shift** e soltar um ramo sobre o novo pai. O arraste comum continua ajustando a posição.
+
+O mapa mantém identificadores, descendentes, anotações, imagens, bandeiras, esquecimentos e conexões independentes. Recalcula a entrada dos ramos transferidos e abre o caminho do destino. Um único **Desfazer** restaura a estrutura anterior. O total da ficha acompanha o número de ramos principais. As etapas numeradas são ordenadas no editor **Ciclo**. Em caso de destinos incompatíveis em dois aparelhos, a sincronização preserva as duas versões.
+
 ## Páginas e anotações
 
 O arquivo `dist/mapa-mental.html` abre uma página por vez. Cada página é uma árvore de tópicos com ligações adicionais, cores, posições e ramos recolhidos. A página nova começa em branco por padrão. Também é possível copiar uma estrutura, uma página ou um ramo. A cópia usa novos identificadores e preserva a origem. O botão de enquadrar ou a tecla F expande e centraliza a página. O botão de organizar também remove os deslocamentos manuais. Clique no texto de um tópico ou no nome da aba ativa para editar o título no próprio lugar. A tecla F2 edita o tópico selecionado ou o tema central. Enter ou um clique fora salva. Esc ou um campo vazio preserva o nome anterior. Para abrir a anotação completa, use o lápis ou dê dois cliques na área ao redor do nome. Dê dois cliques no fundo para criar um tópico naquele ponto.

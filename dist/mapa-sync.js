@@ -15,6 +15,7 @@ const chaveOlvido=({topic,text})=>fingerprint([topic,chaveTrecho(text)]);
 const etapaId=e=>e.id,parId=e=>e.de+'>'+e.a;
 const assinaturas=(rows,id)=>rows.map(row=>[id(row),fingerprint(row)]);
 const chaveElo=({a,b})=>a+':'+b;
+const hashNo=({id,completo,dx,dy,route,ciclo,...node})=>fingerprint(node);
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
 function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],...mapa}){
  const rotas={};
@@ -27,8 +28,9 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
   rotas,
-  nodes:nodes.map(({id,completo,dx=0,dy=0,route,ciclo,...node})=>{
-   const info=[id,fingerprint(node),!!completo,dx,dy];
+  nodes:nodes.map(node=>{
+   const {id,completo,dx=0,dy=0,route,ciclo}=node;
+   const info=[id,hashNo(node),!!completo,dx,dy];
    if(route||ciclo)info.push(route??null);
    if(ciclo)info.push({etapas:assinaturas(ciclo.etapas,etapaId),enlaces:assinaturas(ciclo.enlaces,parId)});
    return info;
@@ -162,6 +164,16 @@ function migrarNo(old,a,b){
  }
  return old;
 }
+// Reagrupar pode mudar o pai, virar o ramo ou abrir o destino. Se uma
+// combinação recompõe a assinatura original, a inversa reúne as edições.
+// Sem essa prova, mantenha ambas as páginas, inclusive para dois pais novos.
+function combinarRamo(hash,a,b){
+ if(!hash||a.parent===b.parent&&a.side===b.side&&a.collapsed===b.collapsed)return;
+ const estrutura=(n,{parent,side,collapsed})=>({...n,parent,side,collapsed});
+ const ab=estrutura(a,b),ba=estrutura(b,a);
+ if(hashNo(ab)===hash)return ba;
+ if(hashNo(ba)===hash)return ab;
+}
 // Uma mudança de saída e outra de estilo podem coexistir. Se os dois
 // editarem a mesma propriedade, preferir o envio local, como no arraste.
 function combinarRota(item,base,local,remote){
@@ -206,8 +218,9 @@ function conciliar(base,local,remote){
   const id=n.id,old=anterior.get(id),left=esq.get(id),right=dir.get(id);
   if(!left||!right){nodes.push(n);continue}
   const body=origem(old?.hash,left.hash,right.hash),done=origem(old?.feito,left.feito,right.feito);
-  if(!body||!done)return;
-  const merged=combinarRota((body==='local'?a:b).get(id),old?.route,left.route,right.route);
+  const item=body?(body==='local'?a:b).get(id):combinarRamo(old?.hash,a.get(id),b.get(id));
+  if(!item||!done)return;
+  const merged=combinarRota(item,old?.route,left.route,right.route);
   if(old?.ciclo||left.ciclo||right.ciclo){
    const ciclo=combinarCiclo(old?.ciclo,a.get(id).ciclo,b.get(id).ciclo,renomeados);
    if(!ciclo)return;
@@ -228,12 +241,14 @@ function conciliar(base,local,remote){
   const key=chaveElo(link);
   return combinarRota(link,base.rotas?.[key],l.rotas[key],r.rotas[key]);
  });
- const seen=new Set();
+ const seen=new Map();
  const parents=new Map(nodes.map(n=>[n.id,n.parent]));
  for(const n of nodes){
   if(n.parent!=null&&!seen.has(n.parent))return;
   if(n.ciclo?.etapas.some(e=>parents.get(e.id)!==n.id))return;
-  seen.add(n.id);
+  const depth=n.parent==null?0:seen.get(n.parent)+1;
+  if(depth>150)return;
+  seen.set(n.id,depth);
  }
  const olvidos=mergeOlvidos(base.olvidos,local.olvidos,remote.olvidos,renomeados);
  // Se o outro dispositivo apagou o ramo enquanto se marcava um ponto,
