@@ -1,4 +1,4 @@
-import {alertasTempo,vigiarTempo} from './mapa-tempo-alertas.js';
+import {alertasTempo,vigiarTempo,preferenciasTempo} from './mapa-tempo-alertas.js?v=margens-2';
 import {icon} from './mapa-icones.js';
 import {freshStudy,viewStudy,startStudy,actStudy,tickStudy,displayTimes} from './mapa-tempo-modelo.js';
 import {suspendStudy} from './mapa-tempo-paginas.js';
@@ -48,7 +48,20 @@ export function tempoDeEstudo({page,book,save}){
  const panel=$('panel'),open=$('open'),fast=$('fast'),primary=$('primary'),task=$('task');
  const status=$('status'),digits=$('digits'),live=$('live'),log=$('log'),message=$('message');
  const mini=$('mini'),tools=$('tools'),progress=$('progress'),arc=$('arc'),previews=$('previews');
- const avisos=alertasTempo(),vigiar=vigiarTempo();
+ const preferencias=preferenciasTempo(),avisos=alertasTempo(preferencias),vigiar=vigiarTempo();
+ for(const chave of ['ondas','som']){
+  const botao=$(chave);
+  botao.setAttribute('aria-checked',String(preferencias[chave]));
+  botao.onclick=()=>{
+   const ativo=preferencias.alternar(chave);
+   botao.setAttribute('aria-checked',String(ativo));
+   if(chave==='ondas'){
+    if(ativo)avisos.retomar();else avisos.fechar();
+    previews.hidden=!ativo||!!page().study?.session||mode==='free';
+    position();
+   }else if(ativo&&page().study?.session)unlockSound();
+  };
+ }
  const modesList=[...$('modes').children];
  const focus=duration('Foco'),rest=duration('Descanso');
  for(const [caption,entry] of [['Foco',focus],['Descanso',rest]]){
@@ -73,7 +86,7 @@ export function tempoDeEstudo({page,book,save}){
  let currentId=null,phase=0,mode='free',showLog=false,lastStudy=null,interval=null;
  let lastHistory='',historySize=10,audio=null;
  function unlockSound(){
-  if(mode==='free')return;
+  if(mode==='free'||!preferencias.som)return;
   try{
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return;
@@ -82,7 +95,7 @@ export function tempoDeEstudo({page,book,save}){
   }catch{}
  }
  function signal(){
-  if(audio?.state!=='running')return;
+  if(!preferencias.som||audio?.state!=='running')return;
   try{
    for(const [dt,hz] of [[0,660],[.16,880]]){
     const at=audio.currentTime+dt,tone=audio.createOscillator(),gain=audio.createGain();
@@ -253,6 +266,7 @@ export function tempoDeEstudo({page,book,save}){
   const marco=active&&left>0&&kind!=='ready'?(left<=60000?'1':left<=180000?'3':'8'):'8';
   for(const box of [tools,mini,panel])if(box.dataset.marco!==marco)box.dataset.marco=marco;
   if(!document.hidden){
+   avisos.acompanhar(view);
    const aviso=vigiar(page().study?.session,view);
    if(aviso)avisos.aviso(aviso,value,rotulo(kind==='rest'));
   }
@@ -285,7 +299,7 @@ export function tempoDeEstudo({page,book,save}){
   mini.title=active?(view.running?'Cronômetro':'Cronômetro em pausa'):'Cronômetro';
   progress.toggleAttribute('hidden',!active||mode==='free');
   open.firstElementChild.toggleAttribute('hidden',active&&mode!=='free');
-  previews.hidden=active||mode==='free';
+  previews.hidden=!preferencias.ondas||active||mode==='free';
   $('modes').hidden=task.hidden=active;
   $('pomodoro').hidden=active||mode!=='pomo';
   for(const b of modesList)b.setAttribute('aria-pressed',String(b.dataset.clockMode===mode));

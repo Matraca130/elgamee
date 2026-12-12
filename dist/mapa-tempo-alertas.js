@@ -17,62 +17,96 @@ export function vigiarTempo(){
  };
 }
 
-export function alertasTempo(){
- const tela=document.createElement('div');
- tela.id='time-alert';tela.hidden=true;
- tela.setAttribute('aria-hidden','true');
- // A camada manual também aparece sobre um diálogo aberto, sem receber
- // o foco, fechar o diálogo ou impedir cliques e toques no mapa.
- if(typeof tela.showPopover==='function')tela.setAttribute('popover','manual');
+export function preferenciasTempo(storage){
+ const prefixo='atlas-mapa-tempo-';
+ function ler(chave){
+  try{return (storage??localStorage).getItem(prefixo+chave)!=='0'}catch{return true}
+ }
+ const estado={ondas:ler('ondas'),som:ler('som')};
+ return {
+  get ondas(){return estado.ondas},
+  get som(){return estado.som},
+  alternar(chave){
+   const valor=!estado[chave];
+   estado[chave]=valor;
+   try{(storage??localStorage).setItem(prefixo+chave,valor?'1':'0')}catch{}
+   return valor;
+  }
+ };
+}
+
+// A faixa de fundo acompanha o relógio. O aviso pontual tem sua própria
+// duração para que o fim da legenda nunca corte uma onda em movimento.
+export function faixaTempo(view){
+ if(!view?.running||view.remaining===0)return null;
+ const ms=view.remaining;
+ if(ms===null||ms>480000)return 'base';
+ return ms<=60000?'1':ms<=180000?'3':'8';
+}
+
+function margens(){
+ const curvas=[
+  'M0 50 C120 8 168 94 302 52 S490 21 610 54 S790 83 922 46 S1080 20 1200 52',
+  'M0 46 C110 80 210 6 360 50 S532 77 704 45 S900 20 1032 55 S1150 62 1200 40',
+  'M0 51 C135 18 194 82 335 47 S526 28 660 55 S803 88 954 45 S1110 39 1200 56'
+ ];
+ const ondas=curvas.map(d=>`<svg viewBox="0 0 1200 100" preserveAspectRatio="none" fill="none" stroke="currentColor">
+  <path d="${d}" stroke-width="6" stroke-opacity=".11" vector-effect="non-scaling-stroke"/>
+  <path d="${d}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+ </svg>`).join('');
+ return `<div class="time-margem">${ondas}</div>`.repeat(4);
+}
+
+export function alertasTempo(preferencias){
+ const legenda=document.getElementById('time-caption'),tela=document.getElementById('time-alert');
  const voz=document.createElement('div');
  voz.className='time-voz';voz.setAttribute('role','status');voz.setAttribute('aria-atomic','true');
- document.body.append(tela,voz);
- let fim,pendente;
+ document.body.append(voz);
+ let fim,pendente,fundo=null,aviso=null;
+ function atualizar(){
+  const marco=aviso??fundo;
+  if(!preferencias.ondas||marco===null||document.hidden){
+   if(!tela.hidden)tela.hidden=true;
+   return;
+  }
+  if(!tela.firstElementChild)tela.innerHTML=margens();
+  if(tela.dataset.marco!==marco)tela.dataset.marco=marco;
+  tela.toggleAttribute('data-aviso',aviso!==null);
+  tela.removeAttribute('data-saida');
+  if(tela.hidden)tela.hidden=false;
+ }
  function fechar(){
-  clearTimeout(fim);pendente=null;
-  if(tela.hidden)return;
-  if(tela.hasAttribute('popover')&&tela.matches(':popover-open'))tela.hidePopover();
-  tela.hidden=true;tela.replaceChildren();voz.textContent='';
+  clearTimeout(fim);pendente=null;aviso=null;
+  legenda.hidden=true;voz.textContent='';
+  atualizar();
  }
  function mostrar(dados){
-  fechar();
+  if(!preferencias.ondas)return;
   if(document.hidden){pendente=dados;return}
-  const {min,titulo,valor,legenda}=dados;
-  tela.dataset.marco=String(min);
-  tela.innerHTML=`
-   <div class="time-campo">
-    <div class="time-esfera">
-     <div class="time-onda"></div>
-     <svg viewBox="0 0 320 320" fill="none" class="time-anel" aria-hidden="true">
-      <circle cx="160" cy="160" r="153" pathLength="60" stroke-width="4" stroke-dasharray=".08 .92" opacity=".46"/>
-      <circle cx="160" cy="160" r="153" pathLength="12" stroke-width="9" stroke-dasharray=".028 .972" opacity=".85"/>
-      <circle cx="160" cy="160" r="142" stroke-width="1" opacity=".26"/>
-      <circle class="time-arco" cx="160" cy="160" r="142" pathLength="100" stroke-dasharray="100" stroke-width="2.2" stroke-linecap="round" transform="rotate(-90 160 160)"/>
-      <circle cx="160" cy="18" r="4" stroke="none" fill="currentColor"/>
-     </svg>
-     <div class="time-centro">
-      ${min?'<span class="time-chamada"></span><strong class="time-valor"></strong>':
-      '<svg viewBox="0 0 40 40" class="time-check" aria-hidden="true"><path d="M5 21l10 10L35 9" pathLength="1"/></svg><strong class="time-chamada"></strong>'}
-      <span class="time-legenda"></span>
-     </div>
-    </div>
-   </div>`;
-  tela.querySelector('.time-chamada').textContent=titulo;
-  if(min)tela.querySelector('.time-valor').textContent=valor;
-  tela.querySelector('.time-legenda').textContent=legenda;
-  voz.textContent=[titulo,valor,legenda].filter(Boolean).join('. ');
-  tela.hidden=false;
-  if(tela.hasAttribute('popover')){
-   try{tela.showPopover()}catch{tela.removeAttribute('popover')}
-  }
-  fim=setTimeout(fechar,min?2450:2950);
+  clearTimeout(fim);pendente=null;
+  const {min,titulo,valor,etapa}=dados;
+  aviso=legenda.dataset.marco=String(min);
+  legenda.textContent=min?titulo+' · '+valor:'✓ '+titulo;
+  voz.textContent=[titulo,valor,etapa].filter(Boolean).join('. ');
+  legenda.hidden=false;
+  atualizar();
+  fim=setTimeout(()=>{
+   if(fundo!==null){fechar();return}
+   tela.setAttribute('data-saida','');
+   fim=setTimeout(fechar,1200);
+  },3600);
  }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)fechar()});
  return {
   fechar,
-  retomar(){if(pendente)mostrar(pendente)},
-  aviso(min,valor,legenda){
-   mostrar({min,titulo:min===1?'Último minuto':'Tempo restante',valor,legenda});
+  acompanhar(view){
+   const faixa=faixaTempo(view);
+   if(fundo!==faixa){fundo=faixa;atualizar()}
   },
-  concluir(titulo,legenda){mostrar({min:0,titulo,legenda})}
+  retomar(){if(pendente)mostrar(pendente);else atualizar()},
+  aviso(min,valor,etapa){
+   mostrar({min,titulo:min===1?'Último minuto':'Tempo restante',valor,etapa});
+  },
+  concluir(titulo,etapa){mostrar({min:0,titulo,etapa})}
  };
 }

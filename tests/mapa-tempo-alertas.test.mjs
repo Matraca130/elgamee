@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {freshStudy,startStudy,actStudy,tickStudy,viewStudy} from '../dist/mapa-tempo-modelo.js';
-import {vigiarTempo} from '../dist/mapa-tempo-alertas.js';
+import {vigiarTempo,preferenciasTempo,alertasTempo,faixaTempo} from '../dist/mapa-tempo-alertas.js';
 
 function relogio(options,vigiar=vigiarTempo()){
  const estudo=freshStudy();
@@ -69,4 +69,98 @@ test('Um salto no relógio mostra só o aviso mais urgente e não afeta outra se
  assert.equal(livre(0),null);
  assert.equal(livre(480000),null);
  assert.equal(livre(600000,'finish'),null);
+});
+
+test('As ondas e o som começam ativos e mantêm escolhas independentes ao reabrir o mapa',()=>{
+ const dados=new Map();
+ const local={getItem:chave=>dados.get(chave)??null,setItem:(chave,valor)=>dados.set(chave,String(valor))};
+ const inicial=preferenciasTempo(local);
+ assert.deepEqual([inicial.ondas,inicial.som],[true,true]);
+ assert.equal(inicial.alternar('ondas'),false);
+ assert.deepEqual([inicial.ondas,inicial.som],[false,true]);
+ const reaberto=preferenciasTempo(local);
+ assert.deepEqual([reaberto.ondas,reaberto.som],[false,true]);
+ assert.equal(reaberto.alternar('som'),false);
+ assert.deepEqual([reaberto.ondas,reaberto.som],[false,false]);
+ assert.equal(reaberto.alternar('ondas'),true);
+ const final=preferenciasTempo(local);
+ assert.deepEqual([final.ondas,final.som],[true,false]);
+});
+
+test('Com o armazenamento bloqueado, as escolhas continuam valendo na sessão atual',()=>{
+ const bloqueado=()=>{throw new Error('Acesso negado')};
+ const atual=preferenciasTempo({getItem:bloqueado,setItem:bloqueado});
+ assert.deepEqual([atual.ondas,atual.som],[true,true]);
+ assert.equal(atual.alternar('som'),false);
+ assert.equal(atual.alternar('ondas'),false);
+ assert.deepEqual([atual.ondas,atual.som],[false,false]);
+ assert.equal(atual.alternar('som'),true);
+ assert.deepEqual([atual.ondas,atual.som],[false,true]);
+});
+
+test('O fundo contínuo segue a sessão desde o início, mesmo com duração curta ou sem limite',()=>{
+ const faixa=remaining=>faixaTempo({remaining,running:true});
+ assert.equal(faixaTempo(null),null);
+ assert.equal(faixaTempo({remaining:120000,running:false}),null);
+ assert.deepEqual([null,480001,480000,180001,180000,60001,60000,1,0].map(faixa),
+  ['base','base','8','8','3','3','1','1',null]);
+});
+
+test('O fim de um aviso preserva as quatro margens sem reiniciar a animação',t=>{
+ const previa=globalThis.document;
+ t.after(()=>{if(previa)globalThis.document=previa;else delete globalThis.document});
+ const atributos=new Set(),legenda={dataset:{},hidden:true};
+ let montagens=0,visibilidade;
+ const camada={hidden:true,dataset:{},
+  set innerHTML(html){
+   montagens++;
+   assert.equal(html.match(/class="time-margem"/g).length,4);
+   assert.equal(html.match(/<svg /g).length,12);
+   this.firstElementChild={};
+  },
+  setAttribute:k=>atributos.add(k),removeAttribute:k=>atributos.delete(k),
+  toggleAttribute(k,ativo){if(ativo)atributos.add(k);else atributos.delete(k)}
+ };
+ globalThis.document={
+  hidden:false,getElementById:id=>id==='time-caption'?legenda:camada,
+  createElement:()=>({setAttribute(){}}),body:{append(){}},
+  addEventListener:(evento,fn)=>{if(evento==='visibilitychange')visibilidade=fn}
+ };
+ t.mock.timers.enable({apis:['setTimeout']});
+ const preferencias={ondas:true},alertas=alertasTempo(preferencias);
+ const correr=remaining=>alertas.acompanhar({remaining,running:true});
+ correr(500000);
+ for(const min of [8,3,1]){
+  correr(min*60000);
+  alertas.aviso(min,'00:00','Foco');
+  assert.equal(legenda.hidden,false);
+  t.mock.timers.tick(5000);
+  assert.equal(legenda.hidden,true);
+  assert.equal(camada.hidden,false);
+  assert.equal(camada.dataset.marco,String(min));
+ }
+ alertas.acompanhar({running:false,remaining:50000});
+ assert.equal(camada.hidden,true);
+ correr(50000);
+ assert.equal(camada.hidden,false);
+ preferencias.ondas=false;alertas.fechar();
+ assert.equal(camada.hidden,true);
+ preferencias.ondas=true;alertas.retomar();
+ assert.equal(camada.hidden,false);
+ document.hidden=true;visibilidade();
+ assert.equal(camada.hidden,true);
+ document.hidden=false;alertas.retomar();
+ assert.equal(camada.hidden,false);
+ alertas.concluir('Foco concluído','Descanso');
+ correr(300000);
+ assert.equal(camada.dataset.marco,'0');
+ t.mock.timers.tick(5000);
+ assert.equal(camada.dataset.marco,'8');
+ assert.equal(camada.hidden,false);
+ alertas.acompanhar(null);alertas.concluir('Fim do descanso');
+ t.mock.timers.tick(3600);
+ assert.ok(atributos.has('data-saida'));
+ t.mock.timers.tick(1200);
+ assert.equal(camada.hidden,true);
+ assert.equal(montagens,1);
 });
