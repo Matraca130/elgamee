@@ -20,6 +20,10 @@ Clique em **Agrupar** na barra inferior ou junto à palavra selecionada. O atalh
 
 Para mover *Corticado* e *Descorticado*, marque as duas, clique em **Usar existente**, em *Fértil* e em **Agrupar aqui**. Em **Novo grupo**, confira a miniatura na barra e clique em **Criar grupo**. O mapa sugere um nome livre como *Grupo 1*. Você pode mudar esse nome antes de confirmar ou depois, na própria palavra. Ao combinar ramos de pais diferentes, o novo grupo fica no ancestral comum mais próximo. Se marcar pai e filho, o filho continua com o pai. **Voltar** preserva as marcas. Fora da seleção múltipla, **Shift** ao arrastar ainda move um ramo para outro pai.
 
+Depois de agrupar, uma pasta mostra o código e o total de ramos agrupados, inclusive quando está fechada. O mesmo código e a mesma cor aparecem nas palavras movidas e a linha acompanha a cor. Cada ramo conta uma vez, mesmo quando contém detalhes. Ao usar um tema existente, os outros filhos dele mantêm a apresentação anterior. Passe o mouse sobre a pasta ou sobre uma palavra marcada para realçar o conjunto e ver o resumo com os nomes. Em grupos aninhados, passe o mouse sobre o código da palavra para realçar o grupo externo.
+
+A marca é salva junto com a palavra agrupada. Os mapas antigos guardavam apenas a árvore. Grupos com o nome automático, como *Grupo 1*, usam essa estrutura para mostrar seus integrantes. Se o nome antigo for personalizado, passe o mouse sobre o título para ver os filhos diretos.
+
 O mapa mantém identificadores, descendentes, anotações, imagens, bandeiras, esquecimentos e conexões independentes. Recalcula a entrada dos ramos transferidos e abre o caminho do destino. Um único **Desfazer** restaura a estrutura anterior. O total da ficha acompanha o número de ramos principais. As etapas numeradas são ordenadas no editor **Ciclo**. Em caso de destinos incompatíveis em dois aparelhos, a sincronização preserva as duas versões.
 
 ## Páginas e anotações

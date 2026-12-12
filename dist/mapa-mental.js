@@ -10,7 +10,8 @@ import {conexiones,apuntar} from './mapa-enlaces.js';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
 import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
-import {agruparVarias} from './mapa-reagrupar-modelo.js?v=agrupar-2';
+import {agruparVarias} from './mapa-reagrupar-modelo.js?v=grupos-1';
+import {gruposVisuais,sinalGrupo,realceGrupos,resumoGrupo} from './mapa-grupo-visual.js';
 import {grupoNoMapa} from './mapa-reagrupar.js?v=agrupar-3';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js';
@@ -21,13 +22,13 @@ import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,indiceFichas,fichaNueva,marcar,progreso} from './mapa-estudio.js';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js';
-import {createMapSync} from './mapa-sync.js?v=retomar-1';
+import {createMapSync} from './mapa-sync.js?v=grupos-1';
 import {retomada} from './mapa-retomar.js';
 import {tituloDireto} from './mapa-titulo.js?v=borrar-2';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=agrupar-3';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=grupos-1';
 import {anchorBranch,revealWord,areaDoRascunho} from './mapa-vista.js';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho} from './mapa-rascunho.js?v=secuencia-1';
 import {memoria} from './mapa-memoria.js?v=seleccion-1';
@@ -35,12 +36,12 @@ import {accionOlvido,controlesOlvido} from './mapa-olvidos.js';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=grupos-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=revisao-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=revisao-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,branchLight,celebrate,syncPhase} from './mapa-efeitos.js';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=grupos-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -114,10 +115,11 @@ function persist(lembrar=true){
   if(lembrar&&!document.hidden)retomadaMapa.escolher(page());
   const saved=JSON.stringify(book);
   localStorage.setItem(KEY,saved);
+  delete status.dataset.falhaLocal;
   if(sync)sync.changed();
   else {status.classList.remove('warn');status.querySelector('span').textContent='Salvo neste navegador'}
  }catch{
-  status.classList.add('warn');status.querySelector('span').textContent='Sem salvar · Exportar';
+  status.dataset.falhaLocal='1';status.classList.add('warn');status.querySelector('span').textContent='Sem salvar · Exportar';
   notify('O navegador não salvou as mudanças. Exporte uma cópia no menu.');
  }
 }
@@ -224,6 +226,8 @@ function renderTabs(){
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
 }
+let grupos;
+const limparRealce=realceGrupos(board,nodes,()=>grupos,()=>graph,()=>tool==='select'&&!draft&&!gesture);
 function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  borrado.cancelar();
  if(tool==='tramo'||(tool==='multi'&&!grupo.vigente()))setTool('select');
@@ -232,6 +236,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  board.classList.toggle('compact',compact);
  const p=orientedPage(projetarRascunho(page(),draft)),base=root();
  if(!selected())chosen=null;
+ limparRealce();
+ grupos=gruposVisuais(p.nodes,draft?.node.id);
  const counts=new Map(),hidden=new Set(),etapas=new Map();
  for(const t of p.nodes)t.ciclo?.etapas.forEach((e,i)=>etapas.set(e.id,i+1));
  const missed=new Set(),details=new Set();
@@ -245,7 +251,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  nodes.innerHTML=visible.map(n=>{
   const count=counts.get(n.id),isBase=n.id===base.id,isTopic=n.parent===base.id,side=n.side===1?'right':'left';
   const label=escape(n.title);
-  const title=hojasError(n,'title',escape)||'<strong><span class="title-text">'+label+'</span></strong>';
+  const texto=hojasError(n,'title',escape)||'<strong><span class="title-text">'+label+'</span></strong>';
+  const {titulo:title,aria}=sinalGrupo(grupos,n.id,texto,escape);
   const desc=hojasError(n,'note',escape)||(n.note?`<span class="desc">${escape(n.note)}</span>`:'');
   const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
    '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="Abrir ciclo biológico" title="Abrir ciclo biológico">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
@@ -260,10 +267,15 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const flag=n===draft?.node?'':`<button class="flag" title="${action}" aria-label="${action}" aria-pressed="${!!n.forgot}">${icon('flag')}</button>`;
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${topicColor(n.color)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+'</div>'+title:(image+content)}${desc}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${n.pulse?'<i class="pulse-star" aria-hidden="true"></i>':''}</div>`;
  }).join('');
  syncPhase(nodes);
  sizes.clear();
+ for(const el of nodes.children){
+  const id=el.dataset.id,pai=grupos.destinos.get(id),grupo=grupos.membros.get(id);
+  if(grupo){el.classList.add('gv-membro');el.style.setProperty('--gv-entrada',grupo.cor)}
+  if(pai){el.classList.add('gv-destino');el.style.setProperty('--gv-saida',pai.cor)}
+ }
  for(const el of nodes.children)sizes.set(el.dataset.id,{el,w:el.offsetWidth,h:el.offsetHeight});
  renderTabs();reflow(fit,anchorId);memory.draw();indicarDestino();
  if(tool==='multi'&&grupo.ativo()){multi.repintar();grupo.repintar()}
@@ -368,7 +380,9 @@ function drawEdges(){
  const raiz=graph.visible[0].n.id,stems=new Set();
  graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
  for(const q of graph.visible.slice(1)){
-  const {x,y,w,n}=q,s=n.side,col=topicColor(n.color),pr=graph.map.get(n.parent),top=!pr.n.parent;
+  const {x,y,w,n}=q,s=n.side,pr=graph.map.get(n.parent),top=!pr.n.parent;
+  const membro=grupos.membros.get(n.id),col=membro?.cor||topicColor(n.color);
+  const corPai=grupos.destinos.get(n.parent)?.cor||topicColor(pr.n.color);
   if(n.route?.hidden)continue;
   if(q.etapa){
    // Los demás pasos reciben únicamente las flechas reales del recorrido.
@@ -392,7 +406,7 @@ function drawEdges(){
    if(nested&&!vert&&side===(pr.n.side===1?'right':'left')){
     const joint=pr.x+s*(pr.w/2+29);
     if(!stems.has(pr)){
-     trazos.lineaRama(`M${from[0]} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96);
+     trazos.lineaRama(`M${from[0]} ${pr.y} H${joint}`,corPai,2.4,.96);
      stems.add(pr);
     }
     from[0]=joint;
@@ -411,7 +425,7 @@ function drawEdges(){
    }
    if(nested&&!stems.has(pr)&&camino[0].x===pr.x+s*(pr.w/2+29)){
     stems.add(pr);
-    trazos.lineaRama(`M${pr.x+s*(pr.w/2+2)} ${pr.y} H${camino[0].x}`,topicColor(pr.n.color),2.4,.96);
+    trazos.lineaRama(`M${pr.x+s*(pr.w/2+2)} ${pr.y} H${camino[0].x}`,corPai,2.4,.96);
    }
    d=trazo(camino);
   }else if(compact&&top){
@@ -434,7 +448,7 @@ function drawEdges(){
    const rim=pr.x+s*pr.w/2,joint=nested?rim+s*29:rim;
    if(nested&&!stems.has(pr)){
     stems.add(pr);
-    trazos.lineaRama(`M${rim+s*2} ${pr.y} H${joint}`,topicColor(pr.n.color),2.4,.96);
+    trazos.lineaRama(`M${rim+s*2} ${pr.y} H${joint}`,corPai,2.4,.96);
    }
    const end=x-s*(w/2+port);
    d=standard([joint,pr.y],[end,y],lateral,curve(joint,pr.y,end,y));
@@ -445,7 +459,8 @@ function drawEdges(){
   }else if(redrawLights&&!puntoMovil)q.el.classList.remove('wire-auto');
   if(redrawLights)lights.push(branchLight(d,col,top?primary++:secondary++,top));
   if(top)trazos.lineaRama(d,col,11,.11,'branch-glow');
-  trazos.lineaRama(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68,'',n.id);
+  if(membro)trazos.lineaRama(d,col,3.5,1,'gv-conexao',n.id);
+  else trazos.lineaRama(d,col,top?3.1:nested?2.4:1.8,top?.92:nested?.96:.68,'',n.id);
   target(d,pr.n.id,q.n.id,col);
  }
  const pares=new Set();
@@ -945,7 +960,7 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. Selecione um tópico e toque na estrela <b>Brilho contínuo</b> para destacar essa ideia. Toque novamente para remover o brilho.</p>
   <p>Na barra inferior, clique em <b>Secuencia</b> e marque os dois extremos. Passe o mouse sobre a segunda palavra para conferir os passos numerados. O clique liga o trecho inteiro na ordem salva. Para escolher cada etapa, toque em <b>Editar lista</b> após marcar uma palavra. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
-  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
+  <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
   <p>Com o mouse, clique em <b>Palabras</b> na barra inferior. Clique numa palavra sugerida ou em <b>Agregar todas</b>. Para escrever sem teclado físico, use <b>Teclado</b> e clique nas letras. Na explicação, selecione uma palavra e clique em <b>Agregar al mapa</b> para posicioná-la automaticamente. Com o texto selecionado, clique no tópico ou arraste a seleção até ele para escolher o destino. Para inserir várias palavras no mesmo tópico, clique nele com o botão direito. <b>Automático</b> libera o destino.</p>
   <p><kbd>E</kbd> abre <b>Explicar</b>. Escreva ou dite e toque em <b>Al mapa</b> para organizar as palavras reconhecidas. Use <kbd>Ctrl Enter</kbd> ou <kbd>⌘ Enter</kbd> para fazer isso com o teclado. Uma seleção tem prioridade. Para inserir palavras diretamente, pressione <kbd>K</kbd>, separe com vírgulas e confirme com <kbd>Enter</kbd>. O mapa escolhe os ramos e as linhas.</p>
@@ -982,8 +997,10 @@ function guardarGrupo(p,ids,opciones){
   }else chosen=destino.id;
  });
  // Deixe as novas ligações à vista, sem abrir a barra flutuante sobre elas.
- graph.map.get(destino.id)?.el?.classList.add('g-recebido');
- notify('Agrupado em «'+destino.title+'».');
+ const g=grupos.destinos.get(destino.id);
+ if(!g)return;
+ for(const item of [destino,...g.ramos])graph.map.get(item.id)?.el?.classList.add('g-recebido');
+ if(!$('#saved').dataset.falhaLocal)notify(resumoGrupo(g));
 }
 function secuencia(n){
  if(!n||draft)return;

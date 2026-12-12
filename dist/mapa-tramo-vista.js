@@ -1,5 +1,5 @@
-import {detectarTramo,aplicarTramo} from './mapa-tramo.js';
-import {find} from './mapa-modelo.js';
+import {detectarTramo,aplicarTramo} from './mapa-tramo.js?v=grupos-1';
+import {find} from './mapa-modelo.js?v=grupos-1';
 
 export function tramoEnMapa({board,barra,page,commit,notify,salir,editar}){
  const aviso=barra.querySelector('output'),lista=barra.querySelector('.tr-lista');

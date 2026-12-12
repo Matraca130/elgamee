@@ -81,6 +81,7 @@ export function aplicarTramo(p,idA,idB){
   ciclo.enlaces=enlaces.concat(ciclo.enlaces.filter(e=>!pares.has(e.de+'>'+e.a)));
  }
  for(const n of p.nodes)if(elegidos.has(n.id)){
+  if(n.parent!==ancla.id)delete n.agrupado;
   n.parent=ancla.id;n.dx=n.dy=0;
   const entradaOculta=n.route?.hidden&&ancla.ciclo?.etapas[0]?.id===n.id&&ciclo.etapas[0].id===n.id;
   if(!entradaOculta)delete n.route;
