@@ -20,18 +20,50 @@ export function flechasDelMapa(pagina,visitar){
 // Una sesión guarda sus propios títulos y aristas, sin escribir en la ficha.
 // Cada flecha se recorre una sola vez por vuelta aunque aparezca en dos capas.
 export function crearRecorrido(pagina,id){
- const red=new Map(pagina.nodes.map(n=>[n.id,{id:n.id,nombre:n.title?.trim()||'Sin título',salidas:new Set(),entradas:new Set()}]));
- flechasDelMapa(pagina,(de,a)=>{
-  if(!red.has(de)||!red.has(a)||de===a)return;
-  red.get(de).salidas.add(red.get(a));
-  red.get(a).entradas.add(red.get(de));
- });
+ const paso=(id,nombre)=>({id,nombre,salidas:new Set(),entradas:new Set()});
+ const red=new Map(pagina.nodes.map(n=>[n.id,paso(n.id,n.title?.trim()||'Sin título')]));
+ function unir(grafo,de,a){
+  if(!grafo.has(de)||!grafo.has(a)||de===a)return;
+  grafo.get(de).salidas.add(grafo.get(a));
+  grafo.get(a).entradas.add(grafo.get(de));
+ }
+ flechasDelMapa(pagina,(de,a)=>unir(red,de,a));
+ // Entrar es una elección aparte. Un recorrido libre que cruza niveles
+ // no puede convertirse en una respuesta ni en una salida del subciclo.
+ const etapas=new Map(),subciclos=new Map();
+ for(const n of pagina.nodes)n.ciclo?.etapas.forEach((e,i)=>etapas.set(e.id,i+1));
+ for(const [id,numero] of etapas)if(red.has(id))red.get(id).numero=numero;
+ for(const n of pagina.nodes){
+  if(!n.ciclo?.etapas.length||!etapas.has(n.id))continue;
+  const local=new Map();
+  for(const {id} of n.ciclo.etapas)if(red.has(id))local.set(id,{...paso(id,red.get(id).nombre),numero:etapas.get(id)});
+  for(const {de,a} of n.ciclo.enlaces)unir(local,de,a);
+  const entrada=local.get(n.ciclo.etapas[0].id);
+  if(entrada)subciclos.set(n.id,entrada);
+ }
  const inicio=red.get(id);
- if(!inicio?.salidas.size)return null;
+ if(!inicio||!inicio.salidas.size&&!subciclos.has(id))return null;
+ return recorrido(inicio,subciclos);
+}
+
+function recorrido(inicio,subciclos,superior=null){
  const camino=[inicio],visitados=new Set(camino),probadas=new Map();
+ const internos=new Map();
  let vuelta=false;
  function actual(){return camino.at(-1)}
  function fin(){return vuelta||!actual().salidas.size}
+ function haySubciclo(){
+  const id=actual().id;
+  if(vuelta||!subciclos.has(id))return false;
+  for(let r=superior;r;r=r.superior)if(r.actual().id===id)return false;
+  return true;
+ }
+ function entrar(){
+  if(!haySubciclo())return null;
+  const id=actual().id;
+  if(!internos.has(id))internos.set(id,recorrido(subciclos.get(id),subciclos,ruta));
+  return internos.get(id);
+ }
  function bifurcacion(){
   for(let i=camino.length-2;i>=0;i--){
    const paso=camino[i];
@@ -65,6 +97,7 @@ export function crearRecorrido(pagina,id){
   visitados.clear();
   visitados.add(inicio);
   probadas.clear();
+  internos.clear();
   vuelta=false;
  }
  function opciones(){
@@ -82,8 +115,9 @@ export function crearRecorrido(pagina,id){
   for(const anterior of paso.entradas)ofrecer(anterior);
   return [...lista].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
  }
- return {camino,actual,fin,avanzar,opciones,otraRama,bifurcacion,reiniciar,
+ const ruta={camino,actual,fin,avanzar,opciones,otraRama,bifurcacion,reiniciar,haySubciclo,entrar,superior,
   get vuelta(){return vuelta},probada:n=>probadas.get(actual())?.has(n)??false};
+ return ruta;
 }
 
 // Si todas las ramas desembocan en el mismo paso, se conserva el dibujo de
@@ -175,7 +209,7 @@ function diagrama(panel){
   const a=previo&&tarjeta(grupo(),previo,'xp-hecho');
   const b=tarjeta(grupo(),centro,reto?'xp-actual':'xp-hecho');
   if(a)flecha(a,b,'xp-hecho',!siguiente);
-  const salidas=grupo();
+  const salidas=centro.salidas.size?grupo():null;
   const fin=final&&tarjeta(grupo(),terminado?final:null,terminado?'xp-hecho':'');
   // En cruces grandes se agrupan los destinos secundarios. Las opciones
   // de abajo siempre enumeran todas las respuestas disponibles.
@@ -201,7 +235,7 @@ function diagrama(panel){
 }
 
 export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
- const ruta=crearRecorrido(pagina,id);
+ let ruta=crearRecorrido(pagina,id);
  if(!ruta)return;
  const seccion=elemento('section','xp-tour');
  // Los nombres y las notas del mapa nunca se insertan en la plantilla.
@@ -220,6 +254,8 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
   </div>
   <div class="xp-pie">
    <button type="button" class="xp-pausa"></button>
+   <button type="button" class="xp-subciclo">${icon('cycle')} Entrar al subciclo</button>
+   <button type="button" class="xp-retomar">${icon('undo')} Volver al ciclo</button>
    <button type="button" class="xp-avanzar">Siguiente ${icon('redo')}</button>
    <button type="button" class="xp-otra">${icon('flow')} Probar otra rama</button>
    <button type="button" class="xp-reiniciar">${icon('cycle')} Repetir</button>
@@ -229,6 +265,7 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
  dialog.setAttribute('aria-labelledby','xp-titulo-ruta');
  const $=s=>seccion.querySelector(s),mensaje=$('.xp-mensaje'),opciones=$('.xp-opciones');
  const pausa=$('.xp-pausa'),paso=$('.xp-avanzar'),otra=$('.xp-otra'),cada=$('input');
+ const entrar=$('.xp-subciclo'),retomar=$('.xp-retomar'),regresar=$('.xp-regresar');
  const repetir=$('.xp-reiniciar'),grafico=diagrama($('.xp-grafo'));
  const reducido=matchMedia('(prefers-reduced-motion: reduce)');
  const inmovil=()=>!animar||reducido.matches;
@@ -236,7 +273,13 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
  let pausado=false,frame=0,anterior=0,tiempo=0,reto=false;
  function parar(){if(frame)cancelAnimationFrame(frame);frame=0;anterior=0}
  function controles(){
-  pausa.hidden=inmovil()||ruta.fin();
+  entrar.hidden=!ruta.haySubciclo();
+  retomar.hidden=!ruta.superior||!ruta.fin();
+  const vuelta=ruta.superior?'Volver a «'+ruta.superior.actual().nombre+'»':'Volver a conexiones';
+  regresar.setAttribute('aria-label',vuelta);
+  regresar.title=vuelta;
+  retomar.title=vuelta;
+  pausa.hidden=inmovil()||ruta.fin()||!entrar.hidden;
   pausa.innerHTML=pausado?icon('play')+'Continuar':icon('pause')+'Pausar';
   paso.hidden=ruta.fin()||reto;
   otra.hidden=!ruta.fin()||ruta.bifurcacion()<0;
@@ -244,7 +287,8 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
   if(!ruta.fin()&&!reto){
    const desde=ruta.camino.at(-2);
    const acierto=desde?.salidas.size>1?'¡Bien! Elegiste «'+ruta.actual().nombre+'». ':'Estás en «'+ruta.actual().nombre+'». ';
-   mensaje.textContent=acierto+(inmovil()||pausado?'Tocá Siguiente para avanzar.':'Seguí la luz hasta la próxima etapa.');
+   mensaje.textContent=acierto+(!entrar.hidden?'Podés entrar al subciclo o seguir con Siguiente.':
+    inmovil()||pausado?'Tocá Siguiente para avanzar.':'Seguí la luz hasta la próxima etapa.');
   }
  }
  function avanzar(n){
@@ -262,7 +306,7 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
   if(anterior)tiempo+=Math.min(ahora-anterior,100);
   anterior=ahora;
   grafico.mover(Math.min(1,tiempo/750));
-  if(tiempo>=750&&(reto||ruta.fin()))return;
+  if(tiempo>=750&&(reto||ruta.fin()||ruta.haySubciclo()))return;
   if(tiempo>=1650){avanzar(primero(ruta.actual().salidas));return}
   frame=requestAnimationFrame(animacion);
  }
@@ -272,15 +316,17 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
   if(inmovil())grafico.mover(1);
   else if(!pausado)frame=requestAnimationFrame(animacion);
  }
- function pintar(){
+ function pintar(navegacion){
   parar();
   const actual=ruta.actual(),salidas=actual.salidas;
   reto=!ruta.fin()&&(salidas.size>1||cada.checked);
   tiempo=0;
-  $('.xp-indice span').textContent='Paso '+ruta.camino.length;
+  const nivel=ruta.superior?'Subciclo de «'+ruta.superior.actual().nombre+'» · ':'';
+  $('.xp-indice span').textContent=nivel+(actual.numero?'Etapa '+actual.numero:'Paso '+ruta.camino.length);
   mensaje.className='xp-mensaje'+(ruta.fin()?' xp-exito':'');
   if(ruta.fin()){
    mensaje.textContent=(ruta.vuelta?'Cerraste una vuelta':'Completaste el recorrido')+' en «'+actual.nombre+'».';
+   if(ruta.haySubciclo())mensaje.textContent='El recorrido termina en «'+actual.nombre+'». Podés entrar al subciclo.';
    if(ruta.bifurcacion()>=0)mensaje.append(' Podés probar otra rama.');
   }else if(reto){
    mensaje.textContent='¿Qué viene después de «'+actual.nombre+'»? '+(salidas.size>1?'Elegí uno de los '+salidas.size+' caminos posibles.':'Elegí el paso siguiente.');
@@ -297,18 +343,28 @@ export function practicarRuta({dialog,pagina,id,animar,anticipar,volver}){
   }
   $('details').hidden=ruta.camino.length<2;
   if($('details').open)listar();
-  grafico.pintar(ruta,reto);
+  grafico.pintar(ruta,reto||ruta.haySubciclo());
   reproducir();
   if(document.activeElement===cada&&!ruta.fin())return;
-  if(ruta.fin())(otra.hidden?repetir:otra).focus({preventScroll:true});
+  if(!entrar.hidden&&navegacion!=='volver')entrar.focus({preventScroll:true});
+  else if(ruta.fin())(!retomar.hidden?retomar:otra.hidden?repetir:otra).focus({preventScroll:true});
   else if(reto)opciones.firstElementChild.focus({preventScroll:true});
-  else if(!seccion.contains(document.activeElement))paso.focus({preventScroll:true});
+  else if(navegacion||!seccion.contains(document.activeElement))paso.focus({preventScroll:true});
  }
  function listar(){
   $('ol').replaceChildren(...ruta.camino.map(n=>elemento('li','',n.nombre)));
  }
  $('details').ontoggle=()=>{if($('details').open)listar()};
- $('.xp-regresar').onclick=volver;
+ function cambiarNivel(destino){
+  if(!destino)return;
+  const navegacion=destino===ruta.superior?'volver':'entrar';
+  ruta=destino;
+  $('.xp-trayecto').scrollTop=0;
+  pintar(navegacion);
+ }
+ entrar.onclick=()=>cambiarNivel(ruta.entrar());
+ retomar.onclick=()=>cambiarNivel(ruta.superior);
+ regresar.onclick=()=>ruta.superior?cambiarNivel(ruta.superior):volver();
  $('.xp-cerrar').onclick=()=>dialog.close();
  pausa.onclick=()=>{pausado=!pausado;reproducir()};
  paso.onclick=()=>{if(!reto&&!ruta.fin())avanzar(primero(ruta.actual().salidas))};
