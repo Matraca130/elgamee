@@ -1,144 +1,163 @@
-import {detectarTramo,aplicarTramo,aplicarSeleccion,grupoSecuencia} from './mapa-tramo.js?v=varias-2';
-import {find} from './mapa-modelo.js?v=grupos-1';
+import {grupoSecuencia} from './mapa-tramo.js';
+import {find,uid} from './mapa-modelo.js';
+import {guardarSecuencia,intervaloLibre} from './mapa-secuencias-libres.js';
+import {arrastreSecuencia} from './mapa-secuencia-arrastre.js';
 
-export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}){
+export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,editar,redibujar,fallo}){
  const $=selector=>barra.querySelector(selector);
  const visible=id=>document.getElementById('n-'+id);
- const aviso=$('output'),lista=$('.tr-lista'),volver=$('.tr-reiniciar');
- const todo=$('.tr-grupo'),conectar=$('.tr-conectar'),intervalo=$('.tr-intervalo');
- let pagina,ids=[],marcas=[],grupo=[],extremos=false,sobre=null;
- // Los clics aún sin confirmar solo pertenecen a esta pestaña.
+ const aviso=$('output'),lista=$('.tr-lista'),volver=$('.tr-reiniciar'),rutas=$('.tr-rutas');
+ const todo=$('.tr-grupo'),listo=$('.tr-conectar'),borrar=$('.tr-borrar');
+ const modos={clic:$('.tr-clic'),arrastre:$('.tr-arrastre'),intervalo:$('.tr-intervalo')};
+ let pagina,ids=[],marcas=[],grupo=[],modo='clic',sobre=null,idRuta=null;
+ const ruta=()=>pagina?.secuencias?.find(r=>r.id===idRuta);
+ const arrastre=arrastreSecuencia({board,activo:()=>!pagina||modo==='intervalo'?false:modo==='arrastre'?true:'auto',
+  agregar:nuevos=>sumar(nuevos),click:(id,carpeta)=>elegir(find(page(),id),carpeta)});
+
+ // El libro contiene los pasos. En la pestaña sólo se recuerda qué barra
+ // reabrir. También se puede recuperar una selección de la edición anterior.
  const clave=p=>'atlas-seleccion-secuencia-1:'+p.id;
- function guardar(){
-  if(!pagina)return;
+ function recordar(){
   try{
-   if(!ids.length){sessionStorage.removeItem(clave(pagina));return}
-   const padres=ids.map(id=>find(pagina,id)?.parent);
-   sessionStorage.setItem(clave(pagina),JSON.stringify({ids,padres,extremos}));
-  }catch{/* El mapa puede utilizarse aunque el navegador bloquee la sesión. */}
+   if(!idRuta)sessionStorage.removeItem(clave(pagina));
+   else sessionStorage.setItem(clave(pagina),JSON.stringify({idRuta,modo}));
+  }catch{}
  }
  function recuperar(){
   const p=page();
   try{
    const dato=JSON.parse(sessionStorage.getItem(clave(p)));
+   const actual=p.secuencias?.find(r=>r.id===dato?.idRuta);
+   if(actual)return {ids:actual.ids,idRuta:actual.id,modo:dato.modo};
    if(!Array.isArray(dato?.ids)||!dato.ids.length||new Set(dato.ids).size!==dato.ids.length||
     !Array.isArray(dato.padres)||dato.ids.some((id,i)=>!visible(id)||!find(p,id)||find(p,id).parent!==dato.padres[i]))return;
-   return {ids:dato.ids,extremos:dato.extremos===true&&dato.ids.length===1};
-  }catch{return}
+   return {ids:dato.ids,modo:dato.extremos?'intervalo':'clic'};
+  }catch{}
  }
- function limpiar(){
+ function pintar(pasos){
   for(const el of marcas){
    delete el.dataset.trPaso;
    el.removeAttribute('aria-pressed');
   }
   marcas=[];
- }
- function pintar(pasos){
-  limpiar();
   pasos.forEach((id,i)=>{
    const el=visible(id);
-   if(el){
-    el.dataset.trPaso=i+1;
-    el.setAttribute('aria-pressed','true');
-    marcas.push(el);
-   }
+   if(!el)return;
+   el.dataset.trPaso=i+1;
+   el.setAttribute('aria-pressed','true');
+   marcas.push(el);
   });
+ }
+ function mostrarRutas(){
+  const todas=pagina.secuencias||[];
+  rutas.hidden=!todas.length;
+  if(rutas.hidden)return;
+  const nombres=new Map(pagina.nodes.map(n=>[n.id,n.title]));
+  const opciones=[new Option('+ Nueva','')];
+  for(const [i,r] of todas.entries()){
+   const primero=nombres.get(r.ids[0]),ultimo=nombres.get(r.ids.at(-1));
+   const texto=primero+(r.ids.length>1?' → '+ultimo:'')+' ('+r.ids.length+')';
+   opciones.push(new Option((i+1)+'. '+texto,r.id));
+  }
+  rutas.replaceChildren(...opciones);
+  rutas.value=idRuta||'';
+  rutas.title=rutas.selectedOptions[0]?.text||'Elegir secuencia';
  }
  function mostrar(){
   sobre=null;
-  pintar(ids);guardar();
-  const n=ids.length,indice=grupos();
-  const hermanos=n?indice.filhos.get(find(pagina,ids[0]).parent):[];
-  const nivel=new Set(hermanos?.map(t=>t.id));
-  volver.hidden=!n;
-  intervalo.hidden=n>1;
-  intervalo.setAttribute('aria-pressed',String(extremos));
-  lista.hidden=!n||extremos||!ids.every(id=>nivel.has(id));
+  pintar(ids);
+  const n=ids.length,indice=grupos(),primero=n&&find(pagina,ids[0]);
+  volver.hidden=borrar.hidden=!n;
+  for(const [tipo,b] of Object.entries(modos))b.setAttribute('aria-pressed',String(tipo===modo));
+  lista.hidden=!primero?.parent||!ids.every(id=>find(pagina,id)?.parent===primero.parent);
   grupo=grupoSecuencia(pagina,indice,ids);
-  todo.hidden=extremos||grupo.length<2||grupo.length===n;
+  todo.hidden=grupo.length<2||grupo.length===n;
   todo.textContent='Todo el grupo ('+grupo.length+')';
-  if(!todo.hidden)todo.title='Seleccionar las palabras de «'+find(pagina,find(pagina,grupo[0]).parent).title+'» en el orden guardado';
-  conectar.hidden=extremos||n<2;
-  conectar.textContent='Conectar ('+n+')';
-  conectar.setAttribute('aria-label',conectar.textContent);
-  aviso.textContent=extremos?(n?'Elegí el otro extremo':'Elegí el primer extremo'):
-   !n?'Marcá las palabras en orden':n===1?'1 marcada · Elegí la siguiente':n+' marcadas · Seguí o conectá';
+  mostrarRutas();
+  const ayuda=modo==='intervalo'?(n?'Elegí hasta dónde':'Elegí el inicio y el final'):
+   modo==='arrastre'?'Pasá por las palabras sin soltar':n?'Seguí o tocá un paso para quitarlo':'Tocá las palabras en orden';
+  aviso.textContent=(n?n+(n===1?' paso':' pasos')+' · ':'')+ayuda;
+  const estado=$('.tr-estado');
+  estado.hidden=!n;
+  estado.textContent=fallo?.()?'Sin guardar':'Guardado local';
+  estado.classList.toggle('tr-error',!!fallo?.());
  }
- function activar(iniciales=[],intervaloActivo=false){
-  // Los accesos antiguos pasan un nodo o null para elegir dos extremos.
-  pagina=page();extremos=!Array.isArray(iniciales);
-  ids=extremos?(iniciales?[iniciales.id]:[]):[...iniciales];
-  if(Array.isArray(iniciales))extremos=intervaloActivo&&ids.length===1;
-  board.classList.add('tr-activo');barra.hidden=false;
-  if(!disponible())return;
-  mostrar();board.focus({preventScroll:true});
- }
- function cancelar(){
-  limpiar();ids=[];guardar();grupo=[];sobre=pagina=null;extremos=false;barra.hidden=true;
-  board.classList.remove('tr-activo');
- }
- // Mantener los números al redibujar la misma página. No reutilizar una
- // selección si se eliminó una palabra o se movió a otro tema al sincronizar.
  function vigente(){
   const actual=page();
   if(!pagina||pagina.id!==actual.id)return false;
-  if(ids.some(id=>!find(actual,id)||find(actual,id).parent!==find(pagina,id)?.parent))return false;
   pagina=actual;
+  if(!idRuta)return true;
+  const actualizada=ruta();
+  if(!actualizada)return false;
+  ids=[...actualizada.ids];
   return true;
  }
- // La visibilidad sólo se comprueba después de reconstruir las etiquetas.
- // Un grupo entero puede incluir hijos que ya estaban plegados al marcarlo.
- function disponible(){
-  if(!pagina)return false;
-  if(!vigente()){salir();return false}
-  if(ids.some(id=>!visible(id)&&(extremos||marcas.some(el=>el.dataset.id===id)))){
-   salir();notify('Una palabra marcada ya no está visible. Volvé a elegir el recorrido.');
-   return false;
-  }
-  return true;
- }
- function confirmar(fin){
-  if(!disponible())return;
-  if(fin&&(!find(pagina,fin)||!visible(fin))){mostrar();return}
-  if(!fin&&ids.length<2)return;
-  let tramo;
-  sobre=null;
+ function cambiar(pasos){
+  if(!vigente()){salir();return}
+  const anterior=idRuta;
+  idRuta=pasos.length?anterior||uid():null;
   try{
-   commit(()=>{tramo=fin?aplicarTramo(pagina,ids[0],fin):aplicarSeleccion(pagina,ids)});
-  }catch(err){mostrar();notify(err.message);return}
-  salir();board.focus({preventScroll:true});
-  notify(tramo.ids.length+' etapas conectadas en «'+tramo.ancla.title+'».');
+   commit(()=>guardarSecuencia(pagina,idRuta||anterior,pasos),false);
+  }catch(err){idRuta=anterior;notify(err.message);return}
+  if(!vigente()){salir();return}
+  if(!idRuta)ids=[];
+  recordar();mostrar();redibujar?.();
  }
+ function activar(iniciales=[],tipo='clic',existente=null){
+  pagina=page();
+  modo=Object.hasOwn(modos,tipo)?tipo:'clic';
+  idRuta=existente;
+  ids=[];
+  if(!vigente()){salir();return}
+  board.classList.add('tr-activo');barra.hidden=false;
+  if(!idRuta&&iniciales.length)cambiar(iniciales);
+  else{recordar();mostrar();redibujar?.()}
+  board.focus({preventScroll:true});
+ }
+ function cancelar(){
+  arrastre.cancelar();
+  const misma=pagina?.id===page().id;
+  pintar([]);ids=[];idRuta=null;
+  if(pagina)recordar();
+  grupo=[];sobre=pagina=null;modo='clic';barra.hidden=true;
+  board.classList.remove('tr-activo');
+  if(misma)redibujar?.();
+ }
+ function confirmar(){
+  salir();board.focus({preventScroll:true});
+ }
+ function sumar(nuevos){
+  if(!vigente()){salir();return}
+  const pasos=[...new Set([...ids,...nuevos])];
+  if(pasos.length!==ids.length)cambiar(pasos);
+ }
+ const hasta=id=>intervaloLibre(pagina,grupos(),grafo?.(),ids.at(-1),id);
  function elegir(n,carpeta=false){
-  if(!n||!disponible())return;
-  n=find(pagina,n.id);
-  if(!n||!visible(n.id)){mostrar();return}
-  if(extremos&&ids.length&&ids[0]!==n.id)return confirmar(n.id);
-  if(!extremos&&!n.parent&&ids.length)return notify('El título central no es una etapa.');
-  if(!extremos&&(carpeta||!n.parent)){
+  if(!n||!vigente())return;
+  if(!find(pagina,n.id)||!visible(n.id)){mostrar();return}
+  if(modo==='intervalo'&&ids.length&&ids.at(-1)!==n.id){
+   sumar(hasta(n.id));return;
+  }
+  if(modo==='clic'&&carpeta){
    const miembros=grupoSecuencia(pagina,grupos(),[n.id]);
-   if(miembros.length<2)return notify('Elegí al menos dos palabras del grupo.');
-   ids=miembros;
-  }else if(ids.includes(n.id))ids=ids.filter(id=>id!==n.id);
-  else ids.push(n.id);
-  mostrar();
+   if(miembros.length)return sumar(miembros);
+  }
+  if(ids.includes(n.id))cambiar(ids.filter(id=>id!==n.id));
+  else sumar([n.id]);
  }
  function repintar(){
-  if(!disponible())return;
+  if(!pagina)return;
+  if(!vigente()){salir();return}
   const id=sobre;
   mostrar();
-  if(!extremos||!ids.length||!id||id===ids[0]||!visible(id)||!find(pagina,id))return;
+  if(modo!=='intervalo'||!ids.length||!id||id===ids.at(-1)||!visible(id)||!find(pagina,id))return;
   sobre=id;
-  try{
-   const tramo=detectarTramo(pagina,ids[0],id);
-   pintar(tramo.ids);
-   aviso.textContent=tramo.ids.length+' etapas · '+find(pagina,tramo.ids[0]).title+' → '+find(pagina,tramo.ids.at(-1)).title;
-  }catch{
-   pintar(ids);aviso.textContent='Elegí otro extremo de la misma rama';
-  }
+  const pasos=[...new Set([...ids,...hasta(id)])];
+  pintar(pasos);
+  aviso.textContent=pasos.length+' pasos · '+find(pagina,ids.at(-1)).title+' → '+find(pagina,id).title;
  }
  function anticipar(e){
-  if(!extremos||!ids.length||e.buttons)return;
+  if(modo!=='intervalo'||!ids.length||e.buttons)return;
   const id=e.target.closest('.node')?.dataset.id;
   if(sobre===id)return;
   sobre=id;repintar();
@@ -146,14 +165,18 @@ export function tramoEnMapa({board,barra,page,grupos,commit,notify,salir,editar}
  board.addEventListener('pointerover',anticipar);
  board.addEventListener('focusin',anticipar);
  board.addEventListener('pointerleave',()=>{if(sobre)mostrar()});
- volver.onclick=()=>activar();
- intervalo.onclick=()=>{extremos=!extremos;mostrar()};
- todo.onclick=()=>{ids=grupo;mostrar();board.focus({preventScroll:true})};
- conectar.onclick=()=>confirmar();
- lista.onclick=()=>{
-  if(!ids.length||!disponible())return;
-  const n=find(pagina,ids[0]),seleccion=ids.length>1?ids:undefined;
-  salir();editar(n,seleccion);
+ for(const [tipo,b] of Object.entries(modos))b.onclick=()=>{
+  arrastre.cancelar();modo=tipo;recordar();mostrar();board.focus({preventScroll:true});
  };
- return {activar,cancelar,elegir,confirmar,vigente,repintar,recuperar};
+ rutas.onchange=()=>activar([],modo,rutas.value||null);
+ volver.onclick=()=>cambiar(ids.slice(0,-1));
+ borrar.onclick=()=>{cambiar([]);notify('Secuencia eliminada. Podés deshacer con Ctrl+Z o ⌘Z.')};
+ todo.onclick=()=>{cambiar(grupo);board.focus({preventScroll:true})};
+ listo.onclick=confirmar;
+ lista.onclick=()=>{
+  if(!vigente()||!ids.length)return;
+  const n=find(pagina,ids[0]),seleccion=ids.slice(),id=idRuta;
+  salir();editar(n,seleccion,false,id);
+ };
+ return {activar,cancelar,elegir,confirmar,vigente,repintar,recuperar,ocupado:arrastre.ocupado,activa:()=>idRuta};
 }

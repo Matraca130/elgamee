@@ -1,9 +1,9 @@
 {
-  "sourceCommit": "c976fe91beabeec9815bb983812028c99dc2584e",
-  "previousIntegratedSourceCommit": "5b69b87d8102244f7031740e6e939b95efdd4dfb",
-  "siteVersion": 119,
-  "siteSourceCommit": "72973398159bd8c31fbc23d187ca6c0a62692ed0",
-  "mapEdition": "1ec23e6118c1",
-  "mapSha256": "1ec23e6118c1d11e6db5e9eac5d3103884bc8cd59d59c9a446b127ef1da7f610",
+  "sourceCommit": "2294ae5329a7288eb0b3b2f1c0aac62738d14978",
+  "previousIntegratedSourceCommit": "c976fe91beabeec9815bb983812028c99dc2584e",
+  "siteVersion": 120,
+  "siteSourceCommit": "4e8464451c917b254543664029c5a2a550b9e107",
+  "mapEdition": "a66668ae0905",
+  "mapSha256": "a66668ae09053cd71275c1994effdde0cb26a4a27a0b033785ccd253850345a1",
   "launcherSha256": "868440501115f940433b539248b707f0c053865067f3f1347d43106d0c1b86cf"
 }

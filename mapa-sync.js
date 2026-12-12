@@ -19,7 +19,7 @@ const assinaturas=(rows,id)=>rows.map(row=>[id(row),fingerprint(row)]);
 const chaveElo=({a,b})=>a+':'+b;
 const hashNo=({id,completo,dx,dy,route,ciclo,textSize,...node})=>fingerprint(node);
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
-function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],...mapa}){
+function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],secuencias=[],...mapa}){
  const rotas={};
  if(mapa.links)mapa.links=mapa.links.map(({route,...link})=>{
   if(route)rotas[chaveElo(link)]=route;
@@ -29,6 +29,7 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
   mapa:fingerprint(mapa),study:fingerprint(study),explanation:fingerprint(explanation),
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
+  secuencias:assinaturas(secuencias,etapaId),
   rotas,
   nodes:nodes.map(node=>{
    const {id,completo,dx=0,dy=0,route,ciclo,textSize}=node;
@@ -100,6 +101,24 @@ function combinarCiclo(base,local,remote,renomeados){
  if(enlaces.some(e=>!ids.has(e.de)||!ids.has(e.a)))return;
  return {etapas,enlaces};
 }
+// Cada caminho é independente. A ordem dos passos de um mesmo caminho
+// é indivisível, inclusive quando uma das abas o apagou.
+function combinarSequencias(base=[],local=[],remote=[],renomeados){
+ const antes=new Map(base),esq=new Map(),dir=new Map(remote.map(s=>[s.id,s]));
+ for(const s of local){
+  const ids=renomeados.size?s.ids.map(id=>renomeados.get(id)??id):s.ids;
+  esq.set(s.id,ids===s.ids?s:{...s,ids});
+ }
+ const resultado=[];
+ for(const id of new Set([...dir.keys(),...esq.keys()])){
+  const a=esq.get(id),b=dir.get(id);
+  const src=origem(antes.get(id)??null,fingerprint(a),fingerprint(b));
+  if(!src)return;
+  const item=src==='local'?a:b;
+  if(item)resultado.push(item);
+ }
+ return resultado;
+}
 // Cada tópico ou trecho pode ser resolvido separadamente. Uma marca que já
 // existia na base só permanece se os dois dispositivos ainda a mantiverem.
 function mergeOlvidos(base=[],local=[],remote=[],renomeados){
@@ -124,7 +143,8 @@ function acrescentar(base,local,remote,renomeados){
  const usados=new Set(local.nodes.slice(n).map(node=>node.id));
  const marcados=new Set([...(local.olvidos||[]),...(remote.olvidos||[])].map(item=>item.topic));
  // A escolha do pai também determina a qual ramo pertence uma marca.
- for(const {nodes} of [local,remote]){
+ for(const {nodes,secuencias=[]} of [local,remote]){
+  for(const s of secuencias)for(const id of s.ids)marcados.add(id);
   for(const n of nodes){
    if(n.ciclo)for(const etapa of n.ciclo.etapas)marcados.add(etapa.id);
    if(n.correccionId)marcados.add(n.correccionId);
@@ -283,6 +303,10 @@ function conciliar(base,local,remote){
  if(olvidos.some(item=>!seen.has(item.topic)))return;
  if(olvidos.length)result.olvidos=olvidos;
  else delete result.olvidos;
+ const secuencias=combinarSequencias(base.secuencias,local.secuencias,remote.secuencias,renomeados);
+ if(!secuencias||secuencias.some(s=>s.ids.some(id=>!seen.has(id))))return;
+ if(secuencias.length)result.secuencias=secuencias;
+ else delete result.secuencias;
  if(result.links.some(e=>!seen.has(e.a)||!seen.has(e.b))||
     result.memory?.some(row=>seen.has(row.id)||(row.topic&&!seen.has(row.topic))))return;
  // Uma bandeira usada no novo par pode ter sido removida ou movida em outro dispositivo.

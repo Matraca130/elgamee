@@ -19,10 +19,10 @@ import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
 import {camadaGrupos} from './mapa-contorno.js?v=entrar-1';
 import {caja} from './mapa-recorrido.js?v=pasillos-1';
-import {planDeRutas} from './mapa-rutas-limpias.js?v=pasillos-1';
+import {planDeRutas} from './mapa-rutas-limpias.js?v=libres-1';
 import {conexiones,apuntar} from './mapa-enlaces.js?v=cruces-1';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
-import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js';
+import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js?v=libres-1';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
 import {agruparVarias} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais,sinalGrupo,realceGrupos,resumoGrupo} from './mapa-grupo-visual.js';
@@ -34,16 +34,17 @@ import {editorCiclo} from './mapa-ciclo.js?v=escala-1';
 import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
 import {tempoDeEstudo} from './mapa-tempo.js';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
-import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=versoes-1';
+import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=libres-1';
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=ficha-1';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=grupos-1';
-import {createMapSync} from './mapa-sync.js?v=ficha-1';
+import {createMapSync} from './mapa-sync.js?v=libres-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=barra-1';
 import {borradoDoble,teclaBorrar} from './mapa-borrar.js?v=varias-1';
 import {seleccionMultiple} from './mapa-multiple.js?v=varias-2';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=continuidad-3';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=libres-1';
+import {dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=entrar-1';
 import {memoria} from './mapa-memoria.js?v=tela-1';
@@ -56,7 +57,7 @@ import {abrirChat,temConversaLocal} from './mapa-chat.js?v=estado-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=estado-1';
 import {ondaBranca} from './mapa-plasma.js';
 import {installEffects,coresDoMapa,branchLight,celebrate,syncPhase} from './mapa-efeitos.js?v=barra-1';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=tamano-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,connect,outline,readBook,layout} from './mapa-modelo.js?v=libres-1';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -549,7 +550,7 @@ function selectEdge(edge){
  const sep=manual?' ⇢ ':' → ';
  label.textContent=corto(origen.title)+sep+corto(destino.title);
  label.title=origen.title+sep+destino.title;
- edgeBar.querySelector('[data-do="edit-edge"]').textContent=edge.item.ciclo?'Editar ciclo':'Trazado';
+ edgeBar.querySelector('[data-do="edit-edge"]').textContent=info.secuencia?'Editar secuencia':edge.item.ciclo?'Editar ciclo':'Trazado';
  edgeBar.hidden=false;
 }
 function edgeAction(erase){
@@ -560,7 +561,8 @@ function edgeAction(erase){
  if(!info)return;
  const {origen,destino,manual,ancla}=info;
  if(!erase){
-  if(edge.item.ciclo)ciclos.abrir(find(p,edge.node));
+  if(info.secuencia)iniciarTramo([],'clic',info.secuencia.id);
+  else if(edge.item.ciclo)ciclos.abrir(find(p,edge.node));
   else editRoute(origen,manual||destino);
   return;
  }
@@ -568,7 +570,7 @@ function edgeAction(erase){
  if($('#saved').classList.contains('warn'))return;
  const aparte=ancla&&p.links.some(({a,b})=>a===origen.id&&b===destino.id||a===destino.id&&b===origen.id);
  notify(aparte?'Flecha borrada. Se conserva la conexión manual.':
-  manual||ancla?'Flecha borrada. Podés deshacer con Ctrl+Z o ⌘Z.':'Línea oculta. Usá Conectar para volver a mostrarla.');
+  manual||ancla||info.secuencia?'Flecha borrada. Podés deshacer con Ctrl+Z o ⌘Z.':'Línea oculta. Usá Conectar para volver a mostrarla.');
 }
 function editRoute(node,link){
  if(!node)return;
@@ -717,6 +719,7 @@ function drawEdges(){
   trazos.manual(a,b,d);
   target(d,a,link,'#d9d1ff');
  }
+ dibujarSecuencias({p:page(),graph,compact,plan,trazos,target,activa:tramo.activa()});
  // Las referencias a respuestas correctas no son flechas de la estructura.
  for(const q of graph.visible){
   if(!q.n.correccionId)continue;
@@ -1037,12 +1040,15 @@ board.addEventListener('pointerover',e=>{
 });
 board.addEventListener('pointerleave',()=>grupo.prever());
 const tramo=tramoEnMapa({
- board,barra:$('#tramo-bar'),page,grupos:()=>grupos,commit,editar:secuencia,salir:()=>setTool('select'),
+ board,barra:$('#tramo-bar'),page,grupos:()=>grupos,grafo:()=>graph,editar:secuencia,salir:()=>setTool('select'),
+ // Los pasos no cambian tamaños ni posiciones. Conservar la captura, el foco y el zoom.
+ commit:change=>registrarCambio(change),redibujar:()=>{drawEdges();drawMini()},
+ fallo:()=>!!$('#saved').dataset.falhaLocal,
  notify:msg=>{if(!$('#saved').dataset.falhaLocal)notify(msg)}
 });
-function iniciarTramo(ids=[],intervalo=false){
+function iniciarTramo(ids=[],modo='clic',idRuta=null){
  titles.finish(true);flushTitle();memory.lists.cancel();recent=null;
- choose(null);setTool('tramo');tramo.activar(ids,intervalo);
+ choose(null);setTool('tramo');tramo.activar(ids,modo,idRuta);
 }
 function iniciarMultiple(n){
  const previo=selected();
@@ -1280,6 +1286,7 @@ function chat(request){
     const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
     p.nodes=copia.nodes;p.links=copia.links;p.memory=copia.memory;
     ubicarNuevas(p,anteriores,graph,compact);
+    if(copia.secuencias)p.secuencias=copia.secuencias;else delete p.secuencias;
     if(copia.olvidos)p.olvidos=copia.olvidos;else delete p.olvidos;
     chosen=id;
    });
@@ -1347,7 +1354,8 @@ function help(){
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
   <p>Em <b>Efeitos</b>, personalize as cores, os formatos e as animações. A estrela <b>Brilho contínuo</b> destaca a palavra em amarelo. Ao guardá-la também em <b>Memória</b>, ela fica turquesa no mapa e ganha uma estrela na lista. Toque novamente para remover o brilho.</p>
-  <p>Em <b>Secuencia</b>, clique nas palavras na ordem desejada. Clique de novo para retirar uma palavra. Use <b>Todo el grupo</b> para marcar o conjunto ou traga a seleção de <b>Várias</b>. Confira os números e clique em <b>Conectar</b>. Para ligar um trecho pelos extremos, escolha <b>Intervalo</b>. <b>Desfazer</b> reverte a sequência inteira. Com <b>+ Etapa</b>, escreva direto no mapa. <kbd>Enter</kbd> continua a sequência e <kbd>Tab</kbd> abre um detalhe do passo.</p>
+  <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
+  <p>Para corrigir a ordem, use <b>Una a una</b> e clique de novo para retirar uma palavra. Reabra pelo seletor de sequências ou clique numa seta e em <b>Editar secuencia</b>. <b>Todo el grupo</b> inclui o grupo inteiro. Para alinhar irmãos como etapas de um ciclo, use <b>En columna</b>.</p>
   <p>Para escrever dentro de um grupo, passe o mouse sobre o nome e clique no <b>+</b> da mesma cor. Para incluir uma palavra existente, arraste-a até o contorno acender e solte. <kbd>Esc</kbd> cancela o arraste e <b>Desfazer</b> restaura o ramo.</p>
   <p>Em <b>Agrupar</b> ou <kbd>G</kbd>, clique nas palavras ou arraste um retângulo. <b>Daqui em diante</b> marca as próximas do mesmo ramo. Com <b>Intervalo</b>, clique na primeira e na última palavra. Em <b>Novo grupo</b>, confira a miniatura e clique em <b>Criar grupo</b>. O nome é opcional. Para mover para uma palavra do mapa, escolha <b>Usar existente</b>, clique nela e confirme em <b>Agrupar aqui</b>. Para mover o grupo inteiro, arraste o contorno, a alça de seis pontos ou a etiqueta colorida. As palavras continuam editáveis. A pasta mostra o código do grupo e quantos ramos entraram. Cada palavra agrupada tem o mesmo código e cor. Passe o mouse sobre ela para ver os nomes juntos. <b>Várias</b> também permite agrupar a seleção. <kbd>Esc</kbd> cancela. Para mover um ramo, segure <kbd>Shift</kbd> e arraste até outro tema.</p>
   <p><b>Arraste</b> um tópico para mover o ramo ou o fundo para navegar. Use a roda ou dois dedos para ajustar o zoom.</p>
@@ -1393,13 +1401,13 @@ function guardarGrupo(p,ids,opciones){
  for(const item of [destino,...g.ramos])graph.map.get(item.id)?.el?.classList.add('g-recebido');
  if(!$('#saved').dataset.falhaLocal)notify(resumoGrupo(g));
 }
-function secuencia(n,marcadas,desdeCiclo=false){
+function secuencia(n,marcadas,desdeCiclo=false,idRuta=null){
  if(!n||draft)return;
  titles.finish(true);memory.lists.cancel();recent=null;setTool('select');
  const p=page();
  let confirmado=false;
  if(marcadas)box.addEventListener('close',()=>{
-  if(!confirmado&&page()===p)iniciarTramo(marcadas);
+  if(!confirmado&&page()===p)iniciarTramo(marcadas,'clic',idRuta);
  },{once:true});
  ordenarEnMapa({p,n,box,modal,escape,marcadas,guardar:(ancla,ids,cerrar)=>{
   if(p!==page()||find(p,ancla.id)!==ancla)throw Error('El mapa cambió. Volvé a abrir Secuencia.');
@@ -1409,7 +1417,11 @@ function secuencia(n,marcadas,desdeCiclo=false){
    return;
   }
   if(desdeCiclo)autoFit=false;
-  commit(()=>{ordenarSecuencia(p,ancla,ids,cerrar);chosen=null},!desdeCiclo,false,ancla.id);
+  commit(()=>{
+   ordenarSecuencia(p,ancla,ids,cerrar);
+   if(idRuta)guardarSecuencia(p,idRuta,[]);
+   chosen=null;
+  },!desdeCiclo,false,ancla.id);
   confirmado=true;
   if(!$('#saved').dataset.falhaLocal)notify(ids.length===1?'Primera etapa lista. Tocá + Etapa para seguir.':ids.length+' etapas conectadas en orden.');
  }});
@@ -1469,8 +1481,7 @@ function act(key,anchor){
   case 'routes':editRoute(n);break;
   case 'tramo':iniciarTramo();break;
   case 'secuencia':
-   if(!n||!n.parent||esCiclo(n))secuencia(n);
-   else iniciarTramo([n.id]);
+   iniciarTramo(n?[n.id]:[]);
    break;
   case 'siguiente':{
    if(!n||draft)break;
@@ -1933,6 +1944,7 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest('#teclas-nodo,textarea,input,select,[contenteditable=true],.bc-ramo,.marcar-tema,.marcar-ficha,.repetir-onda,.flag,.miss-node,.cor-vinculo,.memory-point'))return;
  if(selectedEdge&&e.key==='Escape'){e.preventDefault();clearEdge();board.focus({preventScroll:true});return}
  if(tool==='tramo'){
+  if(e.target.closest('#tramo-bar select'))return;
   if(e.key==='Escape'){e.preventDefault();setTool('select');board.focus({preventScroll:true});return}
   if(['Enter',' '].includes(e.key)&&e.target.closest('.node')){
    e.preventDefault();if(!e.repeat)tramo.elegir(find(page(),e.target.closest('.node').dataset.id));return;
@@ -2184,7 +2196,7 @@ function refreshBook(next,antes=book.current){
  keepDraftVisible();
 }
 function ocupado(){
- return !!gesture||apunte.ocupado()||pendingTitle||!$('#map-title-editor').hidden||
+ return !!gesture||apunte.ocupado()||tramo.ocupado()||pendingTitle||!$('#map-title-editor').hidden||
   document.querySelector('dialog[open]:not(#catalogo-estudio)')||
   document.activeElement?.matches('textarea:not([readonly]),[contenteditable=true]');
 }
@@ -2249,7 +2261,7 @@ sync=estatico?null:createMapSync({
  paused:()=>desconectado,
  getBook:()=>libroCompleto(book),
  canWriteMeta:()=>!$('#saved').dataset.falhaLocal,
- movendo:()=>!!lecturaPendiente||!!gesture?.n||!!gesture?.bloco||apunte.ocupado()||pendingTitle,
+ movendo:()=>!!lecturaPendiente||!!gesture?.n||!!gesture?.bloco||apunte.ocupado()||tramo.ocupado()||pendingTitle,
  editando:()=>!!draft||!!correccion.origen()||(box.open&&!!box.querySelector('#secuencia,#error-panel'))||
   !$('#map-title-editor').hidden||!!document.activeElement?.matches('textarea:not([readonly]):not([data-mc]),[contenteditable=true]')||
   !!document.querySelector('dialog[open] form input:not([type=hidden]):focus,dialog[open] [data-mc=plan]:not([hidden])'),
@@ -2274,7 +2286,7 @@ if(!loadError&&!location.search){
   }
  }else{
   const marcas=tramo.recuperar();
-  if(marcas)iniciarTramo(marcas.ids,marcas.extremos);
+  if(marcas)iniciarTramo(marcas.ids,marcas.modo,marcas.idRuta);
  }
 }
 if(!loadError)sync?.start();
