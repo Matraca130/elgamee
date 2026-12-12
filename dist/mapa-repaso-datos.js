@@ -46,6 +46,7 @@ export const repasos={
 };
 export const esRepaso=tema=>entradas.has(tema);
 export function temaDeFicha(p){
+ if(p.libre===true)return;
  if(p.personaje)return temaPersonaje(p.personaje);
  const nombre=p.nodes?.[0]?.title||'';
  const coincidencia=temaTitulo(nombre);

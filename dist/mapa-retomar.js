@@ -31,7 +31,7 @@ export function retomada(storage){
  }
  function abrir(livro,destino){
   const direta=destino&&(livro.pages.find(p=>p.id===destino)||
-   indiceFichas(livro.pages).get(destino)||livro.pages.find(p=>p.avatar===destino));
+   indiceFichas(livro.pages).get(destino)||livro.pages.find(p=>!p.libre&&p.avatar===destino));
   if(direta){escolher(direta);return direta}
   return localizarFicha(livro,inicial);
  }

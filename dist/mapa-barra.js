@@ -4,7 +4,7 @@ import {icon} from './mapa-icones.js';
 const key='atlas-mapa-atalhos-1';
 const shortcuts={
  keywords:['eye','Palavras-chave'],search:['search','Buscar no mapa'],focus:['fit','Modo foco'],
- list:['layout','Mis mapas'],new:['plus','Nova página'],effects:['orbit','Efeitos'],full:['full','Tela cheia']
+ list:['layout','Mis mapas'],new:['plus','Mapa libre'],effects:['orbit','Efeitos'],full:['full','Tela cheia']
 };
 const defaults=['keywords','search','focus'];
 export function lerAtalhos(raw){

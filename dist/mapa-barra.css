@@ -173,3 +173,22 @@ body.map-immersive:has(#saved[data-falha-local],#saved[data-sync=conflict],#save
 @media(max-width:355px){
  #map-grid .mp-grupo{font-size:.8rem;padding:6px;gap:3px}
 }
+
+/* Acceso a un mapa independiente desde el selector y la galería. */
+.map-picker-nav button{gap:5px;padding-inline:5px;font-size:.875rem}
+#map-picker .crear-libre,#catalogo-estudio .crear-libre{
+ color:#9af2df;background:#153637;box-shadow:inset 0 0 0 1px #32665f;white-space:nowrap
+}
+#catalogo-estudio .crear-libre{min-height:42px;padding-inline:14px}
+#map-picker .crear-libre svg,#catalogo-estudio .crear-libre svg{color:inherit;width:18px}
+#map-picker .crear-libre:is(:hover,:focus-visible),#catalogo-estudio .crear-libre:is(:hover,:focus-visible){
+ background:#20504f;color:white
+}
+#saved[data-sync=signin]:not(.warn) svg{color:#77d4b8}
+#nuevo-libre p{margin:12px 0 0}
+@media(max-width:380px){
+ .map-picker-nav{flex-wrap:wrap}
+ .map-picker-nav .crear-libre{flex-basis:100%}
+ #catalogo-estudio .ce-controles:has(.crear-libre:not([hidden])){flex-wrap:wrap}
+ #catalogo-estudio .ce-controles .crear-libre{flex-basis:100%}
+}

@@ -8,7 +8,21 @@ import {abrirPractica} from './mapa-digitar-practica.js';
 
 // Sólo editores del mapa. Quedan fuera búsquedas, respuestas de examen y chats.
 const editores='#map-title-editor,#fast-words,#speech,#pl-palabra,#pl-significado,#box #title,#box #note,#bio-ciclo #bc-nueva,#bio-ciclo input[data-campo],#bio-ciclo textarea[data-campo],#error-valor,textarea.memo-text';
-const controles='#selection,#puntos-libres button,#teclas-nodo,#atajos-nodo,#tramo-bar,#mini,#ba-botao,.shelf.tools,.shelf.zoom,#fx-panel,#multi-bar,#pages,body>header';
+const controles='#selection,#puntos-libres button,#teclas-nodo,#atajos-nodo,#tramo-bar,#mini,#ba-botao,.shelf.tools,.shelf.zoom,#fx-panel,#multi-bar,#pages,body>header,#edge-actions,#ex-flotante,#notice,#memo-pop';
+// El panel lateral no usa <dialog>. La fila incluye tanto la palabra como
+// Agregar. Reservarla entera evita medir cada tecla del teclado en pantalla.
+const laterales='#recall .rec-head,#rec-nav,#recall .memo-row:focus-within,#recall .sheet-head,#explain .ex-row,#explain .ex-keys-top,#explain .ex-actions,#explain .rec-title,#explain textarea,#pin-speech,#review,#ex-keyboard,#ex-found,#ex-target,#ex-feedback,#ex-help,#rec-resize';
+export function obstaculosEditor(campo,boton,raiz=document){
+ const dialog=campo.closest('dialog'),panel=campo.closest('#recall');
+ const selector=dialog?'input,textarea,button,select,summary':controles+','+(panel?laterales:'#recall');
+ const barras=[];
+ for(const el of (dialog||raiz).querySelectorAll(selector)){
+  if(el===boton||el===campo||el.hidden)continue;
+  const r=el.getBoundingClientRect();
+  if(r.width&&r.height)barras.push(r);
+ }
+ return barras;
+}
 export function fragmentoActivo(campo){
  const s=campo.value||'',pos=campo.selectionStart??s.length;
  const fin=pos+(s.slice(pos,pos+120).match(/^[\p{L}\p{M}\p{N}]+/u)?.[0].length||0);
@@ -65,12 +79,9 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
     cajas.push({left:r.left+q.left,top:r.top+q.top,right:r.left+q.right,bottom:r.top+q.bottom});
    }
   }
-  const f=campo.getBoundingClientRect(),barras=[];
-  for(const el of (dialog||document).querySelectorAll(dialog?'input,textarea,button':controles)){
-   if(el===b||el===campo||el.hidden)continue;
-   const r=el.getBoundingClientRect();
-   if(r.width&&r.height)barras.push(r);
-  }
+  const f=campo.getBoundingClientRect(),barras=obstaculosEditor(campo,b);
+  const panel=campo.closest('#recall');
+  if(panel)cajas.push(panel.getBoundingClientRect());
   const p=posicionTrazo({campo:f,limites,obstaculos:[...barras,...cajas],anterior})||
    posicionTrazo({campo:f,limites,obstaculos:barras,anterior});
   if(!p){b.hidden=true;return}
@@ -81,6 +92,7 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
  function medir(){if(campo&&!frame&&!modal)frame=requestAnimationFrame(ubicar)}
  function digitar(el){
   if(!activo||!indice.ativo()||!el?.matches?.(editores)||modal||escribiendo)return;
+  if(el.hasAttribute('data-titulo-libre'))return terminar();
   const texto=fragmentoActivo(el);
   if(!texto.trim())return terminar();
   const t=consultar({title:texto.trim()});
@@ -89,6 +101,8 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
    terminar();canto.limpar();
    campo=el;(el.closest('dialog[open]')||document.body).append(b);
    trazo=crearTrazo(lienzo);tamano.observe(campo);
+   const panel=el.closest('#recall');
+   if(panel)for(const item of panel.querySelectorAll('.ex-row,.ex-actions,#ex-keyboard,#ex-found,#ex-target'))tamano.observe(item);
   }
   medir();
   const mover=movimiento();

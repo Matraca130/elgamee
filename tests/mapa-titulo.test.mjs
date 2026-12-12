@@ -10,6 +10,7 @@ function setup(t){
  const saves=[],events={},warnings=[];
  const input={
   style:{setProperty(){}},setAttribute(k,v){this[k]=v},
+  toggleAttribute(k,on){if(on)this[k]="";else delete this[k]},
   select(){this.selected=true;this.setSelectionRange(0,this.value.length,'none')},
   setSelectionRange(start,end,direction){
    this.selectionStart=start;this.selectionEnd=end;this.selectionDirection=direction;
@@ -199,4 +200,16 @@ test('el cierre tardío de una animación no altera el editor reciclado para otr
  press('Escape');
  assert.equal(rootOf(p).title,'Tema');assert.equal(node.title,'Ramo');
  assert.deepEqual(saves,[]);
+});
+
+test('El editor deja las animaciones de palabras activas al salir del título de un mapa libre',t=>{
+ const {edit,node,input,p}=setup(t);
+ p.libre=true;
+ edit.start(rootOf(p));
+ assert.ok(Object.hasOwn(input,'data-titulo-libre'));
+ edit.start(node);
+ assert.ok(!Object.hasOwn(input,'data-titulo-libre'));
+ p.libre=false;
+ edit.start(rootOf(p));
+ assert.ok(!Object.hasOwn(input,'data-titulo-libre'));
 });

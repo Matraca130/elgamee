@@ -48,7 +48,7 @@ export function palabrasDeBusqueda(texto){
 }
 const tituloBase=t=>t.replace(/(?:\s*(?:[·–-]\s*c[oó]pia(?:\s+\d+)?|\(c[oó]pia[^)]*\)))+\s*$/iu,'').trim();
 
-// Sólo coincidencias de título completo para páginas libres. Una búsqueda
+// Sólo coincidencias de título completo para páginas anteriores. Una búsqueda
 // parcial sí puede usar los alias más amplios del catálogo.
 const alias={
  'trypanosoma-cruzi-tripomastigota':['Chagas','Tripanosoma cruzi','T. cruzi'],
@@ -119,6 +119,7 @@ export function formaPorTitulo(titulo){
 export function indiceDeMapas(paginas){
  const areas=[{id:'virus',titulo:'Virus',unidades:[]},{id:'parasitos',titulo:'Parásitos',unidades:[]}];
  const porUnidad=new Map(),porId=new Map(),otros=[];
+ const libres=[],ultimoPorNombre=new Map();
  function agregar(unidad,id,nombre,ficha,texto){
   const item={id,nombre,ficha,paginas:[],texto:normalizar([nombre,unidad?.titulo,unidad?.numero,texto].join(' '))};
   (unidad?.items||otros).push(item);porId.set(id,item);
@@ -133,7 +134,22 @@ export function indiceDeMapas(paginas){
    [b.area,b.titulo,...(alias[c.id]||[]),...c.formas.map(f=>f.busqueda)].join(' '));
  }
  for(const p of paginas){
-  const titulo=rootOf(p).title,base=tituloBase(titulo)||titulo,clave=normalizar(base);
+  const titulo=rootOf(p).title;
+  // Un mapa creado como libre conserva su propia entrada incluso al llamarse
+  // igual que una ficha. El número distingue homónimos sin alterar el título.
+  if(p.libre===true){
+   const texto=normalizar(titulo);
+   const item={id:'mapa-libre-'+p.id,nombre:titulo,ficha:null,paginas:[p],texto};
+   const anterior=ultimoPorNombre.get(texto);
+   if(anterior){
+    anterior.numero??=1;
+    item.numero=anterior.numero+1;
+   }
+   ultimoPorNombre.set(texto,item);
+   libres.push(item);
+   continue;
+  }
+  const base=tituloBase(titulo)||titulo,clave=normalizar(base);
   // Las notas con subtítulo conservan su texto propio bajo la misma entrada.
   const cabecera=normalizar(base.split(/\s+[·•|–—-]\s+|:\s+/)[0]);
   const forma=personajes.has(p.personaje)?p.personaje:porTitulo.get(clave)||porTitulo.get(cabecera);
@@ -152,7 +168,7 @@ export function indiceDeMapas(paginas){
   u.items.sort((a,b)=>Number(!a.paginas.length)-Number(!b.paginas.length));
   items.push(...u.items);
  }
- return {areas,otros,items:items.concat(otros)};
+ return {areas,otros,libres,items:libres.concat(items,otros)};
 }
 
 export function buscarEnIndice(indice,texto){
@@ -171,6 +187,8 @@ export function buscarEnIndice(indice,texto){
 // empezar unidades nuevas. Mis mapas sólo ofrece unidades con páginas guardadas.
 export function gruposDelIndice(indice){
  const grupos=[];
+ if(indice.libres.length)grupos.push({id:'libres',titulo:'Mapas libres',area:'',items:indice.libres,
+  paginas:indice.libres.map(item=>item.paginas[0])});
  for(const area of indice.areas){
   for(const unidad of area.unidades)grupos.push({...unidad,area:area.titulo,
    paginas:unidad.items.flatMap(item=>item.paginas)});

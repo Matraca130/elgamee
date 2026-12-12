@@ -46,14 +46,15 @@ export function buscarMapas(abas,query){
  return resultados;
 }
 
-export function tarjetaMapa({p,cantidad},actual,retrato){
+export function tarjetaMapa({p,cantidad},actual,retrato,numero){
  const {hechos,total,estado}=progreso(p);
  const ficha=personajes.has(p.personaje),abierto=p.id===actual;
  const detalle=ficha?hechos+' de '+total+' temas':(p.nodes.length-1)+(p.nodes.length===2?' tópico':' tópicos');
+ const libre=p.libre?'Mapa libre'+(numero?' '+numero:'')+' · ':'';
  const completa=ficha&&estado==='completo';
  return `<button type="button" class="ce-ficha ce-mapa${completa?' completo':''}" data-mapa="${escapar(p.id)}" ${abierto?'aria-current="page"':''}>
   ${retrato(p)}<strong>${escapar(rootOf(p).title)}</strong>
-  <span>${detalle}${cantidad>1?' · '+cantidad+' versiones':''}</span>
+  <span>${libre}${detalle}${cantidad>1?' · '+cantidad+' versiones':''}</span>
   <small>${completa?icon('check'):''}${abierto?'Abierto':completa?'Completado':'Abrir mapa'}</small>
  </button>`;
 }

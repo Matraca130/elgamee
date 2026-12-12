@@ -18,6 +18,10 @@ const freshMemory=()=>({memory:[],memorySplit:50,memoryDual:false});
 export function page(title,avatar='livre',note=''){
  return {id:uid(),avatar,nodes:[{id:uid(),parent:null,title,note,color:0,side:0,memorySide:0}],links:[],...freshMemory()};
 }
+// El título y la ilustración se pueden cambiar sin vincular el mapa a la cursada.
+export function mapaLibre(title){
+ return {...page(title),libre:true};
+}
 export function makeNode(p,parent,title,note='',extra={}){
  const siblings=p.nodes.filter(n=>n.parent===parent.id);
  const isMain=!parent.parent;
@@ -189,6 +193,7 @@ export function copyBranch(from,id,to,parent){
  return fork.get(id);
 }
 export function copyPage(src,name,mode){
+ if(mode==='empty')return mapaLibre(name);
  if(mode==='all'){
   const out=structuredClone(src);
   const ids=new Map(out.nodes.map(n=>[n.id,uid()]));
@@ -211,7 +216,7 @@ export function copyPage(src,name,mode){
   Object.assign(out,freshMemory(),{explanation:''});
   return out;
  }
- const out=page(name);
+ const out=src?.libre?mapaLibre(name):page(name);
  if(mode==='template')for(const n of src.nodes.filter(n=>n.parent===rootOf(src).id)){
   makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{}),...routeFields(n.route),...camposTexto(n)});
  }
@@ -347,7 +352,8 @@ export function readBook(data){
    olvidos.push({topic,text});
   }
   const puntosLibres=normalizarPuntos(p.puntosLibres);
-  return {id:key(p.id),...(fichasValidas.has(p.personaje)?{personaje:p.personaje}:{}),explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
+  const tipo=fichasValidas.has(p.personaje)?{personaje:p.personaje}:p.libre===true?{libre:true}:{};
+  return {id:key(p.id),...tipo,explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
    memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),
    ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{}),...(puntosLibres.length?{puntosLibres}:{})};
  });

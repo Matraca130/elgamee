@@ -38,6 +38,7 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild,finDeEd
  function start(n,tab=false,create=null){
   if(active)finish(true);
   active={pageId:page().id,id:n.id,original:n.title,tab,create};
+  input.toggleAttribute('data-titulo-libre',!!page().libre&&n===rootOf(page()));
   input.value=create?'':n.title;
   input.placeholder=create?'Palavra-chave':'';
   input.title=create?'Enter cria ao lado · Tab cria abaixo · Esc cancela':'Enter para salvar · Esc para cancelar';

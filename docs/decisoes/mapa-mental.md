@@ -10,6 +10,14 @@ Use **+ Punto libre** no canto superior direito para guardar até cinco lembrete
 
 Os pontos ficam acima do mapa, fora do plano de zoom e das conexões. A órbita e o brilho seguem a pausa de Efeitos e a preferência de movimento reduzido. A ficha guarda `puntosLibres` com a posição relativa à área disponível. Os pontos acompanham a cópia completa, a exportação e a sincronização. Não alteram o progresso, a Memória nem os Olvidos. Se duas edições incompatíveis ou mais de cinco pontos chegarem ao mesmo tempo, as duas versões da ficha ficam preservadas.
 
+## Mapas livres
+
+Em **Meus cursos**, no seletor de título ou em **Mis mapas**, toque em **Mapa libre**. A página começa com o tema central escolhido pelo estudante. O link `?libre=1` abre o formulário uma vez. Só a confirmação cria a página. Cancelar ou recarregar não gera uma cópia.
+
+A marca `libre: true` no livro v1 separa essas páginas das fichas e dos exemplos anteriores. **Mapas libres** mostra cada mapa pelo próprio ID, mesmo que o título corresponda a outra página ou a uma espécie da cursada. Renomear o centro não muda o grupo, o progresso das fichas nem ativa uma aula. As palavras dos ramos mantêm as animações do editor. Os pontos livres continuam disponíveis por página.
+
+Sem conta, o estudante pode criar, editar, reabrir e exportar pelo próprio navegador. A sincronização entre dispositivos usa a conta autenticada. Na restauração, duas edições incompatíveis ficam separadas. Verifique a persistência e a classificação em `tests/mapa-libre.test.mjs` e `tests/mapa-libre-catalogo.test.mjs`.
+
 ## Tamanho do título
 
 Passe o mouse sobre uma palavra e clique na estrela. No toque, selecione a palavra e use **Essencial**. A estrela destaca o título e o amplia para pelo menos 160%, inclusive em palavras já marcadas nas fichas antigas. Retirar a estrela restaura o tamanho anterior. Memória, Olvidos, notas, imagens e zoom continuam independentes.
