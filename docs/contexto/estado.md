@@ -2,6 +2,8 @@
 
 Revisado em 12 de dezembro de 2026.
 
+- **[Trocar de mapa](../../dist/mapa-mental.html)**. Clique no título atual, escolha **Virus** ou **Parásitos** e abra uma unidade da [GP Cursada](../decisoes/mapa-mental.md#trocar-de-microorganismo-no-modo-foco). A busca também aceita siglas e títulos salvos.
+
 - **[Linhas do mapa](../decisoes/mapa-mental.md#saída-e-forma-das-linhas).** As sequências reservam o espaço entre os passos. Se um cruzamento persistir, **Ver** no aviso junto ao zoom mostra onde mover o ramo ou ajustar o traçado.
 
 - **[Mapa mental](../../dist/mapa-mental.html)** mantém uma ficha de trabalho por forma em Personajes, na busca e nas abas. **Volver** retorna à ficha ou lista anterior e preserva as edições. Em **Salvamento e cópias**, **Recuperar apuntes** permite consultar os apontamentos anteriores e trocar a ficha ativa. [Armazenamento e recuperação](../decisoes/mapa-mental.md#unificar-atualizações-e-cópias).

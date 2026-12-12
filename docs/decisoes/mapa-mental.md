@@ -172,6 +172,12 @@ A busca não grava fichas vazias no livro. Ao escolher um personagem pela primei
 
 O campo opcional personaje da página identifica o retrato no catálogo e completo em cada ramo guarda a marca. O livro permanece na versão 1, com a mesma sincronização por conta, cópia local e exportação, sem embutir as imagens na conta. As cópias para revisão começam sem vínculo com o catálogo e sem marcas. O catálogo abre a ficha de trabalho e calcula o avanço apenas nela. Cada forma tem sua própria ficha. O teste tests/mapa-estudio.test.mjs confere os arquivos públicos, a busca, as formas, a edição, o tamanho e o avanço das fichas.
 
+### Trocar de microorganismo no modo foco
+
+O menu do título atual usa as unidades do índice de **GP Cursada Microbiología** (página 3 do PDF). Em **Virus**, o aluno escolhe 07 Respiratorios, 08 Hepatitis, 09 VIH, 10 Herpesvirus ou 11 Arbovirosis y zoonosis. Em **Parásitos**, escolhe 12 Intestinales, 13 Tisulares, 14 Zoonóticos ou 15 Ectoparásitos. Posicionar o mouse sobre uma unidade mostra o intervalo de páginas do PDF. O menu usa os mesmos nomes e formas da galeria. Os vetores acompanham o tema correspondente. A busca na primeira tela também aceita siglas. **Volver** ou Esc volta um nível.
+
+Os mapas salvos aparecem primeiro. O identificador do personagem determina a unidade. Para páginas livres, o seletor reconhece nomes, siglas e títulos coletivos como **UNCINARIAS**. Títulos sem correspondência ficam em **Otros mapas**. Se o mesmo nome tiver várias páginas ou formas, o botão mostra a quantidade e abre a escolha por página. Cada uma conserva seu próprio identificador. A navegação só lê as fichas de trabalho e **Crear ficha** usa a mesma operação da galeria. **Mis mapas** continua dando acesso a todas as páginas. A edição do título e a troca de mapa permanecem na mesma tela.
+
 ### Nomes da cursada e dos parciais
 
 A entrada **Personajes** abre **Cursada** como galeria. A primeira tela reúne Intestinales, Tisulares, Zoonóticos e Ectoparásitos em Parasitología. Virología tem Respiratorios, Hepatitis, VIH, Herpesvirus e Arbovirus y hantavirus. Cada grupo mostra retratos e a quantidade de nomes aprendidos. **Volver** ou Esc retorna ao ponto da galeria em que o aluno estava. A busca também encontra o nome diretamente, sem exigir a escolha de uma unidade. **Ver todas las fichas** abre os retratos da cursada juntos.
