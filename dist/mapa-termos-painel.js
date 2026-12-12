@@ -1,10 +1,12 @@
-import {completarPista,escrituraMapa,ilustrarPista} from './mapa-digitar.js?v=escritura-2';
+import {completarPista,escrituraMapa,ilustrarPista} from './mapa-digitar.js?v=recorrido-1';
 import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
 import {cantoTermos} from './mapa-termos-canto.js?v=escritura-1';
 import {indiceTermos} from './mapa-termos.js?v=termos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 import {abrirAula} from './mapa-aula.js?v=cursada-1';
-import {reconhecerTermo} from './mapa-aulas.js';
+import {reconhecerTermo,aulas,buscarAula,pasoInicial} from './mapa-aulas.js';
+import {entradas} from './mapa-curso-indice.js';
+import {interpretarEscritura} from './mapa-digitar-claves.js';
 import {icon} from './mapa-icones.js';
 
 const chave='atlas-mapa-termos-1';
@@ -22,10 +24,22 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
  const tituloLibre=n=>n?.parent===null&&livro().pages.some(p=>p.libre&&p.nodes[0]===n);
  const consultar=(n,base=indice.rever(n),ficha=contexto())=>tituloLibre(n)?undefined:completarPista(reconhecerTermo(n,base),n?.title||'',ficha);
  const expandir=t=>abrirAula(t,{animar:movimento(),repaso});
- const estudar=(n,tipo)=>expandir(['huevoTaenido','oncosfera','hidatide'].includes(tipo)?
-  {tipo,nome:n.title,aula:'hidatide'}:consultar(n)||{tipo,nome:n.title});
+ function estudiarPista(t){
+  if(t.elegirTema)return vivo.practicar(contexto(),t.elegirTema);
+  // No abrir una clase que pertenece a otra especie por la imagen genérica.
+  if(t.hallazgo&&t.aula){
+   const ficha=entradas.get(t.hallazgo.tema);
+   if(!aulas.find(a=>a.id===t.aula)?.fichas.includes(ficha.portada)){
+    const aula=buscarAula(ficha.titulo);
+    if(aula)t={...t,aula:aula.id,passo:pasoInicial(aula,t.hallazgo.clave+' '+ficha.titulo,t.tipo)};
+   }
+  }
+  return vivo.abrir(()=>expandir(t));
+ }
+ const estudar=(n,tipo)=>['huevoTaenido','oncosfera','hidatide'].includes(tipo)?
+  expandir({tipo,nome:n.title,aula:'hidatide'}):estudiarPista(consultar(n)||{tipo,nome:n.title});
  const simular=t=>vivo.abrir(()=>repaso(t.hallazgo.tema,t.hallazgo));
- const canto=cantoTermos({board,indice,no,podeEspiar,vista,rever:consultar,expandir:t=>vivo.abrir(()=>expandir(t)),simular,ilustrarPista});
+ const canto=cantoTermos({board,indice,no,podeEspiar,vista,rever:consultar,expandir:estudiarPista,simular,ilustrarPista});
  const vivo=escrituraMapa({board,indice,canto,consultar,contexto,pausar,vista,expandir,repaso});
  let quadro,pendente,pagina=livro().current;
  function limpar(){
@@ -156,7 +170,11 @@ export function animacoesTermos({board,livro,no,podeEspiar,modal,escape,vista,re
    escolher(itens[botao.dataset.termo]);
   };
   if(el('busca'))el('busca').oninput=()=>{limite=36;listar()};
-  el('amostra').onclick=el('estudar').onclick=()=>expandir(atual);
+  el('amostra').onclick=el('estudar').onclick=()=>{
+   if(!interpretarEscritura(atual.nome).temas.length)return expandir(atual);
+   const t=consultar({title:atual.nome},atual);
+   return t?.hallazgo?simular(t):vivo.practicar(contexto(),atual.nome);
+  };
   el('aulas').onclick=()=>expandir('temas');
   repetir.onclick=()=>escolher(atual);
   ocultar.onclick=()=>{persistiu(indice.ocultar(atual.id));canto.atualizar();marcar()};

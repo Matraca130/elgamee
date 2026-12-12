@@ -1,6 +1,6 @@
 import {entradas} from './mapa-curso-indice.js';
 import {crearTrazo} from './mapa-digitar-arte.js';
-import {detectarEscritura} from './mapa-digitar-claves.js';
+import {interpretarEscritura} from './mapa-digitar-claves.js';
 import {posicionTrazo} from './mapa-digitar-posicion.js';
 import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
@@ -30,8 +30,10 @@ export function fragmentoActivo(campo){
  return s.slice(Math.max(0,fin-230),fin).split(/[\n→;,|]|->/u).at(-1).trimStart();
 }
 export function completarPista(t,texto,contexto){
- const h=detectarEscritura(texto,contexto);
- if(!h)return t;
+ const {hallazgo:h,temas,clave}=interpretarEscritura(texto,contexto);
+ // Una clase genérica (p. ej. «quiste» → Toxoplasma) también necesita
+ // contexto al volver a tocar la miniatura después de cerrar el editor.
+ if(!h)return t?.aula&&temas.length?{...t,elegirTema:clave}:t;
  const entrada=entradas.get(h.tema);
  const id=-(2**34+[...entradas.keys()].indexOf(h.tema)*9+h.eje*3+h.caso);
  return {...(t||{id,tipo:'livre'}),nome:entrada.titulo,hallazgo:h};
@@ -109,8 +111,9 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
   if(ultima===texto&&b.dataset.animar===String(mover))return;
   ultima=texto;tema=t;
   b.dataset.animar=String(mover);
-  b.dataset.encontrado=t?.hallazgo?'caso':t?.aula?'aula':'libre';
-  const etiqueta=t?.hallazgo?'Simular · '+t.nome:t?.aula?'Explorar · '+t.nome:'Probar otra palabra';
+  const elegir=t?.elegirTema||(!t?.hallazgo&&!t?.aula&&interpretarEscritura(texto,contexto()).temas.length>0);
+  b.dataset.encontrado=elegir?'temas':t?.hallazgo?'caso':t?.aula?'aula':'libre';
+  const etiqueta=elegir?'Elegir tema de la pista':t?.hallazgo?'Simular · '+t.nome:t?.aula?'Explorar · '+t.nome:'Probar otra palabra';
   b.title=etiqueta+' · Alt + Enter';b.setAttribute('aria-label',etiqueta);
   clearTimeout(demo);signo.hidden=true;lienzo.hidden=false;
   trazo.escribir(texto,t?.hallazgo,mover);
@@ -148,7 +151,7 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
   if(!campo||modal)return;
   const h=tema?.hallazgo;
   if(h)return abrir(()=>repaso(h.tema,h));
-  if(tema?.aula)return abrir(()=>expandir(tema));
+  if(tema?.aula&&b.dataset.encontrado!=='temas')return abrir(()=>expandir(tema));
   return practicar(contexto(),ultima);
  }
  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};

@@ -22,7 +22,7 @@ function entorno(t){
  });
  instalar('document',{createElement:()=>dialogo,getElementById:()=>null,body:{append(){}}});
  t.mock.timers.enable({apis:['setTimeout']});
- function abrir(n,pagina=p){
+ function abrir(n,pagina=p,opciones={}){
   p=pagina;
   const eventos={};
   let campo,aviso,mapa,dibujos=0;
@@ -40,19 +40,62 @@ function entorno(t){
    querySelector:s=>s==='#bc-nueva'?campo:s==='.bc-aviso'?aviso:s==='.bc-mapa'?mapa:
     ['.bc-cuerpo','.bc-lateral'].includes(s)?{scrollTop:0}:null
   };
-  const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>fn(),alSalir:(...args)=>salidas.push(args),escribir:assert.fail});
-  editor.abrir(n);
+  const editor=editorCiclo({page:()=>p,paginas:()=>paginas,commit:fn=>fn(),alSalir:(...args)=>salidas.push(args),escribir:assert.fail,explorar:opciones.explorar});
+  editor.abrir(n,opciones.clave);
   return {
    get valor(){return campo.value},get aviso(){return aviso.textContent},get html(){return dialogo.html},
    salidas,get dibujos(){return dibujos},get plano(){return mapa.plano},
    ajustar(w,h){mapa.clientWidth=w;mapa.clientHeight=h;redimensionar()},
    escribir(valor){campo.value=valor;eventos.input({target:campo})},
    clic(dataset){eventos.click({target:{closest:()=>({dataset})}})},
+   plantilla(value){eventos.change({target:{dataset:{bc:'plantillas'},value}})},
    enviar(){eventos.submit({preventDefault(){}})},cerrar(){dialogo.close()}
   };
  }
  return {p,otro:paginas[1],abrir,guardado};
 }
+
+test('las vistas previas permiten practicar sin editar y solo se aplican por elección expresa',t=>{
+ const {p,abrir}=entorno(t);
+ rootOf(p).title='Hidatidosis';
+ const antes=structuredClone(p);
+ let sesion;
+ const form=abrir(null,p,{clave:'chagas',explorar:(pagina,id)=>{sesion={pagina,id}}});
+ assert.match(form.html,/Vista previa/);
+ assert.match(form.html,/Recorrer y predecir/);
+ form.clic({bc:'recorrer'});
+ assert.equal(find(sesion.pagina,sesion.id).title,'Tripomastigota metacíclico');
+ form.plantilla('hidatidosis');
+ assert.match(form.html,/Usar en esta ficha/);
+ form.clic({bc:'recorrer'});
+ const larvas=sesion.pagina.nodes.find(n=>n.title==='Larvas');
+ form.clic({etapa:larvas.id});
+ form.clic({bc:'recorrer'});
+ assert.equal(sesion.id,larvas.id);
+ assert.deepEqual(p,antes);
+ form.clic({bc:'aplicar'});
+ assert.equal(p.nodes[1].ciclo.enlaces.length,11);
+ assert.ok(!find(p,larvas.id));
+ const ciclo=structuredClone(p);
+ form.plantilla('hidatidosis');
+ assert.match(form.html,/Abrir mi ciclo/);
+ form.clic({bc:'aplicar'});
+ assert.deepEqual(p,ciclo);
+});
+
+test('volver de otra plantilla mantiene el borrador y la etapa de inserción del ciclo original',t=>{
+ const {p,abrir}=entorno(t),a=makeNode(p,rootOf(p),'Ciclo');
+ const [inicio,fin]=agregarEtapas(p,a,[{titulo:'A'},{titulo:'B'}]);
+ const form=abrir(find(p,inicio)),antes=structuredClone(p);
+ form.escribir('Intermedia');
+ form.plantilla('hidatidosis');
+ form.plantilla('chagas');
+ form.clic({bc:'volver'});
+ assert.deepEqual(p,antes);
+ assert.equal(form.valor,'Intermedia');
+ form.enviar();
+ assert.deepEqual(a.ciclo.etapas.map(e=>e.id),[inicio,p.nodes.at(-1).id,fin]);
+});
 
 test('seis etapas conservan sus botones en notificaciones repetidas y Ver en mapa sale una sola vez',t=>{
  const {p,abrir}=entorno(t),form=abrir();

@@ -1,3 +1,5 @@
+import {conPista} from './mapa-firma-pistas.js';
+
 // Esquemas cinéticos de la estructura o la lesión característica. Las escalas
 // son independientes de los retratos y cada figura se calcula desde el tiempo.
 const tinta='#0b1733',blanco='#fff8de',aqua='#83ffe9',sol='#ffce67',rojo='#ff7b83',lila='#cea1ff';
@@ -221,7 +223,10 @@ function corona(c,t){
   tr(c,'M-11 12Q-1 21 11 12',null,blanco,3.2);c.restore();
  }
 }
-export function firma(c,id,t,caso,images){
+export function firma(c,id,t,caso,images,miniatura=false){
+ conPista(c,id,t,caso,miniatura,()=>motivo(c,id,t,caso,images));
+}
+function motivo(c,id,t,caso,images){
  c.save();c.lineJoin=c.lineCap='round';
  switch(id){
   case 'influenza-a':influenza(c,t,0);break;

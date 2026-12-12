@@ -1,7 +1,7 @@
 import {puntosLibres} from './mapa-puntos-libres.js';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
-import {animacoesTermos} from './mapa-termos-painel.js?v=escritura-2';
-import {explorarPalabra} from './mapa-explorar.js?v=aulas-1';
+import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
+import {explorarPalabra} from './mapa-explorar.js?v=recorrido-1';
 import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
 import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
 import {navegacionMapa} from './mapa-volver.js';
@@ -34,16 +34,16 @@ import {grupoNoMapa} from './mapa-reagrupar.js?v=bolinha-1';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
 import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
-import {editorCiclo} from './mapa-ciclo.js?v=escritura-1';
-import {esCiclo} from './mapa-ciclo-plantillas.js?v=secuencia-1';
+import {editorCiclo} from './mapa-ciclo.js?v=recorrido-1';
+import {esCiclo} from './mapa-ciclo-plantillas.js?v=recorrido-1';
 import {tempoDeEstudo} from './mapa-tempo.js?v=avisos-1';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=puntos-1';
 import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=niveles-1';
 import {temaEnlace} from './mapa-curso-indice.js';
-import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
-import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=escritura-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=niveles-1';
+import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=recorrido-1';
+import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=recorrido-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=recorrido-1';
 import {createMapSync} from './mapa-sync.js?v=niveles-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=escritura-1';
@@ -1688,9 +1688,9 @@ function ajustarTexto(accion,directo){
  const boton=barra.querySelector('[data-do="'+clave+'"]:enabled')||barra.querySelector('button:enabled');
  boton?.focus({preventScroll:true});
 }
-function explorarEn(pagina,id,arte=termos.ilustrar){
+function explorarEn(pagina,id,arte=termos.ilustrar,recorrer=false){
  const tema=temaDeFicha(pagina);
- explorarPalabra({pagina,id,estudar:termos.estudar,animar:board.classList.contains('fx-active')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,arte,
+ explorarPalabra({pagina,id,recorrer,estudar:termos.estudar,animar:board.classList.contains('fx-active')&&!matchMedia('(prefers-reduced-motion: reduce)').matches,arte,
   repaso:tema?()=>abrirRepaso(tema):null});
 }
 function act(key,anchor){
@@ -2458,6 +2458,7 @@ new ResizeObserver(()=>{
 }).observe(board);
 for(const event of ['resize','scroll'])window.visualViewport?.addEventListener(event,keepDraftVisible);
 const ciclos=editorCiclo({
+ explorar:(pagina,id)=>explorarEn(pagina,id,undefined,true),
  reverTermo:termos.rever,escreverTermo:termos.escrever,
  // Guardar y mantener Deshacer en cada operación. El mapa de fondo se
  // distribuye una sola vez al cerrar el editor, sin encoger la vista.
@@ -2682,9 +2683,10 @@ if(consultaInicial.get('libre')==='1'&&!draft&&!box.open){
   forma('quiste','Quiste hidatídico','En el humano se desarrolla la forma larvaria en los tejidos. No se eliminan huevos en las heces.')
  ]},'larvas',n=>termos.ilustrar(n,({
   huevo:'huevoTaenido',larvas:'oncosfera',higado:'figado',pulmon:'pulmoes',quiste:'hidatide'
- })[n.id]));
+ })[n.id]),consultaInicial.get('recorrer')==='1');
  document.getElementById('explorar-palabra')?.addEventListener('close',()=>{
   consultaInicial.delete('explorar');
+  consultaInicial.delete('recorrer');
   window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
  },{once:true});
 }else if(cicloInicial){

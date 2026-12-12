@@ -4,7 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {temaPersonaje} from '../dist/mapa-curso-indice.js';
 import {repasos,temaDeFicha,esRepaso} from '../dist/mapa-repaso-datos.js';
-import {accesosParciales,botonRepaso,duracion,posicion} from '../dist/mapa-repaso.js';
+import {accesosParciales,botonRepaso,duracion,posicion,escenasDelCaso} from '../dist/mapa-repaso.js';
+import {cuadro} from '../dist/mapa-repaso-arte.js';
+import {sistemas} from '../dist/mapa-simular-datos.js';
 import {personajes,fichaNueva} from '../dist/mapa-estudio.js';
 import {initial} from '../dist/mapa-exemplos.js';
 import {gerarPublicacao} from '../scripts/publicacao-atlas.mjs';
@@ -56,6 +58,41 @@ test('El reloj se detiene en el cuadro final y permite cambiar de etapa sin salt
  assert.deepEqual(posicion(-1),{indice:0,t:0});
  assert.deepEqual(posicion(32),{indice:3,t:1});
  assert.deepEqual(posicion(50),{indice:3,t:1});
+});
+test('Las 18 variantes conservan rótulos y foco entre Simular, Animación y Comparar',t=>{
+ // Registrar las órdenes de texto y encuadre sin depender de fuentes ni de
+ // una biblioteca de lienzo en el empaquetado del juego.
+ const original=globalThis.Path2D;
+ t.after(()=>{if(original)globalThis.Path2D=original;else delete globalThis.Path2D});
+ const vacio=()=>{};
+ globalThis.Path2D=class{constructor(){return new Proxy({},{get:()=>vacio})}};
+ const gradiente=()=>({addColorStop:vacio});
+ function vista(tema,i,clave,escenas){
+  const rotulos=[],focos=[];
+  const ctx=new Proxy({
+   globalAlpha:1,createLinearGradient:gradiente,createRadialGradient:gradiente,
+   fillText:txt=>rotulos.push(txt),arc:(x,y,r)=>{if(r>10)focos.push([x,y,r])}
+  },{get:(obj,k)=>obj[k]??vacio});
+  cuadro(ctx,tema,i,.97,{},clave,{escenas});
+  return {rotulos,focos};
+ }
+ const finales=new Set();
+ for(const [tema,grupos] of Object.entries(sistemas)){
+  const d=repasos[tema];
+  for(const [eje,g] of grupos.entries())for(const [caso,c] of g.casos.entries()){
+   const elegido=escenasDelCaso(d,{eje,caso});
+   const otro=escenasDelCaso(d,{eje,caso:(caso+1)%g.casos.length});
+   const simular=vista(tema,c.escena,c.clave,d.escenas);
+   assert.deepEqual(vista(tema,c.escena,'',elegido),simular,c.clave);
+   assert.deepEqual(vista(tema,c.escena,c.clave,otro),simular,c.clave);
+   if(['sana','ojo','barrera'].includes(c.clave)){
+    assert.ok(simular.rotulos.includes(c.entrada));
+    assert.ok(!vista(tema,c.escena,'',d.escenas).rotulos.includes(c.entrada));
+   }
+   finales.add(JSON.stringify(simular));
+  }
+ }
+ assert.equal(finales.size,18);
 });
 test('El mapa para el PC incluye ambos dibujos animados y las imágenes de estudio',async()=>{
  const {assets,plan}=await gerarPublicacao(fileURLToPath(new URL('../dist',import.meta.url)));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {layout,readBook,rootOf,find} from '../dist/mapa-modelo.js';
-import {fichaNueva,progreso} from '../dist/mapa-estudio.js';
+import {fichaNueva,personajes,progreso} from '../dist/mapa-estudio.js';
 import {agregarEtapas,cicloCerrado} from '../dist/mapa-ciclo-modelo.js';
 import {plantillas,ejemplo,plantillaDe,ramaCiclo,leerSecuencia} from '../dist/mapa-ciclo-plantillas.js';
 import {ubicaciones,dibujar} from '../dist/mapa-ciclo-vista.js';
@@ -31,27 +31,33 @@ test('El ingreso rápido acepta saltos, flechas y datos opcionales, sin cortar n
  for(const s of ['',' → ','|Agua','a|b|c|d','x'.repeat(121)])assert.throws(()=>leerSecuencia(s));
 });
 
-test('Las dos vistas previas son independientes de la página y de las plantillas',()=>{
+test('Las cuatro vistas previas son independientes de la página y de las plantillas',()=>{
+ const casos={ascaris:[7,7,'Heces'],trichuris:[6,6,'Heces'],chagas:[6,8,'Heces'],hidatidosis:[10,11,'Intestino delgado']};
+ assert.deepEqual(Object.keys(plantillas).sort(),Object.keys(casos).sort());
  for(const [clave,m] of Object.entries(plantillas)){
   const {p,ancla}=ejemplo(m),c=ancla.ciclo;
+  const [etapas,enlaces,lugar]=casos[clave];
   assert.equal(plantillaDe(p),clave);
   assert.equal(cicloCerrado(ancla),true);
-  assert.equal(c.etapas.length,clave==='ascaris'?7:6);
+  assert.equal(c.etapas.length,etapas);
   assert.equal(c.etapas.some(t=>t.lugar==='Alvéolos'),clave==='ascaris');
   assert.equal(c.etapas.filter(t=>t.infectante).length,1);
   assert.equal(c.etapas.filter(t=>t.diagnostica).length,1);
   assert.equal(c.enlaces.at(-1).a,c.etapas[0].id);
   assert.equal(ramaCiclo(p,find(p,c.etapas[1].id)),ancla);
-  assert.equal(readBook({v:1,pages:[p]}).pages[0].nodes[1].ciclo.enlaces.length,c.etapas.length);
+  assert.equal(readBook({v:1,pages:[p]}).pages[0].nodes[1].ciclo.enlaces.length,enlaces);
   assert.match(prepararRevisao({page:p}).text,/\[3\] → \[4\]/);
   c.etapas[0].lugar='Cambiado';
-  assert.equal(ejemplo(m).ancla.ciclo.etapas[0].lugar,'Heces');
+  assert.equal(ejemplo(m).ancla.ciclo.etapas[0].lugar,lugar);
  }
 });
 
-test('Las cuatro fichas reutilizan su tema, conservan el progreso y ordenan las etapas al intercalar',()=>{
- for(const m of Object.values(plantillas))for(const forma of ['huevo','adulto']){
-  const p=fichaNueva(m.personaje.replace('adulto',forma)),tema=ramaCiclo(p),antes=progreso(p);
+test('Las nueve formas de las cuatro plantillas conservan el progreso y ordenan las etapas al intercalar',()=>{
+ const fichas=[...personajes.values()].filter(f=>Object.values(plantillas).some(m=>m.nombre===f.nombre));
+ assert.equal(fichas.length,9);
+ for(const f of fichas){
+  const p=fichaNueva(f.id),tema=ramaCiclo(p),antes=progreso(p);
+  assert.equal(plantillas[plantillaDe(p)].nombre,f.nombre);
   const [a,b]=agregarEtapas(p,tema,leerSecuencia('A → B'));
   const [x]=agregarEtapas(p,tema,leerSecuencia('X'),a);
   const ids=p.nodes.map(n=>n.id);
@@ -73,6 +79,26 @@ test('En pantallas estrechas y anchas no se superponen etapas ni se recortan los
    assert.ok(q.x-q.ancho/2>=0&&q.x+q.ancho/2<=w);
    assert.ok(q.y-q.alto/2>=0&&q.y+q.alto/2<=h);
    for(const r of puntos.slice(0,i))assert.ok(Math.abs(q.x-r.x)>=q.ancho||Math.abs(q.y-r.y)>=q.alto);
+  }
+ }
+});
+
+test('Los rótulos de ambas plantillas ramificadas dejan libres las tarjetas y las demás transiciones',()=>{
+ for(const modelo of [plantillas.chagas,plantillas.hidatidosis]){
+  const {p,ancla}=ejemplo(modelo),etapas=ancla.ciclo.etapas;
+  for(const w of [320,390,544,545,680,860,926,1140]){
+   const {puntos}=ubicaciones(etapas.length,w,410);
+   for(const {id} of etapas){
+    const el={clientWidth:w,clientHeight:410};
+    dibujar(el,p,ancla,id,false,null);
+    const posiciones=/class="bc-evento \w+" style="left:(\d+)px;top:(\d+)px;max-width:(\d+)px"/g;
+    const titulos=Array.from(el.innerHTML.matchAll(posiciones),([,x,y,ancho])=>({x:+x,y:+y,ancho:+ancho,alto:40}));
+    assert.ok(titulos.length>0);
+    for(const [i,a] of titulos.entries())for(const b of [...puntos,...titulos.slice(i+1)]){
+     assert.ok(Math.abs(a.x-b.x)>=(a.ancho+b.ancho)/2||Math.abs(a.y-b.y)>=(a.alto+b.alto)/2,
+      modelo.alias+' a '+w+' px, etapa '+find(p,id).title);
+    }
+   }
   }
  }
 });

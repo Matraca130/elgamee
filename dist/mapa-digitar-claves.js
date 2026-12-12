@@ -356,22 +356,30 @@ function pistaPrevia(palabras,fin,tema){
 }
 // Se prioriza la expresión completa más larga («IgM anti-HBc»). Un nombre
 // explícito cambia la ficha de referencia para las palabras siguientes.
-export function detectarEscritura(texto,contexto=''){
- if(typeof texto!=='string'||!texto)return null;
+export function interpretarEscritura(texto,contexto=''){
+ if(typeof texto!=='string'||!texto)return {hallazgo:null,temas:[]};
  const final=texto.length>512?texto.slice(-513).replace(/^\S*/,''):texto;
  // En español «ha» suele ser un verbo y en portugués «há» también.
  // En una oración sólo activar hemaglutinina si se escribió la sigla HA.
  const palabras=normalizar(final).split(' ');
  const siglaHA=palabras.length===1||/(?:^|[^a-zA-Z])HA(?:$|[^a-zA-Z])/.test(final);
  let tema=fichas.get(contexto)||contexto;
- let actual=null;
+ let actual=null,candidatos,longitud=-1;
  for(let i=0;i<palabras.length;i++){
   let rama=prefijos,mejor=null,esNombre=false,fin=i;
   for(let j=i;j<palabras.length;j++){
    rama=rama.get(palabras[j]);
    if(!rama)break;
    const pista=rama.nombre||rama.porTema?.get(tema)||rama.libre;
-   if(!pista||(!siglaHA&&pista.clave==='ha'))continue;
+   if(!pista){
+    // El mismo índice resuelve la elección manual. Un término más preciso
+    // («huevo embrionado») descarta las opciones del genérico («huevo»).
+    if(!actual&&rama.porTema&&j-i>=longitud){
+     candidatos=rama.porTema;longitud=j-i;
+    }
+    continue;
+   }
+   if(!siglaHA&&pista.clave==='ha')continue;
    mejor=pista;esNombre=!!rama.nombre;fin=j;
   }
   if(!mejor)continue;
@@ -383,5 +391,12 @@ export function detectarEscritura(texto,contexto=''){
   }
   i=fin;
  }
- return actual?{...actual}:null;
+ // Una especie explícita o una pista inequívoca siempre gana, aunque se
+ // haya escrito al final de la frase. No exponer las tablas internas.
+ const temas=!actual&&candidatos?.size>1?[...candidatos.keys()]:[];
+ if(temas.length)return {hallazgo:null,temas,clave:candidatos.get(temas[0]).clave};
+ return {hallazgo:actual?{...actual}:null,temas};
+}
+export function detectarEscritura(texto,contexto=''){
+ return interpretarEscritura(texto,contexto).hallazgo;
 }

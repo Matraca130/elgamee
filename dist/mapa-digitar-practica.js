@@ -3,7 +3,7 @@ import {sistemas} from './mapa-simular-datos.js';
 import {cursada} from './mapa-cursada.js';
 import {bloquesDeCursada} from './mapa-bloques.js';
 import {crearTrazo} from './mapa-digitar-arte.js';
-import {detectarEscritura,ejemplosEscritura} from './mapa-digitar-claves.js';
+import {detectarEscritura,interpretarEscritura,ejemplosEscritura} from './mapa-digitar-claves.js';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 import {icon} from './mapa-icones.js';
 
@@ -38,6 +38,10 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
     <div class="dg-selector"><select aria-label="Tema para interpretar las pistas"><option value="">Toda la cursada · 46 temas</option></select>
      <button class="dg-otro" type="button" aria-label="Otra palabra de la cursada" title="Otra palabra de la cursada">${icon('orbit')} Al azar</button>
     </div>
+    <div class="dg-coincidencias" role="group" aria-labelledby="dg-elegir" hidden>
+     <h3 id="dg-elegir">¿De qué tema es la pista?</h3>
+     <div class="dg-opciones"></div>
+    </div>
     <div class="dg-bandas" role="group" aria-label="Ejes del tema"></div>
     <div class="dg-pistas" role="group" aria-label="Palabras de ejemplo"></div>
     <div class="dg-pie">
@@ -54,6 +58,7 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
  const cinta=$('.dg-mandos'),barra=$('input[type=range]'),play=cinta.firstElementChild;
  const canvas=$('canvas'),capa=$('.dg-generic'),ejemplos=$('.dg-pistas'),ejes=$('.dg-bandas');
  const jugar=$('.dg-jugar'),ver=$('.dg-ver');
+ const coincidencias=$('.dg-coincidencias'),opciones=$('.dg-opciones'),pie=$('.dg-pie');
  for(const bloque of bloquesDeCursada(cursada)){
   const g=document.createElement('optgroup');g.label=bloque.titulo;
   for(const f of bloque.clases)g.append(new Option(f.nombre,temaPersonaje(f.id)));
@@ -90,11 +95,28 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
    for(const s of ['Graham','bradizoíto','Löffler','gp120','anti-HBs','NS1'])boton(ejemplos,s,false,()=>muestra(s,''));
   }
  }
+ function ofrecerTemas(temas){
+  const elegir=temas.length>0;
+  coincidencias.hidden=!elegir;ejemplos.hidden=pie.hidden=elegir;
+  opciones.replaceChildren();
+  if(!elegir){campo.removeAttribute('aria-describedby');return}
+  campo.setAttribute('aria-describedby','dg-elegir');
+  ejes.hidden=true;seleccion='';
+  // Conservar incluso las tildes y los plurales de la palabra escrita.
+  for(const id of temas){
+   const b=document.createElement('button');
+   b.type='button';b.dataset.tema=id;
+   b.textContent=entradas.get(id).titulo+(id==='hidatidosis'?' · Hidatidosis':id==='chagas'?' · Chagas':'');
+   b.onclick=()=>muestra(campo.value,id);
+   opciones.append(b);
+  }
+ }
  function casoActivo(m){
   if(!m)return;
   return repaso(m.tema,m);
  }
  function accion(){
+  if(!coincidencias.hidden)return opciones.firstElementChild?.focus();
   if(h)return casoActivo(h);
   if(actual?.aula)return expandir(actual);
   if(actual?.tipo==='livre')return expandir(actual);
@@ -106,11 +128,15 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
  }
  function actualizar(s){
   const numero=++serie;
-  h=detectarEscritura(s,selector.value);
+  const {hallazgo,temas}=interpretarEscritura(s,selector.value);
+  h=hallazgo;
+  ofrecerTemas(temas);
   // Si una pista inequívoca cambia el tema, que el selector y el dibujo coincidan.
   if(h&&selector.value&&selector.value!==h.tema)selector.value=h.tema;
   actual=h||!s.trim()?null:consultar({title:s.trim()},undefined,selector.value);
   const meta=entradas.get(h?.tema);
+  // Una clase elegida por el tipo genérico no debe adelantar la elección.
+  if(temas.length&&actual?.id<0)actual=null;
   const generica=!!(!h&&actual&&actual.tipo!=='livre');
   capa.hidden=!generica;canvas.hidden=generica;cinta.hidden=generica;
   if(generica){
@@ -119,9 +145,10 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
   }else capa.replaceChildren();
   trazo.escribir(s,h,movimiento()&&!generica);
   $('.dg-entrada button').hidden=!campo.value;
-  const etiqueta=meta?.titulo||actual?.nome||'Escritura libre';
+  const etiqueta=meta?.titulo||actual?.nome||(temas.length?'Varios temas':'Escritura libre');
   if($('.dg-nombre').textContent!==etiqueta)$('.dg-nombre').textContent=etiqueta;
-  $('.dg-rubro').textContent=meta?.grupo||(generica?'Concepto':'Mapa mental');
+  $('.dg-rubro').textContent=temas.length?temas.length+' temas posibles':meta?.grupo||(generica?'Concepto':'Mapa mental');
+  if(temas.length)return;
   jugar.disabled=false;ver.hidden=!h;
   const titulo=$('.dg-asunto'),pregunta=$('.dg-pregunta');
   if(!h){
@@ -155,8 +182,9 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
  $('.dg-entrada button').onclick=()=>muestra('',selector.value);
  selector.onchange=()=>{
   const id=selector.value;
-  if(id)muestra(ejemplosEscritura(id)[0][0],id);
-  else muestra('','');
+  const s=campo.value;
+  if(!id||detectarEscritura(s,id)?.tema===id)muestra(s,id);
+  else muestra(ejemplosEscritura(id)[0][0],id);
  };
  jugar.onclick=accion;ver.onclick=()=>{if(h)casoActivo({...h,modo:'animacion'})};
  dibujo.onclick=()=>{if(capa.hidden)trazo.repetir();else capa.innerHTML=arteTermo(actual.tipo,actual.id)};
