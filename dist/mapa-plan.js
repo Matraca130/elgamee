@@ -192,8 +192,9 @@ export function ofrecerPlan(box,{local,backup,setup,detener}){
  const url=local?'https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site'+descarga:descarga;
  box.innerHTML=`<details ${setup?'open':''}>
   <summary>Usar mi suscripción de ChatGPT</summary>
-  <p lang="pt-BR">Baixe e descompacte o Atlas. No Mac, abra <strong>Abrir-Atlas.command</strong>. No Windows, abra <strong>Abrir-Atlas.cmd</strong>.</p>
-  <p lang="pt-BR">O Atlas prepara o Node.js automaticamente na primeira abertura, se necessário. Depois, autorize sua conta e escolha <strong>Sincronizar com o site</strong>.</p>
+  <p lang="pt-BR">Extraia o ZIP inteiro. Na pasta nova, abra <strong>Abrir-Atlas.command</strong> no Mac ou <strong>Abrir-Atlas.cmd</strong> no Windows. O Atlas prepara o Node.js se necessário.</p>
+  <p lang="pt-BR">O mapa se atualiza automaticamente ao abrir. Novidades baixadas durante o estudo entram em uso na próxima abertura.</p>
+  <p lang="pt-BR">Já usa o Atlas? Encerre a versão anterior com Ctrl+C no Terminal. Mantenha o mesmo perfil do navegador para ver seus mapas.</p>
   <button data-ap="download" class="mc-primary" ${local?'hidden':''}>Baixar com meus mapas</button>
   <p data-ap="info" role="status" ${local?'hidden':''}>A cópia inclui as anotações deste navegador. Guarde o ZIP em privado. Os PDFs ficam à parte.</p>
   <a class="mc-border" href="${url}" download>Baixar sem anotações</a>
@@ -213,7 +214,7 @@ export function ofrecerPlan(box,{local,backup,setup,detener}){
    a.href=URL.createObjectURL(new Blob([pack],{type:'application/zip'}));
    a.download='Atlas-Plan-personal.zip';a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-   info.textContent='Tudo pronto. Descompacte o ZIP para abrir o Atlas.';
+   info.textContent='Tudo pronto. Extraia a pasta inteira e abra o iniciador ao lado de atlas.mjs. Mantenha o Terminal aberto.';
   }catch{info.textContent='Não foi possível preparar a cópia. Baixe sem anotações e use a sincronização.'}
   finally{btn.disabled=false}
  };

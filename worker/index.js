@@ -273,6 +273,22 @@ async function handleMapMcp(request,env){
  }catch{return tool('O mapa está indisponível no momento.',true);}
 }
 
+function datosPlan(parte){
+ return typeof parte==='string'?parte:SITE_ASSETS[parte.ruta].base64;
+}
+
+function actualizarMapa(path,method){
+ if(typeof ARCHIVO_PLAN==='undefined'||!ARCHIVO_PLAN.versao||!ARCHIVO_PLAN.web)
+  return new Response(null,{status:404});
+ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
+  'X-Content-Type-Options':'nosniff'};
+ if(method==='HEAD')return new Response(null,{headers});
+ // Únicamente la interfaz del mapa. El índice no contiene ejecutables ni datos del usuario.
+ const datos=path==='/atlas/versao.json'?ARCHIVO_PLAN.versao:
+  Object.fromEntries(Object.entries(ARCHIVO_PLAN.web).map(([ruta,i])=>[ruta,datosPlan(ARCHIVO_PLAN.partes[i])]));
+ return new Response(JSON.stringify(datos),{headers});
+}
+
 function descargarPlan(method){
  const headers={'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Atlas-Plan.zip"',
   'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'};
@@ -280,7 +296,7 @@ function descargarPlan(method){
  const bytes=new Uint8Array(ARCHIVO_PLAN.length);
  let pos=0;
  for(const parte of ARCHIVO_PLAN.partes){
-  const data=atob(typeof parte==='string'?parte:SITE_ASSETS[parte.ruta].base64);
+  const data=atob(datosPlan(parte));
   for(let i=0;i<data.length;i++)bytes[pos++]=data.charCodeAt(i);
  }
  return new Response(bytes,{headers});
@@ -295,6 +311,7 @@ export default {
   if(path.startsWith('/api/mapas/vinculo/'))return handleMapDevice(request,env,path.slice('/api/mapas/vinculo/'.length));
   if(path==='/mcp')return handleMapMcp(request,env);
   if(!['GET','HEAD'].includes(request.method))return new Response('Método inválido',{status:405});
+  if(path==='/atlas/versao.json'||path==='/atlas/mapa.json')return actualizarMapa(path,request.method);
   if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});

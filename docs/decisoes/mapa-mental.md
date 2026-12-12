@@ -192,6 +192,14 @@ A edição local segue o [fluxo de autorização do ChatGPT](https://developers.
 
 A resposta aparece aos poucos no painel. Propostas de ramos exigem confirmação no mapa. Ao cancelar ou interromper uma consulta, o trecho incompleto não gera ações. Os testes automatizados usam sessões e respostas simuladas. O teste com uma conta real exige consentimento local do titular.
 
+## Atualizações automáticas do mapa
+
+O canal de entrega é a versão integrada no GitHub e publicada no Site oficial. Cada compilação gera o manifesto e o pacote com os mesmos recursos do mapa incluídos no ZIP. A edição de computador verifica o manifesto na abertura, a cada dez minutos enquanto o servidor está ativo e quando o navegador recupera a conexão. Em **Salvamento e cópias**, o estudante também pode escolher **Verificar agora**. A primeira passagem de uma edição sem atualizador exige baixar uma vez o novo ZIP.
+
+O servidor mantém uma única edição em memória durante o estudo. Ele aguarda até 1,6 segundo pela atualização na abertura. Se a transferência demorar mais, a nova edição fica preparada para a próxima inicialização. Antes de gravar o pacote em arquivo separado, confere o tamanho, o SHA-256, os nomes e as dependências da interface. Sem conexão, usa a última edição conferida ou o mapa do próprio ZIP. Uma atualização nunca altera o livro, os arquivos privados, os programas nativos ou as autorizações.
+
+O canal serve apenas recursos do navegador, por HTTPS no endereço oficial e sem credenciais. Se o servidor local ou o iniciador mudar, o painel oferece um novo download. Para uma mudança incompatível de protocolo, incremente o formato no manifesto e no cliente, preservando a edição anterior nos computadores existentes. Antes de publicar, confira o ZIP e teste a passagem de uma edição anterior para a nova, inclusive ao reabrir sem internet.
+
 ## Sincronização com o computador
 
 Na edição baixada, **Sincronizar com o site** abre a confirmação na mesma aba. O estudante confere a conta do Site e autoriza leitura e edição dos mapas por 90 dias. A conexão usa um código de uso único válido por dois minutos, vinculado a uma prova gerada no computador. O Site armazena o resumo criptográfico da credencial. O computador guarda o acesso fora do ZIP e do navegador, separado da autorização do plano de ChatGPT. Desconecte o computador em **Salvamento e cópias** ou revogue seu acesso no Site em **Computadores vinculados**.

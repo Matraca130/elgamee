@@ -29,8 +29,10 @@ abrir_mapa() {
   esac
 }
 
-cd "$(dirname "$0")" && [ -f ./atlas.mjs ] ||
-  falhar 'Extraia o ZIP inteiro e abra Abrir-Atlas.command na mesma pasta de atlas.mjs.'
+cd "$(dirname "$0")" ||
+  falhar 'Não consegui acessar a pasta do Atlas. No Finder, mova a pasta inteira para Início (Command + Shift + H) e abra o iniciador dentro dela.'
+[ -f ./atlas.mjs ] && [ -r ./atlas.mjs ] ||
+  falhar 'Não consegui ler atlas.mjs. No Finder, extraia o ZIP inteiro e abra Abrir-Atlas.command junto de atlas.mjs. Se ambos já estiverem juntos, mova a pasta inteira para Início (Command + Shift + H) e tente de novo.'
 
 # Não procure um executável na pasta baixada ou no PATH herdado.
 for candidato in /opt/homebrew/bin/node /usr/local/bin/node /opt/local/bin/node /usr/bin/node; do

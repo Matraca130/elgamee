@@ -7,6 +7,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {once} from 'node:events';
+import {atualizarMapa,recursoWeb} from './atualizar.mjs';
 import {crearVinculo} from './vinculo.mjs';
 import {crearSesion} from './sesion.mjs';
 import {modelos,responder} from './respuestas.mjs';
@@ -35,10 +36,10 @@ async function body(req,limit=512000){
  }
  return Buffer.concat(parts).toString('utf8');
 }
-async function archivo(path,dir,res){
+async function archivo(path,dir,res,recursos){
  const name=path==='/'?'mapa-mental.html':path.slice(1);
- if(!/^(?:mapa-mental\.html|mapa-[a-z0-9-]+\.(?:css|js)|personajes-estudio\.js|personajes-estudio\/[a-z0-9_-]+\.webp|(?:elenco-sprites|estudos-toxo-auli|influenza-broto-b)\.webp)$/i.test(name))return json(res,{},404);
- const bytes=await readFile(join(dir,'web',name)).catch(()=>null);
+ if(!recursoWeb(name))return json(res,{},404);
+ const bytes=recursos?recursos.get(name):await readFile(join(dir,'web',name)).catch(()=>null);
  if(!bytes)return json(res,{},404);
  const ext=extname(name);
  // El formulario de acceso debe conservar Origin en el POST local.
@@ -47,8 +48,9 @@ async function archivo(path,dir,res){
  res.end(bytes);
 }
 
-export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder}={}){
- let auth,enlace,origin,flash='',entry='/inicio/'+random();
+export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder,
+ atualizador=dir===root?atualizarMapa:null}={}){
+ let auth,enlace,edicao,origin,flash='',entry='/inicio/'+random();
  const session='atlas_local='+random();
  let streaming=null;
  const server=createServer((req,res)=>handle(req,res).catch(e=>{
@@ -61,6 +63,12 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
  try{
   auth=await sesiones({dir:carpeta,redirectUri:origin+'/auth/callback'});
   enlace=await vinculos({dir:carpeta});
+  if(atualizador){
+   try{
+    edicao=await atualizador({dir,carpeta});
+    server.once('close',()=>edicao.fechar());
+   }catch{console.warn('Atlas vai usar o mapa incluído nesta pasta. Não foi possível verificar a versão.')}
+  }
  }
  catch(e){server.close();throw e}
  async function handle(req,res){
@@ -112,7 +120,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
     return json(res,content,remote.status);
    }catch{return json(res,{error:'offline'},503)}
   }
-  if(req.method==='GET')return archivo(path,dir,res);
+  if(req.method==='GET')return archivo(path,dir,res,edicao?.recursos);
   if(req.method!=='POST'||req.headers.origin!==origin||
    (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return deny();
   const type=req.headers['content-type']?.split(';')[0];
@@ -135,6 +143,10 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
   if(type!=='application/json'||req.headers['x-atlas']!=='mapa')return deny();
   const data=JSON.parse(await body(req));
   if(!data||typeof data!=='object'||Array.isArray(data))return deny();
+  if(path==='/atualizacao/estado'||path==='/atualizacao/verificar'){
+   if(!edicao)return json(res,{estado:'erro'},503);
+   return json(res,path.endsWith('/verificar')?await edicao.verificar():edicao.estado());
+  }
   if(path==='/sincronizar/estado')return json(res,await enlace.estado());
   if(path==='/sincronizar/desconectar')return json(res,await enlace.salir());
   const state=await auth.estado();
