@@ -3,7 +3,7 @@ import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=rutas-2';
-import {tutorMapa} from './mapa-tutor.js?v=parciales-1';
+import {tutorMapa} from './mapa-tutor.js?v=relaciones-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
@@ -63,7 +63,7 @@ import {retomada} from './mapa-retomar.js?v=dictado-1';
 import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=preguntas-1';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=preguntas-1';
 
-import {tituloDireto} from './mapa-titulo.js?v=ramas-1';
+import {tituloDireto} from './mapa-titulo.js?v=relaciones-1';
 import {borradoDoble,teclaBorrar,raicesParaBorrar} from './mapa-borrar.js?v=grupo-1';
 import {menuSeleccion,accionesRaton} from './mapa-menu-seleccion.js?v=iconos-1';
 import {botonDerecho} from './mapa-boton-derecho.js';
@@ -2829,6 +2829,17 @@ guiaPDF({nodes,page,notify,abrirPagina:memory.abrirPagina,docs:memory.scopeDocs,
 });
 tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
  permitido:()=>tool==='select'&&!memory.lists.isPicking(),
+ edicion(){
+  const id=titles.id();
+  if(!id)return;
+  if(draft?.node.id===id){
+   if(draft.desde!==undefined||draft.libre||draft.node.laminas?.length)return;
+   return {id,focoId:draft.parentId,nuevo:true};
+  }
+  const n=find(page(),id);
+  if(n?.parent)return {id,focoId:n.id,nuevo:false};
+ },
+ cerrarBorrador(){titles.finish(false);flushTitle()},
  escrever(pai){
   titles.finish(true);flushTitle();
   const n=find(page(),pai.id);
@@ -2839,7 +2850,7 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
  docs:memory.fontesTutor,fontesProntas:memory.fontesProntas,abrirPagina:memory.abrirPagina,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
  configurar:configurarIA,confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
  planejar:(pai,titulo,nota,eixo,contexto)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages,contexto),
- editar(plano){
+ editar(plano,relacion=false){
   const p=page(),copia=structuredClone(p);
   const id=aplicarEdicaoTutor(copia,plano);
   const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
@@ -2852,6 +2863,22 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
    }
    chosen=id;
   },false,false,ancora);
+  if(relacion){
+   const ids=new Set(p.nodes.filter(n=>!anteriores.has(n.id)).map(n=>n.id));
+   const implicados=p.links.filter(l=>ids.has(l.a)||ids.has(l.b)).flatMap(l=>[l.a,l.b]);
+   const puntos=[...new Set([...ids,...implicados])].map(k=>graph.map.get(k)?.box).filter(Boolean);
+   // Sólo alejar la cámara si las dos ramas aceptadas quedaron separadas.
+   // En un mapa grande se mantiene la escala de lectura del estudiante.
+   if(puntos.length>1){
+    const area=frame(),l=Math.min(...puntos.map(b=>b.l)),r=Math.max(...puntos.map(b=>b.r));
+    const t=Math.min(...puntos.map(b=>b.t)),b=Math.max(...puntos.map(b=>b.b));
+    const z=Math.min(view.z,(area.w-78)/Math.max(r-l,1),(area.h-area.top-area.bottom-48)/Math.max(b-t,1));
+    if(z>=Math.min(view.z,.7)&&(l*view.z+view.x<12||r*view.z+view.x>area.w-12||
+       t*view.z+view.y<area.top||b*view.z+view.y>area.h-area.bottom)){
+     view={x:area.cx-(l+r)/2*z,y:area.cy-(t+b)/2*z,z};transform(true);return id;
+    }
+   }
+  }
   followWord(id);return id;
  },
  fixar(pai,plano){

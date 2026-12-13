@@ -1,0 +1,73 @@
+/* El texto sigue editable. Sólo los borradores y sus controles reciben toques. */
+#board.tu-trazando~:is(#tutor-mapa,#tutor-fio,#tu-proyeccion,#tu-chamar){visibility:hidden!important}
+#tu-trazo,#tu-trazo .tt-mapa,#tu-trazo .tt-mapa>svg{position:absolute;inset:0;pointer-events:none}
+#tu-trazo{z-index:4;--menta:#95efda;--oro:#ffd695;color:#eefaff;line-height:1.35;font-size:14px}
+#tu-trazo[hidden],#tu-trazo [hidden]{display:none!important}
+#tu-trazo .tt-mapa>svg{overflow:hidden}
+#tu-trazo marker path{fill:var(--menta)}
+#tu-trazo #tt-union path{fill:var(--oro)}
+#tu-trazo g>path.tt-rama,#tu-trazo g>path.tt-union{
+ stroke:var(--menta);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:4 5;fill:none;marker-end:url(#tt-rama)
+}
+#tu-trazo g>path.tt-union{stroke:var(--oro);marker-end:url(#tt-union);stroke-dasharray:2 5;stroke-width:2.2}
+#tu-trazo .tt-resumen{
+ position:absolute;pointer-events:auto;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ color:#effbf9;background:linear-gradient(140deg,#152d39fa,#131e31fb 85%);border:1px solid #57867f;
+ border-radius:16px;box-shadow:0 5px 18px #0005,0 0 20px #78eddb0d;padding:4px 10px 0;overflow-wrap:anywhere;text-align:left
+}
+#tu-trazo :is(header,footer,form,strong,.tt-cambios>div){display:flex;align-items:center;gap:6px}
+#tu-trazo header{justify-content:space-between;background:none;position:static;padding:0;border:0;min-height:0;height:auto}
+#tu-trazo strong{font-size:13px;font-weight:650;color:#aaf5e4}
+#tu-trazo strong svg{width:16px;height:16px}
+#tu-trazo p{margin:0 0 7px;font-size:14px;line-height:1.4}
+#tu-trazo small,#tu-trazo .tt-aviso{display:block;font-size:13px;margin:5px 0;color:#bfd2dd}
+#tu-trazo .tt-aviso{color:#ffdda8}
+#tu-trazo footer{position:sticky;bottom:0;padding:5px 0 8px;background:#131f30;justify-content:space-between}
+#tu-trazo button{font-size:14px;line-height:1.23;white-space:normal;gap:5px;color:inherit;min-width:0;padding:6px 9px}
+#tu-trazo button svg{width:15px;height:15px}
+#tu-trazo button:focus-visible,#tu-trazo input:focus-visible{outline:2px solid #fee2ac;outline-offset:-2px}
+#tu-trazo .tt-cerrar{width:34px;color:#c3dae2}
+#tu-trazo .tt-aceptar{background:#a0f0dc;color:#102534;flex:1;font-weight:680}
+#tu-trazo .tt-aceptar:enabled:hover{background:#c1ffed}
+#tu-trazo .tt-lista,#tu-trazo .tt-cambios{display:grid;gap:5px;margin:7px 0}
+#tu-trazo .tt-lista>div{color:#bddcd9;font-size:13px}
+#tu-trazo :is(.tt-nodo,.tt-enlace){
+ text-align:left;justify-content:flex-start;overflow-wrap:anywhere;border:1px dashed #89ddce;
+ color:#ebfff9;background:#214249;border-radius:11px;font-weight:550;padding:4px 6px
+}
+#tu-trazo .tt-enlace{color:#ffebca;border-color:#d8b47a;background:#392f26}
+#tu-trazo .tt-mapa .tt-nodo{
+ position:absolute;pointer-events:auto;justify-content:center;box-shadow:0 2px 14px #02172375,0 0 15px #87f8d41c;
+ background:#214249f7;letter-spacing:-.01em
+}
+#tu-trazo .tt-nodo span,#tu-trazo .tt-enlace span{min-width:0}
+#tu-trazo button[aria-pressed=true] svg+svg,#tu-trazo button[aria-pressed=false] svg:first-child{display:none}
+#tu-trazo button[aria-pressed=false]{color:#b5c6da;background:#172338;border-color:#8e9eb8;box-shadow:none}
+#tu-trazo button[aria-pressed]:hover{border-style:solid;filter:brightness(1.13)}
+#tu-trazo .tt-cambios .tt-nodo{flex:none}
+#tu-trazo input{flex:1;min-width:0;font-size:14px;border-radius:8px;background:#0b1829;border:1px solid #497475;padding:8px;color:#f5fffd}
+#tu-trazo form input::placeholder{color:#b3cbd3}
+#tu-trazo form button{color:#a4f9e5;border:1px solid #477f80}
+body[data-luz=claro] #tu-trazo{--menta:#277966;--oro:#a05a1a}
+body[data-luz=claro] #tu-trazo .tt-mapa .tt-nodo{background:#e5fff7;color:#13443c;border-color:#277966}
+@media(pointer:coarse){
+ #tu-trazo :is(.tt-resumen button,input){min-height:42px}
+ #tu-trazo input{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-active:not(.fx-hidden)~#tu-trazo .tt-mapa{animation:tu-vista .16s ease-out}
+}
+#tu-trazo .tt-diagrama{position:relative;display:flex;gap:38px;margin:4px 0 8px}
+#tu-trazo .tt-diagrama>div{display:flex;flex:1;flex-direction:column;justify-content:center;gap:6px;min-width:0}
+#tu-trazo .tt-diagrama b{font-size:13px;font-weight:600;color:#bde0f5}
+#tu-trazo .tt-diagrama>svg{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;overflow:visible}
+#tu-trazo .tt-diagrama .tt-rama,#tu-trazo .tt-diagrama .tt-union{
+ fill:none;stroke:#95efda;stroke-dasharray:3 4;stroke-width:1.7;marker-end:url(#tt-rama)
+}
+#tu-trazo .tt-diagrama .tt-union{stroke:#ffd695;marker-end:url(#tt-union)}
+#tu-trazo .tt-reducido small{margin:0}
+#tu-trazo .tt-reducido footer{gap:12px}
+#tu-trazo .tt-reducido .tt-aceptar{flex:0 1 auto;min-width:135px}
+/* En la escritura directa la lámina flotante ocupa el mismo espacio que
+   la revisión. Sigue disponible en cuanto se acepta o descarta la idea. */
+body:has(#board.tu-trazando)>button.dg-vivo{visibility:hidden}
