@@ -1,15 +1,15 @@
-import {memoriaMapa} from './mapa-tutor-memoria.js?v=nodos-1';
-import {percursoTutor} from './mapa-tutor-percurso.js?v=nodos-1';
-import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=nodos-1';
+import {memoriaMapa} from './mapa-tutor-memoria.js?v=rutas-1';
+import {percursoTutor} from './mapa-tutor-percurso.js?v=rutas-1';
+import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=rutas-1';
 import {categoriaTitulo,categoriaConcepto,perfilTema} from './mapa-estructura-temas.js';
-import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=nodos-1';
-import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=nodos-1';
+import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=rutas-1';
+import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=rutas-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {previaProativa} from './mapa-tutor-visual.js?v=nodos-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=nodos-1';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=nodos-1';
+import {previaProativa} from './mapa-tutor-visual.js?v=rutas-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=rutas-1';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=rutas-1';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=nodos-1';
+import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=rutas-1';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -17,19 +17,19 @@ import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
-import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=nodos-1';
-import {observarNos} from './mapa-tutor-presenca.js?v=nodos-1';
-import {editarComTutor} from './mapa-tutor-proposta.js?v=nodos-1';
-import {querEditarMapa} from './mapa-tutor-pedido.js?v=nodos-1';
-import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js';
-import {microSessao} from './mapa-tutor-sessao.js?v=nodos-1';
-import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=nodos-1';
-import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=nodos-1';
-import {accionesDeEstructura} from './mapa-estructura.js';
-import {comandoTutor} from './mapa-tutor-comandos.js?v=nodos-1';
+import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=rutas-1';
+import {observarNos} from './mapa-tutor-presenca.js?v=rutas-1';
+import {editarComTutor} from './mapa-tutor-proposta.js?v=rutas-1';
+import {querEditarMapa} from './mapa-tutor-pedido.js?v=rutas-1';
+import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js?v=rutas-1';
+import {microSessao} from './mapa-tutor-sessao.js?v=rutas-1';
+import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=rutas-1';
+import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=rutas-1';
+import {accionesDeEstructura} from './mapa-estructura.js?v=rutas-1';
+import {comandoTutor} from './mapa-tutor-comandos.js?v=rutas-1';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=nodos-1';
-import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=nodos-1';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rutas-1';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-1';
 
 function errorDelTutor(e){
  if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
@@ -548,22 +548,29 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    // altura já limitada na rodada anterior, pois o mapa pode ter se movido.
    const base=Math.min(226,w-14);
    if(!caixa.classList.contains('tu-sinal'))alturaBalao=caixa.scrollHeight+2;
-   const altura=Math.min(alturaBalao,fim-topo);
+   const altura=Math.min(alturaBalao-(propuesta?previa.alturaLista():0),fim-topo);
    const pos=posicaoTutor(alvo,sinal?32:base,sinal?32:altura,limites,outros,aberto||forcado||apontando||propuesta||preguntaLista);
    const mini=!!(sinal||pos.compacto);
    caixa.classList.toggle('tu-sinal',mini);
    if(mini)el('resumo').setAttribute('aria-label','Ver pregunta sobre '+assuntoVisivel(turno));
    else el('resumo').removeAttribute('aria-label');
-   caixa.style.maxHeight=(pos.altura||fim-topo)+'px';
    caixa.style.maxWidth=base+'px';
-   caixa.style.left=pos.left+'px';caixa.style.top=pos.top+'px';
-   desenharFio(a,pos.left,pos.top,caixa.offsetWidth,caixa.offsetHeight);
+   function colocar(p,alto){
+    caixa.style.maxHeight=(p.altura||alto)+'px';
+    caixa.style.left=p.left+'px';caixa.style.top=p.top+'px';
+   }
+   const exibir=!mini&&propuesta&&!escribiendo;
+   colocar(pos,exibir?altura:fim-topo);
+   const compacta=previa.posicionar(exibir?{graph,view,limites:{...limites,controles:[...controles,local(caixa.getBoundingClientRect())]}}:null);
+   // Si hay que listar los títulos, ajustar la tarjeta completa en este
+   // mismo cuadro sin volver a decidir entre la lista y el mapa.
+   const final=compacta?posicaoTutor(alvo,base,Math.min(caixa.scrollHeight+2,fim-topo),limites,outros,true):pos;
+   if(exibir)colocar(final,fim-topo);
+   desenharFio(a,final.left,final.top,caixa.offsetWidth,caixa.offsetHeight);
    if(turno.enfocar&&!mini&&!el('tentativa').hidden){
     turno.enfocar=false;
     if(!document.activeElement||document.activeElement===document.body||document.activeElement===board)campo.focus({preventScroll:true});
    }
-   const exibir=!mini&&propuesta&&!escribiendo;
-   previa.posicionar(exibir?{graph,view,limites:{...limites,controles:[...controles,local(caixa.getBoundingClientRect())]}}:null);
    presenca.posicionar();
   });
  }

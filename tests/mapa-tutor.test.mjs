@@ -308,3 +308,15 @@ test('só o modo geral inclui o resumo priorizado e o canal mantém o limite com
  assert.equal(JSON.parse(consulta.contexto).mapa.prioridad,'parciais');
  assert.ok(consulta.contexto.length<16000);
 });
+
+test('una vista previa alta cabe sobre el centro sin tapar la rama situada debajo',()=>{
+ const alvo={left:829,top:285,right:1067,bottom:372};
+ const superior={left:545,right:818,top:111,bottom:128};
+ const area={left:7,right:1356,top:111,bottom:861,controles:[superior],centro:{left:545,right:818,top:385,bottom:553}};
+ const otros=[{left:822,right:1078,top:583,bottom:668},{left:1082,right:1270,top:221,bottom:759}];
+ const p=posicaoTutor(alvo,226,237,area,otros,true);
+ for(const r of [alvo,superior,area.centro,...otros]){
+  assert.ok(p.left+226<=r.left||p.left>=r.right||p.top+237<=r.top||p.top>=r.bottom);
+ }
+ assert.ok(!p.compacto&&!p.altura);
+});

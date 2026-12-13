@@ -1,4 +1,4 @@
-import {pedidoNodos} from './mapa-chat-ramas.js?v=nodos-1';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Solo se interpreta la orden completa escrita o dictada por el alumno.

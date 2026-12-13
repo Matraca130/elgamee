@@ -232,8 +232,8 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
 #tutor-mapa .tu-borrador{position:relative;max-width:calc(100% - 16px);font-size:12.5px}
 #tutor-mapa .tu-borrador::before{content:'';position:absolute;right:100%;width:8px;border-top:1px dashed #acdfd8}
 @media(prefers-reduced-motion:no-preference){
- #board.fx-active:not(.fx-hidden)~#tu-proyeccion .tu-borrador{animation:tu-vista .2s ease-out}
- @keyframes tu-vista{from{opacity:.4;transform:translateY(3px)}}
+ #board.fx-active:not(.fx-hidden)~#tu-proyeccion .tu-borrador{animation:tu-vista .13s ease-out}
+ @keyframes tu-vista{from{opacity:.85;transform:translateY(2px)}}
 }
 
 #tutor-mapa:is(.tu-detalle,.tu-escolha) .tu-idea{display:none}

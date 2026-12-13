@@ -1,10 +1,10 @@
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
-import {preguntaEnFoco} from './mapa-tutor-foco.js?v=nodos-1';
+import {preguntaEnFoco} from './mapa-tutor-foco.js?v=rutas-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=nodos-1';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=rutas-1';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';
@@ -123,6 +123,12 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
     // Un pequeño desplazamiento deja libre el atajo de conexión y evita
     // ubicar el globo del lado reservado para la rama nueva.
     for(const dy of [42,-42,84,-84])incluir(px,y-a/2+dy,taxa+Math.abs(dy)/3);
+   }
+   // Si el alto de la tarjeta supera el hueco entre dos ramas, probar
+   // también los espacios disponibles por encima y debajo del centro.
+   if(forcar&&area.centro&&l>40){
+    incluir(px,area.centro.top-a-8,taxa+60);
+    incluir(px,area.centro.bottom+8,taxa+60);
    }
    incluir(px,alvo.bottom+7,taxa+22);
    incluir(px,alvo.top-7-a,taxa+32);
