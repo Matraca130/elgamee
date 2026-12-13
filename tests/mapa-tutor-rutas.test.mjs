@@ -113,3 +113,17 @@ test('dos conceptos sin rutas explícitas se distribuyen según cada frase de un
   assert.deepEqual(propuesta.acoes.map(n=>[n.pai,n.titulo]),[[a.id,'Lino'],[b.id,'Papel']]);
  }
 });
+
+test('la entrada, la sesión y el planificador cargan la misma edición del lector de rutas en Pages',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const importar=async(origen,nombre)=>{
+  const texto=await readFile(new URL('../dist/mapa-'+origen+'.js',import.meta.url),'utf8');
+  const ruta=texto.split("'").find(k=>k.startsWith('./mapa-'+nombre+'.js'));
+  assert.ok(ruta?.includes('?v='),origen+' → '+nombre);
+  return ruta;
+ };
+ const fuentes=await Promise.all(['tutor','tutor-sessao','tutor-rutas','tutor-sugerir'].map(m=>importar(m,'tutor-resposta')));
+ assert.equal(new Set(fuentes).size,1);
+ assert.equal(await importar('tutor-rutas','estructura'),await importar('tutor-sugerir','estructura'));
+ await importar('tutor-sugerir','tutor-rutas');
+});

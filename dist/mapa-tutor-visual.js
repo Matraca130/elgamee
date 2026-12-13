@@ -1,7 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=nodos-1';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=rutas-1';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=nodos-1';
-import {projetarNos} from './mapa-tutor-projecao.js?v=nodos-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=rutas-1';
+import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-1';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
 // botón Agregar puede entregar un plan al historial del mapa.
@@ -110,6 +110,12 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   if(explicita)destacar();
   return true;
  }
+ // La lista compacta sólo ocupa espacio cuando los nodos no caben.
+ // Medir el globo sin ella evita que su propio tamaño cambie el resultado.
+ function alturaLista(){
+  if(!atual||bloco.hidden||arvore.hidden)return 0;
+  return (arvore.offsetHeight||0)+parseFloat(arvore.ownerDocument?.defaultView?.getComputedStyle(arvore).marginBottom||'0');
+ }
  function posicionar(espaco){
   if(!atual||bloco.hidden||!espaco){camada.hidden=true;return}
   if(atual.enfocar){
@@ -119,7 +125,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   }
   const resultado=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
   arvore.hidden=!!resultado;
-  if(!resultado){camada.hidden=true;return}
+  if(!resultado){camada.hidden=true;return true}
   for(const [i,{left,top,width,height,origem,destino,horizontal}] of resultado.nos.entries()){
    const {no,linha}=atual.elementos[i];
    Object.assign(no.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
@@ -135,8 +141,8 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    const texto=no.querySelector('span');
    return texto.scrollHeight>texto.clientHeight+1;
   })){
-   camada.hidden=true;arvore.hidden=false;
+   camada.hidden=true;arvore.hidden=false;return true;
   }
  }
- return {mostrar,limpar,posicionar,destacar,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion.lados?.[0]};
+ return {mostrar,limpar,posicionar,destacar,alturaLista,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion.lados?.[0]};
 }

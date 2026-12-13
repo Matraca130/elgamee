@@ -4,8 +4,8 @@ import {hayDirecto,iniciarDirecto,cerrarDirecto,consultarDirecto} from './mapa-c
 import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js';
 import {painelComputador} from './mapa-vivo.js';
 import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
-import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js?v=nodos-1';
-import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=nodos-1';
+import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js?v=rutas-1';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-1';
 import {consultarMapa} from './mapa-chat-consulta.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
 
