@@ -1,7 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=rutas-1';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=rutas-2';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=rutas-1';
-import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=rutas-2';
+import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
 // botón Agregar puede entregar un plan al historial del mapa.
@@ -116,6 +116,16 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   if(!atual||bloco.hidden||arvore.hidden)return 0;
   return (arvore.offsetHeight||0)+parseFloat(arvore.ownerDocument?.defaultView?.getComputedStyle(arvore).marginBottom||'0');
  }
+ function reservar(espaco){
+  if(!atual||bloco.hidden)return [];
+  const proyeccion=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
+  // Reservar también el tramo de unión para que la tarjeta del Tutor
+  // no se interponga entre el nodo de origen y sus borradores.
+  return proyeccion?.nos.map(({left,top,width,height,origem})=>({
+   left:Math.min(left,origem.x)-8,top:Math.min(top,origem.y)-8,
+   right:Math.max(left+width,origem.x)+8,bottom:Math.max(top+height,origem.y)+8
+  }))||[];
+ }
  function posicionar(espaco){
   if(!atual||bloco.hidden||!espaco){camada.hidden=true;return}
   if(atual.enfocar){
@@ -144,5 +154,5 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    camada.hidden=true;arvore.hidden=false;return true;
   }
  }
- return {mostrar,limpar,posicionar,destacar,alturaLista,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion.lados?.[0]};
+ return {mostrar,limpar,posicionar,destacar,alturaLista,reservar,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion.lados?.[0]};
 }

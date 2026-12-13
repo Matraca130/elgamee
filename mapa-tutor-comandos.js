@@ -1,7 +1,7 @@
-import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=rutas-1';
+import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=rutas-2';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=rutas-1';
+import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=rutas-2';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 
 // Apenas instruções literais escritas pelo aluno. O resultado usa a mesma
