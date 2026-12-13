@@ -1,6 +1,7 @@
+import {preguntaEco} from './mapa-tutor-resposta.js?v=aporte-1';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {objetivo} from './mapa-tutor-rotacao.js?v=rutas-2';
-import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=guia-1';
+import {objetivo} from './mapa-tutor-rotacao.js?v=aporte-1';
+import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=aporte-1';
 
 const comunes=new Set(('que como para cual cuales cuando por del las los son con una uno sus este esta ese esa misma mismo esto entre '+
  'sobre seria otra otro dato hace puede podes podrias explicar explica caso tema respuesta pregunta ejemplo primer '+
@@ -21,6 +22,7 @@ function equivalente(a,b){
 
 export function preguntaDeEnlace(propuesta,{tema,q,respuesta,correccion,destino,anteriores=[],banco=[]}){
  if(typeof propuesta!=='string'||!/^¿[^¿?<>\[\]{}\p{Cc}\p{Cf}]{8,238}\?$/u.test(propuesta))return '';
+ if(preguntaEco(propuesta,respuesta))return '';
  const hilo=[respuesta,correccion,q.pregunta].join(' ');
  if(!comparteConcepto(propuesta,hilo,tema))return '';
  // Si el intento ya apuntó a otra consigna, el enlace debe ayudar a
