@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {galaxiasMapa} from '../dist/mapa-galaxias.js';
+import {pintarDisco} from '../dist/mapa-galaxias-espirales.js';
 
 function simular(disponivel=true){
  const texturas=[];
@@ -54,4 +55,34 @@ test('as galáxias distantes ficam paradas, sem oscilação ou giro contínuo',(
  assert.doesNotMatch(css,/animation:|@keyframes|will-change/);
  assert.match(css,/translate:-50% -50%/);
  assert.doesNotMatch(css,/rotate\(|scaleY\(/,'a inclinação do disco vem da moldura e não é aplicada duas vezes');
+});
+
+test('Las formas se distinguen por la distribución de materia incluso con la misma semilla y los mismos colores',()=>{
+ function medir(forma){
+  let estrellas=0,centro=0,barra=0,anillo=0,plano=0,periferia=0,nucleos=0;
+  const ctx={
+   createRadialGradient(){return {addColorStop(t,c){if(t===0&&c==='#fff9e9')nucleos++}}},
+   fillRect(x,y){
+    if(typeof this.fillStyle!=='string')return;
+    const r=Math.hypot(x,y);
+    estrellas++;
+    if(r<25)centro++;
+    if(Math.abs(x)<50&&Math.abs(y)<10)barra++;
+    if(r>37&&r<63)anillo++;
+    if(Math.abs(y)<18)plano++;
+    if(r>108)periferia++;
+   }
+  };
+  pintarDisco(ctx,{forma,semente:7,bracos:2,volta:-3.21,nevoa:'#a45848',gas:'#ffbb77',centro:'#ffe2ad'});
+  assert.equal(estrellas,3120);
+  assert.ok(periferia>250,'la expansión tiene materia exterior que revelar');
+  return {centro,barra,anillo,plano,nucleos};
+ }
+ const normal=medir('espiral'),anular=medir('anular');
+ assert.ok(anular.centro<normal.centro*.2&&anular.anillo>normal.anillo*1.4);
+ assert.ok(medir('barrada').barra>normal.barra*2);
+ assert.ok(medir('lente').plano>normal.plano*2);
+ assert.equal(medir('pareja').nucleos,2);
+ assert.equal(medir('irregular').nucleos,0);
+ assert.equal(normal.nucleos,1);
 });

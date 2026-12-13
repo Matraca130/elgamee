@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {proyectarDisco,encontrar,paralaje} from '../dist/mapa-paralaje.js';
 
-function cielo(t,conSistemas=false){
+function cielo(t,conSistemas=false,conVista=true){
  const eventos={},cola=new Map();
  const estado={activo:true,estrellas:true,lecturas:0,escala:1,radio:.64};
  let reloj=0,id=0;
@@ -32,10 +32,15 @@ function cielo(t,conSistemas=false){
   getBoundingClientRect(){estado.lecturas++;return {left:50,top:60,width:1300,height:850}}
  };
  const astro=(x,y,w)=>({
-  offsetLeft:x-50,offsetTop:y-60,offsetWidth:w,style:{},
-  getContext(){assert.fail('El movimiento no repinta los planetas')}
+  offsetLeft:x-50,offsetTop:y-60,offsetWidth:w,style:Object.freeze({}),vistas:[],
+  getContext(){assert.fail('Sólo el renderizador accede a los píxeles')}
  });
  const sistemas=conSistemas?{sol:astro(1145,211,340),planetas:astro(232,771,220)}:{};
+ if(conVista&&conSistemas)sistemas.vista=(el,u,v)=>{
+  assert.ok(el===sistemas.sol||el===sistemas.planetas);
+  assert.ok(Math.abs(u)<=1&&Math.abs(v)<=1);
+  el.vistas.push([u,v]);
+ };
  const control=paralaje(board,sistemas);
  function disco(x=250,y=180,angulo=0,diametro=.88,sentido=1,lejana=false){
   const marco={
@@ -188,37 +193,72 @@ test('Gestos, controles, edición, pausa, ocultación y contraste detienen el mo
  }
 });
 
-test('Cada sistema responde sólo de cerca, con su inclinación y profundidad, sin zoom ni actividad al detenerse',t=>{
+test('Sin renderizador no se programa ningún cuadro planetario ni se modifica el lienzo',t=>{
+ const c=cielo(t,true,false);
+ for(const [x,y] of [[1145,211],[232,771],[160,810],[1040,110]])c.mover(x,y);
+ c.eventos.pointerleave();
+ assert.equal(c.cola.size,0);
+ assert.deepEqual(c.planetas.style,{});
+ assert.deepEqual(c.sol.style,{});
+ const g=c.disco();
+ c.mover(250,180);c.terminar();
+ assert.ok(g.giro()>0);
+});
+
+test('La cámara explora horizontal y verticalmente sin mover o ampliar los lienzos',t=>{
  const c=cielo(t,true),g=c.disco();
- const medir=el=>{
-  const giro=/^translate\(([-.\d]+)px,([-.\d]+)px\) rotate\(([-.\d]+)deg\)$/.exec(el.style.transform);
-  assert.ok(giro);
-  assert.equal(el.style.scale,undefined);
-  return giro.slice(1).map(Number);
+ const explorar=(el,x,y)=>{
+  c.mover(x,y);c.terminar();
+  return el.vistas.at(-1);
  };
+ for(const [el,x,y] of [[c.sol,1145,211],[c.planetas,232,771]]){
+  const d=el.offsetWidth*.31;
+  const [u,v]=explorar(el,x,y);
+  assert.ok(Math.abs(u)>.2&&Math.abs(v)>.2);
+  assert.ok(explorar(el,x-d,y)[0]<-.45);
+  assert.ok(explorar(el,x+d,y)[0]>.45);
+  assert.ok(explorar(el,x,y-d)[1]<-.45);
+  assert.ok(explorar(el,x,y+d)[1]>.45);
+  assert.deepEqual(explorar(el,x,y+el.offsetWidth*.74),[0,0]);
+  assert.deepEqual(el.style,{});
+ }
+ assert.equal(g.giro(),0);
+ assert.equal(c.estado.lecturas,1);
+});
+
+test('La vista es local, agrupa los gestos y vuelve al reposo sin rebote ni cuadros repetidos',t=>{
+ const c=cielo(t,true);
  c.mover(670,520);assert.equal(c.cola.size,0);
  for(let i=0;i<180;i++)c.mover(1010+i,200,'#plane');
  c.mover(1145,211);
  assert.equal(c.cola.size,1);
- assert.equal(c.sol.style.transform,undefined);
+ assert.equal(c.sol.vistas.length,0);
  c.paso();
- const inicio=medir(c.sol);
+ assert.equal(c.sol.vistas.length,1);
+ c.paso();
+ assert.equal(c.sol.vistas.length,1);
  c.terminar();
- const [x,y,a]=medir(c.sol);
- assert.ok(x<inicio[0]&&inicio[0]<0&&y>0&&a>0);
- assert.equal(c.planetas.style.transform,undefined);
+ const [inicio]=c.sol.vistas[0],[fin]=c.sol.vistas.at(-1);
+ assert.ok(fin<inicio&&inicio<0);
+ assert.equal(c.planetas.vistas.length,0);
  c.mover(1145,211);assert.equal(c.cola.size,0);
  c.mover(232,771);c.paso();
- assert.ok(medir(c.sol)[0]>x);
+ assert.ok(c.sol.vistas.at(-1)[0]>fin);
  c.terminar();
- const [px,py,pa]=medir(c.planetas);
- assert.ok(px>-x&&py<0&&pa<0);
- assert.equal(c.sol.style.transform,'');
- assert.equal(g.giro(),0);
- c.eventos.pointerleave();c.paso();
- assert.ok(medir(c.planetas)[0]<px);
- c.terminar();
- assert.equal(c.planetas.style.transform,'');
+ assert.deepEqual(c.sol.vistas.at(-1),[0,0]);
+ const salida=c.planetas.vistas.length;
+ assert.ok(c.planetas.vistas.at(-1)[0]>.2);
+ c.eventos.pointerleave();c.terminar();
+ const trayectoria=c.planetas.vistas.slice(salida-1);
+ assert.ok(trayectoria.length>2);
+ for(let i=1;i<trayectoria.length;i++){
+  const [a,b]=trayectoria[i-1],[u,v]=trayectoria[i];
+  assert.ok(u>=0&&u<=a&&v<=0&&v>=b);
+  assert.ok(u!==a||v!==b);
+ }
+ assert.deepEqual(trayectoria.at(-1),[0,0]);
+ c.eventos.pointerleave();c.mover(670,520);
+ assert.equal(c.cola.size,0);
  assert.equal(c.estado.lecturas,1);
 });
 
@@ -226,18 +266,18 @@ test('Volver del planeta y girar el disco comparten un cuadro. La pausa, el arra
  const c=cielo(t,true),g=c.disco();
  c.mover(232,771);c.terminar();
  c.mover(250,180);c.paso();
- assert.ok(c.planetas.style.transform&&g.giro()>0);
+ assert.ok(c.planetas.vistas.at(-1)[0]>0&&g.giro()>0);
  c.terminar();
- assert.equal(c.planetas.style.transform,'');
+ assert.deepEqual(c.planetas.vistas.at(-1),[0,0]);
  const angulo=g.giro();
  for(const tipo of ['pointerdown','pointercancel','blur']){
   c.mover(1145,211);c.paso();c.eventos[tipo]();
   assert.equal(c.cola.size,0);
-  assert.equal(c.sol.style.transform,'');
+  assert.deepEqual(c.sol.vistas.at(-1),[0,0]);
  }
  c.mover(1145,211);c.paso();
  c.estado.activo=false;c.control.revisar();
- assert.equal(c.sol.style.transform,'');
+ assert.deepEqual(c.sol.vistas.at(-1),[0,0]);
  c.mover(1145,211);assert.equal(c.cola.size,0);
  c.estado.activo=true;c.control.revisar();
  c.mover(1145,211,'#plane','touch');
@@ -247,7 +287,7 @@ test('Volver del planeta y girar el disco comparten un cuadro. La pausa, el arra
  c.mover(1145,211);c.paso();
  c.documento.activeElement={matches:()=>true};c.eventos.focusin();
  assert.equal(c.cola.size,0);
- assert.equal(c.sol.style.transform,'');
+ assert.deepEqual(c.sol.vistas.at(-1),[0,0]);
  assert.equal(g.giro(),angulo);
 });
 
@@ -255,7 +295,7 @@ test('Al ocultar las estrellas sólo responden las dos espirales visibles en el 
  const c=cielo(t,true),cercana=c.disco(),a=c.disco(900,198,0,1,1,true),b=c.disco(436,788,0,1,-1,true);
  c.mover(232,771);c.paso();
  c.estado.estrellas=false;c.control.revisar();
- assert.equal(c.planetas.style.transform,'');
+ assert.deepEqual(c.planetas.vistas.at(-1),[0,0]);
  c.mover(1145,211);c.mover(232,771);c.mover(250,180);
  assert.equal(c.cola.size,0);
  c.mover(900,198);c.paso();c.control.revisar();c.terminar();

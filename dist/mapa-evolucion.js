@@ -1,15 +1,15 @@
-import {textura} from './mapa-texturas.js?v=aneis-1';
+import {textura} from './mapa-texturas.js?v=volume-1';
 import {masasPorRama,nuevosEstallidos} from './mapa-ramas-galacticas.js';
 import {bigBang} from './mapa-big-bang.js';
-import {proyectarDisco} from './mapa-paralaje.js?v=aneis-1';
+import {proyectarDisco} from './mapa-paralaje.js?v=volume-1';
 
 // Las hijas nacen en huecos del cielo, incluso al alejar o mover el mapa.
 const nidos=[[.31,.135],[.51,.165],[.47,.83],[.69,.855]];
 const perfiles=[
- ['#703b9c','#ffa2d2','#ffd8aa',2,3.1,-22],
- ['#365799','#72e7f1','#ffe4af',3,-3.6,21],
- ['#8d4f44','#ffb88f','#fff2dc',2,-4.2,38],
- ['#4d47ab','#aea4ff','#ffcf9b',4,2.86,-39]
+ ['#703b9c','#ffa2d2','#ffd8aa',3,1.94,-22],
+ ['#365799','#72e7f1','#ffe4af',3,-3.6,21,'pareja'],
+ ['#8d4f44','#ffb88f','#fff2dc',2,-4.2,38,'lente'],
+ ['#4d47ab','#aea4ff','#ffcf9b',5,2.86,-39]
 ];
 const ceros=()=>[0,0,0,0];
 
@@ -39,8 +39,8 @@ function satelite(cielo,i){
  marco.className='galaxia-hija';
  tela.width=tela.height=cielo.clientWidth<640?164:280;
  const [x,y]=nidos[i],inclinacion=i%2?.68:.48;
- const [nevoa,gas,centro,bracos,volta,angulo]=perfiles[i];
- const perfil={semente:971+i*179,nevoa,gas,centro,bracos,volta};
+ const [nevoa,gas,centro,bracos,volta,angulo,forma]=perfiles[i];
+ const perfil={semente:971+i*179,nevoa,gas,centro,bracos,volta,forma};
  marco.style.left=x*100+'%';marco.style.top=y*100+'%';
  marco.append(tela);
  cielo.append(marco);
