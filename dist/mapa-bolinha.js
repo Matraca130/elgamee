@@ -1,4 +1,4 @@
-import {posicionarBolinha} from './mapa-bolinha-posicao.js';
+import {posicionarBolinha} from './mapa-bolinha-posicao.js?v=acoes-1';
 import {ubicarAtajos} from './mapa-atajos.js?v=entrar-1';
 
 // O menu usa os mesmos comandos e a seleção do mapa. A posição e a

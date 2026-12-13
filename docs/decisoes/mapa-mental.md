@@ -4,6 +4,14 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Barra de edição do mapa
+
+O perfil **Padrão** prioriza seleção, criação de tópicos, palavras e sequências. A barra inferior muda ao escolher uma palavra. Ela oferece **Rama** ou **Etapa**, edição, estrela, Memória, Olvidos e **Secuencia**. Os três pontos da barra abrem as demais ações da seleção, inclusive tamanho, agrupamento, ligações e lâminas. Esc fecha o menu e mantém a seleção. Um clique no fundo recupera a barra de criação.
+
+As marcas de Memória e Olvidos ficam visíveis quando usadas. Para ver as outras, passe o mouse, selecione a palavra ou use o teclado. Com o Tutor ativo, o botão do tutor tem prioridade ao passar o mouse. **Shift + F10** continua abrindo os atalhos da palavra em foco.
+
+Nos três pontos da navegação, junto ao Tutor, ficam **Punto libre**, **Minimapa** e os atalhos que podem ser fixados. Os três pontos do cabeçalho dão acesso a **Explicar**, **Olvidos** e **Revisar sessão** quando esses botões estão ocultos. Em **Personalizar tela**, o aluno mantém seus perfis e pode reativar os controles permanentes. O minimapa começa recolhido no perfil padrão.
+
 ## Dibujar de memoria
 
 Em 13 de dezembro de 2026, as 84 atividades da edição 166 mantiveram seus identificadores e 286 zonas. O [inventário por ID](laminas-memoria.md) detalha os desenhos, as perguntas e os limites das referências. A miniatura lê a palavra e o contexto próximo. Um toque ou Alt+Enter abre a prática. Escape retorna ao editor e a página mantém a câmera. No menu inicial, **Dibujar de memoria** abre o catálogo.
@@ -28,11 +36,11 @@ O arraste com o botão direito marca as palavras visíveis que tocam o retângul
 
 O menu mantém o zoom e a posição do mapa. Mostra somente quatro ícones, sempre na mesma ordem. A pasta abre a prévia de **Agrupar**. A estrela alterna **Essencial**. A corrente permite **Conectar** uma palavra aos próximos destinos ou ligar duas na ordem em que foram marcadas. A órbita permite **Adicionar subciclo** a uma única etapa numerada ou abrir o subciclo existente. Ações indisponíveis ficam esmaecidas.
 
-O botão **Palabras** continua na barra do tópico selecionado com o botão esquerdo. Ajustes de tamanho, sequência e exclusão continuam em **Várias**. O duplo clique direito mantém a escrita direta.
+Com o botão esquerdo, selecione um tópico e abra os três pontos da barra inferior para acessar **Palabras**. Ajustes de tamanho, sequência e exclusão continuam em **Várias**. O duplo clique direito mantém a escrita direta.
 
 ## Pontos livres
 
-Use **+ Punto libre** no canto superior direito para guardar até cinco lembretes em cada mapa. Escreva uma palavra, o significado ou ambos. Com apenas o significado, aparece um ponto luminoso sem rótulo. Passe o mouse por cima para ler. Clique ou toque para editar ou remover. Arraste com o mouse ou o dedo, ou use **Alt + setas** com o ponto em foco. **Volver a la derecha** restaura o posicionamento automático. Cada ação pode ser desfeita.
+Use **Punto libre** nos três pontos da navegação para guardar até cinco lembretes em cada mapa. Escreva uma palavra, o significado ou ambos. Com apenas o significado, aparece um ponto luminoso sem rótulo. Passe o mouse por cima para ler. Clique ou toque para editar ou remover. Arraste com o mouse ou o dedo, ou use **Alt + setas** com o ponto em foco. **Volver a la derecha** restaura o posicionamento automático. Cada ação pode ser desfeita.
 
 Os pontos ficam acima do mapa, fora do plano de zoom e das conexões. A órbita e o brilho seguem a pausa de Efeitos e a preferência de movimento reduzido. A ficha guarda `puntosLibres` com a posição relativa à área disponível. Os pontos acompanham a cópia completa, a exportação e a sincronização. Não alteram o progresso, a Memória nem os Olvidos. Se duas edições incompatíveis ou mais de cinco pontos chegarem ao mesmo tempo, as duas versões da ficha ficam preservadas.
 
@@ -92,7 +100,7 @@ Para **Juntar**, escolha pelo menos dois ramos independentes. Um tópico e um de
 
 ## Agrupar ramos
 
-Clique em **Agrupar** na barra inferior ou junto à palavra selecionada. O atalho **G** também funciona. Clique nas palavras do mapa para marcar ou desmarcar. Arraste um retângulo para selecionar várias. Se já usou **Várias**, toque em **Agrupar** para manter a seleção. Ao começar por uma folha, ela já vem marcada. Num tema com filhos, **Todos do ramo** marca os filhos visíveis.
+Escolha **Agrupar** nos três pontos da barra inferior ou nos atalhos da palavra. O atalho **G** também funciona. Clique nas palavras do mapa para marcar ou desmarcar. Arraste um retângulo para selecionar várias. Se já usou **Várias**, toque em **Agrupar** para manter a seleção. Ao começar por uma folha, ela já vem marcada. Num tema com filhos, **Todos do ramo** marca os filhos visíveis.
 
 **Daqui em diante** mostra quantas palavras vai acrescentar depois da última marcada. Ao passar o mouse, confira o destaque tracejado. O intervalo segue a ordem visível entre palavras do mesmo pai, no mesmo lado do mapa. Para parar antes do fim, clique em **Intervalo** e marque a primeira e a última palavra. Se já marcou a primeira, basta clicar em **Intervalo** e depois na última. Também dá para segurar **Shift** ao clicar na última palavra.
 
@@ -555,7 +563,7 @@ O banco e o PDF fornecem a pergunta inicial. O balão indica se o ChatGPT está 
 
 - Deixe o ponteiro por um segundo na palavra ou clique na pequena estrela ao lado dela. Selecionar um nó ou terminar uma edição também chama o tutor. Mover o mapa e passar rapidamente por uma palavra não enviam consultas. O × recolhe o balão.
 - **Responder** abre uma linha para uma tentativa ou dúvida, sem gravar nada no mapa. O texto do ChatGPT aparece aos poucos junto à palavra. **Não lembro** pede uma explicação direta da pergunta em andamento. Pedidos escritos em português ou espanhol também acionam essa etapa. **Pista** orienta em duas etapas antes de oferecer a explicação.
-- **+ Nó** abre a escrita no próprio ramo. Enter grava a palavra como nó comum. Esc cancela o rascunho. **Apontar** usa o próximo nó tocado como resposta.
+- Nos três pontos do Tutor, **Pista** dá uma orientação e **+ Nó** abre a escrita no próprio ramo. Enter grava a palavra como nó comum. Esc cancela o rascunho. **Apontar** usa o próximo nó tocado como resposta.
 - Em **…**, reveja a pergunta, abra a questão completa ou o PDF, corrija o assunto ou escolha **Outra**. Para manter uma intervenção, use **Fixar no mapa**, confira a prévia e confirme **Adicionar nó**. É possível desfazer.
 - A seta ao lado de **Tutor** desliga a leitura pelo ponteiro e permite **Analisar o mapa inteiro**. Escolha pontos importantes, questões de parcial, lacunas e esquecimentos ou todos em ordem. As setas no balão percorrem um ponto por vez, com o motivo da escolha. Em ramos recolhidos, a indicação fica no antecessor visível.
 

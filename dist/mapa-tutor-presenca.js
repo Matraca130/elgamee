@@ -30,9 +30,13 @@ export function observarNos({board,botao,livre,automatico,chamar}){
   if(!permitido(alvo)){limpar();return}
   const r=alvo.getBoundingClientRect(),a=board.getBoundingClientRect();
   if(r.right<a.left||r.left>a.right||r.bottom<a.top||r.top>a.bottom){limpar();return}
-  const x=r.right-a.left+29<a.width?r.right-a.left+1:r.left-a.left-29;
+  // O canto direito superior já é o atalho da conexão pontilhada.
+  const esquerda=r.left-a.left>=33;
+  const x=esquerda?r.left-a.left-29:r.right-a.left+1;
+  const elo=esquerda?null:alvo.querySelector('.wire-shortcut')?.getBoundingClientRect();
+  const y=elo?Math.max(r.top-15,elo.bottom+3):r.top-15;
   botao.style.left=Math.max(4,Math.min(a.width-30,x))+'px';
-  botao.style.top=Math.max(5,Math.min(a.height-31,r.top-a.top-15))+'px';
+  botao.style.top=Math.max(5,Math.min(a.height-31,y-a.top))+'px';
  }
  const achar=e=>e?.closest?.('.node[data-id]:not(.draft)');
  board.addEventListener('pointerover',e=>{

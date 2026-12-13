@@ -102,3 +102,12 @@ test('Alt e setas movem o botão sem bloquear o teclado ou as setas comuns',t=>{
  assert.deepEqual(ponto(),[509,389]);
  assert.deepEqual(abrir().ponto(),ponto());
 });
+
+test('em tela estreita a posição inicial fica à esquerda e o arraste parte dessa posição',t=>{
+ const {abrir,redimensionar}=tela(t),{ponto,enviar}=abrir();
+ redimensionar({left:0,top:0,right:380,bottom:708});
+ assert.deepEqual(ponto(),[12,553]);
+ enviar('pointerdown',35,578);enviar('pointerup',61,532);
+ assert.deepEqual(ponto(),[38,507]);
+ assert.deepEqual(abrir().ponto(),[38,507]);
+});

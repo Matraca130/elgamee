@@ -1,0 +1,156 @@
+/* O mapa permanece legível mesmo com muitas palavras. O teclado e o toque
+   usam os mesmos marcadores. As marcas salvas nunca dependem do mouse. */
+#board .node:not(:hover,:focus-within,.selected) :is(.flag,.miss-node)[aria-pressed=false]:not(.has-details),
+#board .center:not(:hover,:focus-within,.selected) :is(.ra-abrir,.pq-abrir){
+ opacity:0;pointer-events:none
+}
+#board .node:is(:hover,:focus-within,.selected) :is(.flag,.miss-node){opacity:1}
+#board #atajos-nodo[data-modo=select] :is(.atajos-opciones,[data-atajo=varias]) span{display:none}
+#board #atajos-nodo[data-modo=select]{flex-direction:row;flex-wrap:wrap;gap:2px}
+#board #atajos-nodo[data-modo=select] .atajos-opciones button{background:transparent;min-width:32px}
+#board #atajos-nodo[data-modo=select] .atajos-opciones button:is(:hover,:focus-visible){background:#e4dfff;color:#19203b}
+body>header:not(.tm-livre){height:56px}
+body:not(.tl-movendo) #tela-canto{top:max(8px,env(safe-area-inset-top))}
+body>header:not(.tm-livre) :is(#time-tools:not(.timing),.memory-btn:not([aria-expanded=true]),[data-guia-pdf]:not([aria-pressed=true]),.ai){
+ background:transparent;border-color:transparent;box-shadow:none;margin-inline:0
+}
+body>header:not(.tm-livre) .ai{color:var(--acao-mapa,#ccbcff);padding-inline:10px}
+body>header:not(.tm-livre) :is(.memory-btn,.ai,[data-guia-pdf]):is(:hover,:focus-visible){background:var(--realce-mapa,#302e53)}
+main #pages:not(.tm-livre){height:50px}
+main #pages .tiny-shelf #tutor-toggle:not([aria-pressed=true]){background:transparent;border-color:transparent;color:var(--acao-mapa,#cec2ff)}
+main #pages .tiny-shelf #tutor-toggle:hover{background:var(--realce-mapa,#302e53)}
+#bar-options :is(#pl-nuevo,#bar-mini){
+ display:flex;justify-content:flex-start;position:static;width:100%;color:#e2e6f6;
+ border:0;background:transparent;box-shadow:none;padding:6px 9px;gap:11px;border-radius:9px
+}
+#bar-options #pl-nuevo :is(i svg,b){color:#aabdd9}
+#bar-options #pl-nuevo span{display:inline}
+#bar-options #pl-nuevo b{margin-left:auto}
+#bar-options :is(#pl-nuevo,#bar-mini):is(:hover,:focus-visible,[aria-pressed=true]){background:#2c314a}
+#bar-options #bar-mini[aria-pressed=true]::after{content:'✓';margin-left:auto;color:#88f2da}
+#bar-options .bar-heading{margin-top:6px;padding-top:11px;border-top:1px solid #363c56}
+
+/* Uma única barra no rodapé. Ações da seleção ficam fora do plano e do zoom. */
+main{
+ --ma-base:max(16px,env(safe-area-inset-bottom));--ma-tinta:var(--tinta-mapa,#dde3fa);
+ --ma-realce:var(--realce-mapa,#303557);--ma-acao:var(--acao-mapa,#c6bbff);
+ --ma-linha:var(--borda-mapa,#414868);
+}
+#board:not(.from-memory,.ex-picking)~#selection:not([hidden])~.shelf.tools{display:none}
+main .shelf.tools:not(.tm-livre),#tramo-bar[hidden]~.shelf.zoom:not(.tm-livre),main #selection:not(.ma-escrita){bottom:var(--ma-base)}
+main #selection:not(.ma-escrita),main .shelf.tools:not(.tm-ajuste){
+ left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);
+}
+main .shelf.tools:not(.tm-ajuste){overflow-x:auto;scrollbar-width:thin}
+main #selection,main .shelf.tools{
+ flex-wrap:nowrap;gap:3px;padding:5px;border-radius:16px
+}
+main #selection:not(.ma-escrita){z-index:4}
+main #selection:has(#node-options:not([hidden])){z-index:11}
+body:not(.rec-open) main #mini:not(.tl-oculto){display:inline-flex}
+main #selection>button,main .shelf.tools>button{flex:none;gap:6px;min-width:38px;min-height:38px;height:38px;white-space:nowrap}
+main .shelf.tools>button{font-size:.9rem}
+main #selection>button svg,main .shelf.tools>button svg{width:18px;height:18px}
+main #selection>button:not([aria-pressed=true]),body[data-luz] main .shelf.tools>button:not([aria-pressed=true]){
+ color:var(--ma-tinta);background:transparent;border:0;box-shadow:none;font-weight:550;padding-inline:9px
+}
+main #selection>button:is([data-do=add],[data-do=siguiente],[data-do=otra]),
+body[data-luz] main .shelf.tools>button.add{
+ background:var(--ma-acao);color:var(--realce-mapa,#161331);font-weight:660;padding-inline:12px
+}
+main #selection>button[data-do=pulse]:not([aria-pressed=true]){color:var(--ma-acao)}
+main #selection>button.action-memory:not([aria-pressed=true]){color:#ffce97}
+main #selection>button.action-pin:not([aria-pressed=true]){color:#ffacbc}
+body[data-luz=claro] main #selection>button.action-memory:not([aria-pressed=true]){color:#9c4600}
+body[data-luz=claro] main #selection>button.action-pin:not([aria-pressed=true]){color:#a9294d}
+body[data-luz=claro] main #selection{background:var(--painel-mapa);border-color:var(--borda-mapa)}
+main #selection>button:is(.action-memory,.action-pin,[data-do=edit]) span{display:none}
+main #selection>button.action-pin{flex-basis:auto}
+main #selection>button:enabled:is(:hover,:focus-visible,[aria-expanded=true]),
+body[data-luz] main .shelf.tools>button:enabled:is(:hover,:focus-visible,[aria-expanded=true]){
+ background:var(--ma-realce);color:var(--ma-tinta)
+}
+#tools-more{order:999}
+main .shelf.tools .hair{display:none}
+main .shelf.tools [data-do=select][aria-pressed=true]{color:var(--ma-acao);background:var(--ma-realce)}
+main #selection.ma-escrita{padding:3px;gap:1px}
+main #selection.ma-escrita>button{min-height:33px;height:33px;min-width:32px;font-size:.875rem;padding-inline:6px}
+
+/* El menú no modifica el ancho de la barra. La lista se desplaza solo si hace falta. */
+main .ma-menu{
+ position:absolute;z-index:11;width:min(342px,100cqw - 12px);
+ padding:7px;border-radius:16px;border:1px solid var(--ma-linha);color:var(--ma-tinta);
+ background:var(--painel-mapa,#171d33);box-shadow:0 12px 30px #02041766;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+#node-options{
+ left:clamp(50%,100% - 24px,50% + 50cqw - 182px);transform:translateX(-50%);bottom:calc(100% + 8px);
+ max-height:max(65px,calc(100cqh - 130px - var(--ma-base)))
+}
+.ma-grupo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+#node-options .ma-grupo{border-top:1px solid var(--ma-linha);padding-block:5px}
+#node-options .ma-escala{display:flex;align-items:center;justify-content:space-between;padding:3px 6px 9px 10px;font-size:.89rem}
+main .ma-menu .ma-grupo button,main #selection #node-options .ma-grupo button,main #node-options>.danger{
+ background:transparent;border:0;box-shadow:none;font-weight:520;
+ font-size:.875rem;line-height:1.25;justify-content:flex-start;min-height:38px;gap:8px;
+ padding:6px 9px;overflow-wrap:anywhere;text-align:left;color:var(--ma-tinta)
+}
+main #selection #node-options .ma-grupo button span{display:inline}
+main .ma-menu .ma-grupo button svg{width:17px;height:17px;color:var(--ma-acao)}
+main #node-options>.danger{color:var(--perigo,#ff9cad);width:100%;border-top:1px solid var(--ma-linha)}
+body[data-luz=claro] #node-options{--perigo:#b42448}
+main .ma-menu .ma-grupo button:is(:hover,:focus-visible),
+main #selection #node-options .ma-grupo button:is(:hover,:focus-visible),
+main #node-options>.danger:is(:hover,:focus-visible){background:var(--ma-realce)}
+body:has(.map-flyout:not([hidden]),#popup:not([hidden]),#tu-menu:not([hidden])) #ba-botao,
+body:has(.ma-menu:not([hidden])) :is(#ba-botao,#gv-resumo,#guia-pdf,#atajos-nodo),
+body:has(.ma-menu:not([hidden]),.map-flyout:not([hidden]),#tela-painel:not([hidden]),#popup:not([hidden])) :is(#tutor-mapa,#tutor-fio,#tu-chamar){visibility:hidden!important}
+#board:has(.node.selected.gv-foco) #gv-resumo{display:none}
+#ba-botao{width:44px;height:44px;box-shadow:0 0 0 3px #b59afa12,0 4px 14px #0004}
+#ba-botao .ba-pontos{width:20px;height:20px}
+
+
+@media(max-width:920px){
+ body>header:not(.tm-livre) :is([data-guia-pdf],.ai,.memory-btn) span{display:none}
+}
+@media(max-width:620px),(max-height:530px){
+ body>header:not(.tm-livre){height:48px;padding-left:6px}
+ body:not(.tl-movendo) #tela-canto{top:max(4px,env(safe-area-inset-top))}
+ body>header:not(.tm-livre) button{margin:0;min-width:34px;padding:5px}
+ body>header:not(.tm-livre) .ai{padding:5px}
+ body>header #saved.warn{display:inline-flex}
+}
+@container map (min-width:976px) {
+ main .shelf.tools:not(.tm-ajuste){max-width:calc(100% - 440px)}
+ main .shelf.tools:not(.tm-ajuste) :is(.tr-abrir,.add,#ex-words-open) span{display:inline}
+}
+@container map (max-width:975px){
+ main .shelf.tools:not(.tm-ajuste){max-width:calc(100% - 412px)}
+ main .shelf.tools:not(.tm-ajuste)>button span{display:none}
+ main #selection:not(.ma-escrita)>button span{display:none}
+ main #selection>button{padding-inline:7px}
+ main #mini:not(.tm-ajuste){width:116px;height:70px;left:12px}
+}
+@container map (max-width:830px){
+ main .shelf.tools:not(.tm-ajuste){max-width:calc(100% - 12px)}
+ #tramo-bar[hidden]~.shelf.zoom:not(.tm-livre){bottom:calc(60px + var(--ma-base));right:10px}
+ main #mini:not(.tm-ajuste){top:55px;bottom:auto;left:10px;width:94px;height:56px}
+
+}
+@container map (max-width:620px){
+ main #selection:not(.ma-escrita),main .shelf.tools:not(.tm-livre){bottom:max(9px,env(safe-area-inset-bottom))}
+ main #selection:not(.ma-escrita){gap:1px;padding:4px}
+ main #selection:not(.ma-escrita)>button{width:min(42px,13cqw);min-width:0;padding-inline:0}
+ main #pages:not(.tm-livre){height:46px}
+ main .shelf.zoom:not(.tm-livre) .hair{display:none}
+ main .shelf.zoom:not(.tm-livre){padding:2px;gap:0}
+}
+@container map (max-height:460px){
+ main #selection:not(.ma-escrita),main .shelf.tools:not(.tm-ajuste),#tramo-bar[hidden]~.shelf.zoom:not(.tm-livre){bottom:max(5px,env(safe-area-inset-bottom))}
+}
+@container map (max-height:460px) and (max-width:830px){
+ #tramo-bar[hidden]~.shelf.zoom:not(.tm-livre){bottom:calc(59px + env(safe-area-inset-bottom))}
+}
+@media(pointer:coarse){
+ main #selection>button,main .shelf.tools>button,main .ma-menu .ma-grupo button,main #selection #node-options .ma-grupo button{min-height:42px}
+}

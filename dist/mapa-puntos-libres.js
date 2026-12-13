@@ -45,7 +45,7 @@ export function puntosLibres({page,uid,guardar,notify}){
   el.style.top=Math.round(pos.y)+'px';
  }
  function obstaculos(centro){
-  const base=capa.getBoundingClientRect(),reservas=[caja(nuevo)];
+  const base=capa.getBoundingClientRect(),reservas=[];
   for(const el of document.querySelectorAll('#ba-botao,main>.mt-canto,#mini'+(centro?',#nodes .center':''))){
    const r=el.getBoundingClientRect();
    if(r.width&&r.height)reservas.push({x:r.left-base.left,y:r.top-base.top,w:r.width,h:r.height,centro:el.classList.contains('center')});
@@ -61,7 +61,7 @@ export function puntosLibres({page,uid,guardar,notify}){
    const el=elementos.get(p.id);
    if(!el)continue;
    const b=tamano(el),{w,h}=espacio(area,b),auto=p.x==null;
-   const preferida=auto?{x:w,y:nuevo.offsetHeight+12}:{x:w*p.x,y:h*p.y};
+   const preferida=auto?{x:w,y:0}:{x:w*p.x,y:h*p.y};
    const pos=ubicarPunto(area,b,preferida,auto?usados:usados.filter(r=>!r.centro),auto);
    colocar(el,pos);usados.push({...pos,...b});
   }
@@ -75,7 +75,8 @@ export function puntosLibres({page,uid,guardar,notify}){
  }
  function ocultar(){ayuda.hidden=true}
  function alLado(panel,boton){
-  const r=boton.getBoundingClientRect(),w=panel.offsetWidth,h=panel.offsetHeight;
+  // El botón de alta pertenece al menú de navegación, que se cierra al abrir el editor.
+  const r=(boton===nuevo&&buscar('bar-more')||boton).getBoundingClientRect(),w=panel.offsetWidth,h=panel.offsetHeight;
   const izquierda=r.left-w-12,derecha=r.right+12;
   const x=izquierda>=8?izquierda:derecha+w<=innerWidth-8?derecha:r.right-w;
   const y=izquierda<8&&derecha+w>innerWidth-8?(r.bottom+h+14<innerHeight?r.bottom+8:r.top-h-8):r.top;
