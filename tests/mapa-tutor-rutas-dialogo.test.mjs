@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -60,12 +61,14 @@ test('en un mapa libre el Tutor distribuye una respuesta entre dos ramas y conti
   if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   assert.equal(url,'/plan/responder');
-  const texto=respuestas[consultas.length];
-  consultas.push(JSON.parse(JSON.parse(opt.body).contexto));
+  const datos=JSON.parse(JSON.parse(opt.body).contexto);
+  const texto=conCita(respuestas[consultas.length],datos);
+  consultas.push(datos);
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>raiz,
-  vista:()=>({graph:{map:new Map()}}),docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
+  vista:()=>({graph:{map:new Map()}}),
+  ...conPDF('Sistema solar. Planetas rocosos. '+respuesta+' '+detalle),permitido:()=>true,notify(){},
   editar(plano){guardados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
  const el=k=>board.caixa.querySelector('.tu-'+k),idea=el('idea'),form=el('tentativa');
  const agregar=idea.querySelector('.tu-incorporar');

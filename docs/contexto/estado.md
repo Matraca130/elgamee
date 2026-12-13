@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Tutor por voz e texto](../decisoes/mapa-mental.md#pdf-como-fonte-do-tutor)**. Ative **Tutor** e abra **Hablar con IA**. Confira a transcrição antes do envio. Em **Ver cita**, compare o trecho com a página vinculada. Sem respaldo, confirme que a tentativa permanece pendente e não gera uma ficha de erro.
+
 - **[Próxima pergunta no centro](../decisoes/mapa-mental.md#perguntas-do-tutor)**. Com as perguntas automáticas ligadas, volte ao centro de Chagas depois de estudar ciclo, morfologia e diagnóstico. Confira se a consigna seguinte aborda um ponto pendente, como a resposta imune. Um clique imediato após a permanência não deve avançar duas vezes.
 
 - **[Erros do Tutor](../decisoes/mapa-mental.md#erros-do-tutor-na-memória)**. Após uma resposta incorreta ou incompleta, toque em **Ver en Memoria**. Confira a pergunta e abra a correção. Marque **Ya lo repasé**, recarregue e confira a ficha em **Memória → Errores → Repasados**. O aluno pode reabrir o ponto sem mexer em Olvidos ou nas bandeiras.

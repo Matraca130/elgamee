@@ -45,7 +45,8 @@ test('La rama de vacunación de hepatitis B conserva su vacuna sin cambiar el di
    const t=turno(p,no);
    assert.match(t.perguntaVisivel,/hepatitis B|VHB|HBV/i);
    const {contexto}=consultaTutor(p,no,t,'inicio');
-   assert.match(contexto,/12 horas/i);
+   assert.doesNotMatch(contexto,/12 horas/i);
+   assert.match(t.vacunas.calendario[0].esquema,/12 horas/i);
   }
   assert.equal(temaTutor(p,dx),'hepatitis-b');
   assert.equal(temaTutor(p,raiz),'hepatitis-b');
@@ -74,7 +75,7 @@ test('Una edad o una vacuna concreta limita la pregunta aun cuando el banco ofre
  }
 });
 
-test('La consulta del plan conserva la consigna, el PDF y el calendario argentino en cada intervención',()=>{
+test('La consulta del plan conserva la consigna y el PDF sin importar las soluciones del calendario',()=>{
  const p=mapaLibre('Vacunación'),no=makeNode(p,p.nodes[0],'Triple viral');
  const t=turno(p,no);
  t.fonte={titulo:'Módulo 8',pagina:37,snippet:'Esquema de la triple viral y sus dosis.'};
@@ -83,8 +84,9 @@ test('La consulta del plan conserva la consigna, el PDF y el calendario argentin
   const d=JSON.parse(contexto);
   assert.ok(pergunta.length<=2000&&contexto.length<=16000);
   assert.match(pergunta,/español/i);
-  assert.match(contexto,/2026/);
-  assert.match(contexto,/15.{0,8}18 meses/i);
+  assert.equal(d.calendario.pais,"Argentina");
+  assert.doesNotMatch(contexto,/15.{0,8}18 meses|argentina\.gob\.ar/i);
+  assert.equal(d.calendario.esquemas,undefined);
   assert.equal(d.preguntaEnElMapa,t.perguntaVisivel);
   assert.equal(d.extracto,t.fonte.snippet);
   assert.equal(d.fuente.pagina,37);

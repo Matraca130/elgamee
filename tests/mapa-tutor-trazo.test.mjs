@@ -5,6 +5,8 @@ import {mapaLibre,makeNode} from '../dist/mapa-modelo.js';
 import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
 import {trazoTutor,seleccionRelacion} from '../dist/mapa-tutor-trazo.js';
 
+const fonte={titulo:'Apunte de práctica',pagina:6,
+ snippet:'Necator americanus tiene placas cortantes. Los dos pares de dientes son de Ancylostoma duodenale. Al fijarse al intestino, ambos pueden causar pérdida crónica de sangre y anemia ferropénica.'};
 const intento='Esto se relaciona con morfología, Necator americanus tiene dientes y el otro tiene el';
 const duda='¿Cómo se relaciona la estructura con su función?';
 
@@ -13,9 +15,9 @@ function preparar(t){
  const p=mapaLibre('Uncinarias'),foco=makeNode(p,p.nodes[0],'Anemia ferropénica');
  const estado={activo:true,plan:()=>assert.fail('No debe usar una conexión real'),completo:false};
  const cambios=[],avisos=[],pedidos=[],antes=structuredClone(p);
- const ui={pagina:p,vuelve:0};
+ const ui={pagina:p,vuelve:0,fonte};
  const tutor=trazoTutor({
-  page:()=>ui.pagina,estado:()=>estado,contexto:()=>({no:foco,falas:[]}),
+  page:()=>ui.pagina,estado:()=>estado,contexto:()=>({no:foco,falas:[],fonte:ui.fonte}),
   aplicar(plan){aplicarEdicaoTutor(ui.pagina,plan);cambios.push(plan)},
   notificar:msg=>avisos.push(msg),refrescar(){},
   crearVista:()=>({
@@ -39,7 +41,7 @@ test('la propuesta local aparece solo tras la pausa, se puede editar y un doble 
  iniciar(intento+'…',true);
  t.mock.timers.tick(200);
  assert.equal(tutor.visible(),false);
- t.mock.timers.tick(2000);await avanzar();
+ t.mock.timers.tick(200);t.mock.timers.tick(800);await avanzar();
  assert.ok(tutor.visible());
  assert.equal(ui.s.origen,'Atlas');
  assert.equal(pedidos.length,0);
@@ -81,15 +83,15 @@ test('una flecha requiere ambos extremos y sus antecesores, sin reactivar otros 
  assert.ok(!sel.marcada(4)&&sel.marcada(1));
 });
 
-test('descartar devuelve el foco sin aplicar, y una edición concurrente invalida la vista anterior',t=>{
+test('descartar devuelve el foco sin aplicar, y una edición concurrente invalida la vista anterior',async t=>{
  const {p,foco,antes,tutor,iniciar,ui,cambios,avisos}=preparar(t);
- iniciar();
+ iniciar();await avanzar();
  const {aceptar,descartar}=ui.botones;
  descartar();aceptar();
  assert.equal(ui.vuelve,1);
  assert.ok(!tutor.activa());
  assert.deepEqual(p,antes);
- iniciar();
+ iniciar();await avanzar();
  foco.title='Corrección del alumno';
  const editado=structuredClone(p);
  ui.botones.aceptar();
@@ -100,7 +102,7 @@ test('descartar devuelve el foco sin aplicar, y una edición concurrente invalid
 
 test('Corregir envía solo la selección y espera otro Aceptar tras la respuesta del Tutor',async t=>{
  const {p,foco,antes,iniciar,ui,cambios,pedidos}=preparar(t);
- iniciar();
+ iniciar();await avanzar();
  const s=ui.s;
  s.seleccion.alternar(0);
  const elegidas=s.seleccion.elegidas();
@@ -157,10 +159,20 @@ test('al apagar el modo proactivo se evita la consulta, incluso con un borrador 
  estado.activo=true;
  estado.plan=null;
  assert.equal(iniciar(duda),false);
- assert.ok(iniciar()&&tutor.visible());
+ assert.ok(iniciar());await avanzar();
+ assert.ok(tutor.visible());
  estado.activo=false;
  tutor.posicionar();
  assert.ok(!tutor.visible());
+ assert.equal(pedidos.length,0);
+ assert.deepEqual(p,antes);
+});
+
+test('sin PDF ni plan se evita la corrección automática y se conserva el borrador',async t=>{
+ const {iniciar,estado,ui,pedidos,tutor,p,antes}=preparar(t);
+ estado.plan=null;ui.fonte=undefined;
+ iniciar();await avanzar();
+ assert.equal(tutor.visible(),false);
  assert.equal(pedidos.length,0);
  assert.deepEqual(p,antes);
 });

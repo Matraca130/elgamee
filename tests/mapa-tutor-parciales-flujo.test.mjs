@@ -1,3 +1,4 @@
+import {conCita} from './tutor-pdf-fixture.mjs';
 import {registrarErrorTutor} from '../dist/mapa-tutor-errores.js';
 import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
 import test from 'node:test';
@@ -40,7 +41,14 @@ function pagina(titulo='VIH'){
  return p;
 }
 
-async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simulaciones=[],docs=[],memoria=false}={}){
+// Los pasajes son sintéticos. El simulador sólo cita texto que recibió
+// del índice real, incluso cuando cambia el nodo o la pregunta de examen.
+const apuntes={
+ vih:'El capítulo del VIH incluye los genes gag, pol y env y la proteína p24. El algoritmo diagnóstico de VIH en menores de 18 meses se estudia por separado del de adultos. La sección A precede a la B. Los métodos diagnósticos incluyen PCR. El esquema de evolución destaca el recuento de linfocitos T CD4.',
+ 'dengue-1':'En dengue, el diagnóstico y la interpretación de la serología se estudian según el día de la consulta. La guía compara los métodos directos e indirectos.',
+ uncinarias:'Uncinarias. Morfología en la anemia ferropénica. Necator americanus tiene placas cortantes. Los dos pares de dientes son de Ancylostoma duodenale. Al fijarse al intestino, ambos pueden causar pérdida crónica de sangre y anemia ferropénica.'
+};
+async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simulaciones=[],docs=[{id:'guia',title:titulo,pages:[apuntes[tema]]}],memoria=false}={}){
  const doc=new Elemento(),control=k=>doc.querySelector('#tu-'+k);
  const localStorage=almacen(),sessionStorage=almacen();
  const window=Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'},localStorage,sessionStorage});
@@ -84,7 +92,8 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simu
   const evaluacion=estado==='ausente'?'':estado==='truncada'?'\nEVALUACION={"estado":"correcta"':
    '\nEVALUACION='+JSON.stringify({estado,falta,nueva,vinculo});
   nueva='';
-  const texto=simulaciones.shift()??(comentario+nodos+evaluacion);
+  const respuesta=simulaciones.shift()??(comentario+nodos+evaluacion);
+  const texto=respuesta.startsWith('CITA=')?respuesta:conCita(respuesta,pedidos.at(-1));
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
  const el=k=>board.caixa.querySelector('.tu-'+k),captura=()=>tutor.capturar();
@@ -137,7 +146,7 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simu
   accion();
   await esperar(()=>pedidos.length>n&&!tutor.ocupacao(),'se resolvió la consulta');
   assert.equal(pedidos.length,n+1);
-  assert.doesNotMatch(el('resumo').querySelector('span').textContent,/EVALUACION=|NODOS=/);
+  assert.doesNotMatch(el('resumo').querySelector('span').textContent,/CITA=|EVALUACION=|NODOS=/);
   return pedidos.at(-1);
  }
  function escribir(texto){
@@ -206,6 +215,7 @@ test('el tutor recorre todas las consignas, recupera la aplazada y sigue practic
   assert.equal(actual===primera,i===porId.size,'la pregunta aplazada queda pendiente hasta el final');
   const datos=await enviar();
   assert.equal(datos.consigna,porId.get(actual));
+  assert.ok(!datos.solucion,'una clave de examen no sustituye al texto del PDF');
   cuenta(i);
   assert.equal(el('fin').hidden,true);
   if(i===porId.size)break;
@@ -384,6 +394,71 @@ for(const caso of ['duda','ausente','truncada']){
   assert.equal(el('fin').hidden,true);
  });
 }
+
+for(const [caso,docs] of [
+ ['sin PDF',[]],
+ ['sin coincidencias',[{id:'paisaje',title:'Paisaje',pages:['Montañas nevadas junto al lago azul.']}]]
+]){
+ test(caso+' el Tutor conserva el parcial pendiente y no evalúa ni registra errores',async t=>{
+  const {primera,cuenta,captura,escribir,pedidos,el,original,antes,ocupado}=await escenario(t,false,'vih','VIH',{docs,memoria:true});
+  const progreso=()=>registroParciales().leer(original.id,'vih'),inicial=progreso();
+  escribir('Mi intento de respuesta.');
+  await esperar(()=>!ocupado()&&/PDF/i.test(el('resumo').querySelector('span').textContent),'se indica qué falta para comprobar el intento');
+  assert.equal(pedidos.length,0);
+  assert.equal(captura().q,primera);
+  assert.equal(el('proxima').hidden,true);
+  assert.equal(el('error-memoria').hidden,true);
+  assert.deepEqual(progreso(),inicial);
+  assert.deepEqual(original,antes);
+  cuenta(0);
+ });
+}
+
+for(const [cita,estado,consultas] of [['[]','incorrecta',1],['["El documento inventado contradice la guía."]','correcta',2]]){
+ test('una cita '+(consultas===1?'vacía':'inventada')+' impide puntuar, crear nodos o alimentar Memoria',async t=>{
+  const respuesta='CITA='+cita+'\nDevolución sin respaldo.\nNODOS=["Nodo sin respaldo"]\nEVALUACION='+JSON.stringify({estado,falta:estado==='correcta'?'':'Orden incorrecto.'});
+  const simulaciones=Array(consultas).fill(respuesta);
+  const {primera,cuenta,captura,escribir,pedidos,el,original,antes,ocupado,enviar}=await escenario(t,false,'vih','VIH',{memoria:true,simulaciones});
+  const progreso=()=>registroParciales().leer(original.id,'vih'),inicial=progreso();
+  escribir('Mi intento de respuesta.');
+  await esperar(()=>pedidos.length&&!ocupado(),'terminó la verificación');
+  assert.equal(pedidos.length,consultas);
+  assert.equal(captura().q,primera);
+  const mensaje=el('resumo').querySelector('span').textContent;
+  assert.match(mensaje,/PDF/i);
+  assert.doesNotMatch(mensaje,/CITA=|sin respaldo|NODOS=|EVALUACION=/);
+  assert.equal(el('proxima').hidden,true);
+  assert.equal(el('idea').hidden,true);
+  assert.equal(el('error-memoria').hidden,true);
+  assert.deepEqual(progreso(),inicial);
+  assert.deepEqual(original,antes);
+  cuenta(0);
+  const siguiente=await enviar('Ahora sí puedo justificar el dato.');
+  assert.doesNotMatch(JSON.stringify(siguiente.dialogo),/sin respaldo|CITA=/);
+  cuenta(1);
+ });
+}
+
+test('sin ChatGPT la clave del banco no se ofrece como explicación del PDF',async t=>{
+ const {primera,control,el,cuenta,pedidos,pregunta,captura,ocupado}=await escenario(t,false,'uncinarias','Uncinarias');
+ control('conexao').onclick();
+ const banco=filtrarPreguntas(await cargarPreguntas(),{tema:'uncinarias',origen:'parcial'});
+ const ejemplo=banco.find(q=>q.respuesta);
+ assert.ok(ejemplo);
+ let id=primera;
+ for(let i=0;i<banco.length&&id!==ejemplo.id;i++){
+  el('outra').onclick();
+  id=await pregunta(id);
+ }
+ assert.equal(id,ejemplo.id);
+ el('explicar').onclick();
+ await esperar(()=>!ocupado()&&captura().conversa.rotulo!=='Pregunta','la ayuda está disponible sin el plan');
+ const mensaje=el('resumo').querySelector('span').textContent;
+ assert.ok(!mensaje.includes(ejemplo.respuesta));
+ assert.doesNotMatch(mensaje,/Referencia del banco/);
+ assert.equal(pedidos.length,0);
+ cuenta(0);
+});
 
 test('sin ChatGPT el alumno puede indicar que no la sabe o confirmar que la respondió bien',async t=>{
  const {primera,control,el,fuentes,pedidos,cuenta,pregunta,escribir}=await escenario(t);
@@ -657,7 +732,7 @@ test('el eco se descarta antes de calificar y el reintento recibe la página de 
   'VIH. Algoritmo diagnóstico de menores de 18 meses. Sección B.']}];
  const simulaciones=[
   'Correcto, el algoritmo diagnóstico en menores de 18 meses.\nNODOS=["Eco"]\nEVALUACION={"estado":"correcta","falta":""}',
-  'Te falta justificar el criterio de edad.\nCompará la sección B con la A (p. 2).\nEVALUACION={"estado":"incompleta","falta":"Criterio"}'];
+  'Te falta justificar el criterio de edad.\nCompará la sección B con la A.\nEVALUACION={"estado":"incompleta","falta":"Criterio"}'];
  const {escribir,pedidos,cuenta,ocupado,el,original,antes}=await escenario(t,false,'vih','VIH',{simulaciones,docs});
  escribir(intento);
  await esperar(()=>pedidos.length>0&&!ocupado(),'terminó la corrección');
@@ -669,7 +744,12 @@ test('el eco se descarta antes de calificar y el reintento recibe la página de 
  }
  const globo=el('resumo').querySelector('span').textContent;
  assert.match(globo,/criterio de edad.*sección B/);
- assert.doesNotMatch(globo,/NODOS|EVALUACION|Correcto/);
+ assert.doesNotMatch(globo,/CITA=|NODOS|EVALUACION|Correcto/);
+ assert.match(el('pdf').querySelector('span').textContent,/Ver cita.*p\. 2/);
+ el('pdf').onclick();
+ assert.equal(el('fonte').querySelector('strong').textContent,'VIH · p. 2');
+ assert.equal(el('fonte').querySelector('p').textContent,'«'+docs[0].pages[1]+'»');
+ el('pdf').onclick();
  assert.match(el('indice').querySelector('span').textContent,/Volverá.*1 respuesta\b/);
  cuenta(0);
  assert.deepEqual(original,antes);

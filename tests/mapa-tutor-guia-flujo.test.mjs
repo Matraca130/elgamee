@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -54,13 +55,16 @@ async function escenario(t){
   if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   assert.equal(url,'/plan/responder');
-  const texto=respuestas[pedidos.length];
-  pedidos.push(JSON.parse(JSON.parse(opt.body).contexto));
+  const datos=JSON.parse(JSON.parse(opt.body).contexto);
+  const texto=conCita(respuestas[pedidos.length],datos);
+  pedidos.push(datos);
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>elegido,
   vista:()=>({graph:{map:new Map(p.nodes.map(n=>[n.id,{el:{isConnected:true}}]))}}),
-  revelar:id=>revelados.push(id),docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
+  revelar:id=>revelados.push(id),
+  ...conPDF('Astronomía. La Luna orbita la Tierra. Es su satélite natural. Marte es de color rojizo. Hay óxidos de hierro. Las nubes de Venus son claras. En su atmósfera predomina el dióxido de carbono.'),
+  permitido:()=>true,notify(){},
   editar(plan){
    const copia=structuredClone(p);
    const id=aplicarEdicaoTutor(copia,plan);

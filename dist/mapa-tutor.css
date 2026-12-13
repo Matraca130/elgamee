@@ -124,6 +124,12 @@ main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{
 #tutor-mapa .tu-roteiro button{font-size:20px;width:24px;flex:none;min-height:26px;padding:0}
 #tutor-mapa .tu-tentativa input{flex:1;min-width:0;border:1px solid #85b7bd6b;font:inherit;font-size:13px;background:#0e1628;color:#e8fffa;border-radius:10px;padding:7px}
 #tutor-mapa .tu-tentativa button{width:32px;background:#a0f2dc;color:#121d27;font-size:18px}
+#tutor-mapa .tu-tentativa{flex-wrap:wrap}
+#tutor-mapa .tu-voz{display:flex;align-items:center;gap:5px;flex:1 1 100%;min-width:0}
+#tutor-mapa .tu-voz .tu-mic{flex:none;color:#acffed;background:#234049}
+#tutor-mapa .tu-voz .tu-mic[aria-pressed=true]{color:#fff;background:#a53752}
+#tutor-mapa .tu-voz select{width:auto;min-height:30px;padding:3px;font-size:.875rem;color:#e8fffa;background:#122638;border:1px solid #395d6c;border-radius:9px}
+#tutor-mapa .tu-dictado{min-width:0;max-height:3.9em;overflow:auto;font-size:.8125rem;color:#ccede8}
 #tutor-mapa .tu-resumo span{max-height:min(172px,27dvh);overflow:auto;scrollbar-width:thin;white-space:pre-line}
 #tutor-mapa.tu-sinal :is(.tu-tentativa,.tu-status,.tu-roteiro){display:none}
 #tutor-mapa.tu-pensando button:disabled{cursor:wait;opacity:.6}

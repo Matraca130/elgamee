@@ -1,6 +1,6 @@
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
-import {indicioRelacion,relacionLocal} from './mapa-tutor-relaciones.js?v=centro-1';
-import {inferirRelacion} from './mapa-tutor-inferencia.js';
+import {indicioRelacion,relacionLocal,comparacionLocal} from './mapa-tutor-relaciones.js?v=pdf-voz-1';
+import {inferirRelacion} from './mapa-tutor-inferencia.js?v=pdf-voz-1';
 import {dibujarRelacion} from './mapa-tutor-trazo-visual.js';
 
 // Un enlace requiere sus dos extremos. Al excluir un padre también se
@@ -83,16 +83,23 @@ export function trazoTutor({page,board,caixa,vista,estado,contexto,aplicar,refre
    else timer=setTimeout(()=>consultar(s),350);
    return;
   }
-  if(!plan){
+  const comparar=!ajuste&&comparacionLocal(page(),s.focoId,s.texto);
+  if(!plan&&!comparar){
    if(ajuste)visual.aviso('ChatGPT está desconectado. Podés editar los títulos acá.');
    else descartar(s);
    return;
   }
   const job=s.job=new AbortController();
-  mostrar(s,null,'ChatGPT');
+  if(!comparar)mostrar(s,null,'ChatGPT');
   try{
-   const turno=await contexto(s,job.signal);
+   const turno=await contexto({...s,ajuste},job.signal);
    if(job.signal.aborted||!validar(s))return;
+   if(comparar){
+    const local=relacionLocal(page(),s.focoId,s.texto,turno?.fonte);
+    if(local){s.job=null;mostrar(s,local,'Atlas');return}
+    if(!plan){cancelar();refrescar();return}
+    mostrar(s,null,'ChatGPT');
+   }
    const anterior=s.propuesta?{mensaje:s.propuesta.mensaje,acciones:s.seleccion.elegidas()}:undefined;
    const resultado=await consultarIA({p:page(),focoId:s.focoId,texto:s.texto,turno,completo,
     ajuste,anterior,consultar:plan,signal:job.signal});
@@ -118,7 +125,7 @@ export function trazoTutor({page,board,caixa,vista,estado,contexto,aplicar,refre
   const preparar=()=>{
    if(!vigente(s)){if(actual===s)cancelar();return false}
    const local=op.temas?op.temas():relacionLocal(page(),s.focoId,s.texto);
-   if(!local&&!estado().plan){cancelar();return false}
+   if(!local&&!estado().plan&&!comparacionLocal(page(),s.focoId,s.texto)){cancelar();return false}
    s.firma=assinaturaEdicaoTutor(page());
    if(local)mostrar(s,local,'Atlas');
    else if(op.escribiendo)timer=setTimeout(()=>consultar(s),740);

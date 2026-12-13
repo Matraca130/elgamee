@@ -1,3 +1,4 @@
+import {citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
 import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=centro-1';
@@ -9,10 +10,10 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=centro-1';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
 import {repetida} from './mapa-tutor-rotacao.js?v=centro-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=centro-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=pdf-voz-1';
 import {esContenedorMeses,mesesEn,ubicarMeses,ventanaMeses} from './mapa-vacunas-meses.js?v=rutas-2';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
@@ -88,6 +89,36 @@ function borradoresDeRama(p,t,entradas,paginas=[]){
  return accionesDeEstructura(plan.estructura);
 }
 
+// El calendario conserva su vista de consulta manual. En una devolución
+// del Tutor solo se usa su vocabulario para reconocer nombres y destinos.
+// Ni la lista de vacunas de cada edad ni las notas se toman del calendario.
+function vacunasDelApunte(t,nota){
+ const citas=citasDelTurno(t);
+ if(!nota||!citas.length)return null;
+ const fuente=[...new Set(citas.map(({pagina:p})=>p.titulo+' · p. '+p.pagina))].join(' · ');
+ const enPDF=' '+normalizar(citas.map(r=>r.cita).join(' '))+' ';
+ function menciones(frase){
+  const texto=' '+normalizar(frase)+' ';
+  return calendario.flatMap(f=>{
+   const formas=[f.nombre,f.nombre.split(' (')[0],f.nombre.match(/\(([^)]+)\)/)?.[1]].filter(Boolean);
+   const nombre=formas.find(n=>[texto,enPDF].every(t=>t.includes(' '+normalizar(n)+' ')));
+   return nombre?[{nombre,esquema:frase.trim()}]:[];
+  });
+ }
+ const v=t.vacunas;
+ if(v.visitas){
+  const partes=nota.split(/(?=(?:[Aa] los |[Aa]os )?\b(?:\d+|tres|seis|doce) meses\b)/u);
+  const visitas=v.visitas.map(({mes})=>{
+   const seccion=partes.find(s=>mesesEn(s).includes(mes));
+   return {mes,calendario:menciones(seccion||'')};
+  }).filter(x=>x.calendario.length);
+  if(!visitas.length)return null;
+  return {...v,visitas,calendario:visitas.flatMap(x=>x.calendario),fuente};
+ }
+ const fichas=menciones(nota);
+ return fichas.length?{...v,calendario:fichas,fuente}:null;
+}
+
 export function sugerirMapa(p,t){
  const raiz=p.nodes[0],actual=p.nodes.find(n=>n.id===t?.no?.id);
  if(!actual||t.pagina&&t.pagina!==p.id||t.titulo&&t.titulo!==actual.title)return null;
@@ -102,7 +133,8 @@ export function sugerirMapa(p,t){
   return ref;
  }
  const sugerir=(titulo,motivo)=>acoes.length&&!ambiguo?{titulo:'Agregar '+titulo,motivo,acoes}:null;
- const nota=respuesta(t),v=t.vacunas;
+ const nota=respuesta(t);
+ const v=t.vacunas&&t.marcasPDF&&!t.vacunas.extra?vacunasDelApunte(t,nota):t.vacunas;
  if(!v){
   if(nota.length<12||p.nodes.some(n=>n.note&&normalizar(n.note)===normalizar(nota)))return null;
   const lectura=lecturaTutor(p,actual,t.pedidoFoco);
@@ -174,11 +206,11 @@ export function sugerirMapa(p,t){
   // Si una respuesta general enumeró vacunas, rescatar solo nombres del
   // calendario, sin inferir de la primera pregunta ni la edad ni las dosis.
   const texto=' '+normalizar([nota,...(t.sugestoes||[])].join(' '))+' ';
-  const citadas=calendario.filter(f=>[f.nombre,f.nombre.split(' (')[0],f.nombre.match(/\(([^)]+)\)/)?.[1]]
+  const citadas=v.fuente?fichas:calendario.filter(f=>[f.nombre,f.nombre.split(' (')[0],f.nombre.match(/\(([^)]+)\)/)?.[1]]
    .some(s=>s&&texto.includes(' '+normalizar(s)+' '))).slice(0,5);
   if(citadas.length){
-   for(const f of citadas)if(!existente(n=>esFicha(n,f)))crear(base,f.nombre,f.esquema+'\nArgentina 2026 · '+f.fuente);
-   return sugerir('vacunas de la respuesta','Al guardar cada vacuna con su esquema podés comparar las dosis y los refuerzos.');
+   for(const f of citadas)if(!existente(n=>esFicha(n,f)))crear(base,f.nombre,f.esquema+'\n'+(v.fuente||'Argentina 2026 · '+f.fuente));
+   return sugerir('vacunas de la respuesta',v.fuente?'Guardá los nombres y la referencia del PDF.':'Al guardar cada vacuna con su esquema podés comparar las dosis y los refuerzos.');
   }
   if(!cal&&!tituloCalendario.test(nombre(rama||raiz)))base=crear(base,'Calendario argentino · 2026','¿Qué previene cada vacuna?\n'+enlaceCalendario);
   if(!existente(n=>['idades e grupos','edades y grupos'].includes(nombre(n))))crear(base,'Edades y grupos','¿A quiénes les corresponde y a qué edad?');
@@ -186,7 +218,7 @@ export function sugerirMapa(p,t){
   return sugerir(rama?'guía de vacunación':'Vacunas','Así podés repasar qué previene cada vacuna, a quién se aplica y cuándo se refuerza.');
  }
  if(!fichas.length)return null;
- const fuente='Argentina 2026 · '+v.enlace;
+ const fuente=v.fuente||'Argentina 2026 · '+v.enlace;
  // En una práctica elegida por el alumno, la vista previa inicial no
  // debe resolver la pregunta de memoria antes de que intente contestarla.
  const practica=!t.respondido;
@@ -220,7 +252,7 @@ export function sugerirMapa(p,t){
   const nodo=(vacunaCentral?raiz:null)||existente(n=>esFicha(n,unica))||
    (propio&&rama?rama:null);
   if(nodo&&(practica||nodo.note?.includes(unica.esquema)))return null;
-  const titulo=nodo?'Esquema · Argentina 2026':propio?'Vacuna · '+unica.nombre:unica.nombre;
+  const titulo=nodo?(v.fuente?'Esquema del apunte':'Esquema · Argentina 2026'):propio?'Vacuna · '+unica.nombre:unica.nombre;
   crear(nodo?.id||base,titulo,practica?t.pergunta:unica.esquema+'\n'+fuente);
   if(practica)return sugerir(titulo,'Te queda la pregunta en la nota para intentar responderla de memoria.');
   return sugerir(nodo?'esquema de vacunación':titulo,'El esquema queda junto a la vacuna para que puedas comprobar las dosis al repasar.');
@@ -282,7 +314,7 @@ export function nodosDeRespuesta(p,t,paginas=[]){
  if(lectura.no.id!==actual.id)return sinRama;
 
  const repetida={error:'Estos conceptos ya están en la rama. Se conservaron tus notas.'};
- if(t.vacunas?.visitas)return sugerirMapa(p,turno)||repetida;
+ if(t.vacunas&&(t.marcasPDF||t.vacunas.visitas))return sugerirMapa(p,turno)||repetida;
  const porRamas=proponerRamas(p,actual,turno,dato,contextoRama(t),paginas,visto,intento);
  if(porRamas!==undefined)return porRamas||repetida;
  const indice=indiceRamas(p);

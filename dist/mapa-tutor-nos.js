@@ -1,10 +1,10 @@
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
-import {preguntaEnFoco} from './mapa-tutor-foco.js?v=centro-1';
+import {preguntaEnFoco} from './mapa-tutor-foco.js?v=pdf-voz-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=centro-1';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=pdf-voz-1';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';

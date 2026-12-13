@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {mapaLibre,makeNode} from '../dist/mapa-modelo.js';
 import {inferirRelacion} from '../dist/mapa-tutor-inferencia.js';
 
+const snippet='Pasaje de la página';
+const fonte={snippet,pagina:9,titulo:'Guía',id:'ruta-privada'};
 function ejemplo(){
  const p=mapaLibre('Tema');
  const a=makeNode(p,p.nodes[0],'Sección A');
@@ -12,16 +14,16 @@ function ejemplo(){
  const b=makeNode(p,p.nodes[0],'Sección B');
  const otro=makeNode(p,b,'Otra idea','Nota distante');
  const privado=makeNode(p,b,'Rama privada');
- const args={p,focoId:foco.id,texto:'Este concepto se relaciona con OTRA IDEA porque…'};
+ const args={p,focoId:foco.id,turno:{fonte},texto:'Este concepto se relaciona con OTRA IDEA porque…'};
  return {p,foco,a,cercano,hijo,b,otro,privado,args};
 }
-const resultado=(operacoes,mensagem='Un concepto permite explicar el otro.')=>JSON.stringify({operacoes,mensagem});
+const resultado=(operacoes,mensagem='Un concepto permite explicar el otro.',citas=[snippet])=>JSON.stringify({operacoes,mensagem,citas});
 
 test('la inferencia reutiliza la rama y el término mencionado, sin enviar otras ramas, marcas ni identificadores',async()=>{
  const {p,foco,a,cercano,hijo,b,otro,privado,args}=ejemplo();
  const antes=structuredClone(p);
  const turno={no:foco,falas:[{de:'Vos',texto:'¿Qué cambia?'}],perguntaVisivel:'¿Cómo se conectan?',
-  fonte:{snippet:'Pasaje de la página',pagina:9,titulo:'Guía',id:'ruta-privada'},
+  fonte,
   panorama:{puntos:[privado]},micro:{id:foco.id}};
  const propuesta=await inferirRelacion({...args,turno,consultar:async x=>{
   assert.ok(x.tutor&&x.acao==='editar'&&x.signal&&!x.signal.aborted);
@@ -30,6 +32,7 @@ test('la inferencia reutiliza la rama y el término mencionado, sin enviar otras
   assert.equal(d.borrador,args.texto);
   assert.match(d.pedido,/atributos invertidos/);
   assert.match(d.pedido,/mecanismo/);
+  assert.match(d.pedido,/exclusivamente.*PDF.*citas literales/);
   assert.ok(d.parcial);
   assert.deepEqual(d.estudo.dialogo,[['Vos','¿Qué cambia?']]);
   assert.equal(d.estudo.extracto,'Pasaje de la página');
@@ -41,6 +44,7 @@ test('la inferencia reutiliza la rama y el término mencionado, sin enviar otras
   x.parcial('{"m');
   return resultado([{op:'criar',pai:d.foco,titulo:'Relación',ref:'$1'},{op:'conectar',de:'$1',para:destino}]);
  }});
+ assert.match(propuesta.mensaje,/Guía · p. 9/);
  assert.deepEqual(propuesta.acciones,[{op:'criar',pai:foco.id,titulo:'Relación',ref:'$1'},{op:'conectar',de:'$1',para:otro.id}]);
  assert.deepEqual(p,antes);
 });
@@ -62,7 +66,7 @@ test('el ajuste vuelve a codificar las referencias de la previa y conserva solo 
    }else assert.equal(d.anterior,undefined);
    return resultado([],'¿Qué mecanismo querés comparar?');
   }});
-  assert.deepEqual(respuesta,{acciones:[],mensaje:'¿Qué mecanismo querés comparar?'});
+  assert.deepEqual(respuesta,{acciones:[],mensaje:'¿Qué mecanismo querés comparar? · Guía · p. 9'});
  }
 });
 
@@ -107,4 +111,46 @@ test('en un mapa grande el borrador y el ajuste tienen prioridad sobre los títu
   assert.equal(d.anterior.operacoes[0].pai,d.foco);
   return resultado([],'¿Qué parte?');
  }});
+});
+
+test('sin PDF, o con otro mapa en el turno, no se manda el borrador a la IA',async()=>{
+ const {args}=ejemplo();
+ for(const turno of [undefined,{}, {fonte,pagina:'otro mapa'}, {fonte:{...fonte,snippet:'  '}}]){
+  const r=await inferirRelacion({...args,turno,consultar:()=>assert.fail('Sin PDF no hay consulta')});
+  assert.deepEqual(r.acciones,[]);
+  assert.match(r.mensaje,/PDF/);
+ }
+});
+
+test('las sugerencias sin citas verificables no exponen correcciones ni operaciones',async()=>{
+ const {args}=ejemplo();
+ for(const citas of [null,[],['Pasaje'],['Una frase que no menciona el documento.'],[snippet,'Otra frase ajena al documento.']]){
+  const r=await inferirRelacion({...args,consultar:async({contexto})=>resultado(
+   [{op:'criar',pai:JSON.parse(contexto).foco,titulo:'Dato ajeno'}],'Un dato sin respaldo.',citas)});
+  assert.deepEqual(r.acciones,[]);
+  assert.doesNotMatch(r.mensaje,/dato sin respaldo/);
+  assert.match(r.mensaje,/PDF/);
+ }
+});
+
+test('las referencias de una propuesta salen de la página citada, aunque sea complementaria',async()=>{
+ const {args}=ejemplo();
+ const complemento={titulo:'Anexo de ejemplos',pagina:33,snippet:'Dos conceptos comparten un criterio importante.'};
+ const turno={fonte:{...fonte,complementos:[complemento]}};
+ const r=await inferirRelacion({...args,turno,consultar:async({contexto})=>resultado(
+  [{op:'criar',pai:JSON.parse(contexto).foco,titulo:'Criterio compartido'}],'Comparten un criterio.',[complemento.snippet])});
+ assert.match(r.mensaje,/Anexo de ejemplos · p. 33/);
+ assert.doesNotMatch(r.mensaje,/Guía/);
+ assert.equal(r.acciones.length,1);
+});
+
+test('una cita válida no permite que el modelo se invente páginas ni enlaces en la propuesta',async()=>{
+ const {args}=ejemplo();
+ for(const [mensaje,titulo] of [['Lo indica la página 23.','Ejemplo'],['Un ejemplo.','Ver p. 8'],['https://example.invalid','Ejemplo']]){
+  const r=await inferirRelacion({...args,consultar:async({contexto})=>resultado(
+   [{op:'criar',pai:JSON.parse(contexto).foco,titulo}],mensaje)});
+  assert.deepEqual(r.acciones,[]);
+  assert.doesNotMatch(r.mensaje,/23|p\. 8|example/);
+  assert.match(r.mensaje,/PDF/);
+ }
 });

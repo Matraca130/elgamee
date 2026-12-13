@@ -55,7 +55,8 @@ test('la ayuda y las ideas no califican, y una práctica nueva nunca hereda la c
   assert.match(pergunta,/repaso.enlazar.*repaso.hilo/);
   assert.match(pergunta,modo==='evaluar'?/todos sus incisos/:/No califiques/);
   assert.deepEqual(JSON.parse(contexto).repaso,datos);
-  assert.equal(JSON.parse(contexto).solucion,'Solución del banco');
+  assert.doesNotMatch(contexto,/Solución del banco/);
+  assert.ok(!JSON.parse(contexto).solucion);
  }
  assert.ok(!('solucion' in JSON.parse(consultar({...repaso,practica:true}).contexto)));
  assert.equal(consultar(repaso,{},'pista').pergunta,instrucoesTutor('pista'));

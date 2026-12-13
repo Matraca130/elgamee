@@ -1,5 +1,5 @@
 import {nombreTema,normalizar,temaSolicitado} from './mapa-preguntas-indice.js';
-import {delEje} from './mapa-tutor-foco.js?v=relaciones-1';
+import {delEje} from './mapa-tutor-foco.js?v=pdf-voz-1';
 
 // Sólo para autoevaluación. Las pistas salen del enunciado público, nunca
 // de sus opciones o de la clave de corrección de la pregunta original.

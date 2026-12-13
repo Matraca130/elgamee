@@ -39,7 +39,7 @@ test('Olvidos conserva la rama, reúne una enumeración partida y deja fuera las
   assert.deepEqual(d.fragmentos.map(x=>x.pagina),[4]);
   assert.match(d.fragmentos[0].extracto,/Acá termina la prueba/);
   assert.equal(d.calendario.pais,'Argentina');
-  assert.deepEqual(d.calendario.esquemas,[]);
+  assert.equal(d.calendario.esquemas,undefined);
   assert.equal(pedidoVacunas('El inmunógeno, ¿está bien?',t.vacunas),undefined);
  }
 });

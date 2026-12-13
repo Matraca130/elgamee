@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -51,11 +52,13 @@ async function escenario(t,repeticion){
   assert.equal(url,'/plan/responder');
   const {pregunta,contexto}=JSON.parse(opciones.body);
   pedidos.push({pregunta,datos:JSON.parse(contexto)});
-  const texto=/respuesta directa/.test(pregunta)?'Explicación del punto actual.':pedidos.length===1?primera:repeticion;
+  const texto=conCita(/respuesta directa/.test(pregunta)?'Explicación del punto actual.':pedidos.length===1?primera:repeticion,pedidos.at(-1).datos);
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>n,
-  vista:()=>({graph:{map:new Map()}}),docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){}});
+  vista:()=>({graph:{map:new Map()}}),
+  ...conPDF('Trypanosoma cruzi. En la entrada intervienen los lisosomas. Chagas. El papel de los lisosomas depende del momento.'),
+  permitido:()=>true,notify(){}});
  const el=k=>board.caixa.querySelector('.tu-'+k);
  function enviar(s){
   el('responder').onclick();
