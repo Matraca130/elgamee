@@ -1,5 +1,5 @@
-import {cieloDelMapa} from './mapa-galaxia.js?v=aneis-1';
-import {universoMapa} from './mapa-horizonte.js?v=aneis-1';
+import {cieloDelMapa} from './mapa-galaxia.js?v=volume-1';
+import {universoMapa} from './mapa-horizonte.js?v=volume-1';
 import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
