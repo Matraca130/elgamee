@@ -126,7 +126,14 @@ function preguntasFicha(v,s,grupo){
 }
 export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
  const titulos=camino.map(n=>normalizar(n.title)).reverse();
- if(camino.at(-1)?.pedido&&/\b(?:vacunas|vacinas|vacunacion|vacinacao|calendario)\b/.test(titulos[0])&&!/\b(?:este|esta|ese|esa|desse|deste|dele|dela|isso)\b/.test(titulos[0]))titulos.length=1;
+ // Una rama de repaso general puede convivir con una ficha de otro agente.
+ const limite=titulos.indexOf('repaso general');
+ if(limite>0)titulos.length=limite;
+ const pedido=camino.at(-1)?.pedido?camino.at(-1).title:'';
+ const refiereAlTema=/\b(?:este|esta|ese|esa|desse|dessa|deste|desta|dele|dela|disso|isso|para ele|para ela|para el virus|contra el virus)\b/.test(titulos[0])||
+  /^(?:tem|tiene|hay|existen?|ha) (?:algumas? |algunas? )?vac[ui]nas?$/.test(titulos[0]);
+ if(pedido&&!refiereAlTema&&(/\b(?:vacunas|vacinas|vacunacion|vacinacao|calendario)\b/.test(titulos[0])||
+    grupos.some(g=>g.re.test(titulos[0]))))titulos.length=1;
  const s=titulos.join(' ');
  // Una nota de prevención puede especificar la vacuna sin un título nuevo.
  const nota=normalizar(camino.at(-1)?.note||'');
@@ -137,7 +144,9 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
  const objetivo=titulos.find(t=>ajeno.test(t)||porNombre(t).length);
  const fuera=objetivo?.match(ajeno)?.[0];
  const foco=objetivo&&!fuera?porNombre(objetivo):[];
- let opciones,ref,lista=foco,asunto,visita;
+ const duda=pedido&&pedidoVacunas(pedido,true)==='explicar';
+ const sinFicha=duda&&!grupo&&!objetivo&&(refiereAlTema||/\bcontra\b/.test(titulos[0])||/\b(?:vacuna|vacina)\b/.test(titulos[0])&&!esVacuna.test(titulos.at(-1)));
+ let opciones,ref,lista=foco,asunto,visita,general=false;
  if(extra){
   const [,tema,id,...consignas]=extra;
   asunto=tema;ref=id;opciones=consignas;
@@ -146,8 +155,8 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
    opciones=['¿Qué dice el apunte sobre '+etiqueta+' de '+foco[0].nombre+'?'];
    ref=foco[0].id==='hepatitis-b'&&['tipos de vacunas','componentes'].includes(tema)?'doc-1853598de66a':null;
   }
- }else if(fuera&&!foco.length){
-  const nombre=({hiv:'el VIH',vih:'el VIH','hepatite c':'la hepatitis C','hepatitis c':'la hepatitis C',vhc:'la hepatitis C',hcv:'la hepatitis C',denv:'el dengue',dengue:'el dengue',raiva:'la rabia',rabia:'la rabia',covid:'COVID-19','sars cov 2':'COVID-19'})[fuera]||fuera;
+ }else if(fuera||sinFicha){
+  const nombre=({hiv:'el VIH',vih:'el VIH','hepatite c':'la hepatitis C','hepatitis c':'la hepatitis C',vhc:'la hepatitis C',hcv:'la hepatitis C',denv:'el dengue',dengue:'el dengue',raiva:'la rabia',rabia:'la rabia',covid:'COVID-19','sars cov 2':'COVID-19'})[fuera]||fuera||'el agente del mapa';
   asunto='vacunación contra '+nombre;
   opciones=['¿Qué dice el apunte sobre la vacunación contra '+nombre+'?','¿Figura una vacuna contra '+nombre+' en el calendario nacional?'];
   if(/dengue|denv/.test(fuera))ref='doc-e5e83a13e842';
@@ -156,6 +165,11 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
   lista=[ficha];asunto=ficha.nombre;
   opciones=preguntasFicha(ficha,s,grupo);
   if(ficha.id==='vsr')ref='doc-cdba8222ef5c';
+ }else if(duda&&!grupo){
+  // El recién nacido es el primer ejercicio, no el alcance de una duda general.
+  asunto='Calendario argentino de vacunación';
+  opciones=['¿Qué vacunas podés ubicar en el calendario argentino?'];
+  lista=calendario;general=true;
  }else{
   const g=grupo||grupos[vez%grupos.length];
   asunto=g.edad;ref=g.ref;lista=g.ids.map(id=>fichas.get(id));visita=resumen[g.id];
@@ -164,7 +178,7 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
  const pregunta=opciones[(grupo||foco.length||extra||fuera?vez:0)%opciones.length];
  const q=ref&&!usadas.has(ref)?banco.find(x=>x.id===ref&&x.temas.includes('vacunas')):undefined;
  const vacunas={asunto,calendario:lista.map(({nombre,esquema},i)=>({nombre,esquema:visita?.[i]||esquema})),
-  enlace:lista.length===1&&!visita?lista[0].fuente:enlaceCalendario,extra:extra?.[1],fuera:!!fuera&&!lista.length,
+  enlace:lista.length===1&&!visita?lista[0].fuente:enlaceCalendario,extra:extra?.[1],fuera:!!(fuera||sinFicha)&&!lista.length,general,
   // Variantes breves de la misma consigna. Nunca se admite cambiar de tema.
   variantes:[...new Set([pregunta,pregunta.replace('¿Qué vacunas corresponden ','¿Qué vacunas se indican ').replace('¿Cuándo se aplica ','¿En qué momento se aplica ').replace('¿Qué previene ','¿Contra qué protege ')])]};
  return {vacunas,q,pergunta:pregunta,total:0,motivo:'Vacunación · Argentina 2026'};
@@ -211,7 +225,7 @@ export function trechoVacunas(docs,v){
 export function pedidoVacunas(texto,activo){
  const s=normalizar(texto);
  const practica=/\b(?:preguntame|pergunte|pergunta|perguntas|practicar|repasar|repasse|revisar|estudar|estudiar|hablar|falar|treinar|praticar)\b/.test(s);
- const duda=/[?¿]/.test(texto)||/^(?:que|qual|quais|cuando|quando|como|cuantas|quantas|a que edad|explicame|me explica)\b/.test(s);
+ const duda=/[?¿]/.test(texto)||/^(?:que|cual|cuales|qual|quais|cuando|quando|como|cuantas|quantas|a que edad|explicame|me explica|tem|tiene|hay|existen?|ha|me fala|me fale|falame|hablame|contame|(?:quero|queria|quiero|quisiera|gostaria de|me gustaria) saber)\b/.test(s);
  const mencionado=focoVacunal({title:texto});
  if(activo&&/^(?:y |e )?(?:bcg|srp|dtpa?|ipv|hepatitis [ab]|hepatite [ab])$/.test(s))return;
  if((mencionado||activo&&(porNombre(s).length||grupos.some(g=>g.re.test(s))||extras.some(([re])=>re.test(s))))&&(practica||duda))return practica?'inicio':'explicar';

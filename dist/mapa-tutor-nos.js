@@ -70,7 +70,7 @@ export function ramoDaPergunta(p,t,visivel){
 // Se nenhum couber, um sinal pequeno fica junto à palavra até ser chamado.
 export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
  const x=(alvo.left+alvo.right)/2,y=(alvo.top+alvo.bottom)/2;
- const lado=x<(area.left+area.right)/2?-1:1;
+ const lado=area.preferir||(x<(area.left+area.right)/2?-1:1);
  const clamp=(v,a,b)=>Math.min(Math.max(v,a),Math.max(a,b));
  const largura=area.right-area.left,altura=area.bottom-area.top;
  const controles=area.controles||[];
@@ -114,6 +114,11 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
    const px=dir>0?alvo.right+espaco:alvo.left-espaco-l;
    const taxa=dir===lado?0:47;
    incluir(px,y-a/2,taxa);
+   if(area.preferir){
+    // Un pequeño desplazamiento deja libre el atajo de conexión y evita
+    // ubicar el globo del lado reservado para la rama nueva.
+    for(const dy of [42,-42,84,-84])incluir(px,y-a/2+dy,taxa+Math.abs(dy)/3);
+   }
    incluir(px,alvo.bottom+7,taxa+22);
    incluir(px,alvo.top-7-a,taxa+32);
    // Há mapas com dois subtópicos empilhados na mesma lateral. Avance

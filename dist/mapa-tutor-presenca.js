@@ -70,7 +70,7 @@ export function observarNos({board,botao,livre,automatico,chamar}){
   const x=Math.max(7,Math.min(a.width-largura-7,(r.left+r.right-largura)/2-a.left));
   const acima=r.top-a.top-d-18,abaixo=r.bottom-a.top+10;
   const topo=document.querySelector('#pages')?.offsetHeight||0;
-  const obstaculos=['#selection','#tutor-mapa','#atajos-nodo'].map(s=>document.querySelector(s))
+  const obstaculos=['#selection','#tutor-mapa','#atajos-nodo','#tu-menu','#tu-abrir'].map(s=>document.querySelector(s))
    .filter(el=>el&&!el.hidden&&el.offsetHeight).map(el=>el.getBoundingClientRect());
   const conflita=y=>obstaculos.some(b=>b.left<a.left+x+largura&&b.right>a.left+x&&
    b.top<a.top+y+d+5&&b.bottom>a.top+y-5);
