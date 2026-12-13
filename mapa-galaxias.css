@@ -1,27 +1,16 @@
-/* Este plano se referencia al área visible, independiente de la cámara del mapa.
-   Las dos espirales pequeñas están más lejos que las de las esquinas. */
+/* La orientación y el centro no dependen del mouse ni del zoom del mapa. */
 #galaxias,#galaxias>div{position:absolute;pointer-events:none}
 #galaxias{inset:0;display:none;overflow:hidden}
 #board.fx-universo #galaxias{display:block}
 #galaxias>div{
- left:66%;top:15%;width:min(15%,23vh,205px);aspect-ratio:1;
- transform:translate(-50%,-50%) rotate(-32deg) scaleY(.51);
+ left:66%;top:15%;width:min(18%,28vh,246px);aspect-ratio:1;
+ translate:-50% -50%;
  opacity:calc(.40 + var(--intensity,1) * .35)
 }
 #galaxias>div+div{
- left:32%;top:83%;width:min(8.5%,13vh,122px);
- transform:translate(-50%,-50%) rotate(16deg) scaleY(.78);
- opacity:calc(.28 + var(--intensity,1) * .23);
- filter:blur(.55px)
+ left:32%;top:83%;width:min(10.5%,16vh,150px);
+ opacity:calc(.28 + var(--intensity,1) * .23)
 }
-#galaxias canvas{
- display:block;width:100%;height:100%;
- animation:galaxia-girar 158s linear infinite paused
-}
-#galaxias>div+div canvas{animation-direction:reverse;animation-duration:196s}
-@keyframes galaxia-girar{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:no-preference){
- #board.fx-universo.fx-active:not(.fx-hidden,.dragging,.fx-interacting,.fx-dense) #galaxias canvas{animation-play-state:running}
-}
-#board.compact #galaxias>div{width:21%;top:13%;left:60%}
-#board.compact #galaxias>div+div{width:12%;top:81%;left:38%}
+#galaxias canvas{display:block;width:100%;height:100%}
+#board.compact #galaxias>div{width:24%;top:13%;left:60%}
+#board.compact #galaxias>div+div{width:14%;top:81%;left:38%}

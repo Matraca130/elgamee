@@ -1,5 +1,6 @@
-import {textura} from './mapa-texturas.js?v=solar-2';
-import {paralaje} from './mapa-paralaje.js';
+import {textura} from './mapa-texturas.js?v=bracos-1';
+import {paralaje,proyectarDisco} from './mapa-paralaje.js?v=bracos-1';
+import {evolucion} from './mapa-evolucion.js?v=bracos-1';
 
 // El cielo se pinta una vez por tamaño de pantalla, detrás del plano del mapa.
 // El zoom, la escritura y el arrastre no cambian sus coordenadas.
@@ -97,63 +98,26 @@ function instalar(cielo){
  observer.observe(cielo);
 }
 
-// Las coordenadas sólo dependen de identificadores locales. Ninguna leyenda
-// se copia al cielo. Cada tema ocupa un rincón y sus detalles se unen cerca.
-function semilla(id){
- let h=2166136261;
- for(const letra of String(id))h=Math.imul(h^letra.charCodeAt(0),16777619);
- return h>>>0;
-}
-export function constelacion(lista,ancho,alto){
- const puntos=new Map();
- let sector=0;
- const lado=Math.min(ancho,alto);
- for(const {id,padre,color} of lista){
-  const origen=puntos.get(padre);
-  const random=generador(semilla(id));
-  const lugar=origen?.lugar??sector++%4;
-  const angulo=random()*Math.PI*2;
-  const paso=lado*(.04+random()*.065);
-  let x=origen?origen.x+Math.cos(angulo)*paso:ancho*(.064+random()*.127);
-  let y=origen?origen.y+Math.sin(angulo)*paso:alto*(.14+random()*.155);
-  if(!origen){
-   if(lugar%2)x=ancho-x;
-   if(lugar>1)y=alto-y;
-  }
-  x=Math.max(.018*ancho,Math.min(.982*ancho,x));
-  y=Math.max(.065*alto,Math.min(.92*alto,y));
-  if(y>.25*alto&&y<.75*alto)x=lugar%2?Math.max(.8*ancho,x):Math.min(.2*ancho,x);
-  puntos.set(id,{id,x,y,lugar,color,origen,r:origen?1.3:2.25});
- }
- return puntos;
-}
-function svg(tipo,attrs){
- const elemento=document.createElementNS('http://www.w3.org/2000/svg',tipo);
- for(const [k,v] of Object.entries(attrs))elemento.setAttribute(k,v);
- return elemento;
-}
-// El zoom sólo modifica la luz. El mouse desplaza cada capa sin repintarla.
+// El zoom sólo modifica la luz de los cuerpos fijos del fondo.
 export function perspectiva(z){
  const t=suave(Math.min(1,Math.max(0,(1.45-z)/1.04)));
  return {solar:.82-.5*t,planeta:.67-.43*t,cercana:.49+.24*t,media:.34+.26*t,lejana:.5+.28*t};
 }
 function escena(cielo,clase,radio){
- const c=document.createElement('canvas');
- c.className='astro-distante '+clase;
- c.width=c.height=Math.round(radio*(window.innerWidth<640?1.25:2));
- const ctx=c.getContext('2d');
- if(ctx){cielo.append(c);textura(ctx,clase)}
- return c;
-}
-export function muestra(nodos,color){
- const lista=[];
- // En un libro denso se mantienen el inicio y las creaciones más recientes.
- for(let i=1;i<nodos.length;i++){
-  if(i===13&&nodos.length>73)i=nodos.length-60;
-  const n=nodos[i];
-  lista.push({id:n.id,padre:n.parent,color:color(n)});
+ const tela=document.createElement('canvas');
+ const cercana=clase==='espiral',disco=cercana||clase==='hermana';
+ const marco=disco?document.createElement('div'):tela;
+ marco.className='astro-distante '+clase;
+ tela.width=tela.height=Math.round(radio*(window.innerWidth<640?1.25:2));
+ const ctx=tela.getContext('2d');
+ if(ctx){
+  if(disco)marco.append(tela);
+  cielo.append(marco);
+  if(cercana)proyectarDisco(marco,tela,-.47,.48,.88,1);
+  else if(disco)proyectarDisco(marco,tela,.54,.76,.85,-1);
+  textura(ctx,clase);
  }
- return lista;
+ return marco;
 }
 export function cieloDelMapa(board){
  const cielo=board.querySelector('#stars');
@@ -165,10 +129,9 @@ export function cieloDelMapa(board){
  const galaxia=escena(cielo,'espiral',370);
  const hermana=escena(cielo,'hermana',280);
  const espirales=board.querySelector('#galaxias');
- const movimiento=paralaje(board,{sol,planetas,galaxia,hermana,espirales});
- const fondo=svg('svg',{class:'constelaciones','aria-hidden':true});
- cielo.append(fondo);
- let ancho=0,alto=0,lista=[],anterior=new Map(),mapa,escala,pulso;
+ const universo=evolucion(board,cielo,espirales,galaxia,hermana);
+ const movimiento=paralaje(board);
+ let mapa,estructura=[],escala;
  function zoom(z){
   if(z===escala)return;
   escala=z;
@@ -179,45 +142,23 @@ export function cieloDelMapa(board){
   hermana.style.opacity=luz.media;
   espirales?.style.setProperty('--presencia',luz.lejana);
  }
- function pintar(encender){
-  if(!ancho||!alto)return;
-  const puntos=constelacion(lista,ancho,alto);
-  const fragmento=document.createDocumentFragment();
-  let cupo=encender?3:0;
-  for(const {id,x,y,color,origen,r} of puntos.values()){
-   if(origen)fragmento.append(svg('line',{x1:origen.x,y1:origen.y,x2:x,y2:y,stroke:color}));
-   const brillo=cupo>0&&!anterior.has(id);
-   if(brillo)cupo--;
-   const punto=svg('circle',{cx:x,cy:y,r,fill:'#f2f8ff',stroke:color,'stroke-width':r*2.4,'stroke-opacity':.35});
-   if(brillo)punto.setAttribute('class','nueva');
-   fragmento.append(punto);
-  }
-  fondo.replaceChildren(fragmento);
-  anterior=puntos;
+ function revisar(){
+  universo.revisar();movimiento.revisar();
  }
- const observer=new ResizeObserver(([entrada])=>{
-  movimiento.revisar();
-  ancho=entrada.contentRect.width;alto=entrada.contentRect.height;pintar(false);
- });
+ const observer=new ResizeObserver(revisar);
  observer.observe(cielo);
- const activo=()=>board.matches('.fx-universo.fx-active.fx-cosmos:not(.fx-hidden,.fx-dense,.dragging)');
- const pausa=new MutationObserver(()=>{
+ const pausa=new MutationObserver(revisar);
+ pausa.observe(board,{attributes:true,attributeFilter:['class','style']});
+ // Ignorar cambios de título, color, foco y zoom. Sólo cambia el cielo al
+ // confirmar un nodo, moverlo de rama, deshacer o cargar otro mapa.
+ function actualizar({id,nodes}){
+  if(id===mapa&&estructura.length===nodes.length&&
+    nodes.every((n,i)=>n.id===estructura[i].id&&n.parent===estructura[i].parent))return;
+  estructura=nodes.map(({id,parent})=>({id,parent}));
+  if(id!==mapa)movimiento.apagar();
+  mapa=id;
+  universo.actualizar(id,estructura);
   movimiento.revisar();
-  if(!activo())pulso?.cancel();
- });
- pausa.observe(board,{attributes:true,attributeFilter:['class']});
- function actualizar(pagina,color){
-  const centro=board.querySelector('.center .horizonte');
-  const {id,nodes}=pagina,nueva=muestra(nodes,color);
-  if(id===mapa&&lista.length===nueva.length&&nueva.every((p,i)=>p.id===lista[i].id&&p.padre===lista[i].padre&&p.color===lista[i].color))return;
-  const mismo=id===mapa;
-  if(!mismo)pulso?.cancel();
-  const crear=mismo&&activo()&&nueva.some(p=>!anterior.has(p.id));
-  if(crear&&centro?.animate){
-   pulso?.cancel();
-   pulso=centro.animate([{scale:1},{scale:1.065,offset:.33},{scale:1}],{duration:610,easing:'ease-out'});
-  }
-  lista=nueva;pintar(crear);mapa=id;
  }
  return {actualizar,zoom};
 }

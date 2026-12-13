@@ -1,6 +1,6 @@
 // Una misma escala de 300 unidades para las texturas del plano y del fondo.
 // Se genera solo al montar cada galaxia. La vista mueve la textura ya pintada.
-export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro},opacidad=1){
+export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro}){
  const azar=()=>((semente=(Math.imul(semente,1664525)+1013904223)>>>0)/4294967296);
  const ruido=()=>azar()+azar()+azar()-1.5;
  const fase=azar()*2*Math.PI;
@@ -10,7 +10,7 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro},opacidad
   g.addColorStop(.32,color+'82');
   g.addColorStop(.7,color+'19');
   g.addColorStop(1,color+'00');
-  ctx.globalAlpha=alfa*opacidad;
+  ctx.globalAlpha=alfa;
   ctx.fillStyle=g;
   ctx.fillRect(x-r,y-r,2*r,2*r);
  }
@@ -55,7 +55,7 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro},opacidad
    const ex=cx+ruido()*dispersion,ey=cy+ruido()*dispersion;
    const r=.31+azar()**4*1.29;
    if(r>1.36&&k<7)nube(ex,ey,3+azar()*3,color,.9*luz);
-   ctx.globalAlpha=opacidad*luz*(.54+.46*azar());
+   ctx.globalAlpha=luz*(.54+.46*azar());
    ctx.fillStyle=estrellas[k%4];
    ctx.fillRect(ex,ey,r,r);
   }
@@ -65,18 +65,4 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro},opacidad
  ctx.globalCompositeOperation='lighter';
  nube(0,0,22,centro,.46);
  nube(0,0,8,'#fff9e9',.67);
-}
-
-// El perfil y la inclinación del disco se conservan al redibujar el cielo.
-export function espiral(ctx,x,y,r,angulo,semilla){
- if(!(r>0))return;
- const perfil=semilla%2
-  ? {bracos:4,volta:-3.21,nevoa:'#6d47ba',gas:'#aca5ff',centro:'#ffb680'}
-  : {bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
- ctx.save();
- ctx.translate(x,y);
- ctx.rotate(angulo);
- ctx.scale(r/150,r/150*(semilla%2 ? .76 : .48));
- pintarDisco(ctx,{...perfil,semente:semilla},ctx.globalAlpha);
- ctx.restore();
 }
