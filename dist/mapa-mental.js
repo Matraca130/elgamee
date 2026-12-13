@@ -3,7 +3,7 @@ import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=rutas-2';
-import {tutorMapa} from './mapa-tutor.js?v=continuo-1';
+import {tutorMapa} from './mapa-tutor.js?v=guia-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
@@ -63,7 +63,7 @@ import {retomada} from './mapa-retomar.js?v=dictado-1';
 import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=preguntas-1';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=preguntas-1';
 
-import {tituloDireto} from './mapa-titulo.js?v=continuo-1';
+import {tituloDireto} from './mapa-titulo.js?v=guia-1';
 import {borradoDoble,teclaBorrar,raicesParaBorrar} from './mapa-borrar.js?v=grupo-1';
 import {menuSeleccion,accionesRaton} from './mapa-menu-seleccion.js?v=iconos-1';
 import {botonDerecho} from './mapa-boton-derecho.js';
@@ -89,7 +89,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=dictado-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=continuo-1');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=guia-1');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();

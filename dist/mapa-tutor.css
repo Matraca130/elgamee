@@ -261,10 +261,7 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
 /* El contador de parciales permanece visible con el panel plegado. */
 #tu-menu #tu-ronda{margin:5px 0 9px;padding:10px;border:1px solid #548589;border-radius:12px;background:#153341}
 #tu-ronda strong{display:block;font-size:.9rem;color:#edfffb;overflow-wrap:anywhere}
-#tu-menu #tu-cuenta{font-size:.8125rem;color:#c6dae4;font-variant-numeric:tabular-nums}
-#tu-avance{display:block;width:100%;height:5px;border:0;border-radius:4px;margin-top:7px;overflow:hidden;accent-color:#85efd8;background:#304f5b}
-#tu-avance::-webkit-progress-bar{background:#304f5b}
-#tu-avance::-webkit-progress-value{background:#85efd8;border-radius:4px}
+#tu-menu #tu-cuenta{display:block;margin-top:3px;font-size:.875rem;line-height:1.35;color:#c6dae4;font-variant-numeric:tabular-nums}
 #tu-ronda>div{display:flex;gap:4px;margin-top:8px}
 #tu-menu #tu-parciales,#tu-menu #tu-cero{font-size:.875rem;padding:5px}
 #tu-menu #tu-parciales{background:#a0f2dc;color:#102c37;font-weight:630}

@@ -3,7 +3,8 @@
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {generales,normalizar} from './mapa-preguntas-indice.js';
 import {focoVacunal} from './mapa-tutor-vacunas.js';
-import {temaTutor} from './mapa-tutor-estudo.js?v=rutas-2';
+import {pesoParcial} from './mapa-tutor-orientar.js?v=guia-1';
+import {temaTutor} from './mapa-tutor-estudo.js?v=guia-1';
 
 const ignorar=new Set('como para entre cuando cuales qual quais onde sobre este esta essa esse caso forma formas presente explique explica mencione menciona cite cita nombre datos agente enfermedad'.split(' '));
 function palavras(s){
@@ -40,7 +41,7 @@ function indexar(temas,banco,marca,usadas,prova){
   const destinos=q.temas.filter(t=>temas.has(t)&&!q.afines?.includes(t));
   if(!destinos.length)continue;
   const estado=marca(q.id),rever=estado==='repasar';
-  const peso=(rever?55:estado==='hecha'?-35:0)+(q.parcial?(prova?80:17):0);
+  const peso=(rever?55:estado==='hecha'?-35:0)+pesoParcial(q)+(prova&&q.parcial?61:0);
   fila.push({q,peso,rever,destinos});
  }
  fila.sort((a,b)=>b.peso-a.peso);

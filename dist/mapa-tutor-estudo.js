@@ -1,5 +1,6 @@
 // O contexto é uma leitura da página. A associação não muda a ficha, o livro ou o progresso.
-import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=continuo-1';
+import {orientarParcial,pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=guia-1';
+import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=guia-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {entradas} from './mapa-curso-indice.js';
 import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-preguntas-indice.js';
@@ -7,9 +8,9 @@ import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=continuo-1';
+import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=guia-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=continuo-1';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=guia-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -191,7 +192,7 @@ function descendientes(p,no){
   return ids.has(n.id);
  });
 }
-export function escolherPergunta({p,no,tema,banco,usadas=new Set(),marca=()=>'',vez=0,vistos=[],aceitar,ejeInicial}){
+export function escolherPergunta({p,no,tema,banco,usadas=new Set(),marca=()=>'',vez=0,vistos=[],aceitar,ejeInicial,ultimaTentativa}){
  const caminho=caminhoTutor(p,no);
  if(tema==='vacunas')return practicaVacunas(caminho,banco,vez,usadas);
  let rec=recorte(caminho,tema);
@@ -224,7 +225,7 @@ export function escolherPergunta({p,no,tema,banco,usadas=new Set(),marca=()=>'',
   const afinidades=emFoco.reduce((v,[,re])=>v+Math.min(4,(s.match(re)||[]).length),0);
   const citados=comuns(termosQ,ja).length;
   const coincide=termoDoNo&&termoDoNo.length>=4&&contem(palavrasChave(s),termoDoNo)&&!eixosDe(termoDoNo).length;
-  const score=parte.peso+(paso?.pendiente?12:0)-(paso&&vistos.includes(paso.nombre)?30:0)+(coincide?6:0)+(estado==='repasar'?16:estado==='hecha'?-24:0)+(q.parcial?12:0)+(q.refs.p25||q.refs.p24?3:0)
+  const score=parte.peso+(paso?.pendiente?12:0)-(paso&&vistos.includes(paso.nombre)?30:0)+(coincide?6:0)+(estado==='repasar'?16:estado==='hecha'?-24:0)+pesoParcial(q)
     +Math.min(12,afinidade*5)+(emFoco.length?18:0)+afinidades*2+(faltante?3:0)
     +(comuns(termosQ,pendencias).length?7:0)-Math.min(citados,7)-Math.min(q.temas.length-1,6)
     -(q.pregunta.length>300?5:0);
@@ -233,6 +234,12 @@ export function escolherPergunta({p,no,tema,banco,usadas=new Set(),marca=()=>'',
    pendente:paso?.nombre||palavra||(!rec.detalle&&!rec.eje?faltante?.[0]:undefined),
    motivo:estado==='repasar'?'Para repasar':palavra?'¿Te acordás de “'+palavra+'”?':
    emFoco.length||afinidade?'En esta rama':faltante?'Conviene repasar · '+faltante[0]:'Repasá de memoria'});
+ }
+ // El último intento sólo puede acercar incisos admisibles en esta rama.
+ if(ultimaTentativa&&lista.length>1){
+  const opciones=lista.map(item=>({item,pregunta:item.inciso,parcial:item.q.parcial,refs:item.q.refs}));
+  const afin=orientarParcial(ultimaTentativa,opciones,{tema});
+  if(afin&&comparteConcepto(ultimaTentativa,afin.pregunta,tema))afin.item.score+=22;
  }
  lista.sort((a,b)=>b.score-a.score);
  const eleita=aceitar?lista.find(item=>aceitar({...item,foco:rec})):lista[0];
@@ -402,7 +409,9 @@ export function consultaTutor(p,no,turno,acao){
   origen:turno.q?origemTutor(turno.q):undefined,solucion:curto(turno.q?.respuesta||turno.lacuna?.palavra,520),
   extracto:curto(turno.fonte?.snippet,1460),estadoPDF:turno.fonte?undefined:turno.estadoPDF,fuente:turno.fonte&&{titulo:curto(turno.fonte.titulo,160),pagina:turno.fonte.pagina,ocr:turno.fonte.trechoOCR},
   dialogo:(turno.revisarPDF?turno.falas.slice(0,turno.falas.findLastIndex(f=>f.de==='Vos')+1):turno.falas).slice(-6).map(f=>[f.de,curto(f.texto,650)]),mapa:turno.panorama};
- if(repaso?.practica)delete dados.solucion;
+ if(repaso?.practica){
+  delete dados.solucion;delete dados.origen;
+ }
  if(!v&&!turno.pedidoFoco&&!turno.pedidoVacunal){
   if(turno.pasoAnterior)dados.pasoAnterior=turno.pasoAnterior;
   if(turno.otrasPreguntas?.length)dados.preguntasDelMapa=turno.otrasPreguntas.slice(-6).map(r=>curto(r.pergunta,120));
@@ -411,7 +420,7 @@ export function consultaTutor(p,no,turno,acao){
  if(turno.fonte?.complementos?.length)dados.fragmentos=turno.fonte.complementos.slice(0,2).map(x=>({
   titulo:curto(x.titulo,160),pagina:x.pagina,ocr:x.trechoOCR,extracto:curto(x.snippet,1460)
  }));
- if(!v&&turno.base?.texto){
+ if(!v&&!repaso?.practica&&turno.base?.texto){
   dados.puntoDePartida={consigna:curto(turno.base.texto,550),origen:curto(turno.base.origen,120)||undefined};
  }
  if(acao==='inicio'&&turno.reformular){
@@ -423,6 +432,9 @@ export function consultaTutor(p,no,turno,acao){
   dados.objetivoNuevo=turno.esgotado?'Elegí otro dato comprobable de la consigna inicial o el extracto. Si se agotaron, respondé FIN.':
    turno.objetivo||turno.paso?.nombre||dados.preguntaEnElMapa;
   if(turno.esgotado){delete dados.consigna;delete dados.preguntaEnElMapa}
+ }
+ if(!v&&!repaso&&turno.siguienteParcial&&['resposta','explicar'].includes(acao)){
+  dados.siguienteParcial=curto(turno.siguienteParcial,280);
  }
  if(!v&&turno.foco){
   const f=turno.foco;
@@ -510,7 +522,7 @@ export function instrucoesTutor(acao,vacunas,reformular=false){
   'Si hay una respuesta concreta, agregá una segunda línea técnica NODOS=["concepto clave"]. Usá de uno a tres títulos breves de lo que acabás de explicar, sin preguntas ni datos extra. Hasta 80 caracteres por título.':[
   'Salvo sinRama, agregá por iniciativa propia una segunda línea técnica NODOS=["Rama › Grupo › Idea","Otra rama › Dato","¿Pregunta breve de repaso?"].',
   'Inferí la organización de dialogo, camino y rutas del mapa. Desde ultimo, reutilizá los títulos exactos hasta la rama más específica. Completá lo que falte, separá cada dato en su lugar. Usá hojas textuales de tu respuesta o del intento confirmado. Sin IDs ni duplicados. Hasta 5 rutas de 260 caracteres, de 2 a 5 títulos de hasta 80. Si van directamente en ultimo, usá en su lugar hasta 2 títulos sueltos. Omití si no hay sustento.',
-  'Cerrá NODOS con una pregunta de hasta 80 caracteres por otro dato del foco sin resolverlo. Si corresponde, nombrá siguienteNodo y vinculalo con lo de hoy. No anuncies los borradores.'
+  'Cerrá NODOS con una pregunta de hasta 80 caracteres. Enlazá lo que dijo con siguienteParcial o siguienteNodo si encaja. Si no, explorá otro dato del foco. No lo resuelvas.'
  ].join(' '));
  return [...(vacunas?[]:base),...instrucciones].join(' ');
 }

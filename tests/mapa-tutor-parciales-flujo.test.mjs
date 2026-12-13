@@ -1,8 +1,8 @@
+import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
 import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
-import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
 import {cargarPreguntas,filtrarPreguntas} from '../dist/mapa-preguntas-indice.js';
 
 class Elemento extends EventTarget{
@@ -31,23 +31,23 @@ async function esperar(listo,detalle){
  assert.ok(listo(),detalle);
 }
 
-function pagina(){
- const p=mapaLibre('VIH');
+function pagina(titulo='VIH'){
+ const p=mapaLibre(titulo);
  makeNode(p,p.nodes[0],'Diagnóstico');
  return p;
 }
 
-async function escenario(t,conNodos=false){
+async function escenario(t,conNodos=false,tema='vih',titulo='VIH'){
  const doc=new Elemento(),control=k=>doc.querySelector('#tu-'+k);
  const localStorage=almacen(),sessionStorage=almacen();
  const window=Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'},localStorage,sessionStorage});
  const globals={document:doc,window,localStorage,sessionStorage,requestAnimationFrame:()=>1,
   ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
- const pedidos=[],fuentes=[],original=pagina(),ediciones=[];
+ const pedidos=[],fuentes=[],original=pagina(titulo),ediciones=[];
  const vinculo=conNodos?['Gag','p24']:[];
- for(const titulo of vinculo)makeNode(original,original.nodes[0],titulo);
+ for(const nombre of vinculo)makeNode(original,original.nodes[0],nombre);
  const antes=structuredClone(original);
- let p=original,tutor,board,fallar=false,veredicto='correcta';
+ let p=original,tutor,board,fallar=false,veredicto='correcta',nueva='';
  t.after(()=>tutor?.ligar(false,true));
  for(const [k,v] of Object.entries(globals)){
   const previo=Object.getOwnPropertyDescriptor(globalThis,k);
@@ -60,13 +60,14 @@ async function escenario(t,conNodos=false){
  control('auto').checked=false;
  control('proativo').checked=true;
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
- const banco=filtrarPreguntas(await cargarPreguntas(),{tema:'vih',origen:'parcial'});
+ const banco=filtrarPreguntas(await cargarPreguntas(),{tema,origen:'parcial'});
  const porId=new Map(banco.map(q=>[q.id,q.pregunta]));
- assert.equal(porId.size,28,'el índice de VIH incluye las preguntas relacionadas de parciales');
+ assert.equal(porId.size,tema==='vih'?28:15);
  t.mock.method(globalThis,'fetch',async(url,opt)=>{
   if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   assert.equal(url,'/plan/responder');
+  assert.ok(JSON.parse(opt.body).pregunta.length<=2000);
   pedidos.push(JSON.parse(JSON.parse(opt.body).contexto));
   if(fallar){fallar=false;return Response.json({error:'Error simulado'},{status:503})}
   const estado=veredicto;
@@ -76,7 +77,8 @@ async function escenario(t,conNodos=false){
   const comentario=falta||'Muy bien.';
   const nodos=estado==='incompleta'?'':'\nNODOS=["Concepto","¿Qué otra cosa recordarías?"]';
   const evaluacion=estado==='ausente'?'':estado==='truncada'?'\nEVALUACION={"estado":"correcta"':
-   '\nEVALUACION='+JSON.stringify({estado,falta,vinculo});
+   '\nEVALUACION='+JSON.stringify({estado,falta,nueva,vinculo});
+  nueva='';
   const texto=comentario+nodos+evaluacion;
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
@@ -95,7 +97,11 @@ async function escenario(t,conNodos=false){
   await esperar(()=>captura()&&!tutor.ocupacao(),'se encendió el tutor');
  }
  function cuenta(n){
-  assert.match(control('cuenta').textContent,new RegExp('(?:^|\\D)'+n+' de '+banco.length+' correctas\\b'));
+  const texto=control('cuenta').textContent;
+  assert.doesNotMatch(texto,/\d+\s*(?:de|\/)\s*\d+/);
+  const falta=banco.length-n;
+  if(falta)assert.ok(texto.includes(falta+(falta===1?' pendiente':' pendientes')+' de parcial'),texto);
+  else assert.match(texto,/práctica continua/i);
  }
  async function pregunta(anterior,repreguntas){
   await esperar(()=>captura()?.q&&captura().q!==anterior&&captura().conversa.rotulo==='Pregunta','se mostró otra consigna');
@@ -144,7 +150,7 @@ async function escenario(t,conNodos=false){
  cuenta(0);
  assert.equal(pedidos.length,0);
  return {primera,porId,pedidos,fuentes,cuenta,el,control,pregunta,captura,consultar,enviar,escribir,continuar,
-  original,antes,cambiar,encender,ediciones,actualizar:()=>tutor.atualizar(),fallo:()=>{fallar=true},evaluar:estado=>{veredicto=estado},
+  original,antes,cambiar,encender,ediciones,actualizar:()=>tutor.atualizar(),fallo:()=>{fallar=true},evaluar:estado=>{veredicto=estado},proponer:s=>{nueva=s},
   cerrarCampo:()=>board.caixa.onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}})};
 }
 
@@ -361,6 +367,85 @@ test('acertar una pregunta intermedia no resuelve el último parcial pendiente',
  await continuar();
 });
 
+test('une lo que acabo de responder con una repregunta y conserva los quince originales',async t=>{
+ const {el,cuenta,enviar,proponer,pedidos,control,captura,porId,fuentes}=await escenario(t,false,'dengue-1','Dengue');
+ const vistos=new Set([captura().q]);
+ const enlace='¿Qué cambia al interpretar la serología de dengue si cambia el día de la consulta?';
+ const respuesta='Consideraría la serología y el momento de la consulta.';
+ proponer(enlace);
+ const inicio=await enviar(respuesta);
+ assert.deepEqual(inicio.repaso.hilo,[]);
+ assert.equal(inicio.repaso.enlazar,true);
+ cuenta(1);
+ assert.equal(el('proxima').querySelector('span').textContent,enlace);
+ async function seguir(){
+  assert.equal(el('proxima').hidden,false);
+  el('proxima').onclick();
+  await esperar(()=>captura()?.conversa.rotulo==='Pregunta','siguiente pregunta visible');
+  assert.doesNotMatch(el('indice').querySelector('span').textContent,/\d+\/\d+/);
+ }
+ await seguir();
+ assert.equal(captura().conversa.perguntaVisivel,enlace);
+ assert.equal(el('indice').querySelector('button').hidden,true);
+ const datos=await enviar('Según el día, revisaría los métodos directos e indirectos.');
+ assert.equal(datos.preguntaEnElMapa,enlace);
+ assert.equal(datos.consigna,enlace);
+ assert.equal(datos.repaso.hilo.at(-1).respuesta,respuesta);
+ assert.equal(datos.repaso.enlazar,false);
+ assert.ok(!datos.solucion&&!datos.puntoDePartida&&!datos.origen);
+ cuenta(1);
+ assert.match(control('cuenta').textContent,/2 respuestas/);
+ for(let i=2;i<=15;i++){
+  await seguir();
+  const id=captura().q;
+  assert.ok(porId.has(id)&&!vistos.has(id));
+  vistos.add(id);
+  proponer(enlace);
+  await enviar();
+  cuenta(i);
+ }
+ assert.deepEqual(vistos,new Set(porId.keys()));
+ assert.equal(pedidos.length,16);
+ await seguir();
+ assert.match(el('indice').querySelector('span').textContent,/Parcial afín/);
+ assert.ok(!porId.has(captura().q));
+ el('indice').querySelector('button').onclick();
+ const [tema,,id]=fuentes.at(-1);
+ assert.notEqual(tema,'dengue-1');
+ const historial=filtrarPreguntas(await cargarPreguntas(),{tema,origen:'parcial'});
+ assert.equal(historial.find(q=>q.id===id).pregunta,captura().conversa.perguntaVisivel);
+ await enviar();
+ assert.match(control('cuenta').textContent,/17 respuestas/);
+ assert.equal(el('fin').hidden,true);
+ assert.equal(el('proxima').hidden,false);
+});
+
+test('el razonamiento en una respuesta común orienta el siguiente parcial pendiente',async t=>{
+ const {el,cuenta,enviar,proponer,captura,pregunta}=await escenario(t);
+ const primera=captura().q;
+ proponer('¿Cómo se relacionan las capas de la Tierra con la tectónica?');
+ await enviar('También compararía el algoritmo diagnóstico de VIH en menores de 18 meses.');
+ el('proxima').onclick();
+ await pregunta(primera);
+ assert.match(captura().conversa.perguntaVisivel,/menores de 18 meses|recién nacido/i);
+ cuenta(1);
+});
+
+test('si falla una repregunta, vuelve más adelante sin gastar un original',async t=>{
+ const {el,cuenta,evaluar,enviar,proponer,captura}=await escenario(t,false,'uncinarias','Uncinarias');
+ const pregunta='¿Cómo relacionás la anemia con el daño por uncinarias?';
+ proponer(pregunta);
+ await enviar('Me acuerdo de la anemia por uncinarias.');
+ for(let i=0;i<5;i++){
+  el('proxima').onclick();
+  await esperar(()=>captura()?.conversa.rotulo==='Pregunta','se abrió la pregunta');
+  assert.equal(captura().conversa.perguntaVisivel===pregunta,i===0||i===4);
+  if(!i)evaluar('incompleta');
+  await enviar();
+  cuenta(Math.min(i+1,4));
+ }
+});
+
 test('pedir y descartar una flecha no consume la pregunta, ni siquiera con una confirmación vieja',async t=>{
  const {original,antes,ediciones,primera,pedidos,cuenta,captura,el,escribir}=await escenario(t,true);
  escribir('Conectá Gag con p24');
@@ -421,4 +506,52 @@ test('escribir un nodo durante la ronda orienta la próxima consigna sin acredit
  el('proxima').onclick();
  assert.match(porId.get(await pregunta()),/menores de 18 meses|recién nacido/i);
  cuenta(0);
+});
+
+test('pausar conserva la repregunta y el hilo en esta pestaña, reiniciar lo limpia',async t=>{
+ const {control,el,enviar,captura,proponer,cuenta,escribir,pregunta}=await escenario(t,false,'dengue-1','Dengue');
+ const enlace='¿Cómo relacionás la serología del dengue con el día de la consulta?';
+ proponer(enlace);
+ await enviar('La serología cambia según el día.');
+ control('parciales').onclick();
+ await esperar(()=>captura()?.conversa.manual,'se pausó');
+ control('parciales').onclick();
+ await esperar(()=>captura()?.conversa.perguntaVisivel===enlace,'se conservó la repregunta');
+ cuenta(1);
+ const datos=await enviar('Una respuesta tentativa.');
+ assert.equal(datos.repaso.hilo.length,1);
+ cuenta(1);
+ el('proxima').onclick();
+ const id=await pregunta();
+ escribir('Repasemos este bicho desde cero');
+ await pregunta(id);
+ cuenta(0);
+ assert.deepEqual((await enviar()).repaso.hilo,[]);
+});
+
+test('el plan recibe el parcial que se va a abrir y una repregunta libre vuelve a ese punto',async t=>{
+ const {el,cuenta,captura,pregunta,enviar,proponer,pedidos}=await escenario(t);
+ const libre='¿Cómo influye la edad en la elección del algoritmo diagnóstico de VIH?';
+ proponer(libre);
+ const datos=await enviar('También compararía el algoritmo diagnóstico de VIH en menores de 18 meses.');
+ assert.match(datos.repaso.siguiente,/menores de 18 meses/);
+ assert.equal(el('proxima').querySelector('span').textContent,libre);
+ el('proxima').onclick();
+ await esperar(()=>captura()?.conversa.perguntaVisivel===libre,'se abrió la pregunta de enlace');
+ const auxiliar=await enviar('Lo relacionaría con las proteínas del gen pol.');
+ assert.ok(auxiliar.repaso.practica&&!auxiliar.origen&&!auxiliar.solucion);
+ el('proxima').onclick();
+ await pregunta();
+ assert.equal(captura().conversa.perguntaVisivel,datos.repaso.siguiente);
+ cuenta(1);
+ assert.equal(pedidos.length,2);
+});
+
+test('mencionar VIH en una digresión no reemplaza una pregunta de prueba sobre el algoritmo',async t=>{
+ const {el,enviar,proponer,cuenta}=await escenario(t);
+ proponer('¿Qué relación tiene el VIH con la economía de Canadá?');
+ const {repaso}=await enviar('Me interesa el algoritmo de diagnóstico del VIH en menores de 18 meses.');
+ assert.match(repaso.siguiente,/menores de 18 meses/);
+ assert.equal(el('proxima').querySelector('span').textContent,repaso.siguiente);
+ cuenta(1);
 });

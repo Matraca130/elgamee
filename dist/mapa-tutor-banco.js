@@ -1,3 +1,4 @@
+import {afinesParciales} from './mapa-tutor-afines.js';
 import {cargarPreguntas,filtrarPreguntas,indexarPreguntas,temaSolicitado,fuentes} from './mapa-preguntas-indice.js';
 import {parciales} from './mapa-cursada.js';
 
@@ -95,7 +96,8 @@ export async function bancoTutor(id,{cargar=cargarPreguntas,rearmar=reconstruir,
   const lista=filas.map(q=>({...q,incompleta:/\[incompleta\]/i.test(q.pregunta),afin:q.afines.includes(tema)}));
   const historicas=lista.filter(q=>q.parcial),practica=lista.filter(q=>!q.parcial);
   const preguntas=historicas.length?historicas:practica;
-  return {tema,preguntas,historicas,practica,fuente,guardado:fuente==='local'||await guardar(almacen,banco)};
+  const afines=await afinesParciales(tema,preguntas,{cargar:()=>banco});
+  return {tema,preguntas,historicas,practica,afines,fuente,guardado:fuente==='local'||await guardar(almacen,banco)};
  }
  return vacio;
 }
