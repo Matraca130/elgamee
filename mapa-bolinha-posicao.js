@@ -20,10 +20,14 @@ export function posicionarBolinha({botao,area,mudou}){
   const w=Math.min(r.right,innerWidth)-x-b.width,h=Math.min(r.bottom,innerHeight)-y-b.height;
   if(!b.width||!b.height||w<0||h<0)return;
   const margem=Math.min(w/2,12);
-  return {x:x+margem,y:y+Math.min(65,h/2),w:w-2*margem,h:Math.max(0,h-170)};
+  return {x:x+margem,y:y+Math.min(65,h/2),w:w-2*margem,h:Math.max(0,h-170),estreito:w<500};
  }
+ // Em telas estreitas o lugar inicial fica à esquerda do zoom. Uma posição salva
+ // ou escolhida por arraste continua prevalecendo ao girar o aparelho.
+ const efetiva=(p,l)=>p===padrao&&l.estreito?{x:0,y:1}:p;
  function aplicar(p,l,avisar=true){
   if(!l)return;
+  p=efetiva(p,l);
   botao.style.left=Math.round(l.x+p.x*l.w)+'px';
   botao.style.top=Math.round(l.y+p.y*l.h)+'px';
   if(avisar)mudou?.();
@@ -34,7 +38,8 @@ export function posicionarBolinha({botao,area,mudou}){
   try{localStorage.setItem(chave,JSON.stringify(pos))}catch{}
  }
  function deslocar(dx,dy,l){
-  return {x:l.w?fracao(pos.x+dx/l.w):pos.x,y:l.h?fracao(pos.y+dy/l.h):pos.y};
+  const p=efetiva(pos,l);
+  return {x:l.w?fracao(p.x+dx/l.w):p.x,y:l.h?fracao(p.y+dy/l.h):p.y};
  }
  function cancelar(){
   if(!gesto)return;

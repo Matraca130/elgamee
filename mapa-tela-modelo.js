@@ -27,7 +27,7 @@ const ids=grupos.flatMap(g=>g[3].map(([id])=>id));
 export const nomes={padrao:'Padrão',criacao:'Criação',estudo:'Estudo',revisao:'Revisão',foco:'Foco',pessoal:'Pessoal'};
 export const barra=grupo=>grupo==='view'?'pages':grupo;
 const visiveis={
- padrao:ids.filter(k=>!['list','new','effects','full'].includes(k)).join(' '),
+ padrao:'brand backup undo redo clock memory chat menu volver tabs search focus atalhos select multi add claves tramo less reset more fit',
  criacao:'brand backup undo redo clock memory menu volver tabs focus atalhos new effects search select multi agrupar hand add claves tramo ciclo link reuse organize less reset more fit mini',
  estudo:'brand backup undo clock rapida memory olvidos menu volver tabs focus atalhos keywords search full select hand add claves fit less more',
  revisao:'brand backup clock memory olvidos revisar-sessao chat menu volver tabs focus atalhos keywords search full select hand less more fit',

@@ -52,10 +52,11 @@
 <link rel="stylesheet" href="./mapa-laminas-ampliar.css?v=1">
 <link rel="stylesheet" href="./mapa-explicaciones.css?v=dictado-1">
 <link rel="stylesheet" href="./mapa-preguntas.css">
-<link rel="stylesheet" href="./mapa-tutor.css?v=plano-2">
-<script type="module" src="./mapa-mental.js?v=tutor-plano-2"></script>
+<link rel="stylesheet" href="./mapa-tutor.css?v=compacto-1">
+<link rel="stylesheet" href="./mapa-acoes.css?v=1">
+<script type="module" src="./mapa-mental.js?v=acoes-1"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="6310ef68f95e">
+<meta name="atlas-edicao" content="533bcaf726d9">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -153,6 +154,8 @@
  <button id="bar-rename" type="button"><i data-i="edit"></i>Editar título</button>
 </section>
 <section id="bar-options" class="map-flyout" hidden aria-label="Opções e atalhos do mapa">
+ <button id="pl-nuevo" lang="es" type="button" aria-haspopup="dialog" aria-controls="pl-editor"><i data-i="plus"></i><span>Punto libre</span><b>0/5</b></button>
+ <button id="bar-mini" type="button" aria-pressed="false" aria-controls="mini"><i data-i="layout"></i>Minimapa</button>
  <div class="bar-heading"><strong>Atalhos</strong><span>Fixar na barra</span></div>
  <div id="bar-choices"></div>
  <button id="bar-page" type="button"><i data-i="note"></i>Opções da página</button>
@@ -183,7 +186,6 @@
   <div id="multi-marco" aria-hidden="true" hidden></div>
  </div>
  <div id="puntos-libres" role="group" aria-label="Puntos libres" lang="es">
-  <button id="pl-nuevo" type="button" aria-haspopup="dialog" aria-controls="pl-editor"><i data-i="plus"></i><span>Punto libre</span><b>0/5</b></button>
  </div>
  <div id="pages">
   <button type="button" data-do="volver" lang="es" aria-label="Volver" title="Volver a la ficha o galería anterior"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg><span>Volver</span></button>
@@ -226,7 +228,7 @@
   <span role="status">Elegí uno o más destinos</span>
   <button type="button" aria-label="Listo" title="Terminar conexiones (Esc)">Listo</button>
  </div>
- <div id="selection" hidden></div>
+ <div id="selection" role="group" aria-label="Ações da palavra" hidden></div>
  <div id="edge-actions" class="shelf" lang="es" role="toolbar" aria-label="Flecha seleccionada" hidden>
   <output aria-live="polite"></output>
   <button type="button" data-do="change-end" hidden>Cambiar destino</button>
@@ -299,7 +301,9 @@
   <button data-do="reuse" data-i="copy" title="Reutilizar um ramo de outra página"></button>
   <span class="hair"></span>
   <button data-do="organize" data-i="tree" title="Organizar e expandir o mapa"></button>
+  <button id="tools-more" type="button" title="Mais ferramentas" aria-expanded="false" aria-controls="tools-options" data-i="more"></button>
  </div>
+ <div id="tools-options" class="ma-menu" role="group" aria-label="Mais ferramentas" hidden></div>
  <div class="shelf zoom" role="toolbar" aria-label="Visualização">
   <div id="aviso-cruce" lang="es" hidden>
    <button type="button" title="No quedó espacio libre. Ver el punto para mover una rama o ajustar el trazado.">

@@ -1,6 +1,7 @@
+import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {recibirDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
-import {tutorMapa} from './mapa-tutor.js?v=plano-2';
+import {tutorMapa} from './mapa-tutor.js?v=compacto-1';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
@@ -9,15 +10,15 @@ import {cieloDelMapa} from './mapa-galaxia.js?v=cielos-2';
 import {abrirPreguntas,botonPreguntas} from './mapa-preguntas.js';
 import {abrirParcial} from './mapa-parcial.js';
 import {universoMapa} from './mapa-horizonte.js?v=lente-1';
-import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
-import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
+import {puntosLibres} from './mapa-puntos-libres.js?v=acoes-1';
+import {barraMapa} from './mapa-barra.js?v=acoes-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=laminas-1';
 import {explorarPalabra} from './mapa-explorar.js?v=subciclos-1';
-import {iniciarTela} from './mapa-tela.js?v=bolinha-1';
-import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=essencial-1';
+import {iniciarTela} from './mapa-tela.js?v=acoes-1';
+import {atalhosFlutuantes,verEssenciais} from './mapa-bolinha.js?v=acoes-1';
 import {navegacionMapa} from './mapa-volver.js';
 import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
-import {atajosDelMapa} from './mapa-atajos.js?v=ramas-1';
+import {atajosDelMapa} from './mapa-atajos.js?v=acoes-1';
 import {entradaGrupo,incluirNoGrupo,confirmarEntrada} from './mapa-grupo-soltar.js?v=entrar-1';
 import {controleAbas} from './mapa-abas.js?v=dictado-1';
 import {limpiarPares} from './mapa-pares.js';
@@ -28,7 +29,7 @@ import {correccionEnMapa} from './mapa-correccion.js';
 import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
 import {painelComputador,painelSite,solicitarMapa,observarEdicao} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=ramos-2';
-import {tamanoVisible,alternarEsencial,cambiarTamano,controlesTamano} from './mapa-tamano.js?v=essencial-1';
+import {tamanoVisible,alternarEsencial,cambiarTamano,controlesTamano} from './mapa-tamano.js?v=acoes-1';
 import {separarMapa,colocarBarra} from './mapa-espacio.js?v=essencial-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
 import {arrasteGrupo} from './mapa-arraste-grupo.js';
@@ -97,6 +98,7 @@ const retrato=p=>personajes.has(p.personaje)?
 const board=$('#board'), plane=$('#plane'), nodes=$('#nodes'), paths=$('#paths'), tabs=$('#tabs'), selection=$('#selection'), box=$('#box'), pop=$('#popup'), mini=$('#mini');
 for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i);
 for(const b of $$('button[title]'))if(!b.hasAttribute('aria-label'))b.setAttribute('aria-label',b.title);
+const acoes=iniciarAcoes(board.parentElement);
 const movimento=movimentoMapa(board,plane,paths);
 const horizonte=universoMapa($('#galaxias'));
 const pintura=porQuadro(()=>transform(false,true));
@@ -1010,72 +1012,59 @@ function drawMini(){
 let conteudoBarra,alvoBarra;
 function positionActions(continua=false){
  const q=graph?.map.get(draft?.node.id||chosen);
- if(!q?.el||tool!=='select'){selection.hidden=true;return}
+ if(!q?.el||tool!=='select'){
+  if(!selection.hidden)acoes.fechar();
+  selection.hidden=true;
+  return;
+ }
  const {x,y,z}=view,px=x+q.x*z,py=y+q.y*z;
  const {w,h,top,bottom}=frame();
- if(px<0||py<0||px>w||py>h){selection.hidden=true;return}
+ if(px<0||py<0||px>w||py>h){acoes.fechar();selection.hidden=true;return}
  if(!continua||q!==alvoBarra){
-  const enCiclo=q.etapa||esCiclo(q.n);
-  const buttons=[...(!enCiclo?[['add','plus','Criar subtópico']]:[]),['edit','edit','Editar e ver nota'],['image','image','Criar ou trocar imagem'],['link','link','Conectar'],['chat','mic','Hablar con IA sobre esta rama'],...(q.n.parent?[['delete','trash','Excluir ramo']]:[])];
   const missed=draft?!!draft.missed:tieneOlvido(page(),q.n);
   const action=accionOlvido(missed);
-  const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
-  const routes=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)||page().links.some(l=>l.a===q.n.id||l.b===q.n.id)?
-   '<button class="route-open" data-do="routes" title="Trazado de ramas" lang="es">'+icon('tree')+'Ramas</button>':'';
-  const agrupar=q.n.parent||page().nodes.some(n=>n.parent===q.n.id)?
-   '<button class="group-open" data-do="agrupar" title="Selecionar palavras para agrupar (G)" lang="pt-BR" aria-controls="multi-bar">'+icon('folder')+'Agrupar</button>':'';
-  const secuencia='<button class="se-abrir" data-do="secuencia" title="Secuencia desde esta palabra (S)" lang="es">'+icon('cycle')+'Secuencia</button>';
-  const subciclo=q.etapa?'<button class="bc-subciclo" data-do="subciclo" lang="es" title="'+(q.n.ciclo?'Abrir':'Crear')+' subciclo">'+icon('cycle')+'Subciclo</button>':'';
-  const seguir=enCiclo?'<button class="se-sumar" data-do="siguiente" title="Insertar la siguiente etapa" lang="es">'+icon('plus')+'Etapa</button>'+
-   '<button class="se-sumar se-rama" data-do="rama-libre" title="Agregar una rama sin secuencia" lang="es">'+icon('plus')+'Rama libre</button>':'';
-  const palabras='<button data-do="claves-tema" class="ex-tema" title="Agregar palabras en este tema" lang="es">'+icon('flow')+'Palabras</button>';
-  const error='<button class="marcar-error" lang="es" data-do="error" aria-controls="corregir-palabra" title="Marcar o corregir un error">'+
-   icon('history')+(q.n.errorInicial?'Corregir':'Me equivoqué')+'</button>';
+  const pin=`<button class="action-pin" data-do="${draft?'pin-draft':'pin'}" lang="es" title="${action} · Olvidos" aria-pressed="${missed}" aria-label="${action} · Olvidos">${icon(missed?'check':'doubt')}<span>${action}</span></button>`;
+  const agrupar=!!q.n.parent||page().nodes.some(n=>n.parent===q.n.id);
+  const rotas=agrupar||page().links.some(l=>l.a===q.n.id||l.b===q.n.id);
   const otra=draft?'<button type="button" data-do="otra" class="'+(draft.desde===undefined?'otra-palabra':'otra-etapa')+'" lang="es" title="Guardar y seguir escribiendo al mismo nivel">'+icon('plus')+(draft.ramaLibre?'Otra rama':draft.desde===undefined?'Otra palabra':'Etapa')+'</button>':'';
   const teclado=draft?'<button type="button" data-do="teclas-nodo" aria-controls="teclas-nodo" aria-pressed="'+tecladoDirecto.isOpen()+'" title="Escribir con el mouse" aria-label="Teclado en pantalla">'+icon('keyboard')+'</button>':'';
-  const explorar=draft?'':'<button type="button" data-do="explorar" lang="es" aria-haspopup="dialog" title="Explorar las conexiones de esta palabra">'+icon('flow')+'Explorar</button>';
-  const dibujar='<button type="button" data-do="laminas" lang="es" aria-haspopup="dialog" aria-label="Láminas de memoria" title="Dibujar de memoria · Láminas">'+icon('pen')+'<span>Láminas</span></button>';
-  const html=explorar+otra+teclado+dibujar+botaoMemoria(draft?.node||q.n,true)+pin+(draft?'':controlesTamano([q.n])+error+palabras+seguir+subciclo+secuencia+agrupar+routes+buttons.map(([key,i,t])=>`<button data-do="${key}" title="${t}" aria-label="${t}">${icon(i)}</button>`).join(''));
-  if(html!==conteudoBarra){selection.innerHTML=html;conteudoBarra=html}
+  const marcas=botaoMemoria(draft?.node||q.n,true)+pin;
+  const html=draft?otra+teclado+marcas+
+   '<button type="button" data-do="laminas" aria-haspopup="dialog" aria-label="Láminas de memoria" title="Láminas de memoria">'+icon('pen')+'</button>':
+   acoesPalavra({no:q.n,ciclo:q.etapa||esCiclo(q.n),etapa:q.etapa,agrupar,rotas,marcas});
+  const mesmoNo=alvoBarra?.n.id===q.n.id;
+  if(html!==conteudoBarra||!mesmoNo){
+   acoes.atualizar(html,mesmoNo);
+   conteudoBarra=html;
+  }
   alvoBarra=q;
-  selection.classList.toggle('se-lateral',!!enCiclo&&!draft);
+  if(!draft&&selection.classList.contains('ma-escrita')){
+   selection.style.removeProperty('left');selection.style.removeProperty('top');
+  }
+  selection.classList.toggle('ma-escrita',!!draft);
  }
  selection.hidden=false;
+ if(!draft)return;
  const ancho=selection.offsetWidth,alto=selection.offsetHeight,boundary=ancho/2+5;
  const colocar=(centro,at)=>{
   selection.style.left=centro+'px';
   selection.style.top=colocarBarra(graph,view,centro,ancho,alto,at,top+alto,h-bottom)+'px';
  };
- if(draft){
-  // El control para seguir escribiendo queda al lado del campo incluso
-  // cuando otra rama haría saltar la barra completa al extremo del mapa.
-  const margen=Math.max(q.h*z/2,22)+10;
-  const centro=clamp(px,boundary,w-boundary);
-  const opciones=[py-margen,py+margen+alto].filter(v=>v>=top+alto&&v<=h-bottom);
-  const libre=at=>!graph.espacios.some(r=>x+r.l*z<centro+boundary&&x+r.r*z>centro-boundary&&
-   y+r.t*z<at&&y+r.b*z>at-alto);
-  const lugar=opciones.find(libre);
-  if(lugar!==undefined||!q.etapa)colocar(centro,lugar??opciones[0]??clamp(py-margen,top+alto,h-6));
-  else{
-   const lado=px+q.w*z/2+ancho+20<w?1:-1;
-   const cx=px+lado*(q.w*z/2+boundary+9);
-   if(cx>boundary&&cx<w-boundary)colocar(cx,py+alto/2);
-   else colocar(centro,opciones[0]??clamp(py-margen,top+alto,h-6));
-  }
-  return;
+ // El control para seguir escribiendo queda al lado del campo incluso
+ // cuando otra rama haría saltar la barra completa al extremo del mapa.
+ const margen=Math.max(q.h*z/2,22)+10;
+ const centro=clamp(px,boundary,w-boundary);
+ const opciones=[py-margen,py+margen+alto].filter(v=>v>=top+alto&&v<=h-bottom);
+ const libre=at=>!graph.espacios.some(r=>x+r.l*z<centro+boundary&&x+r.r*z>centro-boundary&&
+  y+r.t*z<at&&y+r.b*z>at-alto);
+ const lugar=opciones.find(libre);
+ if(lugar!==undefined||!q.etapa)colocar(centro,lugar??opciones[0]??clamp(py-margen,top+alto,h-6));
+ else{
+  const lado=px+q.w*z/2+ancho+20<w?1:-1;
+  const cx=px+lado*(q.w*z/2+boundary+9);
+  if(cx>boundary&&cx<w-boundary)colocar(cx,py+alto/2);
+  else colocar(centro,opciones[0]??clamp(py-margen,top+alto,h-6));
  }
- if(q.etapa){
-  const radio=q.w*z/2+Math.max(24,34*z);
-  const lados=px<w/2?[1,-1]:[-1,1];
-  const lado=lados.find(s=>s===1?px+radio+2*boundary<=w:px-radio-2*boundary>=0);
-  if(lado){
-   colocar(px+lado*(radio+boundary),clamp(py+alto/2,top+alto,h-85));
-   return;
-  }
- }
- let at=py-Math.max(19,q.h/2*z)-20;
- if(at<top+alto)at=py+q.h/2*z+alto+10;
- colocar(clamp(px,boundary,w-boundary),clamp(at,alto,h-60));
 }
 // El satélite sólo recorre su arco al marcar o volver a elegir una palabra.
 function reaccionOrbita(el){
@@ -1781,6 +1770,7 @@ function help(){
   <p>Passe o mouse sobre uma palavra e clique em <b>+</b> para criar um subtópico. No ciclo, <b>+ Etapa</b> continua a sequência e <b>+ Rama</b> cria um ramo sem número. Use <b>Enter</b> para acrescentar outro ramo no mesmo ponto. Clique nos seis pontos para selecionar ou arraste para mover. Enquanto escreve, <b>+ Otra palabra</b> ou <b>+ Etapa</b> salva e abre o próximo campo. O ícone de teclado permite digitar com o mouse. Use <b>Otra</b> para continuar e <b>Listo</b> para terminar.</p>
   <p><b>Duplo clique</b> no fundo cria uma ideia ali. Na borda ou no ícone do tópico, abre a edição completa. O lápis também abre a anotação. Alterne Palavras-chave para mostrar até seis linhas por nota.</p>
   <p>Passe o mouse sobre uma palavra e clique na estrela, ou selecione uma ou várias palavras e toque em <b>Essencial</b>. A estrela destaca e amplia o título para pelo menos 160%. Toque de novo para voltar ao tamanho anterior. Na bolinha de atalhos, <b>Ver essenciais</b> reúne os pontos de cada ramo em letras grandes.</p>
+  <p>Ao selecionar uma palavra, a barra de baixo muda para as ações daquela palavra. Abra os três pontos para agrupar, conectar, explorar ou ajustar o tamanho. Clique no fundo para voltar às ferramentas do mapa. Nos três pontos ao lado de <b>Tutor</b> ficam <b>Punto libre</b> e o minimapa.</p>
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
   <p>Abra <b>Efeitos</b> nos três pontos do mapa. Em <b>Tons do ramo</b>, cada tema dá a cor às suas palavras. Em <b>Por nível</b>, a cor depende da distância ao centro. Escolha um tamanho uniforme ou ajuste os títulos por nível. A estrela coloca um pequeno planeta com anéis e uma órbita violeta junto à palavra. Ao guardá-la também em <b>Memória</b>, o destaque fica turquesa e a palavra ganha uma estrela na lista.</p>
   <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
@@ -1799,13 +1789,16 @@ function help(){
   <p>Em <b>Lista</b>, escreva numa linha livre. Enter inicia outra anotação e Shift + Enter quebra a linha. Use a caneta para escrever à mão. Ajuste a largura e a altura pelo canto inferior da anotação.</p>
   <p>Arraste o elo de uma anotação até o tópico ou toque no elo e depois no tópico. Toque no elo novamente para acender ou apagar o destaque. Use o menu do item para trocar ou desfazer a ligação.</p>
   <p>Em <b>Memória</b>, use <b>Dividir</b> para escrever a explicação à esquerda e o ponto-chave à direita na mesma linha. <kbd>Tab</kbd> passa de um lado ao outro. Clique no ponto turquesa do mapa para rever o par. Para ligar anotações existentes, arraste o elo até a outra linha. O olho da direita oculta os pontos no mapa. A lixeira limpa apenas a lista escolhida. Juntar preserva os dois lados.</p>
-  <p>Em <b>Nova página</b> você escolhe o que reaproveitar. O botão de cópia na barra inferior traz um ramo de qualquer página.</p>
+  <p>Em <b>Nova página</b> você escolhe o que reaproveitar. A opção <b>Reutilizar ramo</b> nos três pontos da barra inferior traz um ramo de qualquer página.</p>
   <p>Os personagens são ilustrações do jogo. Os vínculos e as anotações podem ser alterados livremente.</p>
   ${(sources[page().avatar]||[]).map(([title,url])=>`<a target="_blank" rel="noopener" href="${url}">${title}</a>`).join('')}`);
 }
 function menu(anchor,local=false){
  const pageOpts=[['rename','edit','Editar página'],['duplicate','copy','Duplicar página'],['reuse','tree','Reutilizar ramo'],['deletepage','trash','Excluir página']];
- const opts=local?pageOpts:[['new','plus','Mapa libre'],['laminas','pen','Láminas de memoria'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
+ const estudo=[['rapida','pen','Explicar'],['memory','flag','Memória'],['olvidos','doubt','Olvidos'],
+  ['revisar-sessao','history','Revisar sessão'],['chat','mic','Hablar con IA']]
+  .filter(([id])=>$('body>header [data-do="'+id+'"]').classList.contains('tl-oculto'));
+ const opts=local?pageOpts:[...estudo,['new','plus','Mapa libre'],['laminas','pen','Láminas de memoria'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
  pop.innerHTML=opts.map(o=>o?`<button class="${o[0]==='deletepage'?'danger':''}" data-do="${o[0]}">${icon(o[1])}${o[2]}</button>`:'<hr>').join('');
  pop.hidden=false;
  const a=anchor.getBoundingClientRect();
@@ -1874,7 +1867,7 @@ function ajustarTexto(accion,directo){
  if(directo||menuRaton.activo())return;
  const barra=varias?$('#tamano-varias'):selection;
  const clave=estrella?'pulse':'texto-'+accion;
- const boton=barra.querySelector('[data-do="'+clave+'"]:enabled')||barra.querySelector('button:enabled');
+ const boton=barra.querySelector('[data-do="'+clave+'"]:enabled')||barra.querySelector('.tamano-texto button:enabled');
  boton?.focus({preventScroll:true});
 }
 function explorarEn(pagina,id,arte=termos.ilustrar,recorrer=false){
@@ -1918,6 +1911,7 @@ function act(key,anchor){
    ciclos.abrir(id?find(page(),id):n);
    break;
   }
+  case 'punto-libre':$('#pl-nuevo').click();break;
   case 'search':search();break;
   case 'backup':backup();break;
   case 'new':nuevoMapaLibre();break;
@@ -2218,7 +2212,7 @@ const atajos=atajosDelMapa({
    top:area.top+y+(q.y-q.h/2)*z,bottom:area.top+y+(q.y+q.h/2)*z
   }));
   for(const el of [selection,$('#map-title-editor'),$('#pages'),$('.shelf.tools'),mini,
-   $('#multi-bar'),$('#tramo-bar'),$('.shelf.zoom'),$('#ba-botao'),$('#puntos-libres')]){
+   $('#multi-bar'),$('#tramo-bar'),$('.shelf.zoom'),$('#ba-botao'),...$$('#puntos-libres .pl-punto')]){
    if(el&&!el.hidden)limites.push(el.getBoundingClientRect());
   }
   return limites;
