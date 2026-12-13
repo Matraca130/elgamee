@@ -17,7 +17,7 @@ function caderno(){
   q:{id:'banco-1',respuesta:'Solución del banco'},vez:1,pistas:2,respondido:true,
   falas:[{de:'ChatGPT',texto:perguntaVisivel},{de:'Vos',texto:'Creo que Fobos. Explica em uma frase.'},
    {de:'ChatGPT',texto:'Fobos y Deimos.'}],
-  rotulo:'ChatGPT',exibido:'Fobos y Deimos.',acao:'resposta',sugestoes:['Fobos','Deimos'],
+  rotulo:'ChatGPT',exibido:'Fobos y Deimos.',acao:'resposta',sugestoes:['Fobos','Deimos'],repaso:'¿Cómo son las órbitas de los satélites de Marte?',
   fonte:{snippet:'Extracto privado'},panorama:{puntos:['Mapa entero']},token:'Cuenta del plan'};
  return {p,ramo,no,outro,tema,t};
 }
@@ -29,7 +29,7 @@ test('retoma el intercambio y sus propuestas en la misma pestaña sin guardar el
  const copia=sesion.retomar(p,no,tema);
  assert.equal(copia.qid,t.q.id);
  assert.equal(copia.pendenteIA,null);
- for(const k of ['pergunta','perguntaVisivel','falas','pistas','respondido','exibido','rotulo','sugestoes','vez','acao'])
+ for(const k of ['pergunta','perguntaVisivel','falas','pistas','respondido','exibido','rotulo','sugestoes','repaso','vez','acao'])
   assert.deepEqual(copia[k],t[k]);
  copia.falas[1].texto='Otro mensaje';copia.sugestoes.pop();
  assert.deepEqual(sesion.retomar(p,no,tema).falas,t.falas);

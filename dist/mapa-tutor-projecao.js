@@ -5,7 +5,9 @@ import {cruza} from './mapa-recorrido.js?v=ramos-2';
 function medir(titulo,maximo){
  const texto=titulo.trim().replace(/\s+/gu,' ');
  const largura=s=>Array.from(s).reduce((w,c)=>w+(/[ilI.,:·' ]/u.test(c)?4.5:/[MW@%]/u.test(c)?13:8.4),0);
- const width=Math.min(maximo,Math.max(102,Math.ceil(largura(texto))+40));
+ const pergunta=texto.startsWith('¿');
+ const ancho=pergunta&&maximo===166?236:maximo;
+ const width=Math.min(ancho,Math.max(102,Math.ceil(largura(texto))+40));
  let linha=0,total=1;
  for(const palavra of texto.split(' ')){
   const w=largura(palavra);
@@ -13,7 +15,7 @@ function medir(titulo,maximo){
   linha+=(linha?4.5:0)+w;
   while(linha>width-34){total++;linha-=width-34}
  }
- return {width,height:Math.max(36,Math.min(3,total)*18+16)};
+ return {width,height:Math.max(36,Math.min(pergunta?4:3,total)*18+16)};
 }
 
 const caixa=(l,t,r,b)=>({l,t,r,b});

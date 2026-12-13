@@ -77,3 +77,14 @@ test('a projeção usa os lados das novas ramas quando há espaço',()=>{
  const [a,b]=projetarNos(dados).nos;
  assert.ok(a.left+a.width<dados.view.x&&b.left>dados.view.x);
 });
+
+test('una consigna larga puede ocupar cuatro líneas en el mapa sin tapar el otro borrador',()=>{
+ const datos=exemplo();
+ datos.limites.controles=[];
+ datos.acoes=[{op:'criar',pai:raiz.id,titulo:'Diagnóstico'},
+  {op:'criar',pai:raiz.id,titulo:'¿Qué muestra elegirías para confirmar el diagnóstico en esta etapa de la enfermedad y por qué?'}];
+ const [concepto,pregunta]=projetarNos(datos).nos;
+ assert.ok(pregunta.width>200);
+ assert.equal(pregunta.height,88);
+ assert.ok(concepto.top+concepto.height<pregunta.top);
+});

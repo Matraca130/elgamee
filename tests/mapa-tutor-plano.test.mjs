@@ -255,7 +255,11 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  proativo.checked=true;proativo.onchange();
  assert.equal(ideia.hidden,false);
  assert.deepEqual(p,antes);
- const adicionar=caixa.anexo.children.at(-1).onclick;
+ const elegir=caixa.anexo.children.at(-1).onclick;
+ elegir();elegir();
+ assert.equal(aplicados,0,'tocar un borrador solo cambia la selección');
+ assert.deepEqual(p,antes);
+ const adicionar=revisar.onclick;
  adicionar();adicionar();
  assert.equal(aplicados,1);
  assert.deepEqual(p.nodes.slice(-3).map(n=>n.title),['Recién nacido','BCG','Hepatitis B']);
