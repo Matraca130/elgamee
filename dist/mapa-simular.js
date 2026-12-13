@@ -1,3 +1,5 @@
+import {registrarIntento,claveCaso} from './mapa-preguntas-progreso.js';
+import {mezclar} from './mapa-parcial-banco.js';
 import {icon} from './mapa-icones.js';
 import {sistemas,resolverCaso} from './mapa-simular-datos.js';
 import {dibujoCaso} from './mapa-simular-arte.js';
@@ -53,16 +55,23 @@ export function crearSimulador({dialog,tema,datos,arteCurso,animar,inicio,alCamb
   const grupo=grupos[eje];
   marcar('eje',eje);
   $('.si-variable strong').textContent=grupo.variable;
-  $('.si-entradas').innerHTML=botones(grupo.casos.map(c=>c.entrada),'entrada');
+  $('.si-entradas').innerHTML=botones(grupo.casos.map((_,i)=>'Caso '+(i+1)),'entrada');
   $('#si-pregunta').textContent=grupo.pregunta;
-  $('.si-elegir').innerHTML=botones(grupo.opciones.map((o,i)=>'<i>'+String.fromCharCode(65+i)+'</i><span>'+o+'</span>'),'opcion');
+  // La letra pertenece a la posición visual. La corrección usa el índice
+  // del banco, que se conserva al comparar las tres variantes del caso.
+  const orden=mezclar(grupo.opciones.map((_,j)=>j));
+  $('.si-elegir').innerHTML=orden.map((j,i)=>'<button data-opcion="'+j+'" aria-pressed="false"><i>'+String.fromCharCode(65+i)+'</i><span></span></button>').join('');
+  $('.si-elegir').querySelectorAll('span').forEach((s,i)=>s.textContent=grupo.opciones[orden[i]]);
  }
  function presentar(){
   const grupo=grupos[eje],caso=grupo.casos[entrada],r=resolverCaso(grupo,entrada,opcion);
   const movimiento=animar();
   zona.classList.toggle('si-quieta',!movimiento);
   marcar('entrada',entrada);marcar('opcion',opcion);
-  $('.si-caso b').textContent=caso.entrada;
+  zona.querySelectorAll('[data-entrada]').forEach((b,i)=>{
+   b.textContent=r&&entrada===i?caso.entrada:'Caso '+(i+1);
+  });
+  $('.si-caso b').textContent=r?caso.entrada:'Caso '+(entrada+1);
   $('.si-caso p').textContent=caso.pista;
   // Cada variante tiene su propia escena. La vía habitual es un contexto
   // opcional y nunca sustituye el resultado de la hipótesis.
@@ -80,13 +89,13 @@ export function crearSimulador({dialog,tema,datos,arteCurso,animar,inicio,alCamb
    detener=arteCurso.dibujarEntrada(lienzo,caso,datos,movimiento,dialog.querySelector('.ra-cab img'));
   }else arte.innerHTML=cine?'':dibujo(caso.clave,movimiento);
   const anterior=previa&&previa!==caso?'<small>Antes · '+previa.entrada+' → '+previa.salida+'</small>':'';
-  const ruta=r?r.ruta:[caso.entrada,'¿Qué cambia?','¿Qué pasa?'];
+  const ruta=r?r.ruta:['Caso '+(entrada+1),'¿Qué cambia?','¿Qué pasa?'];
   $('.si-ruta').innerHTML='<div class="si-flecha'+(r?' si-resuelta':'')+'">'+ruta.map(v=>'<b>'+v+'</b>').join('<i aria-hidden="true"></i>')+'</div>'+anterior;
-  for(const b of zona.querySelectorAll('[data-opcion]')){
+  for(const [pos,b] of zona.querySelectorAll('[data-opcion]').entries()){
    const i=Number(b.dataset.opcion);
    b.classList.toggle('si-acierto',!!r&&i===caso.correcta);
    b.classList.toggle('si-error',!!r&&i===opcion&&!r.acierto);
-   b.querySelector('i').textContent=r&&i===caso.correcta?'✓':String.fromCharCode(65+i);
+   b.querySelector('i').textContent=r&&i===caso.correcta?'✓':String.fromCharCode(65+pos);
   }
   const respuesta=$('.si-respuesta');
   respuesta.classList.toggle('si-aviso',!!r&&!r.acierto);
@@ -111,6 +120,8 @@ export function crearSimulador({dialog,tema,datos,arteCurso,animar,inicio,alCamb
   }else if(d.opcion!==undefined){
    if(opcion===+d.opcion)return;
    opcion=+d.opcion;previa=null;
+   const respuesta=grupos[eje].casos[entrada];
+   registrarIntento(claveCaso(respuesta),opcion===respuesta.correcta);
   }else if(d.si==='reiniciar'){
    opcion=previa=null;$('.si-elegir button').focus({preventScroll:true});
   }else if(d.si==='probar'){

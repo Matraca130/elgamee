@@ -1,9 +1,9 @@
 import {icon} from './mapa-icones.js';
-import {rootOf,makeNode,find,setOlvido,tieneOlvido} from './mapa-modelo.js';
-import {personajes} from './mapa-estudio.js';
-import {agregarEtapas,cicloCerrado,conectarEtapas,desconectarEtapas,quitarEtapa} from './mapa-ciclo-modelo.js';
-import {ejemplo,aplicarPlantilla,plantillas,plantillaDe,leerSecuencia,ramaCiclo} from './mapa-ciclo-plantillas.js?v=recorrido-1';
-import {esc,dibujar,atajosEtapa} from './mapa-ciclo-vista.js?v=atajos-etapa-1';
+import {rootOf,makeNode,find,setOlvido,tieneOlvido} from './mapa-modelo.js?v=dictado-1';
+import {personajes} from './mapa-estudio.js?v=dictado-1';
+import {agregarEtapas,agregarRamasLibres,cicloCerrado,conectarEtapas,desconectarEtapas,quitarEtapa} from './mapa-ciclo-modelo.js?v=dictado-1';
+import {ejemplo,aplicarPlantilla,plantillas,plantillaDe,leerSecuencia,ramaCiclo,esCicloCelular} from './mapa-ciclo-plantillas.js?v=ramas-1';
+import {esc,dibujar,atajosEtapa} from './mapa-ciclo-vista.js?v=ramas-1';
 
 const btn=(accion,figura,texto,clase='',atributos='')=>`<button type="button" data-bc="${accion}" class="${clase}" ${atributos}>${figura?icon(figura):''}${texto}</button>`;
 const cerrar=btn('salir','close','','bc-salir','aria-label="Volver al mapa" title="Volver al mapa"');
@@ -24,7 +24,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  dlg.id='bio-ciclo';dlg.lang='es';dlg.setAttribute('aria-labelledby','bc-titulo');
  document.body.append(dlg);
  const $=q=>dlg.querySelector(q);
- let paginaId,anclaId,actual,modelo,vista,conectando,rama,repaso,ediciones,borrador,ultimoCampo,anuncio;
+ let paginaId,anclaId,actual,modelo,vista,conectando,tipoEntrada,repaso,ediciones,borrador,ultimoCampo,anuncio;
  let localizar,medidas,termoAnterior,antesDeVista,ultimoSubciclo;
  const contexto=()=>{
   if(vista)return vista;
@@ -48,7 +48,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  const pendientes=new Map();
  let recuperado='';
  function guardarBorrador(clave=claveBorrador(),texto=borrador){
-  const dato=texto.trim()?{texto,actual,rama}:null;
+  const dato=texto.trim()?{texto,actual,tipoEntrada}:null;
   try{
    if(dato)sessionStorage.setItem(clave,JSON.stringify(dato));
    else sessionStorage.removeItem(clave);
@@ -64,15 +64,18 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    borrador=dato.texto;
    recuperado='Borrador recuperado. Enter para agregar.';
    if(ancla?.ciclo?.etapas.some(e=>e.id===dato.actual)){
-    actual=dato.actual;rama=dato.rama===true;
-   }else if(dato.actual)recuperado='Borrador recuperado. Revisá dónde insertarlo.';
+    actual=dato.actual;
+    // Las pestañas anteriores guardaban la ruta alternativa como un booleano.
+    tipoEntrada=dato.tipoEntrada==='libre'?'libre':dato.tipoEntrada==='rama'||dato.rama===true?'rama':'siguiente';
+   }else if(!dato.actual&&!ancla?.ciclo&&dato.tipoEntrada==='libre')tipoEntrada='libre';
+   else if(dato.actual)recuperado='Borrador recuperado. Revisá dónde insertarlo.';
   }catch{/* Un borrador ilegible no impide abrir el ciclo. */}
  }
  const retornos=new Map();
  function cargarNivel(ancla,id){
   anclaId=ancla?.id;
   actual=ancla?.ciclo?.etapas.some(e=>e.id===id)?id:ancla?.ciclo?.etapas.at(-1)?.id;
-  modelo=vista=repaso=ultimoCampo=null;conectando=rama=false;
+  modelo=vista=repaso=ultimoCampo=null;conectando=false;tipoEntrada='siguiente';
   recuperarBorrador(ancla);
  }
  function iniciar(n,origen){
@@ -119,17 +122,17 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   $('[data-etapa][aria-pressed=true]')?.focus?.({preventScroll:true});
  }
  function previsualizar(clave){
-  if(!vista)antesDeVista={actual,rama};
+  if(!vista)antesDeVista={actual,tipoEntrada};
   modelo=clave;vista=ejemplo(plantillas[clave]);
   actual=vista.ancla.ciclo.etapas[0].id;
-  repaso=null;conectando=rama=false;pintar();
+  repaso=null;conectando=false;tipoEntrada='siguiente';pintar();
   mostrarActual();
   $('[data-bc=recorrer]')?.focus({preventScroll:true});
  }
  function volver(){
   if(paginaId!==page().id||anclaId&&!find(page(),anclaId))iniciar();
   else{
-   actual=antesDeVista.actual;rama=antesDeVista.rama;
+   actual=antesDeVista.actual;tipoEntrada=antesDeVista.tipoEntrada;
    modelo=vista=repaso=null;
   }
   pintar();mostrarActual();
@@ -169,12 +172,33 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   });
   if(confirmarTexto||clave!==claveBorrador())guardarBorrador(clave,'');
   if(confirmarTexto)borrador=recuperado='';
-  rama=conectando=false;actual=modo==='plantilla'?ids[0]:ids.at(-1);
+  tipoEntrada='siguiente';conectando=false;actual=modo==='plantilla'?ids[0]:ids.at(-1);
   pintar();mostrarActual();
   if(modo!=='plantilla')$('#bc-nueva')?.focus({preventScroll:true});
   if(confirmarTexto&&escreverTermo){
    for(const id of ids)escreverTermo(find(p,id),undefined,$('[data-etapa="'+id+'"]'));
   }
+ }
+ function sumarLibres(texto){
+  const {p,ancla}=contexto(),clave=claveBorrador();
+  const titulos=texto.split(/\r?\n|→|->|⇒|⟶/).map(t=>t.trim()).filter(Boolean);
+  if(!titulos.length)throw Error('Escribí al menos una rama.');
+  if(titulos.some(t=>t.length>120))throw Error('Usá hasta 120 caracteres por rama.');
+  let nuevas;
+  cambiar(()=>{
+   const lugar=ancla||crearAncla(p);
+   const origen=lugar.ciclo?find(p,actual):lugar;
+   nuevas=agregarRamasLibres(p,origen,titulos);
+   anclaId=lugar.id;
+  });
+  guardarBorrador(clave,'');
+  borrador=recuperado='';
+  pintar();mostrarActual();
+  $('#bc-nueva')?.focus({preventScroll:true});
+  // Confirmar en la propia línea de ayuda, sin cubrir el próximo texto.
+  const ayuda=$('.bc-ayuda-libre');
+  if(ayuda)ayuda.textContent=(nuevas.length===1?'Rama añadida.':nuevas.length+' ramas añadidas.')+' Enter agrega otra en el mismo punto.';
+  for(const n of nuevas)escreverTermo?.(n,undefined,$('[data-rama-id="'+n.id+'"]'));
  }
  function pasoEditable(id){
   if(vista||repaso||conectando||paginaId!==page().id)return;
@@ -190,7 +214,8 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   return `<div class="bc-rapidas" role="group" aria-label="Acciones de la etapa ${numero(c,id)}">
    ${accion('siguiente','plus','Etapa','Agregar etapa a continuación')}
    ${accion('subciclo','cycle','Subciclo',n.ciclo?'Abrir subciclo':'Crear subciclo')}
-   ${accion('rama','tree','<span>Rama</span>','Nueva rama')}
+   ${accion('libre','tree','Rama libre','Agregar rama sin secuencia')}
+   ${accion('rama','flow','<span>Ruta</span>','Crear una ruta alternativa con etapas')}
    ${c.etapas.length>1?accion('conectar','link','<span>Conectar</span>','Conectar con otra etapa'):''}
   </div>`;
  });
@@ -212,32 +237,50 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   el?.scrollIntoView({block:'nearest',inline:'nearest'});
  }
  const observer=new ResizeObserver(()=>grafico(true));
+ function ramasDe(p,n){
+  if(!n)return [];
+  const etapas=new Set(n.ciclo?.etapas.map(e=>e.id));
+  return p.nodes.filter(t=>t.parent===n.id&&!etapas.has(t.id));
+ }
+ function listaLibre(ramas){
+  if(!ramas.length)return '';
+  return `<div class="bc-libres"><h4>Ramas libres · ${ramas.length}</h4>
+   <div>${ramas.map(n=>btn('ver-rama','scope',esc(n.title),'',
+    'data-rama-id="'+n.id+'" title="Ver en el mapa · '+esc(n.title)+'"')).join('')}</div></div>`;
+ }
  function entrada(p,ancla){
-  const c=ancla?.ciclo;
-  const libres=ancla?p.nodes.filter(t=>t.parent===ancla.id&&!c?.etapas.some(e=>e.id===t.id)):[];
-  const referencia=c?'Después de '+numero(c,actual)+' · '+esc(find(p,actual)?.title):'Escribí una etapa o pegá una secuencia';
+  const c=ancla?.ciclo,libre=tipoEntrada==='libre',ruta=tipoEntrada==='rama';
+  const disponibles=ramasDe(p,ancla);
+  const desde=c?numero(c,actual)+' · '+esc(find(p,actual)?.title):esc(ancla?.title||'Ciclo biológico');
+  const referencia=libre?'Sin secuencia desde '+desde:ruta?'Rama desde '+desde:c?'Después de '+desde:'Escribí una etapa o pegá una secuencia';
+  const modo=(tipo,icono,nombre,ayuda)=>btn(tipo,icono,nombre,'','aria-pressed="'+(tipoEntrada===tipo)+'" title="'+ayuda+'"');
   return `<form class="bc-entrada">
-   <div class="bc-fila"><label for="bc-nueva">${rama?'Rama desde '+numero(c,actual):referencia}</label>
-    ${c?btn('rama','tree',rama?'Cancelar rama':'Nueva rama','','aria-pressed="'+!!rama+'"'):''}
+   <div class="bc-fila bc-opciones"><label for="bc-nueva">${referencia}</label>
+    <div role="group" aria-label="Cómo agregar">
+     ${modo('siguiente','plus',c?'Etapa':'Secuencia','Continuar en orden')}
+     ${c?modo('rama','flow','Ruta','Crear una ruta alternativa con etapas'):''}
+     ${modo('libre','tree','Rama libre','Agregar sin número ni flecha de secuencia')}
+    </div>
    </div>
-   <div class="bc-fila"><textarea rows="${c?1:3}" id="bc-nueva" maxlength="16000" placeholder="${c?'Nombre de la etapa':'Huevo → Larva → Adulto'}" enterkeyhint="next"></textarea>
-   <button type="submit" class="primary">${icon('plus')}${c?'Añadir':'Crear'}</button></div>
-   <small>Enter agrega · Shift + Enter separa etapas · También podés usar <b>Etapa | Lugar | Hospedador</b></small>
-   ${libres.length?`<details class="bc-existentes"><summary>Usar subtópicos del mapa (${libres.length})</summary>
-   <div>${libres.map(n=>btn('usar','plus',esc(n.title),'','data-id="'+n.id+'"')).join('')}${libres.length>1?btn('todos','check','Añadir los '+libres.length,'','data-ids="'+libres.map(n=>n.id).join(',')+'"'):''}</div></details>`:''}
+   <div class="bc-fila"><textarea rows="${c?1:3}" id="bc-nueva" maxlength="16000" placeholder="${libre?'Una rama por línea':c?'Nombre de la etapa':esCicloCelular(ancla)?'G1 → S → G2 → M':'Huevo → Larva → Adulto'}" enterkeyhint="next"></textarea>
+   <button type="submit" class="primary">${icon('plus')}${c||libre?'Añadir':'Crear'}</button></div>
+   <small class="${libre?'bc-ayuda-libre':''}" aria-live="polite">${libre?'Cada línea sale del mismo punto, sin numeración. Enter agrega otra rama.':ruta?'Abrí un camino alternativo con etapas numeradas. Shift + Enter separa las etapas.':'Enter agrega · Shift + Enter separa etapas · También podés usar <b>Etapa | Lugar | Hospedador</b>'}</small>
+   ${!c?listaLibre(disponibles):''}
+   ${!libre&&disponibles.length?`<details class="bc-existentes"><summary>Usar subtópicos del mapa (${disponibles.length})</summary>
+   <div>${disponibles.map(n=>btn('usar','plus',esc(n.title),'','data-id="'+n.id+'"')).join('')}${disponibles.length>1?btn('todos','check','Añadir los '+disponibles.length,'','data-ids="'+disponibles.map(n=>n.id).join(',')+'"'):''}</div></details>`:''}
   </form>`;
  }
  function inicio(p,ancla,padre){
   if(padre)return `<div class="bc-inicio"><section>
    <h3>Subciclo de «${esc(ancla.title)}»</h3>
-   <p>Escribí los pasos con los nombres que quieras. Si agregás dos o más juntos, el último se conecta con el primero.</p>
+   <p>Con Secuencia, dos o más etapas juntas cierran el subciclo. Con Rama libre, cada palabra sale por separado de la etapa.</p>
    ${entrada(p,ancla)}
   </section></div>`;
   const favorita=plantillaDe(p);
   const claves=Object.keys(plantillas).sort((a,b)=>Number(b===favorita)-Number(a===favorita));
   return `<div class="bc-inicio"><section>
    <h3>Armá el recorrido</h3>
-   <p>Las etapas quedan conectadas en el orden que escribas. Después podés agregar lugares, hospedadores y rutas alternativas.</p>
+   <p>Una secuencia conecta las etapas en orden. También podés crear ramas libres y combinarlas con las etapas cuando quieras.</p>
    ${ancla&&p.nodes.some(t=>t.parent===ancla.id)?`<div class="bc-oferta"><strong>${esc(ancla.title)}</strong>Ya tenés ramas escritas. ${btn('ordenar','cycle','Conectar en orden','bc-ordenar')}</div>`:''}
    ${entrada(p,ancla)}
    <h4>Plantillas editables</h4>
@@ -285,6 +328,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   }
   return `<div class="bc-fila">${leyenda}${btn('localizar','scope','Ver en mapa')}</div>
    ${subciclo}
+   ${!conectando?listaLibre(ramasDe(p,n)):''}
    ${campo('Forma o etapa','title',n.title,'required')}
    ${campo('Lugar','lugar',et.lugar,'list="bc-lugares" placeholder="Ej. intestino delgado"')}
    ${lista('bc-lugares',[...c.etapas.map(e=>e.lugar),'Suelo','Agua','Intestino delgado','Ciego','Colon','Hígado','Pulmones','Sangre','Músculo','Piel','Heces'])}
@@ -317,11 +361,11 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   const {p,ancla}=contexto(),c=ancla?.ciclo;
   const padre=!vista&&cicloPadre(p,ancla);
   if(!vista&&anclaId!==ancla?.id){
-   anclaId=ancla?.id;actual=null;rama=false;
+   anclaId=ancla?.id;actual=null;tipoEntrada='siguiente';
    recuperarBorrador(ancla);
   }
   if(c&&!c.etapas.some(e=>e.id===actual))actual=c.etapas.at(-1).id;
-  if(!c){actual=null;repaso=null;conectando=rama=false}
+  if(!c){actual=null;repaso=null;conectando=false;if(tipoEntrada==='rama')tipoEntrada='siguiente'}
   const estado=c&&cicloCerrado(ancla);
   const puedeCerrar=c&&c.etapas.length>=2&&!estado&&!vista&&!repaso;
   const cuerpo=cambioNivel?0:$('.bc-cuerpo')?.scrollTop||0;
@@ -329,7 +373,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   const scroll=cambioNivel?0:$('.bc-lateral')?.scrollTop||0;
   dlg.innerHTML=`<div class="bc-cab">
     <div class="bc-insignia">${icon('cycle')}</div>
-    <div class="bc-tit"><h2 id="bc-titulo">${padre?'Subciclo':'Ciclo biológico'}</h2><span>${esc(padre?ancla.title:rootOf(p).title)}</span></div>
+    <div class="bc-tit"><h2 id="bc-titulo">${padre?'Subciclo':esCicloCelular(ancla)?'Ciclo celular':'Ciclo biológico'}</h2><span>${esc(padre?ancla.title:rootOf(p).title)}</span></div>
     ${c?`<span class="bc-estado ${estado?'cerrado':''}">${estado?'Cerrado':'Abierto'} · ${c.etapas.length} ${c.etapas.length===1?'etapa':'etapas'}</span>`:''}
     <span class="space"></span>
     ${!vista?'<span class="bc-guardado"></span>':''}
@@ -368,7 +412,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   }
  }
  function repasar(){
-  conectando=rama=false;
+  conectando=false;tipoEntrada='siguiente';
   repaso=new Set();actual=contexto().ancla.ciclo.etapas[0].id;
   pintar();mostrarActual();
  }
@@ -383,7 +427,8 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
    if(!salidas(ancla.ciclo,actual).some(e=>e.a===id))cambiar(()=>conectarEtapas(ancla,actual,id));
    fin=id;conectando=false;
   }else actual=id;
-  rama=false;pintar();
+  if(fin||tipoEntrada!=='libre')tipoEntrada='siguiente';
+  pintar();
   const lateral=$('.bc-lateral');
   if(lateral)lateral.scrollTop=0;
   if(fin&&!vista&&!repaso)$('[data-campo=evento][data-fin="'+fin+'"]')?.focus();
@@ -391,7 +436,11 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  }
  dlg.addEventListener('submit',e=>{
   e.preventDefault();
-  try{sumar(leerSecuencia($('#bc-nueva').value),rama?'rama':'insertar',true)}catch(error){mensaje(error.message)}
+  try{
+   const texto=$('#bc-nueva').value;
+   if(tipoEntrada==='libre')sumarLibres(texto);
+   else sumar(leerSecuencia(texto),tipoEntrada==='rama'?'rama':'insertar',true);
+  }catch(error){mensaje(error.message)}
  });
  dlg.addEventListener('keydown',e=>{
   if(e.isComposing)return;
@@ -429,7 +478,10 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
   if(nuevo)termoAnterior=escreverTermo&&obj===n?{title:n.title,note:n.note}:null;
   escribir(()=>obj[propiedad]=valor,nuevo);
   if(nuevo){ediciones++;ultimoCampo=el;$('[data-bc=deshacer]').disabled=false}
-  if(k==='title'&&!rama)$('label[for=bc-nueva]').textContent='Después de '+numero(c,actual)+' · '+valor;
+  if(k==='title'){
+   const prefijo=tipoEntrada==='libre'?'Sin secuencia desde ':tipoEntrada==='rama'?'Rama desde ':'Después de ';
+   $('label[for=bc-nueva]').textContent=prefijo+numero(c,actual)+' · '+valor;
+  }
   if(k!=='note')grafico();
  });
  dlg.addEventListener('change',e=>{
@@ -446,7 +498,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
     if(!pasoEditable(paso))return;
     // Al entrar en un subciclo dejamos intacta la inserción del nivel anterior.
     if(bc==='subciclo'){entrar(find(p,paso));return}
-    actual=paso;rama=false;
+    actual=paso;tipoEntrada='siguiente';
    }
    switch(bc){
     case 'salir':dlg.close();return;
@@ -465,11 +517,18 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
      return;
     }
     case 'aplicar':aplicar();return;
-    case 'siguiente':case 'rama':
-     rama=bc==='rama'&&!rama;conectando=false;pintar();$('#bc-nueva').focus();return;
-    case 'usar':case 'todos':sumar((b.dataset.ids||b.dataset.id).split(',').map(id=>({id})),rama?'rama':'insertar');return;
+    case 'siguiente':case 'rama':case 'libre':
+     tipoEntrada=bc;conectando=false;pintar();mostrarActual();$('#bc-nueva').focus();return;
+    case 'ver-rama':{
+     const origen=c?n:ancla;
+     if(ramasDe(p,origen).some(t=>t.id===b.dataset.ramaId)){
+      localizar=b.dataset.ramaId;dlg.close();
+     }
+     return;
+    }
+    case 'usar':case 'todos':sumar((b.dataset.ids||b.dataset.id).split(',').map(id=>({id})),tipoEntrada==='rama'?'rama':'insertar');return;
     case 'cerrar':cambiar(()=>conectarEtapas(ancla,c.etapas.at(-1).id,c.etapas[0].id));conectando=false;break;
-    case 'conectar':conectando=!conectando;rama=false;break;
+    case 'conectar':conectando=!conectando;tipoEntrada='siguiente';break;
     case 'desconectar':cambiar(()=>desconectarEtapas(ancla,actual,fin));break;
     case 'inicio':{
      const i=numero(c,actual)-1;
@@ -489,7 +548,7 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
     }
     case 'deshacer':
      if(!puedeDeshacer(p,ancla))return;
-     deshacer();ediciones--;conectando=rama=false;break;
+     deshacer();ediciones--;conectando=false;tipoEntrada='siguiente';break;
     case 'localizar':localizar=actual;dlg.close();return;
     case 'repaso':if(!repaso){repasar();return}terminarRepaso();break;
     case 'revelar':repaso.add(actual);break;
@@ -506,8 +565,8 @@ export function editorCiclo({page,paginas,commit,escribir,deshacer,abrirFicha,al
  });
  dlg.addEventListener('cancel',e=>{
   const {p,ancla}=contexto();
-  if(!vista&&!conectando&&!rama&&cicloPadre(p,ancla)){e.preventDefault();subir();return}
-  if(conectando||rama||repaso){e.preventDefault();conectando=rama=false;if(repaso)terminarRepaso();pintar()}
+  if(!vista&&!conectando&&tipoEntrada==='siguiente'&&cicloPadre(p,ancla)){e.preventDefault();subir();return}
+  if(conectando||tipoEntrada!=='siguiente'||repaso){e.preventDefault();conectando=false;tipoEntrada='siguiente';if(repaso)terminarRepaso();pintar()}
  });
  dlg.addEventListener('close',()=>{
   if(dlg.open)return;

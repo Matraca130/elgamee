@@ -149,14 +149,14 @@ export default [
   urls:[dpdx('ascariasis'),'https://www.msdmanuals.com/es/professional/trastornos-pulmonares/enfermedades-pulmonares-intersticiales/s%C3%ADndrome-de-l%C3%B6ffler'],
   passos:[
    {nome:'Ida',texto:'Tras la ingesta del huevo embrionado de Ascaris lumbricoides, la larva eclosiona en el intestino y viaja por la circulación hasta el pulmón.',
-    pergunta:'¿Qué forma de Ascaris atraviesa la mucosa intestinal?',opcoes:['Huevo sin embrionar','Larva','Adulto'],correta:1,
+    pergunta:'Tras ingerir huevos de Ascaris, un chico tiene tos e infiltrados fugaces. ¿Qué estadio abandonó el intestino y cómo llegó al pulmón?',opcoes:['Huevo embrionado por la porta','Larva por vía circulatoria','Adulto por ascenso bronquial'],correta:1,
     porque:'El huevo llega por vía oral. La larva liberada atraviesa la mucosa y migra por la circulación.'},
    {nome:'Pulmón',texto:'El paso larvario puede causar infiltrados pulmonares transitorios con eosinofilia. Es el síndrome de Löffler.',
-    pergunta:'¿Qué terna de especies podés citar para Löffler?',opcoes:['Ascaris lumbricoides, Trichuris trichiura y Enterobius vermicularis','Trichuris trichiura, Ancylostoma duodenale y Necator americanus','Ascaris lumbricoides, Ancylostoma duodenale y Necator americanus'],correta:2,
+    pergunta:'En un parcial te piden tres especies capaces de explicar infiltrados migratorios con eosinofilia. ¿Qué terna defendés por su ciclo?',opcoes:['Ascaris lumbricoides, Trichuris trichiura y Enterobius vermicularis','Trichuris trichiura, Ancylostoma duodenale y Necator americanus','Ascaris lumbricoides, Ancylostoma duodenale y Necator americanus'],correta:2,
     porque:'Las tres tienen migración pulmonar en el ciclo clásico. Strongyloides stercoralis también puede asociarse con Löffler.'},
    {nome:'Regreso',texto:'En la ascariasis, las larvas ascienden por el árbol bronquial hasta la faringe. Tras la deglución vuelven al intestino delgado y maduran.',
-    pergunta:'¿Qué hallazgo junto con tos e infiltrados fugaces orienta a Löffler?',opcoes:['Eosinofilia periférica','Linfocitos atípicos','Trombocitopenia aislada'],correta:0,
-    porque:'La eosinofilia puede acompañar la migración tisular de Ascaris, Strongyloides y uncinarias. Por sí sola no identifica la especie.'}
+    pergunta:'Hay tos, eosinofilia y coproparasitológico negativo poco después de la exposición a Ascaris. ¿Cómo conciliás los tres datos?',opcoes:['Las larvas migran antes de la puesta intestinal','La eosinofilia demuestra que ya hay adultos fértiles','El negativo excluye la fase pulmonar'],correta:0,
+    porque:'En la migración larvaria puede haber eosinofilia. Todavía no hay hembras maduras que eliminen huevos de esa infección.'}
   ],desenho:pulmon
  },
  {
@@ -167,16 +167,16 @@ export default [
   urls:[dpdx('trichuriasis'),dpdx('hookworm'),dpdx('strongyloidiasis')],
   passos:[
    {nome:'Trichuris',texto:'Trichuris trichiura tiene huevos en forma de barril con dos tapones polares. El adulto se fija en el ciego y el colon ascendente.',
-    pergunta:'¿Qué par de nematodos completa su ciclo sin hospedador intermediario?',opcoes:['Trichuris trichiura y Ascaris lumbricoides','Trichuris trichiura y Taenia solium','Ascaris lumbricoides y Echinococcus granulosus'],correta:0,
-    porque:'Trichuris y Ascaris son nematodos monoxenos. El suelo permite madurar los huevos, pero no es un hospedador.'},
+    pergunta:'Dos nematodos ingresan como huevos embrionados. Uno pasa por pulmón y el otro se fija en el ciego sin ese recorrido. ¿Qué par es compatible?',opcoes:['Trichuris trichiura y Ascaris lumbricoides','Trichuris trichiura y Necator americanus','Ascaris lumbricoides y Ancylostoma duodenale'],correta:0,
+    porque:'Ambos son monoxenos. Ascaris migra por pulmón y Trichuris permanece en el tubo digestivo. En las uncinarias ingresa la larva.'},
    {nome:'Ancylostoma',texto:'El adulto de Ancylostoma duodenale se fija a la mucosa del intestino delgado con dos pares de dientes.',
-    pergunta:'¿Qué tienen en común las uncinarias y Ascaris?',opcoes:['Ingesta obligatoria de huevos','Paso pulmonar en el ciclo clásico','Adultos en el ciego'],correta:1,
+    pergunta:'Un paciente con uncinarias tuvo prurito en los pies y otro con Ascaris ingirió huevos. ¿Qué etapa puede explicar la tos en ambos?',opcoes:['Eclosión del huevo en la mucosa intestinal','Paso larvario por el pulmón','Fijación del adulto al intestino delgado'],correta:1,
     porque:'En la vía cutánea clásica, las larvas de las uncinarias llegan al pulmón antes de alcanzar el intestino.'},
    {nome:'Necator',texto:'Necator americanus tiene placas cortantes en la cápsula bucal. Sus huevos se parecen a los de Ancylostoma duodenale.',
-    pergunta:'¿Qué rasgo separa a Necator de Ancylostoma en esta comparación?',opcoes:['Tapones del huevo','Cantidad de núcleos','Placas en lugar de dientes'],correta:2,
+    pergunta:'Un informe atribuye huevos de uncinaria a Necator americanus. ¿Qué dato morfológico sí permitiría diferenciarlo de A. duodenale?',opcoes:['Número de blastómeros del huevo','Dientes en la cápsula bucal','Placas cortantes en la cápsula bucal'],correta:2,
     porque:'Compará las cápsulas bucales de los adultos. La forma del huevo no distingue estas dos uncinarias.'},
    {nome:'Strongyloides',texto:'La hembra parásita de Strongyloides stercoralis vive en la mucosa del intestino delgado. La larva rabditoide pasa a la luz intestinal.',
-    pergunta:'¿Qué forma de S. stercoralis suele aparecer en las heces?',opcoes:['Larva rabditoide','Huevo con tapones','Hembra adulta'],correta:0,
+    pergunta:'Se sospecha Strongyloides y el informe solo dice «sin huevos». ¿Qué forma se elimina habitualmente y por qué?',opcoes:['Larva rabditoide por eclosión en la mucosa','Larva filariforme porque toda larva se vuelve infectante antes de salir','Huevo embrionado porque eclosiona en el suelo'],correta:0,
     porque:'Los huevos eclosionan en la mucosa. La larva rabditoide es la forma que típicamente se elimina con la materia fecal.'}
   ],desenho:geo
  },
@@ -186,14 +186,14 @@ export default [
   fichas:['enterobius-vermicularis'],prova:['monoxenos'],fonte:otros+'12–14 · 2.º parcial 2025, p. 2, n.º 12',
   urls:[dpdx('enterobiasis')],passos:[
    {nome:'Adulto',texto:'En Enterobius vermicularis, las larvas eclosionan en el intestino delgado y los adultos suelen establecerse en el ciego.',
-    pergunta:'¿Qué otro nematodo monoxeno se localiza como adulto en el ciego?',opcoes:['Necator americanus','Ascaris lumbricoides','Trichuris trichiura'],correta:2,
+    pergunta:'En un chico con prurito anal se informan huevos con dos tapones polares. ¿Qué otro nematodo cecal explica ese hallazgo?',opcoes:['Necator americanus','Ascaris lumbricoides','Trichuris trichiura'],correta:2,
     porque:'Trichuris se fija al ciego y al colon ascendente. Necator y Ascaris viven como adultos en el intestino delgado.'},
    {nome:'Noche',texto:'La hembra grávida migra de noche hacia la región perianal, donde deposita los huevos. Puede aparecer prurito nocturno.',
-    pergunta:'¿Qué origina el prurito nocturno característico?',opcoes:['La migración perianal de la hembra','El paso por alvéolos','La adhesión al duodeno'],correta:0,
+    pergunta:'Dos hermanos se rascan de noche y el examen de heces es negativo. ¿Qué fenómeno explica tanto el horario como el bajo rendimiento de esa muestra?',opcoes:['La hembra grávida sale y deposita huevos en piel perianal','La hembra libera los huevos en la luz del ciego al dormir','Las larvas migran desde el colon por vía sanguínea'],correta:0,
     porque:'La actividad nocturna de la hembra y la puesta de huevos irritan la región perianal.'},
    {nome:'Graham',texto:'El test de Graham busca huevos en la región perianal. El huevo es asimétrico, con una cara plana y otra convexa.',
-    pergunta:'¿Por qué el test de Graham resulta útil en la enterobiasis?',opcoes:['Detecta anticuerpos contra el adulto','Busca huevos en el lugar de la puesta','Distingue larvas pulmonares'],correta:1,
-    porque:'La puesta ocurre en la piel perianal. Por eso la búsqueda de huevos allí suele rendir más que el examen de heces.'}
+    pergunta:'Si sospechás oxiuriasis a pesar de un coproparasitológico negativo, ¿qué hallazgo y muestra se corresponden con su ciclo?',opcoes:['Huevos con dos tapones en la cinta perianal','Huevos planoconvexos en la cinta perianal','Larvas rabditoides en la materia fecal'],correta:1,
+    porque:'Graham explora la zona de puesta de Enterobius. Los tapones sugieren Trichuris y las larvas rabditoides orientan a Strongyloides.'}
   ],desenho:oxiuro
  },
  {
@@ -202,14 +202,14 @@ export default [
   fichas:['giardia-intestinalis-trofozoito'],prova:[],fonte:otros+'9–12',
   urls:[dpdx('giardiasis')],passos:[
    {nome:'Quiste',texto:'El quiste maduro de Giardia intestinalis es ovalado y tiene cuatro núcleos. Es la forma resistente que transmite la infección por vía fecal-oral.',
-    pergunta:'¿Cuántos núcleos esperás en un quiste maduro de Giardia?',opcoes:['Dos','Cuatro','Ocho'],correta:1,
+    pergunta:'En heces formadas se ven dos estructuras de Giardia con pared, una con dos núcleos y otra con cuatro. ¿Cuál es el quiste maduro y cuál la otra forma?',opcoes:['El de dos núcleos es maduro y el otro es un trofozoíto','El de cuatro es maduro y el de dos es un quiste inmaduro','Ambos son trofozoítos en distintas etapas de división'],correta:1,
     porque:'El quiste maduro tiene cuatro núcleos. El inmaduro puede tener dos, igual que el trofozoíto.'},
    {nome:'Trofozoíto',texto:'En el intestino delgado se liberan dos trofozoítos por quiste. Cada uno tiene forma de pera, dos núcleos y cuatro pares de flagelos.',
-    pergunta:'¿Qué estructura permite el desplazamiento activo del trofozoíto?',opcoes:['Flagelos','Pared quística','Tapones polares'],correta:0,
+    pergunta:'En un cuadro de malabsorción, una forma binucleada móvil de Giardia carece de pared. ¿Qué combinación explica el desplazamiento y el anclaje, en ese orden?',opcoes:['Flagelos y disco ventral','Disco ventral y flagelos','Flagelos y pared del quiste'],correta:0,
     porque:'Los ocho flagelos participan en el movimiento. El disco ventral se especializa en la adhesión.'},
    {nome:'Disco ventral',texto:'El disco ventral permite que el trofozoíto se adhiera al epitelio del intestino delgado. En la vista lateral se ve el punto de contacto.',
-    pergunta:'¿Qué cambio afectaría más directamente la fijación del trofozoíto?',opcoes:['Perder la pared del quiste','Modificar la forma del núcleo','Perder la función del disco ventral'],correta:2,
-    porque:'El disco ventral es la superficie de adhesión del trofozoíto al epitelio intestinal.'}
+    pergunta:'Hay diarrea grasa sin sangre tras consumir agua no tratada. ¿Qué secuencia explica mejor la llegada y el daño de Giardia?',opcoes:['Ingesta del trofozoíto y fijación del quiste al colon','Ingesta del quiste e invasión profunda por el trofozoíto','Ingesta del quiste y adhesión del trofozoíto al intestino delgado'],correta:2,
+    porque:'El trofozoíto se fija con el disco ventral. La alteración del borde en cepillo favorece la malabsorción sin requerir invasión profunda.'}
   ],desenho:giardia
  }
 ];

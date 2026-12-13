@@ -1,16 +1,18 @@
 import {icon} from './mapa-icones.js';
 import {accionEsencial} from './mapa-tamano.js?v=essencial-1';
 import {find,clamp} from './mapa-modelo.js';
-import {esCiclo} from './mapa-ciclo-plantillas.js';
+import {esCiclo} from './mapa-ciclo-plantillas.js?v=ramas-1';
 
-// Un detalle es hijo de la etapa. La siguiente etapa comparte su padre.
-export function destinoDelBoton(p,id,etapa){
+// La rama siempre sale de la palabra elegida. La etapa siguiente, en
+// cambio, comparte el padre de la actual incluso si hay un subciclo.
+export function destinoDelBoton(p,id,etapa,noGrupo=false){
  const n=find(p,id);
  if(!n)return;
- if(!etapa)return {padre:n};
- const padre=find(p,n.parent);
- if(padre?.ciclo?.etapas.some(e=>e.id===id))return {padre,desde:id};
- if(n.ciclo||esCiclo(n)&&!p.nodes.some(t=>t.parent===id))return {padre:n,desde:''};
+ if(!etapa&&noGrupo)return {padre:n,noGrupo:true};
+ const padre=find(p,n.parent),esEtapa=padre?.ciclo?.etapas.some(e=>e.id===id);
+ if(!etapa)return esEtapa||esCiclo(n)?{padre:n,ramaLibre:true}:{padre:n};
+ if(esEtapa)return {padre,desde:id};
+ if(esCiclo(n))return {padre:n,desde:''};
 }
 
 // Medidas de pantalla. El botón conserva el tamaño incluso en un mapa alejado.
@@ -49,6 +51,7 @@ export function opcionesCercanas(n,etapa,estado){
 }
 
 const acciones={
+ rama:['plus','Rama','Agregar rama sin secuencia'],
  ciclo:['cycle','Ciclo','Abrir el ciclo'],
  subciclo:['orbit','Subciclo','Crear subciclo'],
  secuencia:['flow','Secuencia','Crear una secuencia'],
@@ -90,25 +93,29 @@ export function atajosDelMapa({board,barra,page,contexto,crear,seleccionar,obsta
   const estado=contexto(n,el);
   if(!estado)return;
   const destino=destinoDelBoton(p,id,true),detalle=!!destino&&destino.padre!==n;
-  return {id,n,estado,destino,detalle,claves:opcionesCercanas(n,detalle,estado)};
+  const grupo=el.classList.contains('gv-destino'),claves=opcionesCercanas(n,detalle,estado);
+  // El + de la carpeta conserva su función aunque también tenga etapas.
+  if(grupo&&destino&&estado.modo==='select'&&!estado.escribiendo)claves.unshift('rama');
+  return {id,n,estado,destino,detalle,grupo,claves};
  }
  function mostrar(el){
   clearTimeout(entrada);clearTimeout(salida);
   const info=datos(el);
   if(!info)return ocultar();
-  const {id,n,estado,destino,detalle,claves}=info;
+  const {id,n,estado,destino,detalle,grupo,claves}=info;
   origen=el;barra.dataset.id=id;barra.dataset.modo=estado.modo;
   barra.setAttribute('aria-label',estado.cantidad?'Acciones de la selección · '+estado.cantidad:'Acciones de '+n.title);
   base.hidden=estado.modo!=='select';
   opciones.hidden=!claves.length;
   const cuenta=estado.cantidad?'<b class="atajos-total">'+estado.cantidad+'</b>':'';
   opciones.innerHTML=cuenta+claves.map(k=>boton(k,n,detalle&&estado.modo==='select')).join('');
-  const grupo=el.classList.contains('gv-destino');
   barra.classList.toggle('grupo',grupo);
   if(grupo)barra.style.setProperty('--gv-saida',el.style.getPropertyValue('--gv-saida'));
   else barra.style.removeProperty('--gv-saida');
   paso.hidden=!destino;
-  mas.hidden=!grupo&&!!destino&&!detalle;
+  const rama=!!destino&&!grupo;
+  mas.classList.toggle('rama-libre',rama);
+  mas.innerHTML=icon('plus')+(rama?'<span>Rama</span>':'');
   varias.hidden=estado.escribiendo||!n.parent;
   varias.querySelector('span').hidden=!!destino;
   const titulo=(b,texto)=>{
@@ -119,9 +126,9 @@ export function atajosDelMapa({board,barra,page,contexto,crear,seleccionar,obsta
   estrella.classList.toggle('en-memoria',!!n.forgot);
   titulo(estrella,accionEsencial(n.pulse));
   titulo(asa,'Clic para seleccionar o arrastrá para mover');
-  titulo(mas,grupo?'Adicionar palavra ao grupo':detalle&&n.ciclo?'Agregar etapa al final del subciclo':detalle?'Agregar detalle':'Agregar palabra clave');
+  titulo(mas,grupo?'Adicionar palavra ao grupo':rama?acciones.rama[2]:'Agregar palabra clave');
   if(grupo)mas.title=mas.getAttribute('aria-label');
-  titulo(paso,detalle?'Insertar etapa a continuación':'Agregar etapa al final');
+  titulo(paso,detalle?'Insertar etapa a continuación':n.ciclo?'Agregar etapa al final':'Crear primera etapa');
   barra.style.maxWidth=Math.max(0,board.clientWidth-10)+'px';
   barra.hidden=false;
   const area=board.getBoundingClientRect(),r=el.getBoundingClientRect();
@@ -202,13 +209,12 @@ export function atajosDelMapa({board,barra,page,contexto,crear,seleccionar,obsta
   const {id,n,estado,claves}=info,clave=b.dataset.atajo;
   if(b===asa){if(!e.detail){ocultar();seleccionar(id)}return}
   if(b===estrella){ocultar();if(!estado.escribiendo)destacar(n);return}
-  if(b!==paso&&b!==mas){
+  if(b!==paso&&b!==mas&&!(clave==='rama'&&claves.includes(clave))){
    ocultar();
    if(claves.includes(clave)||b===varias&&!estado.escribiendo)ejecutar(clave,n);
    return;
   }
-  const destino=destinoDelBoton(page(),id,b===paso);
-  if(destino&&b===mas&&barra.classList.contains('grupo'))destino.noGrupo=true;
+  const destino=destinoDelBoton(page(),id,b===paso,b===mas&&info.grupo);
   ocultar();
   if(destino)crear(destino);
  });

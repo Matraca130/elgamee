@@ -2,17 +2,31 @@
 
 Revisado em 13 de dezembro de 2026.
 
-- **[Galáxias do mapa](../../dist/mapa-mental.html)**. Ao abrir uma página, o mapa sorteia quatro galáxias, dois planetas com luas, um sistema planetário e uma nebulosa. O cenário permanece estável durante a edição. Os braços crescem pelas bordas. Com dez tópicos no mesmo ramo, contando o título, o Big Bang revela uma nova galáxia. Há 15 formas de galáxia e oito planetas, oito sistemas estelares, oito nebulosas e oito animações de Big Bang. [Movimento e desempenho](../decisoes/mapa-galaxia.md#movimento-e-desempenho).
+- **[Preguntas por tema](../../dist/mapa-mental.html?preguntas=1)**. As 46 aulas e as 128 fichas dão acesso a 1.070 perguntas distintas. Use **Solo parciales** para as 309 com referência a provas ou relatos. Uma mesma resposta acompanha a pergunta em todas as fichas. [Exemplo dos cestodos](../../dist/mapa-mental.html?preguntas=cestodos&consigna=grupo-cestodos) · [Cobertura e critérios](../decisoes/mapa-mental.md#perguntas-por-tema).
 
-- **[Atalhos do mapa](../../dist/mapa-mental.html)**. Pare o mouse sobre uma palavra, uma etapa ou uma das palavras marcadas. O menu oferece ações para a seleção atual e permite entrar em ciclos e subciclos. [Como usar](../decisoes/mapa-mental.md#ações-junto-da-palavra).
+- **[Explicações no mapa](../decisoes/mapa-mental.md#explicações-por-palavra-e-por-ponto)**. Clique com o botão direito em uma palavra ou no fundo para ditar com seu transcritor. **Revisar todo** reúne os textos da página para conferir antes de enviar à IA.
+
+- **[Ramos livres no ciclo](../decisoes/mapa-sequencias.md#escrita-de-etapas-do-ciclo)**. O título e cada etapa aceitam saídas sem número ao lado do percurso principal. Na barra de sequência, **+ Rama libre** abre um detalhe e **+ Paso** retoma o percurso.
+
+- **[Buraco negro do mapa](../decisoes/mapa-galaxia.md)**. Um arco âmbar e azul envolve o retrato. Os reflexos seguem a curvatura do disco e param durante o arraste. O mapa livre sem foto mostra a sombra inteira.
+
+- **[Dibujar de memoria](../decisoes/laminas-memoria.md)**. As 84 lâminas do mapa têm ilustração própria. O catálogo permite buscar estruturas, ampliar o desenho, retomar uma prática interrompida e repetir só as perguntas com erros ou ajuda. A coleção preserva o que foi concluído, inclusive em palavras com mais de uma lâmina.
+
+- **[Recorrer y predecir](../../dist/mapa-mental.html?explorar=larvas&recorrer=1)**. A prática usa as setas das sequências e dos ciclos e permite repetir uma escolha. Há quatro modelos, incluindo [Chagas](../../dist/mapa-mental.html?ciclo=chagas) e [Hidatidosis](../../dist/mapa-mental.html?ciclo=hidatidosis). Em [Simular](../../dist/mapa-mental.html?repaso=dengue-1), responda e escolha **Comparar casos** para ver duas condições ao mesmo tempo. [Funcionamento e testes](../decisoes/mapa-mental.md#percorrer-e-comparar).
+
+- **[Mudar uma conexão](../decisoes/mapa-mental.md#mudar-uma-conexão)**. Arraste uma linha até outra linha ou palavra. O mapa indica o destino antes de soltar. Também é possível tocar na linha e escolher qual ponta mover. **Esc** cancela e **Desfazer** recupera a ligação anterior.
+
+- **[Galáxias do mapa](../../dist/mapa-mental.html)**. Ao abrir uma página, o mapa sorteia quatro galáxias, dois planetas com luas, um sistema planetário e uma nebulosa. O cenário permanece estável durante a edição. Os braços crescem pelas bordas. Com dez tópicos no mesmo ramo, contando o título, o Big Bang revela uma nova galáxia. Há 15 formas de galáxia e oito planetas, oito sistemas estelares, oito nebulosas e oito animações de Big Bang. [Movimento e desempenho](../decisoes/mapa-galaxia.md#movimento-e-desempenho).
 
 - **[Seleção com o botão direito](../../dist/mapa-mental.html)**. Arraste um retângulo ou clique nas palavras para marcar e desmarcar. Ao soltar, o mapa mantém o zoom e mostra quatro ícones junto ao cursor para agrupar, marcar como essencial, conectar ou adicionar um subciclo.
 
-- **[Setas pontilhadas](../../dist/mapa-mental.html)**. Passe o mouse sobre uma palavra e clique na corrente laranja no canto superior direito. Toque em cada destino e use **Listo** ou **Esc** para terminar. [Como funciona](../decisoes/mapa-mental.md#saída-e-forma-das-linhas).
+- **[Atalhos do mapa](../../dist/mapa-mental.html)**. Pare o mouse sobre uma palavra, uma etapa ou uma das palavras marcadas. O menu oferece ações para a seleção atual e permite entrar em ciclos e subciclos. [Como usar](../decisoes/mapa-mental.md#ações-junto-da-palavra).
 
 - **[Luminosidade e galáxias](../../dist/mapa-mental.html?efeitos=1)**. Escolha **Escuro**, **Médio** ou **Claro** no início de **Efeitos**. O mapa abre mais escuro até você mudar a preferência. Para recuperar a imagem central em tamanho original, desligue **Buraco negro e galáxias**.
 
-- **[Recorrer y predecir](../../dist/mapa-mental.html?explorar=larvas&recorrer=1)**. A prática usa as setas das sequências e dos ciclos e permite repetir uma escolha. Há quatro modelos, incluindo [Chagas](../../dist/mapa-mental.html?ciclo=chagas) e [Hidatidosis](../../dist/mapa-mental.html?ciclo=hidatidosis). Em [Simular](../../dist/mapa-mental.html?repaso=dengue-1), responda e escolha **Comparar casos** para ver duas condições ao mesmo tempo. [Funcionamento e testes](../decisoes/mapa-mental.md#percorrer-e-comparar).
+- **[Setas pontilhadas](../../dist/mapa-mental.html)**. Passe o mouse sobre uma palavra e clique na corrente laranja no canto superior direito. Toque em cada destino e use **Listo** ou **Esc** para terminar. [Como funciona](../decisoes/mapa-mental.md#saída-e-forma-das-linhas).
+
+- **[Subciclos](../../dist/mapa-mental.html?ciclo=1)**. Selecione uma etapa e toque em **Crear subciclo**. Para entrar de novo, use o botão violeta. **Volver a la etapa** retorna ao mesmo ponto. [Edição, prática e testes](../decisoes/mapa-mental.md#subciclos).
 
 - **[Mapa libre](../../dist/mapa-mental.html?libre=1)**. Comece só com o tema central, sem conta ou ficha da cursada. Para abrir de novo, escolha **Mis mapas → Mapas libres**. Sem entrar na conta, o navegador guarda as alterações localmente.
 
@@ -54,7 +68,7 @@ Revisado em 13 de dezembro de 2026.
 
 - **[Ciclo biológico](../../dist/mapa-mental.html?ciclo=1).** As etapas do ciclo são subtópicos do mapa. É possível colar sequências, criar bifurcações e praticar com os nomes ocultos. As prévias de Ascaris e Trichuris são opcionais. [Uso e armazenamento](../decisoes/mapa-mental.md#ciclo-biológico).
 
-- **[Níveis de estudo](../../dist/mapa-mental.html?personajes=1&bloque=intestinales)**. Em **Personajes → Cursada**, marque **1** para entendimento inicial, **2** para repetição sem consultar os detalhes ou **3** para entendimento completo. Filtre por nível na legenda. As marcas antigas de **Lo sé** continuam como nível 3. [Como o progresso é salvo](../decisoes/mapa-mental.md#níveis-de-estudo).
+- **[Níveis de estudo](../../dist/mapa-mental.html?personajes=1&bloque=intestinales)**. Em **Personajes → Cursada**, marque **1** para entendimento inicial, **2** para repetição sem consultar os detalhes ou **3** para entendimento completo. Ao marcar uma etapa, o retrato recebe um [brilho dourado, dois cometas violetas ou uma onda de plasma](../decisoes/mapa-mental.md#onda-de-conclusão). Filtre por nível na legenda. As marcas antigas de **Lo sé** continuam como nível 3. [Como o progresso é salvo](../decisoes/mapa-mental.md#níveis-de-estudo).
 
 - **[Personajes](../../dist/mapa-mental.html?personajes=1).** A galeria abre com nove grupos da cursada. **Mis mapas** mostra as páginas salvas em cartões. **Lista** é opcional e **Todos** reúne os 128 retratos por nome e forma. Ao completar uma ficha, toque no retrato ou em **Completado** para repetir a [onda de plasma branco](../decisoes/mapa-mental.md#onda-de-conclusão). Cada ficha começa com oito temas em espanhol, sem respostas. As marcas de conclusão ficam no livro de mapas e aparecem no catálogo. [Regras de progresso e acervo](../decisoes/mapa-mental.md#personajes-e-progresso-por-tema).
 

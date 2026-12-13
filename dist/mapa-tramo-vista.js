@@ -3,12 +3,12 @@ import {find,uid} from './mapa-modelo.js';
 import {guardarSecuencia,intervaloLibre} from './mapa-secuencias-libres.js';
 import {arrastreSecuencia} from './mapa-secuencia-arrastre.js?v=toque-2';
 
-export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,editar,redibujar,fallo,escribiendo,escribir,terminarTexto}){
+export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,editar,redibujar,fallo,escribiendo,escribir,escribirRama,enRama,terminarTexto}){
  const $=selector=>barra.querySelector(selector);
  const visible=id=>document.getElementById('n-'+id);
  const aviso=$('output'),lista=$('.tr-lista'),volver=$('.tr-reiniciar'),rutas=$('.tr-rutas');
  const todo=$('.tr-grupo'),listo=$('.tr-conectar'),borrar=$('.tr-borrar');
- const tira=$('.tr-pasos'),nuevo=$('.tr-escribir');
+ const tira=$('.tr-pasos'),nuevo=$('.tr-escribir'),rama=$('.tr-rama');
  const modos={clic:$('.tr-clic'),arrastre:$('.tr-arrastre'),intervalo:$('.tr-intervalo')};
  let pagina,ids=[],marcas=[],grupo=[],modo='clic',sobre=null,idRuta=null;
  const ruta=()=>pagina?.secuencias?.find(r=>r.id===idRuta);
@@ -96,11 +96,19 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   todo.textContent='Todo el grupo ('+grupo.length+')';
   const nombres=new Map(pagina.nodes.map(n=>[n.id,n.title]));
   mostrarRutas(nombres);mostrarPasos(nombres);
-  const escribiendoPaso=escribiendo?.();
+  if(rama){
+   rama.hidden=!n||typeof escribirRama!=='function';
+   if(!rama.hidden){
+    rama.title='Crear una rama libre desde «'+nombres.get(ids.at(-1))+'» sin agregarla a la secuencia';
+    rama.setAttribute('aria-label',rama.title);
+   }
+  }
+  const libre=enRama?.(),escribiendoPaso=!libre&&escribiendo?.();
   nuevo.textContent=escribiendoPaso?'Siguiente':'+ Paso';
   nuevo.setAttribute('aria-label',nuevo.textContent);
-  nuevo.title=escribiendoPaso?'Guardar este paso y escribir el siguiente (Enter)':'Escribir un paso nuevo en el mapa';
-  const ayuda=escribiendoPaso?'Enter sigue · Enter vacío termina':modo==='intervalo'?(n?'Elegí hasta dónde':'Elegí el inicio y el final'):
+  nuevo.title=libre?'Retomar la secuencia con un paso nuevo':escribiendoPaso?'Guardar este paso y escribir el siguiente (Enter)':'Escribir un paso nuevo en el mapa';
+  const ayuda=libre?'Rama libre · Enter crea otra · + Paso retoma la secuencia':
+   escribiendoPaso?'Enter sigue · Enter vacío termina':modo==='intervalo'?(n?'Elegí hasta dónde':'Elegí el inicio y el final'):
    modo==='arrastre'?'Pasá por las palabras sin soltar':n?'Tocá de nuevo para quitar o escribí':'Tocá palabras o escribí el primer paso';
   aviso.textContent=(n?n+(n===1?' paso':' pasos')+' · ':'')+ayuda;
   const estado=$('.tr-estado');
@@ -206,14 +214,14 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   if(!vigente()){salir();return}
   const id=sobre;
   mostrar();
-  if(modo!=='intervalo'||!ids.length||!id||ids.includes(id)||!visible(id)||!find(pagina,id))return;
+  if(modo!=='intervalo'||!ids.length||!id||enRama?.()||ids.includes(id)||!visible(id)||!find(pagina,id))return;
   sobre=id;
   const pasos=[...new Set([...ids,...hasta(id)])];
   pintar(pasos,true);
   aviso.textContent=pasos.length+' pasos · '+find(pagina,ids.at(-1)).title+' → '+find(pagina,id).title;
  }
  function anticipar(e){
-  if(modo!=='intervalo'||!ids.length||e.buttons||escribiendo?.())return;
+  if(modo!=='intervalo'||!ids.length||e.buttons||escribiendo?.()||enRama?.())return;
   const id=e.target.closest('.node')?.dataset.id;
   if(sobre===id)return;
   sobre=id;repintar();
@@ -229,6 +237,7 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
  borrar.onclick=()=>{cambiar([]);board.focus({preventScroll:true});notify('Secuencia eliminada. Podés deshacer con Ctrl+Z o ⌘Z.')};
  todo.onclick=()=>{cambiar(grupo);board.focus({preventScroll:true})};
  nuevo.onclick=escribir;
+ if(rama)rama.onclick=()=>{if(!rama.hidden&&vigente()&&ids.length)escribirRama()};
  listo.onclick=confirmar;
  lista.onclick=()=>{
   if(!vigente()||!ids.length)return;

@@ -1,5 +1,5 @@
-import {personajes,indiceFichas,progreso} from './mapa-estudio.js';
-import {nivelRepaso} from './mapa-modelo.js?v=niveles-1';
+import {personajes,indiceFichas,progreso} from './mapa-estudio.js?v=dictado-1';
+import {nivelRepaso} from './mapa-modelo.js?v=dictado-1';
 
 // Selección de las videoclases del segundo parcial. Una entrada por nombre,
 // aunque en el atlas haya varias formas, estadios o serotipos.

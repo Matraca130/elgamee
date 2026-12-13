@@ -330,3 +330,139 @@ test('repasar no cambia la etapa de inserción, incluso con almacenamiento bloqu
  form.enviar();
  assert.deepEqual(a.ciclo.etapas.map(e=>e.id),[inicio,medio,p.nodes.at(-1).id,fin]);
 });
+
+test('Rama libre conserva el ciclo cerrado y el subciclo, y cada lote se deshace de una vez',t=>{
+ const {p,abrir}=entorno(t),tema=makeNode(p,rootOf(p),'Ciclo celular');
+ const [a,b,c]=agregarEtapas(p,tema,[{titulo:'A'},{titulo:'B',texto:'Paso a C'},{titulo:'C'}],'','cerrado');
+ const paso=find(p,b);
+ agregarEtapas(p,paso,[{titulo:'Interna 1'},{titulo:'Interna 2'}],'','cerrado');
+ const antes=structuredClone(p),form=abrir(tema);
+ assert.match(form.html,/Ciclo celular/);
+ form.apuntar(b);t.mock.timers.tick(270);
+ assert.match(form.menu,/data-bc="libre"/);
+ form.clic({bc:'libre',paso:b});
+ form.escribir('Detalle uno\nDetalle dos → Detalle tres');form.enviar();
+ const ramas=p.nodes.slice(antes.nodes.length);
+ assert.deepEqual(ramas.map(n=>[n.title,n.parent]),[['Detalle uno',b],['Detalle dos',b],['Detalle tres',b]]);
+ assert.deepEqual(tema.ciclo,find(antes,tema.id).ciclo);
+ assert.deepEqual(paso.ciclo,find(antes,b).ciclo);
+ assert.deepEqual(p.links,antes.links);
+ assert.equal(p.secuencias,undefined);
+ assert.match(form.html,/Cerrado · 3 etapas/);
+ assert.match(form.html,/Sin secuencia desde 2 · B/);
+ assert.match(form.plano,/3 ramas libres/);
+ assert.match(form.plano,/Abrir subciclo de B · 2 etapas/);
+ assert.equal((form.html.match(/data-rama-id=/g)||[]).length,3);
+ assert.doesNotMatch(form.html,/Interna 1|Interna 2/);
+ const conRamas=structuredClone(p);
+ form.clic({bc:'siguiente'});form.escribir('Intermedia');form.enviar();
+ const nueva=p.nodes.at(-1).id;
+ assert.deepEqual(tema.ciclo.etapas.map(e=>e.id),[a,b,nueva,c]);
+ assert.deepEqual(tema.ciclo.enlaces.map(e=>[e.de,e.a]),[[a,b],[b,nueva],[c,a],[nueva,c]]);
+ assert.equal(tema.ciclo.enlaces[1].texto,'Paso a C');
+ assert.deepEqual(paso.ciclo,find(antes,b).ciclo);
+ form.clic({bc:'deshacer'});assert.deepEqual(p,conRamas);
+ form.clic({bc:'deshacer'});assert.deepEqual(p,antes);
+});
+
+test('recuperar el borrador conserva el modo libre y su origen, y Ver en mapa localiza solo sus ramas',t=>{
+ const {p,abrir,guardado}=entorno(t),tema=makeNode(p,rootOf(p),'Ciclo');
+ const [a,b]=agregarEtapas(p,tema,[{titulo:'Inicio'},{titulo:'Final'}]);
+ const antes=structuredClone(p),form=abrir(tema);
+ form.clic({bc:'libre',paso:a});form.escribir('Pista <uno>');form.cerrar();
+ const vuelta=abrir(tema);
+ assert.deepEqual(p,antes);
+ assert.equal(vuelta.valor,'Pista <uno>');
+ assert.match(vuelta.html,/Sin secuencia desde 1 · Inicio/);
+ vuelta.enviar();
+ assert.equal(guardado.size,0);
+ const hija=p.nodes.at(-1);
+ assert.equal(hija.parent,a);
+ assert.match(vuelta.html,/Pista &lt;uno&gt;/);
+ vuelta.escribir('Pista dos');vuelta.enviar();
+ assert.equal(p.nodes.at(-1).parent,a);
+ assert.deepEqual(tema.ciclo,find(antes,tema.id).ciclo);
+ assert.match(vuelta.plano,/2 ramas libres/);
+ vuelta.clic({bc:'repaso'});
+ assert.match(vuelta.html,/0 de 2 reveladas/);
+ for(const vista of [vuelta.html,vuelta.plano])assert.doesNotMatch(vista,/Pista|ramas libres|bc-cantidad-libre|data-rama-id/i);
+ vuelta.clic({bc:'revelar'});
+ for(const vista of [vuelta.html,vuelta.plano])assert.doesNotMatch(vista,/Pista|ramas libres|bc-cantidad-libre|data-rama-id/i);
+ vuelta.clic({bc:'repaso'});
+ vuelta.clic({bc:'ver-rama',ramaId:b});
+ assert.deepEqual(vuelta.salidas,[]);
+ vuelta.clic({bc:'ver-rama',ramaId:hija.id});
+ assert.deepEqual(vuelta.salidas,[[hija.id,tema.id,true]]);
+});
+
+test('sin etapas, una entrada libre solo crea hijos del título y deja comenzar la secuencia después',t=>{
+ const {p,abrir}=entorno(t),form=abrir();
+ form.clic({bc:'libre'});form.escribir('Norte\nSur');form.cerrar();
+ const vuelta=abrir();
+ assert.match(vuelta.html,/Sin secuencia desde/);
+ assert.equal(vuelta.valor,'Norte\nSur');
+ vuelta.enviar();
+ const [,tema,norte,sur]=p.nodes;
+ assert.equal(p.nodes.length,4);
+ assert.equal(tema.parent,rootOf(p).id);
+ assert.deepEqual([norte.parent,sur.parent],[tema.id,tema.id]);
+ assert.equal(tema.ciclo,undefined);
+ assert.equal(p.secuencias,undefined);
+ assert.deepEqual(p.links,[]);
+ assert.match(vuelta.html,/Ramas libres · 2/);
+ assert.equal(vuelta.dibujos,0);
+ vuelta.clic({bc:'siguiente'});vuelta.escribir('A → B');vuelta.enviar();
+ assert.deepEqual(tema.ciclo.etapas.map(e=>find(p,e.id).title),['A','B']);
+ assert.equal(tema.ciclo.enlaces.length,1);
+ assert.equal(p.nodes.length,6);
+});
+
+test('el primer lote libre de una etapa no dispara el cierre automático de un subciclo',t=>{
+ const {p,abrir}=entorno(t),tema=makeNode(p,rootOf(p),'Ciclo');
+ const [a]=agregarEtapas(p,tema,[{titulo:'A'},{titulo:'B'}],'','cerrado');
+ const antes=structuredClone(p),paso=find(p,a),form=abrir(paso,p,{origen:'subciclo'});
+ form.clic({bc:'libre'});form.escribir('Uno → Dos');form.enviar();
+ assert.equal(paso.ciclo,undefined);
+ assert.deepEqual(tema.ciclo,find(antes,tema.id).ciclo);
+ assert.deepEqual(p.nodes.slice(antes.nodes.length).map(n=>n.parent),[a,a]);
+ form.clic({bc:'subir'});
+ assert.match(form.plano,/2 ramas libres/);
+ assert.doesNotMatch(form.plano,/Abrir subciclo de A/);
+ form.clic({bc:'deshacer'});
+ assert.deepEqual(p,antes);
+});
+
+test('un lote libre inválido mantiene el texto y no crea el título ni ramas parciales',t=>{
+ const {p,abrir}=entorno(t),antes=structuredClone(p),form=abrir();
+ form.clic({bc:'libre'});
+ const largo='Primera\n'+'x'.repeat(121);
+ form.escribir(largo);form.enviar();
+ assert.match(form.aviso,/120/);
+ assert.deepEqual(p,antes);
+ assert.equal(form.valor,largo);
+ form.escribir('  →  ');form.enviar();
+ assert.match(form.aviso,/al menos una rama/);
+ assert.deepEqual(p,antes);
+ form.cerrar();
+ assert.deepEqual(form.salidas,[[undefined,undefined,false]]);
+});
+
+test('el tema central Ciclo celular admite ramas antes de la secuencia y conserva el modo libre al cambiar de fase',t=>{
+ const {p,abrir}=entorno(t),centro=rootOf(p);
+ centro.title='Ciclo celular';
+ const form=abrir();
+ assert.match(form.html,/G1 → S → G2 → M/);
+ form.clic({bc:'libre'});form.escribir('Apunte general');form.enviar();
+ assert.equal(p.nodes.at(-1).parent,centro.id);
+ assert.equal(centro.ciclo,undefined);
+ form.clic({bc:'siguiente'});form.escribir('G1 → S → G2 → M');form.enviar();
+ form.clic({bc:'cerrar'});
+ const ciclo=structuredClone(centro.ciclo);
+ form.clic({bc:'libre'});
+ for(const {id} of ciclo.etapas.slice(0,2)){
+  form.clic({etapa:id});form.escribir('Una nota');form.enviar();
+  assert.equal(p.nodes.at(-1).parent,id);
+ }
+ assert.deepEqual(centro.ciclo,ciclo);
+ assert.match(form.html,/Cerrado · 4 etapas/);
+});

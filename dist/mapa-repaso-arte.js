@@ -1,5 +1,12 @@
 import {chagas} from './mapa-repaso-chagas.js?v=recorrido-1';
 import {hidatidosis} from './mapa-repaso-hidatidosis.js?v=recorrido-1';
+import {sistemas} from './mapa-simular-datos.js';
+
+// El nombre de cada condición se comparte con el simulador. La escena
+// seleccionada en el relato puede ser distinta de la que se compara.
+const entradas=Object.fromEntries(Object.entries(sistemas).map(([tema,grupos])=>[
+ tema,new Map(grupos.flatMap(g=>g.casos.map(c=>[c.clave,c.entrada])))
+]));
 
 // Escenario independiente del zoom y del reloj del mapa. El mismo tiempo da el
 // mismo cuadro al pausar, arrastrar, exportar o volver a una pregunta.
@@ -25,7 +32,7 @@ export function cuadro(c,tema,i,t,images,clave='',datos){
   c.fillStyle=j%3?'#90caff16':'#8fd7ff26';c.fill();
  }
  c.lineJoin=c.lineCap='round';
- (tema==='chagas'?chagas:hidatidosis)(c,i,t,images,clave);
+ (tema==='chagas'?chagas:hidatidosis)(c,i,t,images,clave,entradas[tema]?.get(clave));
  if(Object.hasOwn(encuadres,clave)){
   const [x,y,r]=encuadres[clave],avance=1-(1-Math.min(1,t*5))**3;
   // Cerrar el círculo desde cero evita que algunos renderizadores traten

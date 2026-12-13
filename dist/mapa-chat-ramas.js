@@ -1,4 +1,4 @@
-import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js';
+import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=dictado-1';
 
 // La IA y el dictado solo aportan texto. Los destinos se resuelven contra el
 // mapa local y los efectos se cuentan antes de ofrecer la autorización.
@@ -6,7 +6,7 @@ const limpio=s=>s.trim().replace(/\s+/gu,' ');
 const clave=s=>limpio(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0308]/g,'').normalize('NFC');
 const cantidad=(n,uno,muchos=uno+'s')=>n+' '+(n===1?uno:muchos);
 const pendientes=new WeakMap();
-const firma=p=>JSON.stringify([p.id,p.personaje,p.nodes,p.links,p.memory,p.olvidos,p.secuencias]);
+const firma=p=>JSON.stringify([p.id,p.personaje,p.nodes,p.links,p.memory,p.olvidos,p.secuencias,p.explicaciones]);
 function propuesta(p,plan){
  for(const lista of [plan.items,plan.titles,plan.ids])Object.freeze(lista);
  pendientes.set(plan,firma(p));
@@ -67,6 +67,7 @@ function borrar(p,ramas){
  const nodos=p.nodes.filter(n=>todos.has(n.id));
  const efectos=[
   [nodos.filter(n=>n.note).length,'nota'],
+  [(p.explicaciones??[]).filter(e=>todos.has(e.nodo)).length,'explicación','explicaciones'],
   [nodos.filter(n=>n.image).length,'imagen','imágenes'],
   [nodos.filter(n=>n.forgot).length,'bandera de Memoria','banderas de Memoria'],
   [nodos.filter(n=>n.completo).length,'marca de completado','marcas de completado'],

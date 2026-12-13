@@ -4,6 +4,24 @@
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 
+## Dibujar de memoria
+
+Em 13 de dezembro de 2026, as 84 atividades da edição 166 mantiveram seus identificadores e 286 zonas. O [inventário por ID](laminas-memoria.md) detalha os desenhos, as perguntas e os limites das referências. A miniatura lê a palavra e o contexto próximo. Um toque ou Alt+Enter abre a prática. Escape retorna ao editor e a página mantém a câmera. No menu inicial, **Dibujar de memoria** abre o catálogo.
+
+O catálogo permite pesquisar por nome, estrutura ou sigla. As setas e Enter abrem o resultado escolhido. Ao voltar, o grupo e a busca ficam preservados. A lupa amplia o desenho e permite escolher uma zona disponível. Em **Continuar**, cada prática em pausa mostra o modo e o avanço. **Repetir solo las difíciles** inclui erros, pistas e respostas reveladas. A tabela de hepatite B preserva os dados da pergunta em ambos os sentidos.
+
+As respostas são corrigidas no navegador. A coleção do nó armazena apenas o ID, a versão e a visibilidade de cada lâmina concluída. O rascunho de cada modo permanece na memória da aba até a recarga. Uma revisão interrompida mantém a referência já conquistada.
+
+A edição web pode guardar uma cópia dos módulos públicos para abrir de novo a página do mapa sem parâmetros. O navegador confere as impressões digitais antes de usar o conjunto completo. A cópia exclui as APIs de sincronização, o texto de respostas e as imagens pessoais. A edição de computador continua com o pacote assinado.
+
+## Explicações por palavra e por ponto
+
+Um clique direito em uma palavra, no centro ou no fundo abre um campo de texto com foco. O estudante pode ditar pelo próprio transcritor ou colar o texto. O mapa guarda até 16 mil caracteres por explicação, sem ligar o microfone. **Listo**, Esc e um clique fora fecham o campo. O ícone de nota reabre o texto. Ao apagar todo o conteúdo, o marcador desaparece. O histórico do mapa guarda uma ação por edição.
+
+As explicações acompanham a palavra pelo ID ou ficam nas coordenadas do ponto livre. A cópia de um ramo leva as explicações das palavras copiadas. A exclusão remove as vinculadas ao ramo. A sincronização combina edições independentes e preserva as duas versões quando há conflito.
+
+**Revisar todo** abre uma prévia com a explicação geral da página, se houver, e os textos em ordem de criação com os caminhos atuais. O botão também fica em **Explicar**, junto ao seletor de textos, inclusive de ramos recolhidos. Só o estudante inicia o envio. **Copiar todo** inclui a pergunta editável e o texto completo. A revisão pede acertos, erros, omissões e uma versão integrada, sem alterar o mapa.
+
 ## Seleção com o botão direito
 
 O arraste com o botão direito marca as palavras visíveis que tocam o retângulo. Cliques direitos alternam palavras individuais. O centro permanece protegido. Ao soltar, a barra de seleção se abre junto ao ponteiro, no quadrante que menos cobre os títulos selecionados. Esc ou um clique no fundo fecha o menu. Perder a captura durante o arraste recupera a seleção anterior.
@@ -163,7 +181,7 @@ O navegador relê as páginas ativas para reconhecer os termos. As preferências
 
 Em **Efeitos → Luminosidade**, o mapa começa em **Escuro**. Experimente **Médio** e **Claro** sem mudar sua paleta. O navegador guarda a escolha para todos os mapas abertos nele. Cada dispositivo e endereço mantém sua preferência.
 
-Com **Buraco negro e galáxias**, o disco se alinha ao centro do halo e duas espirais ficam atrás dos ramos. A imagem do mapa aparece como um pequeno satélite. Desligue essa opção para voltar ao retrato original. Em pausa ou com movimento reduzido, o céu fica estático e a luminosidade continua disponível.
+Com **Buraco negro e galáxias**, o anel contorna a imagem no centro. As [quatro galáxias](mapa-galaxia.md) ficam no fundo, a distâncias aparentes diferentes, enquanto você move ou amplia o mapa. Desligue essa opção para voltar ao retrato original. Em pausa ou com movimento reduzido, o céu fica estático e a luminosidade continua disponível.
 
 Em **Efeitos → Efeitos cósmicos ao criar e apagar**, ative ou desative as transições de edição. Um cometa percorre a ligação do ramo e uma órbita se abre ao redor do tema. Uma palavra forma uma constelação. Um detalhe ganha uma pequena espiral, uma etapa recebe um traço de luz e um ponto livre pulsa. O identificador define o ritmo, a inclinação e o desenho das estrelas, sem consultar o texto. A cor acompanha o ramo. Ao confirmar uma exclusão, a luz se desfaz na posição que o título ocupava.
 
@@ -177,9 +195,11 @@ A partir de 80 nós visíveis ou de 13 estrelas, o mapa conserva os marcadores e
 
 ### Onda de conclusão
 
-Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda. Em **Cursada**, marcar o nível 3 acende uma onda menor sobre o retrato visível. Os dois primeiros níveis preservam a imagem sem acionar o efeito de conclusão.
+Ao marcar o último tema ou usar **Completar todo**, uma onda de plasma branco sai do retrato. Toque no personagem finalizado ou em **Completado** para repetir o efeito. Reabrir a ficha completa pelo catálogo ou pela aba também reproduz a onda.
 
-O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e 0,84 s no catálogo. O desenho acompanha o centro do retrato, fica atrás dos tópicos e usa uma só camada temporária. Pausar as animações ou usar movimento reduzido impede o efeito. A repetição não altera o histórico nem as marcações. O teste de ciclo de vida fica em `tests/mapa-plasma.test.mjs`.
+Em [Cursada → Intestinales](../../dist/mapa-mental.html?personajes=1&bloque=intestinales) e nas demais unidades, escolher um nível na galeria ou na lista acende um efeito no retrato. No nível 1, um anel dourado solta estrelas por 0,76 s. No nível 2, dois cometas violetas percorrem uma órbita por 0,94 s. No nível 3, uma onda de plasma branco se expande por 1,02 s. Se o retrato estiver fora da tela, a animação fica junto ao botão. Se um filtro retirar a ficha, o efeito passa para o número da etapa na legenda. Desmarcar, recarregar e sincronizar não acionam esses efeitos.
+
+O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e limita os efeitos do catálogo ao tamanho do retrato ou do controle. O desenho acompanha o centro do retrato, fica atrás dos tópicos e usa uma só camada temporária. Pausar as animações ou usar movimento reduzido impede o efeito. A repetição não altera o histórico nem as marcações. O teste de ciclo de vida fica em `tests/mapa-plasma.test.mjs`.
 
 ## ChatGPT
 
@@ -311,6 +331,14 @@ Arraste a ficha para o grupo ou selecione um grupo e clique nos nomes. Outra sel
 
 As fontes das perguntas e das alternativas são as de **Parciales**, exibidas depois da resposta. Os cartões de outras categorias vêm do catálogo. Os contrastes foram conferidos com [CDC DPDx, amebas de vida livre](https://www.cdc.gov/dpdx/freeLivingAmebic/) e [CDC Yellow Book, tabela 10.6.8](https://www.cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-parasitic-disease.html). As listas do banco são exemplos. Perguntas que aceitam os mesmos nomes em categorias diferentes ficam em rodadas separadas. A verificação em tests/mapa-agrupaciones.test.mjs cobre as alternativas, a movimentação de cartões, as séries e a nova tentativa.
 
+### Mudar uma conexão
+
+Arraste a linha até outra palavra ou linha. Quando o destino é uma linha, a palavra no fim dela recebe a conexão. A prévia destaca essa palavra e mostra o novo par antes de soltar. A linha de destino continua inteira.
+
+Para fazer a mudança por toques, selecione a linha e escolha **Mover rama**, **Cambiar destino** ou **Cambiar origen**. Em seguida, toque no destino. Pelo teclado, com a palavra em foco, **R** inicia a mudança de ramo. Use **Tab** ou **Shift + Tab** para escolher e **Enter** para confirmar. **Esc** ou soltar no fundo cancela. **Desfazer** restaura a conexão em uma só ação.
+
+Uma mudança de ramo leva os subtópicos junto. O mapa mantém o zoom e desloca a vista apenas o necessário para mostrar a palavra movida. O arraste de uma ligação manual muda o destino e conserva o traçado e o tipo de seta. As setas de ciclo aceitam etapas do mesmo ciclo. Em sequências livres, só as duas pontas podem ser trocadas diretamente. Para os passos internos, use **Editar secuencia**.
+
 ### Saída e forma das linhas
 
 Ao criar um grupo ou uma palavra, o mapa procura espaço livre para fora, tomando o personagem como centro mesmo depois de um arraste. Os membros do grupo acompanham a direção do ramo. Quando o caminho está ocupado, o mapa compara as saídas laterais e procura uma posição próxima sem cobrir outra palavra.
@@ -359,7 +387,7 @@ Se todos os passos têm o mesmo tópico pai, **En columna** permite convertê-lo
 
 Na coluna, o mapa mostra uma linha do tema até a primeira etapa e setas entre as etapas, na mesma ordem e com os mesmos desvios do editor. A volta à primeira etapa só aparece se houver uma seta de retorno. Ao selecionar a seta e escolher **Editar ciclo**, o editor abre o passo de origem. As anotações e as subramificações continuam ligadas ao passo que as contém. Veja [como o mapa salva as sequências livres](mapa-sequencias.md).
 
-Num ramo novo chamado *Ciclo* ou *Ciclo biológico*, digitar subtópicos já cria uma sequência. Dentro de uma etapa, **+ Etapa** intercala o próximo passo sem quebrar o caminho existente. **Enter** continua a sequência, **Tab** cria um detalhe e **Esc** descarta a palavra em edição. Ao digitar, só a prévia recebe a nova seta até a palavra ser confirmada. As listas antigas não são convertidas sem confirmação.
+Num ramo chamado *Ciclo*, *Ciclo celular* ou *Ciclo biológico*, escolha **+ Etapa** para criar uma sequência ou **+ Rama** para escrever um detalhe sem número. Dentro de uma etapa, **+ Etapa** intercala o próximo passo sem quebrar o caminho existente. **Enter** continua a sequência, **Tab** cria um detalhe e **Esc** descarta a palavra em edição. Ao digitar, só a prévia recebe a nova seta até a palavra ser confirmada. As listas antigas não são convertidas sem confirmação.
 
 ### Editor e modelos
 
@@ -369,12 +397,20 @@ Abra **Ciclo** na barra do mapa ou use o ícone circular no ramo **Ciclo biológ
 
 - Escreva uma etapa e confirme com Enter, cole uma lista com uma etapa por linha ou separe os nomes com →. Para incluir os detalhes na mesma operação, use `Etapa | Lugar | Hospedador`. Também é possível incluir um subtópico existente.
 - Selecione uma etapa para inserir a próxima, preencher a forma, o lugar, o hospedeiro e a anotação ou marcar as formas infectante e diagnóstica. Digite a transição em **Flechas de salida**. **Cerrar ciclo** liga a última etapa à primeira. Em uma volta simples, **Empezar el ciclo aquí** muda o início mantendo os vínculos.
-- **Nueva rama** acrescenta uma via alternativa sem interromper o caminho anterior. **Conectar** liga a etapa selecionada a outra tocada no mapa. **Quitar del ciclo** preserva o subtópico e suas notas. Desfazer restaura os dados do ciclo. **Ver en mapa** localiza a etapa no mapa geral.
+- **Rama libre** cria um detalhe no título ou na etapa selecionada, inclusive se ela tiver um subciclo. Cada linha vira um ramo separado. Para abrir o detalhe no mapa, toque no nome na lista de ramos livres. **Enter** permite continuar no mesmo ponto. **Etapa** volta à sequência. No início também é possível criar somente ramos livres.
+- **Ruta** acrescenta uma via alternativa sem interromper o caminho anterior. **Conectar** liga a etapa selecionada a outra tocada no mapa. **Quitar del ciclo** preserva o subtópico e suas notas. Desfazer restaura os dados do ciclo. **Ver en mapa** localiza a etapa no mapa geral.
 - **Repasar** oculta as respostas até **Revelar etapa**. As marcas de Memória e Olvidos permanecem independentes. O texto de revisão inclui os lugares e as transições dirigidas.
 - As prévias de [Ascaris](../../dist/mapa-mental.html?ciclo=ascaris) e [Trichuris](../../dist/mapa-mental.html?ciclo=trichuris) resumem os ciclos humanos descritos em [CDC DPDx · Ascariasis](https://www.cdc.gov/dpdx/ascariasis/index.html) e [CDC DPDx · Trichuriasis](https://www.cdc.gov/dpdx/trichuriasis/index.html). A ação de usar abre a ficha correspondente ou oferece criá-la se ainda não existir. Um ciclo já montado fica preservado.
-- [Chagas](../../dist/mapa-mental.html?ciclo=chagas) e [Hidatidosis](../../dist/mapa-mental.html?ciclo=hidatidosis) usam as ligações explícitas dos esquemas de [CDC DPDx · Chagas](https://www.cdc.gov/dpdx/trypanosomiasisamerican/index.html) e [CDC DPDx · Echinococcosis](https://www.cdc.gov/dpdx/echinococcosis/index.html). As rotas alternativas têm setas próprias. O exercício pode ser aberto a partir da prévia, sem copiar etapas para uma ficha.
 
 O campo opcional `ciclo` guarda a sequência de IDs dos filhos com os detalhes em `etapas` e as setas dirigidas em `enlaces`. As ligações livres e o traçado do mapa geral seguem separados. Uma cópia completa remapeia os IDs das etapas e setas. A sincronização mantém as assinaturas de etapas e setas separadas da posição, do traçado e do texto do ramo. Os testes estão em `tests/mapa-ciclo-*.test.mjs`.
+
+### Subciclos
+
+Em uma etapa numerada, escolha **Subciclo** no mapa ou **Crear subciclo** no editor. Use nomes livres, um por linha ou separados por →. Ao criar com dois ou mais passos juntos, o último já aponta para o primeiro. Para montar um passo por vez, use **Cerrar subciclo** quando terminar. Também dá para aproveitar subtópicos existentes.
+
+O botão violeta mostra o número de etapas internas. **Volver a la etapa** ou **Esc** retorna um nível. Ao criar um subciclo dentro da etapa 7, o ciclo principal continua com a saída de 7 para 8. **Ruta** continua disponível para caminhos alternativos no mesmo nível. A etapa de origem guarda seu próprio `ciclo`, com IDs dos filhos diretos. Abrir e voltar não alteram o mapa. Cada nível conserva seu rascunho.
+
+**Repasar** libera a entrada após revelar a etapa e mantém o progresso anterior. Em **Recorrer y predecir**, a luz para na saída. **Entrar al subciclo** abre o percurso interno e **Siguiente** continua no original. Use **Volver** a qualquer momento ou **Volver al ciclo** ao completar a volta. A ligação com o subciclo fica fora das respostas sobre a próxima etapa. Confira com `node --test tests/mapa-{ciclo-borrador,subciclo-dados,predecir}.test.mjs`.
 
 ## Edição local com plano do ChatGPT
 
@@ -467,7 +503,15 @@ No editor, a miniatura acompanha o trecho que termina no cursor. Uma seta separa
 
 Confira o reconhecimento, a posição, as variantes e a retomada da edição com `node --test tests/mapa-digitar-*.test.mjs tests/mapa-titulo.test.mjs`.
 
-### Percorrer e comparar
+## Simulacro de parcial e perguntas de interpretação
+
+Acesse [Simulacro de parcial](../../dist/mapa-mental.html?parcial=1) pelo menu do jogo, por **Personajes → Parciales**, pela capa dos simuladores ou pela lista de parciais das aulas. Cada rodada sorteia um caso de cada bloco. São dois de parasitologia, dois de virologia e um de imunização. A série de quatro rodadas esgota as 20 situações originais inspiradas nas comissões do segundo parcial. A referência e a resposta só aparecem na correção. A distribuição de pontos é uma proposta de estudo.
+
+O aluno pode responder por escrito ou em voz alta. Ele mesmo marca os critérios que explicou. Cada um soma meio ponto. A prática fica na memória até recarregar a página, não envia a resposta nem altera os mapas. No fim, dá para rever a correção e repetir só os casos incompletos.
+
+Os 414 casos, as 184 perguntas orais e as 95 perguntas das aulas usam pistas clínicas, comparação de alternativas e justificativas. A posição das opções muda. No simulador permanece estável durante a comparação de um mesmo eixo. A correção usa o índice original da hipótese. Verificação em `tests/mapa-parcial.test.mjs`.
+
+## Percorrer e comparar
 
 Decisão de 12 de dezembro de 2026. Em **Explorar → Recorrer y predecir**, uma luz segue as setas de um ciclo ou os passos de uma sequência. O percurso para nas bifurcações. Com **Predecir cada paso**, ele também para nas transições simples. [Exemplo de larvas](../../dist/mapa-mental.html?explorar=larvas&recorrer=1). Escolha **Quiste hidatídico** para testar uma tentativa antecipada. **Hígado** e **Pulmón** são válidos. **Probar otra rama** volta à última escolha com uma saída ainda disponível. Uma volta termina ao reencontrar um passo visitado. A pausa e o movimento reduzido permitem avançar manualmente. A prática é temporária e não grava o trajeto, o texto dos cartões nem os acertos na ficha, na Memória ou em Olvidos.
 
@@ -476,3 +520,19 @@ No [modo de escrita](../../dist/mapa-mental.html?escribir=1), uma pista com vár
 **Ver animación** preserva a mesma condição do simulador nos 414 exemplos. Em Chagas e hidatidose, confira **Piel intacta**, **Conjuntiva** e **Sin acceso**. **Ver la vía habitual** abre o relato geral e **Volver a mi caso** recupera a condição. Após responder em **Simular**, use **Comparar casos** para testar a mesma hipótese em outra condição do eixo. A pausa, a reprodução e o controle de tempo movem as duas animações juntas.
 
 Verificação local com `node --test tests/mapa-{predecir,comparar,digitar-ambiguos,digitar-practica,firma-pistas,ciclo-ramas,repaso}.test.mjs`. A verificação da miniatura compara o desenho em pausa independentemente da órbita e da cor. Para rever em tela, compare as três pistas de um mesmo eixo, feche os diálogos e confira a restauração da seleção no editor.
+
+## Perguntas por tema
+
+Em 13/12/2026 o criador pediu acesso, em cada tópico, às perguntas dos simulados e dos parciais, inclusive as compartilhadas. Abra **Preguntas por tema** no menu, **Preguntas** na ficha, no mapa ou em **Simular**, ou use **Personajes → Parciales**. Em tela estreita, toque em **Lista** para escolher a consigna. O simulacro de cinco perguntas continua disponível.
+
+A coleção reúne 1.070 enunciados distintos. O filtro **Solo parciales** abrange 309 com pelo menos uma referência histórica. Os 23 enunciados incompletos indicam a limitação na própria atividade. O acervo cobre os registros disponíveis, sem pretensão de reconstruir provas não documentadas. As perguntas dos documentos foram reformuladas para estudo. Os exemplos de calendário com data pertencem à prova indicada.
+
+- O inventário de 2024 tem 153 números. O de 2025 tem 103, pois 9, 12 e 76 aparecem duas vezes com perguntas diferentes. Os sufixos a e b preservam as duas ocorrências.
+- Os demais registros incluem 124 referências de relatos, contando incisos separados, 59 itens de provas anteriores e 10 das mesas recordadas de novembro e dezembro. A numeração de cada origem permanece em **Fuentes y temas relacionados**.
+- Há 100 itens do banco de estudo, 69 do simulacro com variantes e questões de vacinas, e 40 ocorrências da revisão. As 488 consignas distintas dos documentos são vinculadas pelos conceitos e pelos casos abordados. Não há PDFs ou dados de autoria no pacote.
+- O jogo contribui com 414 casos, 184 orais, 20 desenvolvimentos, 95 questões das aulas e 15 agrupamentos. A mesma pergunta aparece em 132 pares de caso e oral. Os 14 agrupamentos de provas também constam nos documentos. Cada um desses itens ocupa um único lugar na lista geral. Os filtros de origem podem se sobrepor.
+- Perguntas que pedem quantidades, momentos ou interpretações diferentes mantêm identidade própria. Uma pergunta sobre a família entra nas espécies pertinentes. As específicas de uma espécie não se propagam às demais pelo simples fato de pertencer à mesma família. Para personagens extras com apenas um vínculo geral, uma nota explica a relação.
+
+O progresso das perguntas usa uma chave local por ID. Escrever um rascunho ou pular deixa a questão pendente. Depois de comparar a resposta, **Repasar** e **La sé** registram a autoavaliação. As 596 atividades com solução do jogo permitem consultar a referência. As outras 474 dependem dos apontamentos do aluno. Nos casos e nas aulas a escolha explícita registra o resultado. No simulacro, confirmar os quatro critérios registra a conclusão. Trocar a condição do simulador não registra uma resposta. Tentativas anteriores sem registro não são inferidas. O progresso e as respostas do banco ficam neste navegador, separados das fichas, dos níveis e da conta.
+
+Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a consigna de cestodos](../../dist/mapa-mental.html?preguntas=taenia&consigna=grupo-cestodos), escreva uma resposta, revele os exemplos e marque **La sé**. Escolha *Echinococcus granulosus* e filtre por **Hechas**. Confira a mesma resposta e a referência de 2024, número 3.

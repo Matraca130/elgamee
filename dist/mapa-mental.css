@@ -233,8 +233,8 @@ body.focus header{display:none}
 #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target{
  pointer-events:stroke;stroke:transparent;stroke-width:16;vector-effect:non-scaling-stroke;cursor:pointer
 }
-#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target:hover{stroke:#beacff28;stroke-width:12}
-#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target.edge-selected{stroke:#7ef5e566;stroke-width:10;filter:drop-shadow(0 0 5px #6afae0)}
+#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target:hover{stroke:#beacff28;stroke-width:16}
+#board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target.edge-selected{stroke:#7ef5e566;stroke-width:16;filter:drop-shadow(0 0 5px #6afae0)}
 #board .leaf.no-line:before{display:none}
 #edge-actions:not([hidden])~.tools{display:none}
 #edge-actions{left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);border-color:#457f7d;z-index:4}
@@ -373,3 +373,38 @@ body.focus header{display:none}
  .node .wire-shortcut:before{display:none}
 }
 @container map (max-width:480px) and (min-height:461px){#flecha-rapida{top:92px}}
+
+/* Reconectar desde la línea o con toques. Las palabras siguen visibles
+   y la zona de captura conserva su tamaño aunque se aleje el mapa. */
+#edge-actions [data-do^=change-]{background:#153d40;color:#abffee;border:1px solid #377c76;padding:6px 12px}
+#edge-actions [data-do^=change-]:is(:hover,:focus-visible){background:#245552;color:white}
+#edge-actions:not(.changing) [data-do=select] span,#edge-actions.changing button:not([data-do=select]){display:none}
+#edge-actions.changing{flex-wrap:nowrap;max-width:min(96%,660px)}
+#edge-actions.changing output{max-width:100%;width:auto;white-space:normal;overflow-wrap:anywhere}
+#edge-actions.changing [data-do=select]{background:#ffffff12}
+#edge-actions.invalid output{color:#ffbdc8}
+#board.reconnecting,#board.reconnecting :is(.node,.title-text,#paths .edge-target){cursor:crosshair!important}
+#board.reconnecting .node button,#board.reconnecting .node .memory-point{pointer-events:none!important;visibility:hidden}
+#board.reconnecting .node .wire-shortcut{display:none}
+#board.reconnecting .node.wire-fixed{outline:2px dashed #bfaaff;outline-offset:4px}
+#board.reconnecting .node.wire-target{outline:3px solid #82f6d9;outline-offset:4px;background:#21545080}
+#board.reconnecting .node.wire-invalid{outline:2px dashed #ff93aa;outline-offset:4px}
+#board.reconnecting #paths .edge-target.wire-over{stroke:#78f7d577;stroke-width:16}
+#board.reconnecting #paths .edge-target.edge-selected{stroke:#bdabff44;filter:none}
+#board.reconnecting #paths .wire-guide{stroke-width:3;stroke-dasharray:6 5;pointer-events:none}
+#board.reconnecting:has(.wire-invalid) #paths .wire-guide{stroke:#ff93aa}
+body[data-luz=claro] #board.reconnecting .node.wire-target{outline-color:#027864;background:#bcefe4}
+body[data-luz=claro] #board.reconnecting .node.wire-fixed{outline-color:#6651a9}
+body[data-luz=claro] #board.reconnecting .node.wire-invalid{outline-color:#ad274a}
+@container map (max-width:1100px){
+ #edge-actions:not(.changing){flex-wrap:wrap;justify-content:center;max-width:min(620px,96%)}
+ #edge-actions:not(.changing) output{width:100%;max-width:100%;text-align:center;padding:2px 6px}
+}
+@container map (max-width:650px){
+ #edge-actions:not(.changing){max-width:min(360px,97%);gap:4px}
+ #edge-actions [data-do^=change-]{padding-inline:8px}
+ #edge-actions button{min-height:42px}
+}
+@media (pointer:coarse){
+ #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target{stroke-width:23}
+}

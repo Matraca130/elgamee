@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {page,rootOf,find,makeNode,readBook,impedimentoFlecha} from '../dist/mapa-modelo.js';
 import {destinoDelBoton,ubicarAtajos,opcionesCercanas,atajosDelMapa} from '../dist/mapa-atajos.js';
-import {iniciarRascunho,confirmarRascunho,respaldoEtapa} from '../dist/mapa-rascunho.js';
+import {iniciarRascunho,iniciarRamaLibre,confirmarRascunho,respaldoEtapa} from '../dist/mapa-rascunho.js';
 import {organizarClaves} from '../dist/mapa-claves.js';
 import {ordenarSecuencia} from '../dist/mapa-secuencia-modelo.js';
 
 const recargar=p=>readBook(JSON.parse(JSON.stringify({v:1,pages:[p],current:p.id}))).pages[0];
 function crear(p,n,titulo,etapa=false){
- const {padre,desde}=destinoDelBoton(p,n.id,etapa);
- return confirmarRascunho(p,iniciarRascunho(p,padre,null,desde),titulo);
+ const {padre,desde,ramaLibre}=destinoDelBoton(p,n.id,etapa);
+ const draft=ramaLibre?iniciarRamaLibre(p,padre):iniciarRascunho(p,padre,null,desde);
+ return confirmarRascunho(p,draft,titulo);
 }
 test('El + crea directamente en la palabra indicada sin usar la selección antigua',()=>{
  const p=page('Ficha'),a=crear(p,rootOf(p),'Tema A'),b=crear(p,rootOf(p),'Tema B');
@@ -49,7 +50,31 @@ test('Un ciclo antiguo con hijos sin ordenar no cambia de formato por un lote',(
  makeNode(p,tema,'Antes');
  organizarClaves(p,'Ahora','',tema.id);
  assert.equal(tema.ciclo,undefined);
- assert.equal(destinoDelBoton(p,tema.id,true),undefined);
+ const anteriores=p.nodes.map(n=>n.id);
+ const primera=crear(p,tema,'Primera',true);
+ assert.deepEqual(tema.ciclo.etapas.map(e=>e.id),[primera.id]);
+ assert.deepEqual(p.nodes.slice(0,-1).map(n=>n.id),anteriores);
+});
+test('Ciclo celular permite empezar por una rama libre y luego intercalar etapas y detalles',()=>{
+ const p=page('Ficha'),tema=crear(p,rootOf(p),'Ciclo celular');
+ const libre=crear(p,tema,'Contexto');
+ assert.equal(tema.ciclo,undefined);
+ assert.deepEqual(destinoDelBoton(p,tema.id,true),{padre:tema,desde:''});
+ const a=crear(p,tema,'A',true),b=crear(p,tema,'B',true);
+ const interna=confirmarRascunho(p,iniciarRascunho(p,a,null,''),'Interna');
+ const principal=structuredClone(tema.ciclo),subciclo=structuredClone(a.ciclo);
+ for(const padre of [tema,a,b,interna]){
+  assert.deepEqual(destinoDelBoton(p,padre.id,false),{padre,ramaLibre:true});
+  const detalle=crear(p,padre,'Detalle');
+  assert.equal(detalle.parent,padre.id);
+ }
+ assert.deepEqual(destinoDelBoton(p,a.id,true),{padre:tema,desde:a.id});
+ assert.deepEqual(destinoDelBoton(p,interna.id,true),{padre:a,desde:interna.id});
+ const q=recargar(p);
+ assert.deepEqual(find(q,tema.id).ciclo,principal);
+ assert.deepEqual(find(q,a.id).ciclo,subciclo);
+ assert.equal(find(q,libre.id).parent,tema.id);
+ assert.equal(q.secuencias,undefined);
 });
 test('Los accesos cambian de lado junto al borde o cuando otra palabra ocuparía su sitio',()=>{
  const area={left:0,right:800,top:0,bottom:600},rect={left:40,right:100,top:280,bottom:320};
@@ -144,6 +169,58 @@ test('El puntero espera sobre la palabra, cruza al menú y valida el destino al 
  eventos.menuclick({target:boton});
  assert.equal(usos.length,1);
  assert.ok(barra.hidden);
+});
+
+test('El menú del ciclo muestra + Etapa y + Rama y conserva el + propio de los grupos',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const p=page('Ficha'),tema=crear(p,rootOf(p),'Ciclo celular');
+ const eventos={},botones={},creaciones=[];
+ const receptor=nombre=>({addEventListener:(tipo,fn)=>eventos[nombre+tipo]=fn});
+ const doc={...receptor('doc'),defaultView:receptor('ventana')};
+ const board={...receptor('mapa'),ownerDocument:doc,clientWidth:800,
+  getBoundingClientRect:()=>({left:0,right:800,top:0,bottom:480})};
+ function elemento(atajo){
+  const clases=new Set();
+  return {dataset:{atajo},offsetTop:0,offsetHeight:32,closest(){return this},classList:{
+   contains:k=>clases.has(k),toggle:(k,v)=>v?clases.add(k):clases.delete(k)},
+   style:{setProperty(){},getPropertyValue(){},removeProperty(){}},
+   setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},querySelector(){return {}},querySelectorAll(){return []}};
+ }
+ const barra={...elemento(),...receptor('menu'),hidden:true,offsetWidth:270,offsetHeight:72,
+  contains:()=>false,querySelector:k=>botones[k]??=elemento(k.split('"')[1])};
+ atajosDelMapa({board,barra,page:()=>p,contexto:()=>({modo:'select'}),obstaculos:()=>[],
+  crear:destino=>creaciones.push(destino)});
+ const abrir=(n,grupo=false)=>{
+  const el={...elemento(),isConnected:true,dataset:{id:n.id},querySelector:()=>null,
+   getBoundingClientRect:()=>({left:300,right:410,top:100,bottom:144})};
+  el.classList.toggle('gv-destino',grupo);
+  eventos.mapapointerover({target:el,pointerType:'mouse'});t.mock.timers.tick(270);
+  assert.equal(barra.hidden,false);
+ };
+ const paso=botones['[data-atajo="etapa"]'],mas=botones['[data-atajo="palabra"]'];
+ abrir(tema);
+ assert.equal(paso.hidden,false);
+ assert.match(mas.innerHTML,/>Rama</);
+ assert.match(mas['aria-label'],/rama sin secuencia/);
+ eventos.menuclick({target:mas});
+ assert.deepEqual(creaciones.pop(),{padre:tema,ramaLibre:true});
+ const etapa=crear(p,tema,'Primera',true);
+ confirmarRascunho(p,iniciarRascunho(p,etapa,null,''),'Interna');
+ abrir(etapa);
+ assert.match(mas.innerHTML,/>Rama</);
+ eventos.menuclick({target:paso});
+ assert.deepEqual(creaciones.pop(),{padre:tema,desde:etapa.id});
+ abrir(etapa);
+ eventos.menuclick({target:mas});
+ assert.deepEqual(creaciones.pop(),{padre:etapa,ramaLibre:true});
+ abrir(tema,true);
+ assert.doesNotMatch(mas.innerHTML,/>Rama</);
+ assert.match(botones['.atajos-opciones'].innerHTML,/data-atajo="rama"/);
+ eventos.menuclick({target:mas});
+ assert.deepEqual(creaciones.pop(),{padre:tema,noGrupo:true});
+ abrir(tema,true);
+ eventos.menuclick({target:elemento('rama')});
+ assert.deepEqual(creaciones.pop(),{padre:tema,ramaLibre:true});
 });
 
 test('Al borde del mapa las esquinas dejan visibles las otras palabras marcadas y la rama',()=>{

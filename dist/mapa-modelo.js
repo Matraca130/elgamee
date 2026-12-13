@@ -1,9 +1,11 @@
+import {camposLaminas} from './mapa-laminas-nodo.js';
 import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
 import {leerErrorInicial} from './mapa-errores.js';
 import {limpiarPares} from './mapa-pares.js';
 import {leerTamano} from './mapa-tamano.js?v=essencial-1';
 import {normalizarPuntos} from './mapa-puntos-libres-modelo.js';
+import {normalizarExplicaciones} from './mapa-explicaciones-modelo.js?v=dictado-1';
 import {personajesEstudio} from './personajes-estudio.js';
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
@@ -129,6 +131,10 @@ export function removeBranch(p,id){
   p.olvidos=p.olvidos.filter(o=>!ids.has(o.topic));
   if(!p.olvidos.length)delete p.olvidos;
  }
+ if(p.explicaciones){
+  p.explicaciones=p.explicaciones.filter(e=>!ids.has(e.nodo));
+  if(!p.explicaciones.length)delete p.explicaciones;
+ }
 }
 // A rota pertence à conexão que chega ao nó ou ao elo entre dois nós.
 // O automático não grava campos novos em mapas antigos.
@@ -179,7 +185,7 @@ export function copyBranch(from,id,to,parent){
  const source=from.nodes.filter(n=>ids.has(n.id));
  const links=from.links.slice();
  for(const n of source){
-  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route),...camposTexto(n)});
+  const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route),...camposTexto(n),...camposLaminas(n)});
   // A marca pertence à ligação com o pai, não à palavra isolada.
   if(n.agrupado===true&&fork.has(n.parent))ent.agrupado=true;
   if(n.errorInicial)ent.errorInicial={...n.errorInicial};
@@ -191,6 +197,10 @@ export function copyBranch(from,id,to,parent){
  }
  const trechos=[...trechosDaSequencia(from,ids)];
  for(const trecho of trechos)(to.secuencias??=[]).push({id:uid(),ids:trecho.map(id=>fork.get(id).id)});
+ // Tomar una instantánea porque el destino puede ser la misma página.
+ for(const e of from.explicaciones?.filter(e=>fork.has(e.nodo))??[]){
+  (to.explicaciones??=[]).push({id:uid(),texto:e.texto,nodo:fork.get(e.nodo).id});
+ }
  for(const n of source){
   const ent=fork.get(n.id);
   if(n.ciclo)ent.ciclo=remapCiclo(n.ciclo,key=>fork.get(key).id);
@@ -218,6 +228,10 @@ export function copyPage(src,name,mode){
   out.links=out.links.map(link=>enlaceManual(ids.get(link.a),ids.get(link.b),link));
   if(src.secuencias)out.secuencias=src.secuencias.map(s=>({id:uid(),ids:s.ids.map(id=>ids.get(id))}));
   for(const punto of out.puntosLibres??[])punto.id=uid();
+  for(const e of out.explicaciones??[]){
+   e.id=uid();
+   if(e.nodo!==undefined)e.nodo=ids.get(e.nodo);
+  }
   rootOf(out).title=name;
   Object.assign(out,freshMemory(),{explanation:''});
   return out;
@@ -318,7 +332,7 @@ export function readBook(data){
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
    return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{}),
-    ...(i&&n.agrupado===true?{agrupado:true}:{}),...camposTexto(n)};
+    ...(i&&n.agrupado===true?{agrupado:true}:{}),...camposTexto(n),...camposLaminas(n)};
   });
   // El destino puede venir después del origen. Una referencia inválida
   // nunca descarta el intento inicial ni la corrección ya escrita.
@@ -391,10 +405,12 @@ export function readBook(data){
    olvidos.push({topic,text});
   }
   const puntosLibres=normalizarPuntos(p.puntosLibres);
+  const explicaciones=normalizarExplicaciones(p.explicaciones,nodes);
   const tipo=fichasValidas.has(p.personaje)?{personaje:p.personaje}:p.libre===true?{libre:true}:{};
   return {id:key(p.id),...tipo,explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
    memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),
-   ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{}),...(puntosLibres.length?{puntosLibres}:{})};
+   ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{}),...(puntosLibres.length?{puntosLibres}:{}),
+   ...(explicaciones.length?{explicaciones}:{})};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  const repaso=readRepaso(data.repaso);

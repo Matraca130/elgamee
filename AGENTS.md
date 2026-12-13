@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+No [banco de perguntas por tema](docs/decisoes/mapa-mental.md#perguntas-por-tema), vincule cada consigna a todos os temas pertinentes e conserve as fontes, a identidade e a marca de estudo ao reunir repetições. Preserve variantes com exigências diferentes e identifique enunciados incompletos.
+
 Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres) sem conta e sem ficha prévia. Use o ID para abrir o mapa. Um título igual ao de uma espécie ou ao de outro mapa livre não cria vínculos.
 
 Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.

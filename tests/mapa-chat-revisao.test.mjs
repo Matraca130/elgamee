@@ -4,13 +4,13 @@ import {setImmediate as turno} from 'node:timers/promises';
 import {abrirChat} from '../dist/mapa-chat.js';
 import {page} from '../dist/mapa-modelo.js';
 
-function revisar(t,{modelo,openai,voz,esSitio=false,consulta=false,fetch}={}){
+function revisar(t,{modelo,openai,voz,esSitio=false,consulta=false,fetch,textoPropio}={}){
  const campos={},eventos={};
  const dialog={
   setAttribute(){},showModal(){this.open=true},remove(){},
   querySelector(selector){
    const nombre=selector.match(/data-mc="([^"]+)"/)?.[1]??selector;
-   return campos[nombre]??={value:'',textContent:'',dataset:{},after(){},scrollIntoView(){},select(){},focus(){},
+   return campos[nombre]??={value:'',textContent:'',dataset:{},after(){},scrollIntoView(){},select(){this.seleccion=this.value},focus(){},
     add(opt){if(!this.value)this.value=opt.value},click(){return this.onclick({preventDefault(){}})},
     setAttribute(){},getAttribute(){},querySelector:()=>({})};
   }
@@ -26,7 +26,7 @@ function revisar(t,{modelo,openai,voz,esSitio=false,consulta=false,fetch}={}){
   t.after(()=>old?Object.defineProperty(globalThis,k,old):delete globalThis[k]);
  }
  abrirChat({pageId:'prueba',page:page('Ensayo'),title:'Ensayo',all:'Ensayo — Una nota.',
-  review:consulta?undefined:'Mi explicación y un fragmento de los apuntes.'});
+  explicaciones:textoPropio!==undefined,review:consulta?undefined:textoPropio??'Mi explicación y un fragmento de los apuntes.'});
  t.after(()=>dialog.onclose());
  return Object.assign(campos,{eventos});
 }
@@ -35,6 +35,7 @@ test('Mi ChatGPT es la primera opción y no consulta la IA del navegador ni incl
  let llamadas=0;
  const ui=revisar(t,{modelo:{availability:async()=>{llamadas++;return 'available'},create(){}}});
  assert.equal(ui.motor.value,'chatgpt');
+ assert.match(ui.question.value,/PDF/);
  assert.match(ui.status.textContent,/sin enviar/);
  assert.equal(ui.copiado,undefined);
  ui.send.onclick();
@@ -44,6 +45,83 @@ test('Mi ChatGPT es la primera opción y no consulta la IA del navegador ni incl
  assert.match(ui.copiado,/Mi explicación/);
  assert.equal(ui.status.dataset.review,'pending');
  assert.match(ui.status.textContent,/Pegalo en ChatGPT/);
+});
+
+test('las explicaciones muestran el pedido completo sin micrófono ni envío automático',async t=>{
+ const mensajes=[],textoPropio='Palabra 1\nMi primera idea.\n\nPunto 2\nMi segunda idea.';
+ let grabaciones=0;
+ const ui=revisar(t,{textoPropio,voz:class{start(){grabaciones++}abort(){}},
+  openai:{sendFollowUpMessage:async m=>mensajes.push(m)}});
+ assert.equal(ui.preview.open,true);
+ assert.match(ui.question.value,/en conjunto/);
+ assert.match(ui.question.value,/qué faltó/);
+ assert.match(ui.question.value,/corregir/);
+ assert.doesNotMatch(ui.intro.textContent+ui.message.value,/PDF|Una nota/);
+ assert.equal(ui.message.value,ui.question.value+'\n\n'+textoPropio);
+ assert.equal(grabaciones,0);
+ assert.equal(ui.copiado,undefined);
+ assert.deepEqual(mensajes,[]);
+ ui.question.value='Explicame qué faltó.';ui.question.oninput();
+ assert.equal(ui.message.value,'Explicame qué faltó.\n\n'+textoPropio);
+ ui.send.onclick();
+ await turno();
+ assert.deepEqual(mensajes,[{prompt:ui.message.value}]);
+});
+
+test('Copiar todo conserva hasta la última palabra incluso si se supera el límite de escritorio',async t=>{
+ const textoPropio='Observaciones\n'+'á'.repeat(64001)+'\nÚltimo punto.';
+ const ui=revisar(t,{textoPropio});
+ await ui.copyAll.click();
+ assert.equal(ui.copiado,ui.question.value+'\n\n'+textoPropio);
+ assert.equal(ui.copiado,ui.message.value);
+ assert.equal(ui.open.href,'https://chatgpt.com/');
+ navigator.clipboard.writeText=async()=>{throw Error('Bloqueado')};
+ ui.preview.open=false;
+ await ui.copyAll.click();
+ assert.equal(ui.preview.open,true);
+ assert.equal(ui.message.seleccion,ui.copiado);
+ assert.match(ui.status.textContent,/seleccionado/);
+});
+
+test('un contexto largo se envía completo a la conversación sin reemplazar el pedido del complemento',async t=>{
+ const textoPropio='a'.repeat(20001)+' Fin.',metodos=[],mensajes=[];
+ const ui=revisar(t,{textoPropio,esSitio:true,openai:{sendFollowUpMessage:async m=>mensajes.push(m)},
+  fetch:async(url,opts)=>{metodos.push(opts.method);return Response.json({thread:null})}});
+ await turno();
+ assert.deepEqual(metodos,['GET']);
+ ui.send.onclick();
+ await turno();
+ assert.deepEqual(metodos,['GET']);
+ assert.deepEqual(mensajes,[{prompt:ui.question.value+'\n\n'+textoPropio}]);
+});
+
+test('la IA del navegador recibe solo las explicaciones y la vista previa sigue disponible al terminar',async t=>{
+ let datos;
+ const textoPropio='Fase S\nMi explicación.\n\nPunto 2\nMi conclusión.';
+ const ui=revisar(t,{textoPropio,modelo:{availability:async()=>'available',create:async()=>({
+  prompt:async entrada=>{datos=JSON.parse(entrada);return 'Revisión de ambas ideas.'},destroy(){}
+ })}});
+ const pregunta=ui.question.value;
+ ui.motor.value='browser';ui.motor.onchange();ui.send.onclick();
+ await turno();
+ assert.deepEqual(datos,{apuntes:textoPropio,pregunta,turnoAnterior:''});
+ assert.equal(ui.status.dataset.review,'ok');
+ await ui.copyAll.click();
+ assert.equal(ui.copiado,pregunta+'\n\n'+textoPropio);
+});
+
+test('si el navegador no tiene espacio, conserva la explicación completa para copiar',async t=>{
+ const textoPropio='Una idea. Otra idea.';
+ const ui=revisar(t,{textoPropio,modelo:{availability:async()=>'available',create:async()=>({
+  contextWindow:10,measureContextUsage:async()=>11,destroy(){}
+ })}});
+ ui.motor.value='browser';ui.motor.onchange();ui.send.onclick();
+ await turno();
+ assert.equal(ui.status.dataset.review,'error');
+ assert.match(ui.status.textContent,/espacio/);
+ assert.equal(ui.copiado,undefined);
+ await ui.copyAll.click();
+ assert.equal(ui.copiado,ui.question.value+'\n\n'+textoPropio);
 });
 
 test('La IA del navegador se elige expresamente y avisa si falta',async t=>{

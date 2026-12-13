@@ -15,13 +15,13 @@ export const repasos={
   ],
   escenas:[
    {nombre:'Vinchuca',titulo:'Las heces transmiten el parásito',texto:'El epimastigota se multiplica en el intestino de la vinchuca. En sus heces sale el tripomastigota metacíclico, que entra por piel lesionada o mucosas.',
-    pregunta:'¿Qué forma infecta al humano y cómo llega a la piel?',respuesta:'La vinchuca deposita tripomastigotas metacíclicos en las heces cerca de la picadura. Entran por la lesión o por mucosas.'},
+    pregunta:'Se atribuye el contagio a la saliva de la vinchuca. Corregí la afirmación e indicá qué forma se multiplica en el vector y cuál ingresa al humano.',respuesta:'El epimastigota se divide en el intestino de la vinchuca. El tripomastigota metacíclico sale en las heces y puede entrar por la herida de la picadura o por una mucosa, como la conjuntiva.'},
    {nombre:'Formas',titulo:'Una forma se divide y otra circula',texto:'En la célula del mamífero, el amastigota se multiplica. Luego se diferencia en tripomastigota, que pasa a la sangre e invade otras células.',
-    pregunta:'¿Cuál de las dos formas humanas se multiplica y dónde?',respuesta:'El amastigota se divide dentro de las células. El tripomastigota circula en sangre sin dividirse y puede infectar a otra vinchuca.'},
+    pregunta:'En sangre se observan formas flageladas y en miocardio, nidos intracelulares. Identificá ambas y explicá cuál permite que continúe el ciclo en el vector.',respuesta:'El amastigota se multiplica en los miocitos. Se diferencia en tripomastigota, que circula sin dividirse. La vinchuca ingiere este último al alimentarse y en su intestino aparecen epimastigotas.'},
    {nombre:'Fases',titulo:'La parasitemia cambia el diagnóstico',texto:'En la fase aguda hay más parásitos en sangre y se usan métodos directos. En la crónica, la parasitemia es baja e intermitente. Dos serologías diferentes reactivas confirman la infección.',
-    pregunta:'¿Cómo confirmás cada fase? ¿Qué hacés si las serologías discrepan?',respuesta:'Aguda, búsqueda directa en sangre, por ejemplo con Strout. Crónica, dos serologías distintas, como ELISA y HAI. Si discrepan, se usa una tercera técnica.'},
+    pregunta:'Un paciente consulta semanas después de una exposición y otro, veinte años después. Compará el diagnóstico y resolvé una discordancia serológica en el segundo.',respuesta:'En la fase aguda la parasitemia alta favorece el examen directo en sangre, como Strout. En la crónica es baja e intermitente. Se usan dos serologías distintas, por ejemplo ELISA y HAI. Si discrepan, se recurre a una tercera técnica.'},
    {nombre:'Congénito',titulo:'Un negativo inicial no alcanza',texto:'En el recién nacido expuesto se busca el parásito por micrométodo o su ADN por PCR validada. Si el resultado es negativo, se hacen dos pruebas serológicas desde los 10 meses.',
-    pregunta:'¿Por qué no alcanza una IgG positiva al nacer? ¿Cómo seguís un directo negativo?',respuesta:'La IgG materna cruza la placenta. Si el estudio inicial es negativo, el algoritmo argentino indica serología por dos técnicas a partir de los 10 meses.'}
+    pregunta:'Una madre tiene Chagas confirmado. Su bebé está asintomático, con IgG positiva y micrométodo negativo al nacer. ¿Qué podés concluir y cómo completás el estudio en Argentina?',respuesta:'La IgG puede ser materna y un directo negativo inicial no excluye transmisión. El diagnóstico temprano busca el parásito o su ADN por PCR validada. Si es negativo, se indican dos técnicas serológicas a partir de los 10 meses.'}
   ]
  },
  hidatidosis:{
@@ -34,13 +34,13 @@ export const repasos={
   ],
   escenas:[
    {nombre:'Perro',titulo:'El perro alberga al adulto',texto:'El perro es el hospedador definitivo. En su intestino delgado vive el adulto de pocos segmentos. Los huevos salen con las heces y contaminan el ambiente.',
-    pregunta:'¿Qué estadio vive en el perro y qué forma elimina?',respuesta:'El adulto vive en el intestino delgado del perro. Los huevos que elimina con las heces ya son infectantes para los hospedadores intermediarios.'},
+    pregunta:'En un campo con ovejas y perros se detecta un caso humano. Asigná a cada hospedador su papel y explicá cuál contamina el ambiente y con qué estadio.',respuesta:'El perro es definitivo. El adulto intestinal libera huevos que salen con las heces. La oveja es intermediaria habitual y el humano, intermediario accidental. Ambos albergan hidátides en tejidos.'},
    {nombre:'Ingreso',titulo:'El humano ingiere huevos',texto:'La oveja es intermediaria y el humano es intermediario accidental. Tras ingerir el huevo, se libera la oncosfera de seis ganchos. Atraviesa el intestino y llega sobre todo al hígado o al pulmón.',
-    pregunta:'¿Qué ingiere el humano y qué estructura atraviesa el intestino?',respuesta:'Ingiere huevos en agua, alimentos o manos contaminadas. La oncosfera atraviesa la pared intestinal y en los órganos se desarrolla el quiste hidatídico.'},
+    pregunta:'Una persona con un quiste hepático nunca comió achuras. Explicá la exposición que importa y el recorrido de la forma que llega al hígado.',respuesta:'La persona ingiere huevos procedentes de heces de cánidos, por ejemplo en agua o verduras contaminadas. En el intestino se libera la oncosfera de seis ganchos. Atraviesa la pared, llega por vía portal al hígado y forma la hidátide.'},
    {nombre:'Quiste',titulo:'El quiste fértil cierra el ciclo',texto:'La capa germinal forma cápsulas prolígeras con protoescólices. Cuando el perro come vísceras ovinas con quistes fértiles, los protoescólices dan origen a adultos.',
-    pregunta:'¿Qué diferencia hay entre la forma que infecta al perro y la que infecta al humano?',respuesta:'El perro ingiere protoescólices dentro de quistes fértiles en las vísceras. El humano ingiere huevos y desarrolla la fase larvaria en los tejidos.'},
+    pregunta:'Dos ovejas tienen hidátides, pero solo una contiene protoescólices viables. ¿Qué estructura los origina y por qué importa para el retorno al perro?',respuesta:'La capa germinal da origen a cápsulas prolígeras donde se forman los protoescólices. Solo el quiste fértil con protoescólices viables puede originar adultos intestinales en el perro que ingiere esa víscera.'},
    {nombre:'Diagnóstico',titulo:'Buscá el quiste en el órgano',texto:'La ecografía es el estudio de elección para el quiste hepático. La serología puede apoyar el diagnóstico. Un resultado negativo por sí solo no lo descarta.',
-    pregunta:'¿Por qué un examen de materia fecal humana no sirve para buscar los huevos?',respuesta:'El humano aloja la fase larvaria en tejidos y no elimina huevos. Ante sospecha de hidatidosis hepática se prioriza la ecografía, con serología de apoyo.'}
+    pregunta:'La ecografía hepática muestra un quiste con vesículas hijas. La serología y el coproparasitológico son negativos. Explicá el valor de cada dato.',respuesta:'La imagen orienta a hidatidosis y permite caracterizar el quiste. La sensibilidad serológica varía y un negativo no la excluye. El humano alberga la fase larvaria, de modo que no se esperan huevos en sus heces.'}
   ]
  }
 };
