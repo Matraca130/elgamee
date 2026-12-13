@@ -5,7 +5,7 @@ import {projetarNos} from './mapa-tutor-projecao.js?v=percurso-1';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
 // botón Agregar puede entregar un plan al historial del mapa.
-export function previaProativa({caixa,page,aceitar,descartar}){
+export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
  const bloco=caixa.querySelector('.tu-idea'),arvore=bloco.querySelector('.tu-arbol');
  const incorporar=bloco.querySelector('.tu-incorporar'),omitir=bloco.querySelector('.tu-omitir');
  const detalle=bloco.querySelector('details'),notas=detalle.querySelector('div'),motivo=bloco.querySelector('p');
@@ -24,7 +24,7 @@ export function previaProativa({caixa,page,aceitar,descartar}){
  }
  function mostrar(pedido,explicita){
   limpar();
-  const pagina=page(),s=explicita||sugerirEstudio(pagina,pedido);
+  const pagina=page(),s=explicita||sugerirEstudio(pagina,pedido,paginas());
   if(!s)return;
   const seleccion=seleccionNodos(page,s.acoes);
   if(!seleccion)return;
@@ -58,10 +58,18 @@ export function previaProativa({caixa,page,aceitar,descartar}){
   motivo.textContent=s.motivo;motivo.hidden=!pedido.vacunas||!!explicita;
   detalle.open=false;
   const linhas=svg('svg');linhas.setAttribute('aria-hidden','true');camada.append(linhas);
-  const titulos=new Map(pagina.nodes.map(n=>[n.id,n.title])),niveis=new Map();
+  const existentes=new Map(pagina.nodes.map(n=>[n.id,n])),titulos=new Map(),niveis=new Map();
+  function ruta(id){
+   if(titulos.has(id))return titulos.get(id);
+   const camino=[];
+   for(let n=existentes.get(id);n;n=existentes.get(n.parent))camino.unshift(n.title);
+   const texto=camino.join(' › ');
+   titulos.set(id,texto);
+   return texto;
+  }
   let anterior;
   for(const [i,a] of s.acoes.entries()){
-   const titulo=a.titulo,origem=titulos.get(a.pai),nivel=niveis.get(a.pai)||0;
+   const titulo=a.titulo,origem=ruta(a.pai),nivel=niveis.get(a.pai)||0;
    const botao=()=>{
     const b=document.createElement('button');
     b.type='button';b.className='tu-borrador';
@@ -82,14 +90,14 @@ export function previaProativa({caixa,page,aceitar,descartar}){
    if(!nivel&&anterior!==a.pai){
     anterior=a.pai;
     const pai=document.createElement('small');
-    pai.textContent='En '+origem;arvore.append(pai);
+    pai.textContent='En '+origem.split(' › ').slice(-2).join(' › ');pai.title=origem;arvore.append(pai);
    }
    const compacto=botao();
    compacto.style.marginLeft=(Math.min(nivel,4)*12+9)+'px';
    compacto.style.setProperty?.('--sangria',compacto.style.marginLeft);
    arvore.append(compacto);
    modelo.elementos.push({no,compacto,linha});
-   if(a.ref){titulos.set(a.ref,titulo);niveis.set(a.ref,nivel+1)}
+   if(a.ref){titulos.set(a.ref,origem+' › '+titulo);niveis.set(a.ref,nivel+1)}
   }
   actualizar();
   bloco.hidden=false;arvore.hidden=false;

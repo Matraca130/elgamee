@@ -7,6 +7,7 @@ import {guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {alternarEsencial,leerTamano,tamanoVisible} from './mapa-tamano.js?v=essencial-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 import {limpiarPares} from './mapa-pares.js';
+import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {progreso} from './mapa-estudio.js?v=dictado-1';
 
 // Los módulos compartidos de agrupación e importación emiten mensajes
@@ -131,6 +132,8 @@ function simular(p,operacoes){
     conferirNome(p,pai.id,titulo);
     const grupo=conservarGrupo(p,pai);
     const novo=makeNode(p,pai,titulo,nota,{icon:'spark',...(grupo?{agrupado:true}:{})});
+    const eje=!pai.parent&&categoriaTitulo(titulo);
+    if(eje)novo.ejeEstudio=eje;
     registrar(o.ref,novo);
     incluir(novo,'Crear '+caminho(novo)+(nota?' con la nota “'+nota+'”':''));
     break;
