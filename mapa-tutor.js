@@ -1,3 +1,4 @@
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js';
 import {icon} from './mapa-icones.js';
 import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=compacto-1';
 export {posicaoTutor};
@@ -62,6 +63,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    <button class="tu-inteira">Leer todo</button>
    <button class="tu-origem" aria-haspopup="dialog"></button>
    <button class="tu-pdf">${icon('book')}<span></span></button>
+   <button class="tu-calendario" hidden>Calendario argentino · 2026</button>
    <button class="tu-tema" aria-label="Elegir el tema del tutor" title="Elegir tema"></button>
 
   </div>
@@ -101,7 +103,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    agendar(id,0,0,null,{direto:true});
   }});
  function mostrarMotor(msg){
-  const local=turno?.q?'Banco':turno?.fonte?'PDF':'Local';
+  const local=turno?.vacunas&&!turno.vacunas.extra&&!turno.vacunas.fuera?'Argentina 2026':turno?.q?'Banco':turno?.fonte?'PDF':'Local';
   const label=msg||problema||(pedido?'ChatGPT pensando…':sessao&&!plano?'Conectando…':
    plano?(turno?.rotulo==='ChatGPT'?'ChatGPT respondió':'ChatGPT conectado'):'ChatGPT desconectado');
   edicao?.conexao(msg||problema);
@@ -169,7 +171,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
     anterior=lerMudanca(page()).estado;
     for(const id of volta.usadas)usadas.add(id);
     // Retomar na mesma aba não repete a consulta que já terminou.
-    agendar(no.id,0,volta.vez,null,{direto:true,volta});
+    agendar(no.id,0,volta.vez,null,{direto:true,volta,pedidoVacunal:volta.pedidoVacunal});
     if(volta.ligado){autorizado=true;conectar()}
     return;
    }
@@ -323,6 +325,17 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!valor)return;
   campo.value='';forcado=true;recolhido=false;mostrarPainel();
   if(!explicar&&querEditarMapa(valor)){abrirEdicao(valor);return}
+  const accion=pedidoVacunas(valor,t.vacunas);
+  if(accion){
+   pararPedido();
+   const camino=caminhoTutor(page(),t.no);
+   const opcion=practicaVacunas([...camino,{title:valor,pedido:true}]);
+   Object.assign(t,opcion,{tema:'vacunas',falas:[{de:'Vos',texto:valor}],pistas:0,vez:0,
+    lacuna:null,anterior:null,pendente:null,respondido:accion!=='inicio',pendenteIA:accion,pedidoVacunal:valor});
+   if(accion==='explicar')t.pergunta=valor;
+   referencias(t);escreverBalao(t,t.pergunta);carregarFonte(t);
+   return;
+  }
   t.falas.push({de:'Vos',texto:valor});t.respondido=true;
   perguntar(explicar||querExplicacao(valor)?'explicar':'resposta',true);
  }
@@ -377,16 +390,24 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  async function buscarFonte(t,retomando){
   aguarda?.abort();
   const controle=aguarda=new AbortController();
-  const fontes=docs(t.tema?tituloPDF(t.tema):page().nodes[0].title);
+  const fontes=[...docs(t.tema?tituloPDF(t.tema):page().nodes[0].title)];
+  // Si la vacuna está en la ficha de un virus, puede estar documentada
+  // en su capítulo además de en el módulo de inmunoprofilaxis.
+  if(t.vacunas&&!t.pedidoVacunal&&page().nodes[0].id!==t.no.id){
+   const temaRaiz=temaTutor(page());
+   if(temaRaiz&&temaRaiz!=='vacunas'){
+    for(const d of docs(tituloPDF(temaRaiz)))if(!fontes.some(a=>a.id===d.id))fontes.push(d);
+   }
+  }
   t.fonte=null;fonte.hidden=true;
   fonte.querySelector('p').textContent='';fonte.querySelector('a').removeAttribute('href');
   const b=el('pdf'),legenda=b.querySelector('span');
   b.disabled=true;legenda.textContent=fontes.length?'Buscando…':'Conectar PDF';
   try{
-   const hit=await fonteTutor(fontes,page(),t.no,t.tema,t.q,controle.signal);
+   const hit=await fonteTutor(fontes,page(),t.no,t.tema,t.q,controle.signal,t.vacunas);
    if(!valido(t)||controle.signal.aborted)return;
    t.fonte=hit;
-   if(!t.q&&!t.respondido&&!retomando){
+   if(!t.q&&!t.vacunas&&!t.respondido&&!retomando){
     t.lacuna=lacunaPDF(hit,t.no,t.vez);
     t.pergunta=t.lacuna?.texto||perguntaLivre(t.no,t.vez);
     escreverBalao(t,perguntaDoNo(t));
@@ -401,7 +422,8 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const {tema,total,q,falhou}=t;
   el('tema').textContent=(tema?nombreTema(tema):'Tema libre')+(total?' · '+total:'');
   el('tema').title='Cambiar de tema · '+el('tema').textContent;
-  el('origem').textContent=q?origemTutor(q):falhou?'Reintentar abrir el banco':'';
+  el('calendario').hidden=!t.vacunas;
+  el('origem').textContent=q?(t.vacunas?'Original · ':'')+origemTutor(q):falhou?'Reintentar abrir el banco':'';
   el('origem').hidden=!q&&!falhou;
   el('origem').title=q?'Abrir la pregunta completa en el banco':'Volver a intentar';
   el('pista').textContent='Pista';el('fixar').disabled=false;
@@ -439,20 +461,25 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    indice=roteiro.findIndex(o=>o.id===no.id);
    tema=roteiro[indice]?.tema??tema;
   }else{roteiro=[];indice=-1}
-  const params={p,no,tema,banco,usadas:vez?usadas:new Set(),marca};
+  if(op.pedidoVacunal)tema='vacunas';
+  const params={p,no,tema,banco,vez,usadas:vez?usadas:new Set(),marca};
   let opcao=escolherPergunta(params);
   const especifica=op.volta?banco.find(q=>q.id===op.volta.q):!vez&&roteiro[indice]?.questao;
-  if(especifica)opcao={...escolherPergunta({...params,banco:[especifica],usadas:new Set()}),total:opcao.total};
-  if(!opcao.q&&opcao.total){usadas.clear();opcao=escolherPergunta(params)}
+  if(especifica&&!opcao.vacunas){
+   const candidata=escolherPergunta({...params,banco:[especifica],usadas:new Set()});
+   if(candidata.q)opcao={...candidata,total:opcao.total};
+  }
+  if(op.pedidoVacunal)opcao=practicaVacunas([...caminhoTutor(p,no),{title:op.pedidoVacunal,pedido:true}],banco,vez,usadas);
+  if(!opcao.q&&opcao.total&&vez){usadas.clear();opcao=escolherPergunta(params)}
   const {q}=opcao;
-  if(!no.parent&&!selecionado()&&!op.direto&&!geral.checked&&!vez)no=ramoDaPergunta(p,opcao,visivel);
+  if(!opcao.vacunas&&!no.parent&&!selecionado()&&!op.direto&&!geral.checked&&!vez)no=ramoDaPergunta(p,opcao,visivel);
   if(q)usadas.add(q.id);
   const t=turno={...opcao,no,falhou,anterior:contexto?.tema===tema?contexto:undefined,pagina:p.id,titulo:no.title,tema,vez,
-   pergunta:q?.pregunta||perguntaLivre(no,vez),falas:[],pistas:0,pendenteIA:'inicio',
+   pedidoVacunal:op.pedidoVacunal,pergunta:opcao.pergunta||q?.pregunta||perguntaLivre(no,vez),falas:[],pistas:0,pendenteIA:'inicio',
    panorama:geral.checked?panoramaTutor(p,roteiro,ordem.value):undefined};
   if(op.volta){
    Object.assign(t,op.volta.conversa,{pendenteIA:null});
-   if(!op.volta.q)t.q=undefined;
+   t.q=especifica||undefined;
   }
   recolhido=!!op.volta?.recolhido;forcado=!!(op.direto||op.priorizar);
   referencias(t);mostrarRoteiro(p,t);
@@ -491,11 +518,17 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
     if(!atual()||!parcial.trim())return;
     renovar();
     if(!iniciou){iniciou=true;mostrarMotor('ChatGPT escribiendo…')}
+    if(t.vacunas&&acao==='inicio')return;
     texto.textContent=parcial.trim().slice(0,1200);
    }}),80000);
    if(!atual())return;
    const curto=resposta.trim().slice(0,1200);
    if(!curto)throw Error('ChatGPT no envió una respuesta.');
+   if(acao==='inicio'&&t.vacunas&&!t.vacunas.variantes.includes(curto)){
+    t.pendenteIA=null;
+    escreverBalao(t,t.pergunta);
+    return;
+   }
    if(acao==='inicio')t.perguntaVisivel=curto;
    t.pendenteIA=null;
    fala(t,'ChatGPT',curto);
@@ -628,7 +661,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  el('outra').onclick=()=>{
   if(!valido(turno))return;
   if(turno.q)usadas.add(turno.q.id);
-  agendar(turno.no.id,0,turno.vez+1);
+  agendar(turno.no.id,0,turno.vez+1,null,{pedidoVacunal:turno.pedidoVacunal});
  };
  el('origem').onclick=()=>{if(valido(turno))turno.q?abrirBanco(turno.tema,'',turno.q.id):agendar(turno.no.id)};
  el('tema').onclick=assunto;
@@ -637,9 +670,17 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   fonte.querySelector('strong').textContent=titulo;
   fonte.querySelector('p').textContent=conteudo;
   const a=fonte.querySelector('a');a.hidden=!link;
+  a.textContent='Abrir página del PDF';
   if(link)a.href=link;else a.removeAttribute('href');
   fonte.scrollTop=0;posicionar();
  }
+ el('calendario').onclick=()=>{
+  if(!valido(turno)||!turno.vacunas)return;
+  const v=turno.vacunas;
+  const contenido=v.calendario.map(f=>f.nombre+' · '+f.esquema).join('\n\n');
+  detalhe('Argentina 2026 · Ministerio de Salud',contenido||'Consultá el calendario nacional y el apunte de la cursada.',v.enlace);
+  fonte.querySelector('a').textContent='Abrir fuente oficial';
+ };
  el('pdf').onclick=()=>{
   if(!valido(turno))return;
   const hit=turno.fonte;
@@ -716,7 +757,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  function capturar(){
   if(!ativo||!valido(turno))return null;
   const {no,q,vez,pergunta,perguntaVisivel,exibido,rotulo,pistas,respondido,falas,lacuna}=turno;
-  return {no:no.id,q:q?.id,vez,temaManual,recolhido,usadas:[...usadas],ligado:!!plano&&autorizado,
+  return {no:no.id,q:q?.id,vez,temaManual,pedidoVacunal:turno.pedidoVacunal,recolhido,usadas:[...usadas],ligado:!!plano&&autorizado,
    hover:hover.checked,geral:geral.checked,ordem:ordem.value,
    conversa:{pergunta,perguntaVisivel,exibido,rotulo,pistas,respondido,falas,lacuna}};
  }

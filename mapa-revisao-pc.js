@@ -462,7 +462,10 @@ function servidorTutor({canal,signal,plano,sair,atividade}){
   tarefa={id,controle};
   try{
    let enviados=0;
-   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta:instrucoesTutor(acao),contexto,acao,tutor:true,signal:s,parcial:trecho=>{
+   // Solo se elige entre instrucciones locales, nunca se ejecuta texto recibido.
+   let vacunas=false;
+   try{vacunas=JSON.parse(contexto)?.calendario?.pais==='Argentina'}catch{}
+   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta:instrucoesTutor(acao,vacunas),contexto,acao,tutor:true,signal:s,parcial:trecho=>{
     if(s.aborted||trecho.length<=enviados)return;
     renovar();canal.postMessage({id,delta:trecho.slice(enviados)});enviados=trecho.length;
    }}),75000);
