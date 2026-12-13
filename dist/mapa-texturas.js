@@ -1,9 +1,9 @@
-import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=solar-2';
-import {pintarDisco} from './mapa-galaxias-espirales.js?v=aneis-1';
+import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=volume-1';
+import {pintarDisco} from './mapa-galaxias-espirales.js?v=volume-1';
 
 // El giro se aplica al disco completo. La inclinación queda en la moldura.
 const espiral={semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
-const hermana={semente:7,bracos:4,volta:-3.21,nevoa:'#6d47ba',gas:'#aca5ff',centro:'#ffb680'};
+const hermana={semente:7,forma:'barrada',bracos:2,volta:-3.21,nevoa:'#a45848',gas:'#ffbb77',centro:'#ffe2ad'};
 
 function pintarGalaxia(ctx,disco){
  const escala=ctx.canvas.width/300;
@@ -17,27 +17,40 @@ function pintarGalaxia(ctx,disco){
  ctx.fillStyle=borda;ctx.fillRect(-150,-150,300,300);
 }
 
-function pintar(ctx,tipo,disco){
+function pintar(ctx,tipo,disco,u=0,v=0){
  const r=ctx.canvas.width/2;
  switch(tipo){
-  case 'sistema':return sistemaSolar(ctx,r,r,r*.87,-.32,32);
-  case 'planetas':return sistemaExterior(ctx,r);
+  case 'sistema':return sistemaSolar(ctx,r,r,r*.87,-.32,32,u,v);
+  case 'planetas':return sistemaExterior(ctx,r,u,v);
   case 'espiral':return pintarGalaxia(ctx,espiral);
   case 'hermana':return pintarGalaxia(ctx,hermana);
   case 'disco':return pintarGalaxia(ctx,disco);
  }
 }
 
-// Un único trabajador prepara los seis fondos en serie y libera los mapas
-// de bits después de entregarlos. No recibe coordenadas del mouse ni del mapa.
+// Las texturas iniciales se pintan una vez. Para una vista interactiva se
+// reutiliza el lienzo de cada sistema y se recibe sólo la orientación.
 if(typeof self!=='undefined'&&typeof document==='undefined'){
- self.onmessage=({data:{id,lado,tipo,disco}})=>{
-  const c=new OffscreenCanvas(lado,lado);
-  pintar(c.getContext('2d'),tipo,disco);
+ const vistas=new Map();
+ self.onmessage=({data:{id,lado,tipo,disco,u,v}})=>{
+  const inicio=performance.now();
+  let c=vistas.get(tipo);
+  if(!c||c.width!==lado){
+   c=new OffscreenCanvas(lado,lado);
+   if(u!==undefined)vistas.set(tipo,c);
+  }
+  pintar(c.getContext('2d'),tipo,disco,u,v);
   const imagen=c.transferToImageBitmap();
-  self.postMessage({id,imagen},[imagen]);
+  const salida={id,imagen};
+  if(u!==undefined)salida.coste=performance.now()-inicio;
+  self.postMessage(salida,[imagen]);
  };
 }
+
+const listos=new WeakMap();
+const disponible=()=>!sinWorker&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&
+ !!OffscreenCanvas.prototype.transferToImageBitmap;
+const nuevoWorker=()=>new Worker(new URL('./mapa-texturas.js?v=volume-1',import.meta.url),{type:'module'});
 
 const pendientes=new Map();
 let tarea,id=0,sinWorker=false;
@@ -49,6 +62,9 @@ function recibir({data:{id,imagen}}){
  pendientes.delete(id);
  try{
   trabajo?.ctx.drawImage(imagen,0,0);
+  if(trabajo?.tipo==='planetas'||trabajo?.tipo==='sistema'){
+   listos.set(trabajo.ctx.canvas,{ctx:trabajo.ctx,tipo:trabajo.tipo});
+  }
  }finally{
   imagen.close();
   if(!pendientes.size)liberar();
@@ -81,15 +97,87 @@ function recuperar(){
 }
 export function textura(ctx,tipo,disco){
  const trabajo={ctx,tipo,disco};
- if(sinWorker||typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||
-    !OffscreenCanvas.prototype.transferToImageBitmap)return alternativo(trabajo);
+ if(!disponible())return alternativo(trabajo);
  pendientes.set(++id,trabajo);
  try{
   if(!tarea){
-   tarea=new Worker(new URL('./mapa-texturas.js?v=aneis-1',import.meta.url),{type:'module'});
+   tarea=nuevoWorker();
    tarea.onmessage=recibir;
    tarea.onerror=tarea.onmessageerror=recuperar;
   }
   tarea.postMessage({id,tipo,disco,lado:ctx.canvas.width});
  }catch{recuperar()}
+}
+
+// Una vista en vuelo, sólo el último ángulo pendiente por sistema. Se guarda
+// el encuadre inicial al entrar y se recupera sin cálculo al salir o pausar.
+export function observador(){
+ if(!disponible())return;
+ const activas=new Map(),cola=new Map();
+ let worker,ocupado,reposo,fallo=false,lentas=0;
+ function cerrar(){
+  clearTimeout(reposo);
+  worker?.terminate();worker=ocupado=undefined;
+ }
+ function copiar(ctx,imagen){
+  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  ctx.drawImage(imagen,0,0);
+ }
+ function restaurar(el){
+  const vista=activas.get(el);
+  if(!vista)return;
+  cola.delete(el);
+  activas.delete(el);
+  copiar(vista.ctx,vista.base);
+ }
+ function estatico(){
+  fallo=true;
+  cerrar();
+  for(const el of activas.keys())restaurar(el);
+ }
+ function cuadro({data:{id,imagen,coste}}){
+  try{
+   if(!ocupado||ocupado.id!==id)return;
+   const {el,vista}=ocupado;
+   ocupado=undefined;
+   lentas=coste>45?lentas+1:0;
+   if(lentas>=3)return estatico();
+   if(activas.get(el)===vista)copiar(vista.ctx,imagen);
+   enviar();
+  }catch{estatico()}
+  finally{imagen.close()}
+ }
+ function enviar(){
+  if(ocupado||fallo)return;
+  clearTimeout(reposo);
+  if(!cola.size){
+   if(worker)reposo=setTimeout(cerrar,1800);
+   return;
+  }
+  const [el,{u,v}]=cola.entries().next().value;
+  cola.delete(el);
+  const vista=activas.get(el);
+  if(!worker){
+   worker=nuevoWorker();
+   worker.onmessage=cuadro;
+   worker.onerror=worker.onmessageerror=estatico;
+  }
+  ocupado={el,vista,id:++id};
+  worker.postMessage({id,tipo:vista.tipo,lado:el.width,u,v});
+ }
+ return (el,u,v)=>{
+  if(fallo)return;
+  if(!u&&!v)return restaurar(el);
+  const listo=listos.get(el);
+  if(!listo)return;
+  try{
+   if(!activas.has(el)){
+    const base=new OffscreenCanvas(el.width,el.height);
+    base.getContext('2d').drawImage(el,0,0);
+    activas.set(el,{...listo,base});
+   }
+   cola.set(el,{u,v});
+   enviar();
+  }catch{estatico()}
+ };
 }

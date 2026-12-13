@@ -1,6 +1,6 @@
 // Una misma escala de 300 unidades para las texturas del plano y del fondo.
 // Se genera solo al montar cada galaxia. La vista mueve la textura ya pintada.
-export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro}){
+export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro,forma}){
  const azar=()=>((semente=(Math.imul(semente,1664525)+1013904223)>>>0)/4294967296);
  const ruido=()=>azar()+azar()+azar()-1.5;
  const fase=azar()*2*Math.PI;
@@ -10,57 +10,146 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro}){
   g.addColorStop(.32,color+'82');
   g.addColorStop(.7,color+'19');
   g.addColorStop(1,color+'00');
-  ctx.globalAlpha=alfa;
+  ctx.globalAlpha=Math.min(1,Math.max(0,alfa));
   ctx.fillStyle=g;
   ctx.fillRect(x-r,y-r,2*r,2*r);
  }
 
- nube(0,0,148,nevoa,.36);
- nube(0,0,109,centro,.28);
- const pasos=240/bracos;
- const puntos=[],brazos=[];
- for(let i=0;i<bracos;i++){
-  const inicio=fase+2*Math.PI*i/bracos+.23*ruido();
-  const largo=i===0?124:93+azar()*32;
-  const fuerza=i===0?1:.72+azar()*.28;
-  const paso=volta*(1+.065*ruido());
-  brazos.push({inicio,largo,fuerza,paso});
-  for(let j=0;j<pasos;j++){
-   const t=(j+azar())/pasos,r=9+t*largo;
-   const a=inicio+paso*Math.log(t+.13)+.125*Math.sin(13*t+inicio)+.045*Math.cos(42*t+i);
-   const ux=Math.cos(a),uy=Math.sin(a);
-   const ancho=7+14*t+2*Math.sin(22*t+inicio);
-   const luz=fuerza*(1-.78*t*t)*(.7+.16*Math.sin(31*t+inicio)+.14*Math.cos(72*t+i));
-   // Cada segmento tiene un campo difuso, más ancho que los cúmulos jóvenes.
-   const x=ux*r,y=uy*r;
-   if(j%3===0)nube(x,y,ancho*(1.9+.7*azar()),nevoa,.52*luz);
-   const d=r+ruido()*ancho*.95;
-   const color=azar()<.14?'#ff8caa':gas;
-   nube(ux*d,uy*d,ancho*(.32+.99*azar()),color,.64*luz);
-   puntos.push({x,y,ux,uy,ancho,luz,color});
+ const puntos=[];
+ function segmento(x,y,ux,uy,ancho,luz,color){
+  nube(x,y,ancho*(1.7+azar()),nevoa,.26*luz);
+  nube(x+ux*ruido()*ancho,y+uy*ruido()*ancho,ancho*(.5+azar()),color,.56*luz);
+  puntos.push({x,y,ux,uy,ancho,luz:Math.max(0,Math.min(luz,1)),color});
+ }
+
+ // Dos brazos nacen en los extremos de una barra de estrellas viejas.
+ // El polvo recorre un lado de la barra y se curva al entrar en el brazo.
+ function barrada(){
+  nube(0,0,143,nevoa,.31);
+  for(const lado of [-1,1]){
+   for(let j=0;j<40;j++){
+    const t=j/40,x=lado*49*t;
+    const y=ruido()*5+lado*(1.4*Math.sin(t*5)-7*t**4);
+    segmento(x,y,0,lado,7+4*(1-t),.54+.12*ruido(),centro);
+   }
+   for(let j=0;j<80;j++){
+    const t=j/80,a=volta*(1.17*t-.17*t*t)+.05*Math.sin(t*21);
+    const r=49+88*t**1.35+3*Math.sin(t*12*lado);
+    const ux=lado*Math.cos(a),uy=lado*Math.sin(a);
+    const luz=(.69+.19*Math.sin(t*31)+.12*Math.cos(t*54))*(1-.59*t*t);
+    segmento(r*ux,r*uy,ux,uy,11+6*t,luz,azar()<.21?'#adcfff':gas);
+    if(j%2===0)nube(ux*(r+13),uy*(r+13),6+8*azar(),'#8bb2ff',luz*.32);
+    nube(ux*(r-6),uy*(r-6),8,'#080c1c',luz*.81);
+   }
   }
  }
- // En el exterior, la espiral se abre en filamentos de gas. Una desviación
- // compartida mantiene unidos el surco oscuro y los nudos de formación estelar.
- // El mismo relieve avanza por los lados cuando crece el radio visible.
- for(const {inicio,largo,paso,fuerza} of brazos){
-  const arco=Math.sign(paso)*(1.85+azar()*.75);
-  const n=240/bracos;
-  for(let j=0;j<n;j++){
-   const t=j/n;
-   const a=inicio+paso*Math.log(.13+62/largo)+arco*t;
-   const r=69+70*t+4*Math.sin(7*a+fase)+2.2*Math.cos(11*a+inicio);
-   const c=Math.cos(a),s=Math.sin(a);
-   const env=Math.min(1,t*6,(1-t)*9);
-   const grumo=.64+.2*Math.cos(17*a)+.16*Math.sin(38*a+fase);
-   const luz=fuerza*env*grumo;
-   const ancho=7+3*Math.sin(8*a+fase)+2*ruido();
-   const d=r+ruido()*ancho*.6;
-   if(j%2===0)nube(r*c,r*s,ancho*2.6,nevoa,luz*.48);
-   nube((r-5)*c,(r-5)*s,ancho*.89,'#080c1c',luz*.85);
-   nube(d*c,d*s,ancho*(.49+azar()*.7),azar()<.09?'#ff8caa':gas,luz*.57);
-   if(j%3===0)nube((r+3)*c,(r+3)*s,1.6+azar()*2.7,gas,luz*.75);
+
+ // Una onda de formación estelar rodea un espacio interior más despejado.
+ // Los arcos exteriores se fragmentan y quedan descentrados respecto del anillo.
+ function anular(){
+  nube(0,0,138,nevoa,.23);
+  for(let j=0;j<240;j++){
+   const anillo=j<136;
+   const a=anillo?j/136*2*Math.PI:(j-136)/104*3*Math.PI;
+   const ux=Math.cos(a),uy=Math.sin(a);
+   const r=(anillo?56:68+(j-136)*.68)+3*Math.sin(3*a+fase)+2*Math.cos(7*a);
+   const x=r*ux+5,y=r*uy-4;
+   const luz=(anillo ? .9 : .39)*(.75+.16*Math.cos(5*a)+.2*Math.sin(19*a)+.16*ruido());
+   const ancho=anillo?8+azar()*5:13+azar()*6;
+   segmento(x,y,ux,uy,ancho,luz,azar()<.12?'#ff94bf':gas);
+   nube(x-ux*7,y-uy*7,ancho*.7,'#080c1c',.66*luz);
   }
+ }
+
+ // Condensaciones asimétricas enlazadas por una cola de marea. En la
+ // pareja, dos concentraciones luminosas sustituyen el núcleo único.
+ function marea(doble){
+  const zonas=doble?[[36,11],[-40,-12]]:[[-46,22],[-27,-27],[-34,-16],[11,-3],[32,3],[53,-26],[14,52]];
+  for(let j=0;j<240;j++){
+   const [x,y]=zonas[j%zonas.length];
+   const t=j/240,a=fase+j*2.4;
+   const r=doble?t*47:t*34;
+   const c=Math.cos(a),s=Math.sin(a);
+   if(j<144){
+    const luz=(j%3===0 ? .76 : .49)+.26*ruido();
+    segmento(x+r*c,y+r*s,c,s,(doble?14:10)+6*azar(),luz,azar()<.2?'#ff8fa9':gas);
+   }else{
+    const u=(j-144)/96,lado=j%2?1:-1;
+    const ang=(doble ? .25+u*1.75 : lado*(.41+u*1.03))+ruido()*.18;
+    const ux=lado*Math.cos(ang),uy=lado*Math.sin(ang);
+    const d=32+106*u;
+    segmento(ux*d,uy*d,ux,uy,11+11*azar(),(.6+.24*ruido())*(1-.62*u),gas);
+   }
+  }
+ }
+
+ // En la lente, el polvo corta la concentración dorada de estrellas.
+ function lente(){
+  nube(0,0,87,centro,.48);
+  for(let j=0;j<240;j++){
+   const x=(j-120)*1.12;
+   const y=Math.sin(x*.049)*4+ruido()*(23-Math.abs(x)*.13);
+   const luz=.82*(1-.71*Math.abs(x)/135);
+   segmento(x,y,0,1,13+azar()*9,luz,azar()<.25?gas:centro);
+  }
+ }
+
+ function espiral(){
+  nube(0,0,148,nevoa,.36);
+  nube(0,0,109,centro,.28);
+  const pasos=240/bracos;
+  const brazos=[];
+  for(let i=0;i<bracos;i++){
+   const inicio=fase+2*Math.PI*i/bracos+.23*ruido();
+   const largo=i===0?124:93+azar()*32;
+   const fuerza=i===0?1:.72+azar()*.28;
+   const paso=volta*(1+.065*ruido());
+   brazos.push({inicio,largo,fuerza,paso});
+   for(let j=0;j<pasos;j++){
+    const t=(j+azar())/pasos,r=9+t*largo;
+    const a=inicio+paso*Math.log(t+.13)+.125*Math.sin(13*t+inicio)+.045*Math.cos(42*t+i);
+    const ux=Math.cos(a),uy=Math.sin(a);
+    const ancho=7+14*t+2*Math.sin(22*t+inicio);
+    const luz=fuerza*(1-.78*t*t)*(.7+.16*Math.sin(31*t+inicio)+.14*Math.cos(72*t+i));
+    // Cada segmento tiene un campo difuso, más ancho que los cúmulos jóvenes.
+    const x=ux*r,y=uy*r;
+    if(j%3===0)nube(x,y,ancho*(1.9+.7*azar()),nevoa,.52*luz);
+    const d=r+ruido()*ancho*.95;
+    const color=azar()<.14?'#ff8caa':gas;
+    nube(ux*d,uy*d,ancho*(.32+.99*azar()),color,.64*luz);
+    puntos.push({x,y,ux,uy,ancho,luz,color});
+   }
+  }
+  // En el exterior, la espiral se abre en filamentos de gas. Una desviación
+  // compartida mantiene unidos el surco oscuro y los nudos de formación estelar.
+  // El mismo relieve avanza por los lados cuando crece el radio visible.
+  for(const {inicio,largo,paso,fuerza} of brazos){
+   const arco=Math.sign(paso)*(1.85+azar()*.75);
+   const n=240/bracos;
+   for(let j=0;j<n;j++){
+    const t=j/n;
+    const a=inicio+paso*Math.log(.13+62/largo)+arco*t;
+    const r=69+70*t+4*Math.sin(7*a+fase)+2.2*Math.cos(11*a+inicio);
+    const c=Math.cos(a),s=Math.sin(a);
+    const env=Math.min(1,t*6,(1-t)*9);
+    const grumo=.64+.2*Math.cos(17*a)+.16*Math.sin(38*a+fase);
+    const luz=fuerza*env*grumo;
+    const ancho=7+3*Math.sin(8*a+fase)+2*ruido();
+    const d=r+ruido()*ancho*.6;
+    if(j%2===0)nube(r*c,r*s,ancho*2.6,nevoa,luz*.48);
+    nube((r-5)*c,(r-5)*s,ancho*.89,'#080c1c',luz*.85);
+    nube(d*c,d*s,ancho*(.49+azar()*.7),azar()<.09?'#ff8caa':gas,luz*.57);
+    if(j%3===0)nube((r+3)*c,(r+3)*s,1.6+azar()*2.7,gas,luz*.75);
+   }
+  }
+ }
+ switch(forma){
+  case 'barrada':barrada();break;
+  case 'anular':anular();break;
+  case 'irregular':marea(false);break;
+  case 'pareja':marea(true);break;
+  case 'lente':lente();break;
+  default:espiral();
  }
  // Vetas de absorción en la cara interior de cada brazo. Se interrumpen
  // a distinta escala para evitar una línea continua alrededor del núcleo.
@@ -82,6 +171,28 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro}){
    ctx.fillStyle=estrellas[k%4];
    ctx.fillRect(ex,ey,r,r);
   }
+ }
+ if(forma==='irregular'){
+  nube(-29,-18,16,'#ffccc4',.75);
+  nube(18,0,14,'#ddfff7',.83);
+  nube(52,-23,9,gas,.75);
+  return;
+ }
+ if(forma==='lente'){
+  nube(0,0,47,centro,.74);
+  nube(0,0,20,'#fff6e1',.86);
+  for(let x=-123;x<123;x+=2){
+   const y=6+.07*x+Math.sin(x*.043)*2+ruido()*3;
+   nube(x,y,7+azar()*5,'#0d0b18',.42);
+  }
+  return;
+ }
+ if(forma==='pareja'){
+  for(const [x,y] of [[36,11],[-40,-12]]){
+   nube(x,y,39,centro,.8);
+   nube(x,y,15,'#fff9e9',.88);
+  }
+  return;
  }
  nube(0,0,66,centro,.29);
  nube(0,0,34,centro,.46);

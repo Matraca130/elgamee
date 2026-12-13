@@ -1,6 +1,6 @@
-import {textura} from './mapa-texturas.js?v=aneis-1';
-import {paralaje,proyectarDisco} from './mapa-paralaje.js?v=aneis-1';
-import {evolucion} from './mapa-evolucion.js?v=aneis-1';
+import {textura,observador} from './mapa-texturas.js?v=volume-1';
+import {paralaje,proyectarDisco} from './mapa-paralaje.js?v=volume-1';
+import {evolucion} from './mapa-evolucion.js?v=volume-1';
 
 // El cielo se pinta una vez por tamaño de pantalla, detrás del plano del mapa.
 // El zoom, la escritura y el arrastre no cambian sus coordenadas.
@@ -130,7 +130,7 @@ export function cieloDelMapa(board){
  const hermana=escena(cielo,'hermana',280);
  const espirales=board.querySelector('#galaxias');
  const universo=evolucion(board,cielo,espirales,galaxia,hermana);
- const movimiento=paralaje(board,{sol,planetas});
+ const movimiento=paralaje(board,{sol,planetas,vista:observador()});
  let mapa,estructura=[],escala;
  function zoom(z){
   if(z===escala)return;

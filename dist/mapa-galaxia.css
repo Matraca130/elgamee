@@ -61,7 +61,9 @@ main #hint,main #notice{background:#202449;border-color:#514f80;color:#f2eeff}
 #stars .hermana{left:88%;top:80%;width:min(28%,43vh,392px)}
 @media(min-width:900px) and (min-height:730px){
  #stars .sistema{left:84%;top:max(16.5%,132px)}
- #stars .planetas{left:17%;top:81%}
+ /* Dejar libre el minimapa incluso al mirar la luna desde el otro lado. */
+ #stars .planetas{left:max(17%,calc(192px + min(7.2vw,11vh,114px)));top:80.5%}
+ #board:not(.compact) #galaxias>div+div{left:max(32%,calc(202px + 18vw))}
 }
 #board.fx-active:not(.fx-interacting,.dragging,.fx-hidden) #stars .astro-distante{
  transition:opacity .3s ease-out

@@ -1,11 +1,11 @@
-import {textura} from './mapa-texturas.js?v=aneis-1';
+import {textura} from './mapa-texturas.js?v=volume-1';
 
-import {proyectarDisco} from './mapa-paralaje.js?v=aneis-1';
+import {proyectarDisco} from './mapa-paralaje.js?v=volume-1';
 
 // Una sola proyección para el disco y sus estrellas.
 const discos=[
- {lado:205,semente:137,bracos:2,volta:3.46,nevoa:'#5169c1',gas:'#8bd2ff',centro:'#ffcc9e'},
- {lado:122,semente:509,bracos:3,volta:-2.74,nevoa:'#7850b5',gas:'#a9caff',centro:'#e1e4ff'}
+ {lado:205,forma:'anular',semente:137,bracos:2,volta:3.46,nevoa:'#5169c1',gas:'#8bd2ff',centro:'#ffcc9e'},
+ {lado:122,forma:'irregular',semente:509,bracos:3,volta:-2.74,nevoa:'#24537b',gas:'#75f2d6',centro:'#e1e4ff'}
 ];
 
 export function galaxiasMapa(capa){

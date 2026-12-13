@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {esfera} from '../dist/mapa-galaxia-solar.js';
+import {camara,esfera} from '../dist/mapa-galaxia-solar.js';
 import {textura} from '../dist/mapa-texturas.js';
 
 function muestra(luz,anillos=false){
@@ -81,8 +81,8 @@ test('Sin procesamiento en segundo plano se aplaza cada disco y se limita la res
 
 const perfiles={
  espiral:{semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'},
- hermana:{semente:7,bracos:4,volta:-3.21,nevoa:'#6d47ba',gas:'#aca5ff',centro:'#ffb680'},
- disco:{semente:137,bracos:2,volta:3.46,nevoa:'#5169c1',gas:'#8bd2ff',centro:'#ffcc9e'}
+ hermana:{semente:7,forma:'barrada',bracos:2,volta:-3.21,nevoa:'#a45848',gas:'#ffbb77',centro:'#ffe2ad'},
+ disco:{semente:137,forma:'anular',bracos:2,volta:3.46,nevoa:'#5169c1',gas:'#8bd2ff',centro:'#ffcc9e'}
 };
 
 function registrar(){
@@ -139,7 +139,7 @@ test('El trabajador entrega una sola imagen por disco con las mismas estrellas y
    transferToImageBitmap(){return {close(){eventos.push('liberar')}}}
   },
   Worker:class {
-   constructor(url){assert.equal(url.search,'?v=aneis-1');tarea=this}
+   constructor(url){assert.equal(url.search,'?v=volume-1');tarea=this}
    postMessage(mensaje){
     assert.deepEqual(Object.keys(mensaje).sort(),['disco','id','lado','tipo']);
     worker.onmessage({data:structuredClone(mensaje)});
@@ -179,4 +179,77 @@ test('Los tres perfiles tienen gas y surcos de polvo en los anillos que revela c
    assert.ok(colores.has('#080c1c'),tipo+' polvo '+i);
   }
  }
+});
+
+test('La cámara conserva el centro y las distancias 3D mientras cambia la posición aparente de la luna',()=>{
+ const luna=[-.58,.62,.58],luz=[.83,-.57,.24];
+ const producto=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+ for(const lado of [-1,1]){
+  const ver=camara(lado,.7),p=ver(...luna),l=ver(...luz);
+  assert.ok(Math.hypot(...ver(0,0,0))===0);
+  assert.ok(Math.abs(Math.hypot(...p)-Math.hypot(...luna))<1e-12);
+  assert.ok(Math.abs(producto(p,l)-producto(luna,luz))<1e-12);
+  assert.ok(lado*(p[0]-luna[0])>.15);
+  assert.ok(Math.abs(l[2]-luz[2])>.1);
+ }
+});
+
+test('El planeta oculta la mitad lejana del anillo incluso cuando se abre la perspectiva',()=>{
+ function ver(apertura){
+  const w=221,h=119,datos=new Uint8ClampedArray(w*h*4);
+  esfera(datos,w,h,50,[182,148,105],[1,0,0],true,apertura);
+  return y=>datos[((59+y)*w+110)*4];
+ }
+ const estrecho=ver(.15),abierto=ver(.5);
+ assert.ok(estrecho(40)<20);
+ assert.ok(abierto(40)>120);
+ assert.ok(abierto(-40)<20);
+});
+
+test('La cámara agrupa movimientos, descarta respuestas tras salir y queda estática si es lenta',async t=>{
+ const cola=[],pintados=[],trabajadores=[];
+ const el={width:460,height:460};
+ const ctx={canvas:el,clearRect(){},drawImage(i){pintados.push(i.nombre)}};
+ sustituir(t,{
+  OffscreenCanvas:class {
+   nombre='base';
+   getContext(){return {drawImage(){}}}
+   transferToImageBitmap(){}
+  },
+  Worker:class {
+   constructor(){trabajadores.push(this)}
+   postMessage(p){cola.push([this,p])}
+   terminate(){this.fin=true}
+  }
+ });
+ function entregar(nombre,coste=6){
+  const [w,p]=cola.shift();
+  let cerrado=false;
+  w.onmessage({data:{id:p.id,imagen:{nombre,close(){cerrado=true}},coste}});
+  assert.ok(cerrado);
+ }
+ const motor=await import('../dist/mapa-texturas.js?prueba-camara');
+ motor.textura(ctx,'planetas');
+ entregar('inicial');
+ const mover=motor.observador();
+ mover(el,.1,.2);
+ for(let i=1;i<=40;i++)mover(el,i/50,.2);
+ assert.equal(cola.length,1);
+ entregar('uno');
+ assert.equal(cola.length,1);
+ assert.equal(cola[0][1].u,.8);
+ mover(el,0,0);
+ entregar('tarde');
+ assert.deepEqual(pintados,['inicial','uno','base']);
+ for(let i=1;i<=3;i++){
+  mover(el,i/4,.25);
+  entregar('lento'+i,65);
+ }
+ assert.equal(pintados.at(-1),'base');
+ assert.equal(trabajadores.length,2);
+ assert.ok(trabajadores.every(tarea=>tarea.fin));
+ mover(el,.3,.4);
+ assert.equal(cola.length,0);
+ sustituir(t,{Worker:undefined});
+ assert.equal(motor.observador(),undefined);
 });
