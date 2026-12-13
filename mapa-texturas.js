@@ -1,6 +1,6 @@
-import {nebulosas} from './mapa-nebulosas.js?v=orbes-1';
-import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=orbes-1';
-import {pintarDisco} from './mapa-galaxias-espirales.js?v=orbes-1';
+import {nebulosas} from './mapa-nebulosas.js?v=cielos-2';
+import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=cielos-2';
+import {pintarDisco} from './mapa-galaxias-espirales.js?v=cielos-2';
 
 // El giro se aplica al disco completo. La inclinación queda en la moldura.
 const espiral={semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
@@ -53,7 +53,7 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
 const listos=new WeakMap(),actuales=new WeakMap();
 const disponible=()=>!sinWorker&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&
  !!OffscreenCanvas.prototype.transferToImageBitmap;
-const nuevoWorker=()=>new Worker(new URL('./mapa-texturas.js?v=orbes-1',import.meta.url),{type:'module'});
+const nuevoWorker=()=>new Worker(new URL('./mapa-texturas.js?v=cielos-2',import.meta.url),{type:'module'});
 
 const pendientes=new Map();
 let tarea,id=0,sinWorker=false;

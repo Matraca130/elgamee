@@ -1,8 +1,8 @@
-import {distribuirDisco} from './mapa-galaxias.js?v=orbes-1';
-import {textura} from './mapa-texturas.js?v=orbes-1';
+import {distribuirDisco} from './mapa-galaxias.js?v=cielos-2';
+import {textura} from './mapa-texturas.js?v=cielos-2';
 import {masasPorRama,nuevosEstallidos} from './mapa-ramas-galacticas.js';
-import {bigBang} from './mapa-big-bang.js?v=orbes-1';
-import {proyectarDisco} from './mapa-paralaje.js?v=orbes-1';
+import {bigBang} from './mapa-big-bang.js?v=cielos-2';
+import {proyectarDisco} from './mapa-paralaje.js?v=cielos-2';
 
 // Las hijas nacen en huecos del cielo, incluso al alejar o mover el mapa.
 const nidos=[[.31,.135],[.51,.165],[.47,.83],[.69,.855]];
