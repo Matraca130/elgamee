@@ -1,5 +1,5 @@
-import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=dictado-1';
-import {readBook} from './mapa-modelo.js?v=dictado-1';
+import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=errores-1';
+import {readBook} from './mapa-modelo.js?v=errores-1';
 
 // Uma aba por forma do catálogo. Páginas livres e cópias intencionais
 // sem personagem continuam independentes, mesmo com o mesmo título.
@@ -23,10 +23,12 @@ export function resumoVersao(p){
  const palavras=p.nodes.length-1-total;
  const notas=p.nodes.filter(n=>n.note).length;
  const memoria=(p.memory?.length||0)+p.nodes.filter(n=>n.forgot).length;
+ const errores=p.erroresTutor?.length;
  const puntos=p.puntosLibres?.length;
  const explicaciones=p.explicaciones?.length;
  return [hechos+'/'+total+' temas',palavras+' '+(palavras===1?'palabra':'palabras'),
   notas&&notas+' '+(notas===1?'nota':'notas'),memoria&&memoria+' en Memoria',
+  errores&&errores+(errores===1?' error del Tutor':' errores del Tutor'),
   puntos&&puntos+' '+(puntos===1?'punto libre':'puntos libres'),
   explicaciones&&explicaciones+' '+(explicaciones===1?'explicación':'explicaciones'),
   p.explanation&&(explicaciones?'Explicación general':'Con explicación'),

@@ -1,7 +1,7 @@
-import {chaveTrecho,readBook,readRoute,remapCiclo,nivelRepaso} from './mapa-modelo.js?v=dictado-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=dictado-1';
+import {chaveTrecho,readBook,readRoute,remapCiclo,nivelRepaso} from './mapa-modelo.js?v=errores-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=errores-1';
 import {paresValidos} from './mapa-pares.js';
-import {fichaNueva,personajes} from './mapa-estudio.js?v=dictado-1';
+import {fichaNueva,personajes} from './mapa-estudio.js?v=errores-1';
 import {LIMITE as maxPuntos} from './mapa-puntos-libres-modelo.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
@@ -21,7 +21,7 @@ const chaveElo=({a,b})=>a+':'+b;
 const hashNo=({id,completo,dx,dy,route,ciclo,textSize,pulseSize,laminas,...node})=>fingerprint(node);
 const hashPunto=p=>p?fingerprint([p.palabra,p.significado]):null;
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
-function partes({nodes,study,explanation,explicaciones,memory,memorySplit,memoryDual,olvidos=[],secuencias=[],puntosLibres,...mapa}){
+function partes({nodes,study,explanation,explicaciones,memory,memorySplit,memoryDual,olvidos=[],erroresTutor=[],secuencias=[],puntosLibres,...mapa}){
  const rotas={};
  if(mapa.links)mapa.links=mapa.links.map(({route,...link})=>{
   if(route)rotas[chaveElo(link)]=route;
@@ -31,6 +31,7 @@ function partes({nodes,study,explanation,explicaciones,memory,memorySplit,memory
   mapa:fingerprint(mapa),study:fingerprint(study),explanation:fingerprint(explanation),
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
+  erroresTutor:assinaturas(erroresTutor,etapaId),
   secuencias:assinaturas(secuencias,etapaId),
   explicaciones:explicaciones&&assinaturas(explicaciones,etapaId),
   puntosLibres:puntosLibres?.map(p=>[p.id,hashPunto(p),p.x??null,p.y??null]),
@@ -166,7 +167,8 @@ function acrescentar(base,local,remote,renomeados){
  const usados=new Set(local.nodes.slice(n).map(node=>node.id));
  const marcados=new Set([...(local.olvidos||[]),...(remote.olvidos||[])].map(item=>item.topic));
  // A escolha do pai também determina a qual ramo pertence uma marca.
- for(const {nodes,secuencias=[],explicaciones=[]} of [local,remote]){
+ for(const {nodes,secuencias=[],explicaciones=[],erroresTutor=[]} of [local,remote]){
+  for(const e of erroresTutor)if(e.topic)marcados.add(e.topic);
   for(const s of secuencias)for(const id of s.ids)marcados.add(id);
   for(const e of explicaciones)if(e.nodo)marcados.add(e.nodo);
   for(const n of nodes){
@@ -344,6 +346,13 @@ function conciliar(base,local,remote){
  if(olvidos.some(item=>!seen.has(item.topic)))return;
  if(olvidos.length)result.olvidos=olvidos;
  else delete result.olvidos;
+ // Combinar por ficha sin guardar las respuestas en los metadatos de sincronización.
+ const errores=combinarPorId(base.erroresTutor,local.erroresTutor,remote.erroresTutor,
+  e=>renomeados.has(e.topic)?{...e,topic:renomeados.get(e.topic)}:e);
+ if(!errores)return;
+ if(errores.length)result.erroresTutor=errores.map(e=>e.topic&&!seen.has(e.topic)?{...e,topic:null}:e)
+  .sort((a,b)=>b.fecha-a.fecha);
+ else delete result.erroresTutor;
  const secuencias=combinarPorId(base.secuencias,local.secuencias,remote.secuencias,
   s=>renomeados.size?{...s,ids:s.ids.map(id=>renomeados.get(id)??id)}:s);
  if(!secuencias||secuencias.some(s=>s.ids.some(id=>!seen.has(id))))return;

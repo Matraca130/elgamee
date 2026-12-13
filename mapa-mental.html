@@ -7,7 +7,7 @@
 <title>Mapa mental · Atlas Viral</title>
 <link rel="stylesheet" href="./mapa-mental.css?v=reconectar-1">
 <link rel="stylesheet" href="./mapa-chat.css?v=gpt-1">
-<link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=pdf-curso-1">
+<link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=pdf-curso-1-errores-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
 <link rel="stylesheet" href="./mapa-efeitos.css?v=cosmos-1">
 <link rel="stylesheet" href="./mapa-tempo.css?v=tempo-final-3">
@@ -52,15 +52,15 @@
 <link rel="stylesheet" href="./mapa-laminas-ampliar.css?v=1">
 <link rel="stylesheet" href="./mapa-explicaciones.css?v=dictado-1">
 <link rel="stylesheet" href="./mapa-preguntas.css">
-<link rel="stylesheet" href="./mapa-tutor.css?v=temas-2">
+<link rel="stylesheet" href="./mapa-tutor.css?v=errores-1">
 <link rel="stylesheet" href="./mapa-tutor-previa.css?v=rutas-2">
 <link rel="stylesheet" href="./mapa-tutor-trazo.css?v=temas-2">
 <link rel="stylesheet" href="./mapa-acoes.css?v=2">
 <link rel="stylesheet" href="./mapa-aviso.css">
 <link rel="stylesheet" href="./mapa-leitor.css">
-<script type="module" src="./mapa-mental.js?v=paineis-version-parciales-temas-2"></script>
+<script type="module" src="./mapa-mental.js?v=paineis-version-parciales-temas-2-errores-1"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="cf6e4d9c7d5f">
+<meta name="atlas-edicao" content="6f5e7afd0222">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -348,6 +348,7 @@
  </div>
  <nav id="rec-nav" aria-label="Seções da memória">
   <button data-section="lists" aria-pressed="true" aria-controls="lists">Lista <span id="total">0</span></button>
+  <button data-section="errores" lang="es" aria-pressed="false" aria-controls="errores">Errores <span id="errores-count" hidden></span></button>
   <button data-section="explain" aria-pressed="false" aria-controls="explain">Explicar</button>
   <button data-section="refs" aria-pressed="false" aria-controls="refs">PDFs <span id="doc-count"></span></button>
  </nav>
@@ -373,6 +374,13 @@
   <div id="rec-target"></div>
  </section>
  <div id="rec-scroll" hidden>
+  <section class="rec-unit" id="errores" lang="es" aria-label="Errores del Tutor" hidden>
+   <h2 id="errores-pendientes">Para repasar</h2>
+   <p class="rec-msg" id="errores-vacio"></p>
+   <ul id="errores-lista" aria-labelledby="errores-pendientes"></ul>
+   <h2 id="errores-repasados" hidden>Repasados</h2>
+   <ul id="errores-historial" aria-labelledby="errores-repasados"></ul>
+  </section>
   <section class="rec-unit" id="explain" hidden>
    <div class="rec-title"><label for="speech">Minha explicação</label><div class="ex-tools">
     <button id="ex-type-speech" class="ex-type" type="button" lang="es" aria-label="Teclado para la explicación" title="Escribir la explicación con el mouse" aria-controls="ex-keyboard" aria-expanded="false"><i data-i="keyboard"></i></button>

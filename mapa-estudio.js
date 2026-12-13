@@ -36,7 +36,7 @@ export function marcar(p,n){
 }
 // Con el mismo avance, es mejor mostrar los apuntes que una ficha vacía.
 function anotaciones(p){
- return (p.explanation?.length||0)+(p.olvidos?.length||0)+(p.links?.length||0)+
+ return (p.explanation?.length||0)+(p.olvidos?.length||0)+(p.erroresTutor?.length||0)+(p.links?.length||0)+
   (p.puntosLibres?.length||0)+(p.explicaciones?.length||0)+
   (p.secuencias??[]).reduce((s,r)=>s+r.ids.length,0)+
   (p.memory||[]).reduce((s,m)=>s+1+m.text.length,0)+
