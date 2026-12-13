@@ -656,6 +656,10 @@ O Atlas procura os cabeçalhos no mapa ativo, inclusive em português e espanhol
 
 Na organização automática de palavras-chave, o destino escolhido manualmente tem prioridade. O chat usa caminhos como “Morfologia > Amastigota > Cinetoplasto”. Sem uma indicação suficiente em um tema reconhecido, o Atlas reúne termos em **Por organizar** ou **A organizar**. Para o tutor, **Fijar en el mapa** mostra a previsão de destino e de novos cabeçalhos. O balão temporário fica fora do livro.
 
+O Tutor consulta a árvore da página antes de propor uma resposta, inclusive após uma confirmação breve. A seleção delimita a busca. O foco, os nomes citados na pergunta e a relação com subtópicos existentes orientam o destino. Em **Morfología › Huevo › Fértil**, por exemplo, a sugestão **Corticado** parte de **Fértil**. A busca inclui seções dentro de grupos, mesmo recolhidas. Diante de nomes ambíguos, selecione o ramo desejado. Um pedido como “Creá el nodo «Detalle» debajo de «Fértil»” indica o destino diretamente.
+
+Em uma página vazia de tema reconhecido, a prévia pode incluir a estrutura de estudo. Marcar uma resposta inclui os pais necessários e o aluno pode desmarcar as outras seções. O cartão mostra o destino e o título acessível informa o caminho completo. Só **Agregar** grava a seleção. Os cabeçalhos novos ficam disponíveis para as próximas sugestões e não contam como respostas trabalhadas. Testes em `tests/mapa-tutor-estructura.test.mjs`.
+
 Para criar um percurso no chat, use “Crie o ciclo A → B → C” ou **Crear ciclo con estos pasos** em uma resposta sobre o ciclo. A lista comum continua sendo uma proposta de ramos. O retorno ao início só entra se for indicado. Os passos existentes preservam as notas e o editor de ciclo continua disponível para bifurcações e mudanças de percurso.
 
 Confira com `node --test tests/mapa-estructura*.test.mjs tests/mapa-claves-estructura.test.mjs tests/mapa-tutor-fixar.test.mjs`.

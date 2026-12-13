@@ -67,6 +67,8 @@ No modo **Tutor**, mantenha a conversa, as perguntas, as dicas, as correções, 
 
 O Tutor acompanha [um ponto por vez](docs/decisoes/mapa-mental.md#tutor-no-mapa). Corrija uma tentativa, responda à dúvida ou dê a pista pedida. Retome a conversa breve do nó e o método de estudo do ramo na mesma aba. Ofereça os conceitos sugeridos em **+ Agregar nodos** com prévia visual e seleção. Só a confirmação altera o mapa. Preserve a conversa ao aplicar ou cancelar.
 
+Antes de sugerir um nó, o Tutor consulta a [estrutura do mapa](docs/decisoes/mapa-mental.md#estrutura-de-estudo-compartilhada). Reutilize o ramo mais específico compatível com a pergunta, inclusive dentro de grupos e cabeçalhos renomeados. Respeite o destino indicado pelo aluno. Se houver ambiguidade, preserve o mapa até a escolha do ramo. Reserve o centro para a base, novas seções e pedidos explícitos.
+
 Ao gerar perguntas no Tutor, use a questão inicial ou seu inciso como referência e considere o nó em edição e a última tentativa. **Reformular** conserva a resposta esperada. **Otra** e **Seguir** pedem um dado diferente do mesmo assunto. Preserve os originais e evite repetir uma tarefa só porque mudaram as palavras ou o ID da questão.
 
 Após a resposta, mantenha separadas a confirmação de criar o nó e a opção de responder à próxima pergunta. O [percurso guiado](docs/decisoes/mapa-mental.md#percurso-guiado-do-tutor) acompanha as relações entre nós e o histórico de cada mapa. Só conte pontos trabalhados, sem converter avanços em acertos. Desligar o Tutor interrompe os pedidos e limpa a conversa temporária. O aluno pode reiniciar as marcas de cada mapa.

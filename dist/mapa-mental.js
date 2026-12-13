@@ -2793,7 +2793,7 @@ guiaPDF({nodes,page,notify,abrirPagina:memory.abrirPagina,docs:memory.scopeDocs,
   $('#title').focus();
  }
 });
-tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
+tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
  permitido:()=>tool==='select'&&!memory.lists.isPicking(),
  escrever(pai){
   titles.finish(true);flushTitle();
@@ -2804,7 +2804,7 @@ tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({
  },
  docs:memory.fontesTutor,fontesProntas:memory.fontesProntas,abrirPagina:memory.abrirPagina,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
  configurar:configurarIA,confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
- planejar:(pai,titulo,nota,eixo)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages),
+ planejar:(pai,titulo,nota,eixo,contexto)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages,contexto),
  editar(plano){
   const p=page(),copia=structuredClone(p);
   const id=aplicarEdicaoTutor(copia,plano);
