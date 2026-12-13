@@ -7,7 +7,7 @@ import {homedir} from 'node:os';
 import {join,extname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {spawn} from 'node:child_process';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createDecipheriv,createECDH} from 'node:crypto';
 import {once} from 'node:events';
 import {atualizarMapa,recursoWeb} from './atualizar.mjs';
 import {crearVinculo} from './vinculo.mjs';
@@ -16,6 +16,8 @@ import {modelos,responder} from './respuestas.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
 const privado=join(homedir(),'.atlas-viral','plan');
+const oficial='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
+const vigencia=30*60*1000;
 const random=()=>randomBytes(32).toString('hex');
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.webp':'image/webp'};
 const json=(res,obj,code=200)=>{
@@ -63,7 +65,33 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   return origin+path;
  }
  const session='atlas_local='+random();
- let streaming=null;
+ let streaming=null,pareja,catalogo;
+ // Esta autorización efímera solo sirve para preguntas y se limita a una
+ // cuenta y un modelo. Las rutas /plan y /api siguen siendo de origen local.
+ async function directo(req,res,deny){
+  if(req.headers.origin!==oficial||req.headers.cookie)return deny();
+  res.setHeader('Access-Control-Allow-Origin',oficial);
+  res.setHeader('Vary','Origin');
+  if(req.method!=='POST'||req.headers['content-type']!=='text/plain'||!pareja||pareja.hasta<=Date.now())return deny();
+  const actual=pareja;
+  let datos;
+  try{
+   const paquete=Buffer.from(await body(req,850000),'base64');
+   if(paquete.length<29)return deny();
+   const aes=createDecipheriv('aes-256-gcm',actual.key,paquete.subarray(0,12));
+   aes.setAuthTag(paquete.subarray(-16));
+   datos=JSON.parse(Buffer.concat([aes.update(paquete.subarray(12,-16)),aes.final()]).toString());
+  }catch{return deny()}
+  if(!datos||actual!==pareja||!Number.isSafeInteger(datos.n)||datos.n<=actual.n||actual.hasta<=Date.now())return deny();
+  actual.n=datos.n;
+  if(datos.fin===true){pareja=null;return json(res,{ok:true})}
+  const state=await auth.estado();
+  if(actual!==pareja||state.active!==actual.cuenta||!state.enabled||state.welcome)return deny();
+  actual.hasta=Date.now()+vigencia;
+  const {pregunta,contexto,anterior}=datos;
+  return responderMapa(res,{pregunta,contexto,anterior,cuenta:actual.cuenta,model:actual.model},actual);
+ }
+
  const server=createServer((req,res)=>handle(req,res).catch(e=>{
   if(!res.headersSent)json(res,{error:mensaje(e)},400);
   else res.end();
@@ -97,6 +125,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   if('http://'+req.headers.host!==origin||!req.url.startsWith('/')||!auth)return deny();
   const url=new URL(req.url,origin),path=url.pathname;
   if(url.origin!==origin)return deny();
+  if(path==='/chat-mapa')return directo(req,res,deny);
   if(req.method==='GET'&&entradas.delete(path)){
    res.setHeader('Set-Cookie',session+'; Path=/; HttpOnly; SameSite=Lax');
    // Solo el primer arranque del instalador inicia el consentimiento. Nunca
@@ -112,7 +141,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   }
   if(!(req.headers.cookie||'').split(/;\s*/).includes(session))return deny();
   if(path==='/auth/callback'&&req.method==='GET'){
-   try{await auth.terminar(url.searchParams);streaming?.abort();flash=''}
+   try{pareja=catalogo=null;await auth.terminar(url.searchParams);streaming?.abort();flash=''}
    catch(e){flash=mensaje(e)}
    return redirect(res,'/mapa-mental.html?plan=cuenta');
   }
@@ -158,7 +187,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   if(path==='/plan/iniciar'&&type==='application/x-www-form-urlencoded'){
    try{
     const id=new URLSearchParams(await body(req)).get('cuenta')||'';
-    streaming?.abort();
+    pareja=catalogo=null;streaming?.abort();
     return await autorizar(res,id);
    }catch(e){flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
   }
@@ -181,19 +210,38 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
    return json(res,{book:file?JSON.parse(file):null});
   }
   if(!state.active||data.cuenta!==state.active)return json(res,{error:'Revisá la cuenta de ChatGPT seleccionada.'},409);
-  if(path==='/plan/salir'){streaming?.abort();return json(res,await auth.salir())}
+  if(path==='/plan/salir'){pareja=catalogo=null;streaming?.abort();return json(res,await auth.salir())}
   if(path==='/plan/aceptar')return json(res,await auth.aceptar());
   if(!state.enabled||state.welcome)return json(res,{error:'Completá la autorización para usar tu plan de ChatGPT.'},403);
-  const cancel=new AbortController();
-  res.on('close',()=>cancel.abort());
-  const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(180000)]);
   if(path==='/plan/modelos'){
+   // La lista no contiene credenciales. El permiso se valida en cada envío.
+   if(!data.actualizar&&catalogo?.cuenta===state.active&&catalogo.hasta>Date.now())return json(res,{models:catalogo.models});
+   const cancel=new AbortController();
+   res.on('close',()=>cancel.abort());
+   const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(180000)]);
    const token=await auth.acceso();
    const models=await verModelos({token,signal});
    if((await auth.estado()).active!==data.cuenta)return deny();
+   catalogo=models.length?{cuenta:state.active,models,hasta:Date.now()+300000}:null;
    return json(res,{models});
   }
+  if(path==='/plan/conectar-site'){
+   if(catalogo?.cuenta!==state.active||!catalogo.models.some(m=>m.slug===data.model))return deny();
+   if(typeof data.publica!=='string'||!/^04[0-9a-f]{128}$/.test(data.publica))return deny();
+   const dh=createECDH('prime256v1');
+   const publica=dh.generateKeys('hex');
+   let key;
+   try{key=dh.computeSecret(data.publica,'hex')}catch{return deny()}
+   pareja={key,cuenta:state.active,model:data.model,n:0,hasta:Date.now()+vigencia};
+   return json(res,{publica});
+  }
   if(path!=='/plan/responder')return json(res,{},404);
+  return responderMapa(res,data);
+ }
+ async function responderMapa(res,data,permiso){
+  const cancel=new AbortController();
+  res.on('close',()=>cancel.abort());
+  const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(180000)]);
   const {pregunta,contexto,anterior,model}=data;
   if(typeof pregunta!=='string'||!pregunta.trim()||pregunta.length>2000||typeof contexto!=='string'||contexto.length>64000||
    typeof anterior!=='string'||anterior.length>32000||typeof model!=='string'||!model||model.length>200){
@@ -203,8 +251,9 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   streaming=cancel;
   try{
    const token=await auth.acceso();
-   if((await auth.estado()).active!==data.cuenta)return deny();
+   if((await auth.estado()).active!==data.cuenta||(permiso&&permiso!==pareja))return json(res,{},403);
    res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
+   res.flushHeaders();
    const parcial=delta=>{if(!signal.aborted)res.write(JSON.stringify({delta})+'\n')};
    const texto=await consulta({token,model,pregunta,contexto,anterior,signal,parcial,revisao:data.revisao===true});
    res.end(JSON.stringify({texto})+'\n');

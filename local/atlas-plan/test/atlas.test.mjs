@@ -271,3 +271,74 @@ test('el instalador pide permiso una vez y respeta una cuenta guardada o descone
   assert.equal(inicios,estado.accounts.length?0:1);
  }
 });
+
+test('la lista de modelos se reutiliza solo para la cuenta vigente y permite recarga manual',async t=>{
+ const {post,llamadas,estado}=await preparar(t);
+ for(let i=0;i<3;i++)assert.equal((await post('modelos',pedido)).status,200);
+ assert.equal(llamadas.modelos.length,1);
+ await post('modelos',{...pedido,actualizar:true});
+ assert.equal(llamadas.modelos.length,2);
+ estado.active='B';
+ assert.equal((await post('modelos',pedido)).status,409);
+ await post('modelos',{cuenta:'B'});
+ assert.equal(llamadas.modelos.length,3);
+});
+
+test('chat directo en la misma pestaña transmite dos preguntas, sin exponer cuenta ni aceptar repeticiones',async t=>{
+ const {iniciarDirecto,recibirDirecto,consultarDirecto,cerrarDirecto,hayDirecto}=await import('../../../dist/mapa-chat-direto.js');
+ const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
+ const {post,origin,llamadas}=await preparar(t);
+ const win=new EventTarget();win.top=win;
+ const memoria=new Map();
+ const sessionStorage={getItem:k=>memoria.get(k),setItem:(k,v)=>memoria.set(k,v),removeItem:k=>memoria.delete(k)};
+ let ida;
+ const location={origin:site,pathname:'/mapa-mental.html',search:'',assign(url){ida=new URL(url)}};
+ for(const [k,v] of Object.entries({window:win,location,sessionStorage,history:{replaceState(){location.hash=''}}})){
+  const prev=Object.getOwnPropertyDescriptor(globalThis,k);
+  Object.defineProperty(globalThis,k,{value:v,configurable:true});
+  t.after(()=>prev?Object.defineProperty(globalThis,k,prev):delete globalThis[k]);
+ }
+ await iniciarDirecto();
+ assert.equal(ida.origin,'http://127.0.0.1:47831');
+ const publica=ida.hash.split('=')[1];
+ assert.equal((await post('conectar-site',{...pedido,publica})).status,403);
+ await post('modelos',pedido);
+ const enlace=await (await post('conectar-site',{...pedido,publica})).json();
+ assert.deepEqual(Object.keys(enlace),['publica']);
+ location.hash='#atlas-retorno='+enlace.publica;
+ assert.deepEqual(await recibirDirecto(),{listo:true});
+ assert.equal(memoria.size,0);
+ assert.equal(location.hash,'');
+ const real=globalThis.fetch;
+ let body;
+ const enviar=(origen,datos)=>real(origin+'/chat-mapa',{method:'POST',headers:{Origin:origen,'Content-Type':'text/plain'},body:datos});
+ const fin=Promise.withResolvers();
+ t.mock.method(globalThis,'fetch',async(url,opts)=>{
+  assert.equal(url,'http://127.0.0.1:47831/chat-mapa');
+  assert.equal(opts.credentials,'omit');
+  body=opts.body;
+  assert.ok(!body.includes(pedido.contexto));
+  const res=await enviar(site,body);
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'),site);
+  if(!hayDirecto())fin.resolve();
+  return res;
+ });
+ const partes=[];
+ for(let i=0;i<2;i++){
+  const respuesta=await consultarDirecto({...pedido,signal:AbortSignal.timeout(3000),parcial:s=>partes.push(s)});
+  assert.equal(respuesta,'Tu respuesta 🌱');
+ }
+ assert.equal(partes[0],'Tu ');
+ assert.equal(llamadas.preguntas.length,2);
+ assert.equal(llamadas.modelos.length,1);
+ assert.equal(llamadas.preguntas[0].model,'modelo');
+ assert.equal(llamadas.preguntas[0].contexto,pedido.contexto);
+ assert.equal((await enviar(site,body)).status,403);
+ assert.equal((await enviar(site,body.slice(4))).status,403);
+ const ajeno=await enviar(site+'.example',body);
+ assert.equal(ajeno.status,403);
+ assert.equal(ajeno.headers.get('Access-Control-Allow-Origin'),null);
+ cerrarDirecto();await fin.promise;
+ assert.equal(hayDirecto(),false);
+ assert.equal(llamadas.preguntas.length,2);
+});

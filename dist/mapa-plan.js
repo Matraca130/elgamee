@@ -83,11 +83,15 @@ async function prepararPlano(signal,revisao){
  return consultar;
 }
 
-export function panelPlan(box,{reset,signal,setup}){
+export function panelPlan(box,{reset,signal,setup,publica}){
  box.innerHTML=`<div class="ap-line">
    <button type="button" data-ap="open" aria-expanded="false">Mi plan de ChatGPT</button>
    <a href="${uso}" target="_blank" rel="noopener noreferrer">Gestionar uso</a>
   </div>
+  <section data-ap="direct" hidden>
+   <p>Usar este modelo no site oficial nesta aba? Cada envio usa seu plano e inclui a pergunta, os apontamentos escolhidos e a última troca. A conexão termina após 30 minutos sem uso ou ao fechar a aba.</p>
+   <button type="button" class="mc-primary" data-ap="pair">Ativar e voltar ao mapa</button>
+  </section>
   <section data-ap="settings" hidden>
    <p data-ap="account"></p>
    <p data-ap="message" role="status"></p>
@@ -133,7 +137,8 @@ export function panelPlan(box,{reset,signal,setup}){
   signal.addEventListener('abort',()=>aviso.remove(),{once:true});
   aviso.showModal();
  }
- async function render(){
+ async function render(actualizar=false){
+  get("direct").hidden=true;
   const stamp=++version;
   const active=state.accounts.find(a=>a.id===state.active);
   btn.textContent=state.enabled?'Verificando ChatGPT…':'Conectar mi plan de ChatGPT';
@@ -151,7 +156,7 @@ export function panelPlan(box,{reset,signal,setup}){
   if(!state.enabled)return;
   if(state.welcome){bienvenida();return}
   try{
-   const {models}=await pedir('modelos',{cuenta:state.active},signal);
+   const {models}=await pedir('modelos',{cuenta:state.active,actualizar},signal);
    if(stamp!==version||signal.aborted)return;
    if(!models.length)throw Error('Tu cuenta no ofreció modelos compatibles. Revisá los permisos de tu plan.');
    picker.replaceChildren(...models.map(m=>new Option(m.label,m.slug)));
@@ -159,6 +164,8 @@ export function panelPlan(box,{reset,signal,setup}){
    try{anterior=localStorage.getItem('atlas-modelo-'+state.active)}catch{}
    if(models.some(m=>m.slug===anterior))picker.value=anterior;
    get('models').hidden=false;
+   get('direct').hidden=!publica;
+   if(publica)get('pair').focus();
    btn.textContent='ChatGPT listo · '+(picker.selectedOptions[0]?.textContent||picker.value);
   }catch(e){
    if(signal.aborted||stamp!==version)return;
@@ -170,12 +177,22 @@ export function panelPlan(box,{reset,signal,setup}){
   btn.textContent='ChatGPT listo · '+(picker.selectedOptions[0]?.textContent||picker.value);
   try{localStorage.setItem('atlas-modelo-'+state.active,picker.value)}catch{}
  };
- async function cargar(){
-  try{state=await pedir('estado',{},signal);await render()}
+ get('pair').onclick=async()=>{
+  if(!publica||!state?.enabled||state.welcome||!picker.value)return;
+  get('pair').disabled=true;
+  try{
+   const enlace=await pedir('conectar-site',{cuenta:state.active,model:picker.value,publica},signal);
+   if(!/^04[a-f0-9]{128}$/.test(enlace.publica))throw Error('Não foi possível conectar esta aba.');
+   location.replace(sitioAtlas+'/mapa-mental.html#atlas-retorno='+enlace.publica);
+  }catch(e){if(!signal.aborted)fallar(e)}
+  finally{get('pair').disabled=false}
+ };
+ async function cargar(actualizar=false){
+  try{state=await pedir('estado',{},signal);await render(actualizar)}
   catch(e){if(!signal.aborted)fallar(e)}
  }
  let listo=cargar();
- get('retry').onclick=()=>{reset();listo=cargar()};
+ get('retry').onclick=()=>{reset();listo=cargar(true)};
  get('logout').onclick=async()=>{
   reset();version++;
   get('logout').disabled=true;

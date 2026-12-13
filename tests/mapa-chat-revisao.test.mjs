@@ -213,7 +213,12 @@ test('con el complemento la respuesta vuelve solo si corresponde al pedido de re
 test('en Windows el sitio usa el plan local, nunca abre un chat externo por un fallo de conexión',async t=>{
  const ui=revisar(t,{windows:true,esSitio:true,fetch:async()=>Response.json({thread:null})});
  assert.equal(ui.motor.value,'pc');
- assert.match(ui.destino.textContent,/ventana local/);
+ assert.match(ui.destino.textContent,/conectá la pestaña/);
+ assert.equal(ui.connect.hidden,false);
+ ui.send.onclick();
+ await turno();
+ assert.equal(ui.popup,undefined);
+ ui.motor.value='ventana';ui.motor.onchange();
  const pregunta=ui.question.value;
  ui.send.onclick();
  await turno();
@@ -235,12 +240,14 @@ test('Proponer ramas conserva la consulta y usa el plan del PC sin activar una c
  ui.send.onclick();
  await turno();
  assert.ok(ui.plan.hidden);
- assert.match(ui.popup,/consultaPC=1/);
+ assert.equal(ui.popup,undefined);
+ assert.equal(ui.connect.hidden,false);
  assert.equal(ui.question.value,'Proponé ramas sobre la morfo de trypa');
 });
 
 test('los fragmentos se previsualizan por pregunta, quedan fuera de la copia externa y se quitan al cambiar alcance',async t=>{
  const ui=revisar(t,{windows:true,esSitio:true,consulta:true,pdf:q=>'Página PDF 4 '+q,fetch:async()=>Response.json({thread:null})});
+ ui.motor.value='ventana';ui.motor.onchange();
  ui.question.value='Morfo';
  ui.question.oninput();
  assert.equal(ui.pdfBox.hidden,false);
@@ -254,4 +261,17 @@ test('los fragmentos se previsualizan por pregunta, quedan fuera de la copia ext
  ui.scope.value='none';ui.scope.onchange();
  assert.equal(ui.pdfBox.hidden,true);
  assert.equal(ui.pdfText.textContent,'');
+});
+
+test('el chat directo no activa el micrófono al abrir ni abre ventanas al enviar',async t=>{
+ let inicios=0;
+ const ui=revisar(t,{windows:true,esSitio:true,consulta:true,voz:class{start(){inicios++}abort(){}},fetch:async()=>Response.json({thread:null})});
+ assert.equal(inicios,0);
+ ui.question.value='la morfo de trypa';
+ ui.send.onclick();
+ assert.equal(ui.popup,undefined);
+ assert.equal(ui.plan.hidden,true);
+ assert.equal(ui.connect.hidden,false);
+ ui.mic.onclick();
+ assert.equal(inicios,1);
 });
