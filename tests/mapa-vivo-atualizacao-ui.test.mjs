@@ -177,3 +177,14 @@ test('solo se anuncia ChatGPT listo al recibir modelos para la cuenta autorizada
  assert.match((await comprobarInicio()).mensaje,/No pude verificar/);
  assert.ok(llamadas.every(([url])=>['/plan/estado','/plan/modelos'].includes(url)));
 });
+
+test('o painel do novo iniciador orienta a clicar no atalho sem encerrar o terminal',async t=>{
+ const box=elemento();
+ simular(t,{document:{createElement:elemento,querySelector:q=>q==='meta[name="atlas-edicao-pc"]'},
+  fetch:async url=>url==='/sincronizar/estado'?Response.json({conectado:false}):
+   Response.json({estado:'pronta',iniciador:'pronto'})});
+ await painelComputador(box);
+ const aviso=box.filhos[1].campos.p.textContent;
+ assert.match(aviso,/Clique no atalho Atlas Viral/);
+ assert.doesNotMatch(aviso,/Ctrl\+C|próxima abertura/);
+});

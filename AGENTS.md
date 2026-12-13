@@ -73,7 +73,7 @@ Nas [sequências livres](docs/decisoes/mapa-sequencias.md), permita alternar ent
 
 Na [revisão da sessão](docs/decisoes/mapa-mental.md#revisar-sessão), mantenha a proposta em vermelho fora dos dados sincronizados até o aluno tocar em OK. Revalide cada campo antes de alterar o mapa.
 
-A [edição local com o plano do ChatGPT](docs/decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt) usa a autorização do computador do estudante. Preserve o isolamento das credenciais e dos mapas no pacote público.
+A [edição local com o plano do ChatGPT](docs/decisoes/mapa-mental.md#edição-local-com-plano-do-chatgpt) usa a autorização do computador do estudante. Preserve o isolamento das credenciais e dos mapas no pacote público. Com o Atlas aberto, o mesmo atalho deve verificar a publicação assinada e atualizar a aba quando for seguro, sem reiniciar o terminal, interromper a IA ou perder edições.
 
 Antes de criar ou apagar ramos pelo assistente, mostre uma lista simples do que vai mudar e peça autorização explícita. Uma resposta recebida ou ditada não autoriza alterações. Mantenha [a confirmação e o desfazer](docs/decisoes/mapa-mental.md#autorização-das-mudanças) ao evoluir a conversa.
 
