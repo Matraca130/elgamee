@@ -8,7 +8,10 @@ const post=(url,body={})=>fetch(url,{method:'POST',cache:'no-store',credentials:
 if(globalThis.document?.querySelector?.('meta[name="atlas-plan-local"]')){
  globalThis.addEventListener?.('online',()=>post('/atualizacao/verificar').catch(()=>{}));
 }
-const podeAtualizarAberto=()=>!!globalThis.document?.querySelector?.('meta[name="atlas-edicao-pc"]');
+const metaPC=()=>globalThis.document?.querySelector?.('meta[name="atlas-edicao-pc"]');
+const podeAtualizarAberto=()=>!!metaPC();
+const podeAplicar=({estado,iniciador,aplicarNaAba})=>aplicarNaAba===true&&podeAtualizarAberto()&&
+ ['pronta','atual'].includes(estado)&&['atual','pronto'].includes(iniciador)&&(estado==='pronta'||iniciador==='pronto');
 const avisoAtalho='Atualização pronta. Clique no atalho Atlas Viral sem fechar o terminal. O mapa aguarda o fim da edição.';
 // Pergunta ao iniciador local. O navegador não baixa nem executa módulos remotos.
 export function observarEdicao(notificar){
@@ -19,12 +22,13 @@ export function observarEdicao(notificar){
   try{
    const res=await post('/atualizacao/estado');
    if(!res.ok)return;
-   const {estado,iniciador,disponivel}=await res.json();
+   const info=await res.json(),{estado,iniciador,disponivel}=info;
    if(estado!=='pronta'&&iniciador!=='pronto')return;
    const id=String(disponivel||iniciador);
    if(ultima===id)return;
    ultima=id;
-   notificar(podeAtualizarAberto()?avisoAtalho:'Atualização pronta. Ao terminar, encerre o Atlas no Terminal com Ctrl+C e abra o mesmo atalho.');
+   if(podeAplicar(info))notificar('Atualização pronta. Em Salvamento e cópias, escolha Atualizar nesta aba.');
+   else notificar(podeAtualizarAberto()?avisoAtalho:'Atualização pronta. Ao terminar, encerre o Atlas no Terminal com Ctrl+C e abra o mesmo atalho.');
   }catch{}finally{pendente=false}
  }
  async function voltar(){
@@ -84,7 +88,7 @@ async function painelAtualizacao(box){
    <button type="button">Verificar agora</button>
   </div>
   <p role="status"></p>
-  <a hidden href="${oficial}?plan=descargar" target="_blank" rel="noopener noreferrer">Baixar novo iniciador do Atlas</a>`;
+  <a hidden href="${new URL('/Atlas-Plan.zip',oficial).href}" download="Atlas-Plan.zip" rel="noreferrer">Baixar o ZIP do iniciador</a>`;
  box.append(secao);
  const versao=secao.querySelector('small'),botao=secao.querySelector('button');
  const aviso=secao.querySelector('p'),link=secao.querySelector('a'),dialogo=secao.closest('dialog');
@@ -105,6 +109,27 @@ async function painelAtualizacao(box){
   recuperado:'O Atlas restaurou a última versão válida do iniciador.',
   incompativel:'Baixe o novo ZIP para atualizar o iniciador.'
  };
+ let pronta=false;
+ async function aplicar(){
+  if(botao.disabled)return;
+  botao.disabled=true;
+  aviso.textContent='Verificando a assinatura e preparando a atualização…';
+  try{
+   const res=await post('/atualizacao/aplicar');
+   if(!res.ok)throw Error();
+   const {estado,codigo}=await res.json();
+   if(estado==='offline'){aviso.textContent=mensagens.offline;return}
+   if(estado!=='atual'||!/^[a-f0-9]{64}$/.test(codigo))throw Error();
+   pronta=false;
+   botao.textContent='Verificar agora';
+   if(codigo===metaPC()?.content){aviso.textContent='Atlas atualizado.';return}
+   // A retomada do mapa exige que o editor já esteja livre. Só feche o
+   // painel que disparou a atualização, mesmo se o usuário tiver navegado.
+   aviso.textContent='O mapa será atualizado quando você terminar a edição.';
+   if(secao.isConnected&&dialogo?.open&&dialogo.contains(secao))dialogo.close();
+  }catch{aviso.textContent='Não foi possível atualizar. O mapa continua aberto. Tente de novo.'}
+  finally{botao.disabled=false}
+ }
  async function verificar(manual=false){
   botao.disabled=true;
   link.hidden=true;
@@ -112,7 +137,7 @@ async function painelAtualizacao(box){
   try{
    const res=await post(manual?'/atualizacao/verificar':'/atualizacao/estado');
    if(!res.ok)throw Error();
-   const {estado,atual,edicao,preparada,novoCliente,iniciador}=await res.json();
+   const info=await res.json(),{estado,atual,edicao,preparada,novoCliente,iniciador}=info;
    if(!Object.hasOwn(mensagens,estado)||iniciador&&!Object.hasOwn(mensagensInicio,iniciador))throw Error();
    if(Number.isFinite(atual)&&atual>0){
     const codigo=valor=>typeof valor==='string'&&/^[a-f0-9]{12}$/.test(valor);
@@ -126,7 +151,10 @@ async function painelAtualizacao(box){
    if(iniciador==='offline'&&estado==='offline')aviso.textContent='Sem conexão. O mapa e o iniciador continuam disponíveis.';
    else if(iniciador==='pronto'&&estado==='pronta')aviso.textContent='Assinatura do iniciador verificada. O mapa e o iniciador serão atualizados na próxima abertura.';
    else aviso.textContent=[mensagens[estado],inicio].filter(Boolean).join(' ');
-   if(estado==='pronta'||iniciador==='pronto'){
+   pronta=podeAplicar(info);
+   botao.textContent=pronta?'Atualizar nesta aba':'Verificar agora';
+   if(pronta)aviso.textContent='A atualização aguarda o fim da digitação ou da resposta do tutor. O Atlas salva o mapa antes de trocar a edição.';
+   else if(estado==='pronta'||iniciador==='pronto'){
     if(podeAtualizarAberto()&&['pronta','atual'].includes(estado)&&['atual','pronto'].includes(iniciador))
      aviso.textContent=avisoAtalho;
     else if(!podeAtualizarAberto())aviso.textContent+=' Ao terminar, pressione Ctrl+C no Terminal e abra novamente pelo mesmo atalho.';
@@ -138,7 +166,7 @@ async function painelAtualizacao(box){
   }catch{aviso.textContent=mensagens.erro}
   botao.disabled=false;
  }
- botao.onclick=()=>verificar(true);
+ botao.onclick=()=>pronta?aplicar():verificar(true);
  await verificar();
 }
 

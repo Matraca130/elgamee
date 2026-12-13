@@ -1,3 +1,4 @@
+import {confirmarNoMapa} from './mapa-aviso.js';
 import {categoriaConcepto} from './mapa-estructura-temas.js';
 import {hayDirecto,iniciarDirecto,cerrarDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js';
@@ -50,7 +51,7 @@ export function temConversaLocal(id){
   return Boolean(read(chaveRascunho(id))||read(chaveEnvio(id)));
 }
 
-export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=false,pending=[],truncated=false,page,paginas=[],selectedId,current,apply,notify,setup=false,backup,publica,retorno}) {
+export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigente),perguntaInicial,title,branch,all,pdf,review,explicaciones=false,pending=[],truncated=false,page,paginas=[],selectedId,current,apply,notify,setup=false,backup,publica,retorno}) {
  if(document.querySelector('dialog.map-chat[open]'))return;
  const reviewing=Boolean(review?.trim());
  if(explicaciones&&!reviewing){notify?.('Guardá una explicación antes de pedir la revisión.');return}
@@ -76,7 +77,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
    <div class="mc-select" ${conPlan?'hidden':''}>
     <select data-mc="motor" aria-label="Cómo consultar">
      ${pc?'<option value="pc">ChatGPT directo · En el mapa</option><option value="ventana">PC · Confirmar en otra ventana</option>':''}
-     <option value="chatgpt">${bridge?'Mi ChatGPT':'ChatGPT · Otra pestaña'}</option>
+     <option value="chatgpt">${bridge?'Mi ChatGPT':'ChatGPT · Copia manual'}</option>
      <option value="browser">IA del navegador</option>
      ${reviewing?'':'<option value="notes">Buscar en mis apuntes</option>'}
     </select>${icon('down')}
@@ -104,6 +105,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
     </div>
    </div>
    <p data-mc="status" class="mc-status" role="status"></p>
+   <a class="mc-border" data-mc="manual" target="_blank" rel="noopener noreferrer" hidden>Abrir ChatGPT en otra pestaña ↗</a>
    <div data-mc="quick" class="mc-quick" ${reviewing?'hidden':''}>
     <button data-mc="summary">Resumir</button><button data-mc="create">Proponer ramas con IA</button><button data-mc="base">Completar estructura</button><button data-mc="erase">Borrar rama</button>
    </div>
@@ -152,7 +154,6 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
      <button data-mc="saveUrl" class="mc-border">Guardar</button></div>
      <p>Dejá el campo vacío para volver al chat predeterminado.</p>
     </div>
-    <a class="mc-border" data-mc="manual" target="_blank" rel="noopener noreferrer" hidden>Abrir ChatGPT</a>
     <div class="mc-plugin" data-mc="plugin" hidden>
      <a class="mc-border" data-mc="login" href="/signin-with-chatgpt?return_to=%2Fmapa-mental.html" target="_top" hidden>Iniciar sesión en ChatGPT</a>
      <div data-mc="linked" hidden>
@@ -185,6 +186,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
  const el=key=>dialog.querySelector('[data-mc="'+key+'"]');
  const input=el('question'),scope=el('scope'),answer=el('answer'),options=el('options');
  const aviso=el('status'),motor=el('motor');
+ let ventanaElegida=false;
  const status=(text,estado='idle')=>{
   if(reviewing)aviso.dataset.review=estado;
   if(aviso.textContent!==text)aviso.textContent=text;
@@ -197,7 +199,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
  if(reviewing){
   // El estado permanece a la vista al desplazarse por los apuntes o la respuesta.
   dialog.querySelector('.mc-top').after(aviso);
-  input.value=explicaciones?explanationQuestion:reviewQuestion;
+  input.value=perguntaInicial??(explicaciones?explanationQuestion:reviewQuestion);
   el('intro').hidden=false;
   if(explicaciones){
    el('intro').textContent=superaPlan?
@@ -261,7 +263,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   el('disconnect').hidden=!(modelo||vinculado)||Boolean(job);
   el('connect').hidden=!directo||vinculado||Boolean(job);
   if(directo||ventana){
-   el('send').textContent='Enviar';
+   el('send').textContent=ventana&&!modelo?'Abrir ventana y confirmar':'Enviar';
    ayuda.hidden=false;
    ayuda.textContent=directo?(vinculado?'ChatGPT directo · Esta pestaña · 30 min sin actividad':
     'Abrí Atlas en tu PC. En el mapa del escritorio ya podés preguntar. Para usar este sitio, conectá la pestaña una vez.'):
@@ -270,8 +272,8 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   }
   const gpt=motor.value==='chatgpt';
   ayuda.hidden=!gpt;
-  el('send').textContent=gpt?(bridge?'Enviar a ChatGPT':'Copiar y abrir'):motor.value==='notes'?'Buscar':'Consultar';
-  ayuda.textContent=!bridge?'Pegá la consulta y enviala en ChatGPT con la cuenta de tu plan.':
+  el('send').textContent=gpt?(bridge?'Enviar a ChatGPT':'Copiar'):motor.value==='notes'?'Buscar':'Consultar';
+  ayuda.textContent=!bridge?'Copiá la consulta y pegala en tu conversación de ChatGPT. El mapa queda abierto.':
    conComplemento()?'Se compartirán la pregunta y los apuntes elegidos. Reemplazan la consulta anterior del complemento.':
    'La consulta irá a esta conversación de ChatGPT. Leé la respuesta ahí.';
  }
@@ -287,9 +289,14 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   signal.addEventListener('abort',()=>clearInterval(monitor),{once:true});
   el('connect').onclick=async()=>{
    if(job||motor.value!=='pc')return;
-   mic.cancelar();update();
+   mic.cancelar();
+   if(update()===false)return;
    el('connect').disabled=true;
-   try{await iniciarDirecto()}catch{status('No pude iniciar la conexión. Usá el mapa del escritorio.','error')}
+   const pregunta=input.value,respuesta=answer.value,alcance=scope.value;
+   const vigente=()=>!signal.aborted&&motor.value==='pc'&&input.value===pregunta&&
+    answer.value===respuesta&&scope.value===alcance&&!job;
+   try{await conectarAba(pregunta,vigente)}
+   catch{if(!signal.aborted)status(vigente()?'No pude iniciar la conexión. Usá el mapa del escritorio.':'La consulta cambió. Volvé a conectar cuando termines.','error')}
    finally{el('connect').disabled=false}
   };
  }
@@ -305,7 +312,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   el('insert').disabled=!answer.value.trim();
   if(reviewing)return;
   const data={question:input.value,answer:answer.value,scope:scope.value,branch:scope.value==='branch'?branch.title:undefined};
-  if(!save(draftKey,data.question||data.answer?JSON.stringify(data):''))status('No hay espacio para guardar el borrador.');
+  if(!save(draftKey,data.question||data.answer?JSON.stringify(data):'')){status('No hay espacio para guardar el borrador.');return false}
  }
  function hidePlan(){
   approval?.cancelar();
@@ -323,7 +330,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
  function reset(editando=false){
   mic.cancelar();
   stop();
-  watch='';
+  watch='';el('manual').hidden=el('manualRelay').hidden=true;
   hidePlan();
   if(editando)preparada();else status('');
   el('fallback').hidden=el('result').hidden=true;
@@ -421,7 +428,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   if(reviewing)status('Revisión sin completar. '+reason,download||watch?'pending':'error');
   el('reason').hidden=reviewing;
   el('reason').textContent=reason;
-  el('go').textContent=watch?'Copiar pedido y abrir ChatGPT':!bridge||motor.value==='chatgpt'?'Copiar y abrir ChatGPT':'Consultar a ChatGPT';
+  el('go').textContent=watch?'Copiar pedido':!bridge||motor.value==='chatgpt'?'Copiar para ChatGPT':'Consultar a ChatGPT';
   el('fallback').hidden=false;
   el('download').hidden=!download;
  }
@@ -444,6 +451,10 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   }
   const directo=pc&&motor.value==='pc';
   const enPC=directo||pc&&motor.value==='ventana';
+  if(pc&&motor.value==='ventana'&&!modeloPC()&&!ventanaElegida){
+   motor.value='pc';destino();status('La conexión anterior se cerró. Conectá esta pestaña para continuar.','pending');
+   return;
+  }
   if(directo&&!hayDirecto()){
    destino();status('Conectá esta pestaña para enviar. Tu pregunta sigue en el campo.','pending');
    el('connect').focus();return;
@@ -455,7 +466,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   }
   if(gpt&&!conPlan&&!enPC&&!conComplemento()){
    if(bridge)await native.onclick();
-   else el('open').click();
+   else await copiarAqui(false);
    return;
   }
   if(!gpt&&motor.value==='notes'){
@@ -567,8 +578,8 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
  el('download').onclick=()=>{retry();void submit(true)};
  el('go').onclick=()=>{
   retry();
-  if(watch){options.open=true;el('relay').click();return}
-  if(motor.value==='chatgpt'){el('open').click();return}
+  if(watch){options.open=true;void copiarAqui(true);return}
+  if(motor.value==='chatgpt'){void copiarAqui(false);return}
   motor.value='chatgpt';destino();last=null;
   void submit();
  };
@@ -582,7 +593,8 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
  };
  input.oninput=()=>{reset(true);update()};
  answer.oninput=()=>{hidePlan();update()};
- scope.onchange=motor.onchange=()=>{quitarPDF();reset(true);last=null;update();destino()};
+ scope.onchange=()=>{quitarPDF();reset(true);last=null;update();destino()};
+ motor.onchange=()=>{ventanaElegida=motor.value==='ventana';scope.onchange()};
  function sample(text,send=false){
   reset();input.value=text;update();
   if(send)void submit();else input.focus();
@@ -614,17 +626,28 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   if(!save(savedLink,link===home?'':link))return status('No se pudo guardar el enlace.');
   applyLink();el('settings').click();status('Conversación actualizada.');
  };
+ // Enter nunca equivale a seguir un enlace. La apertura externa es otra acción.
+ async function copiarAqui(relay){
+  if(!relay&&!ready())return;
+  const control=el(relay?'manualRelay':'manual');
+  const copiado=await copy(null,relay,true);
+  if(copiado&&!signal.aborted){
+   control.hidden=false;
+   status('Copiado. Pegalo en ChatGPT y envialo.','pending');
+  }
+ }
  async function copy(event,relay,soloCopiar=false){
-  if(!relay&&!ready()){event.preventDefault();return}
+  if(!relay&&!ready()){event?.preventDefault();return}
   mic.cancelar();
   const manual=el(relay?'manualRelay':'manual');
   manual.hidden=true;
   try{
-   if(!navigator.clipboard?.writeText){event.preventDefault();throw Error()}
+   if(!navigator.clipboard?.writeText){event?.preventDefault();throw Error()}
    await navigator.clipboard.writeText(relay?el('call').textContent:message());
    status(soloCopiar?'Pregunta y explicaciones copiadas.':'Copiado. Pegalo en ChatGPT y envialo.','pending');
+   return true;
   }catch{
-   if(!soloCopiar)options.open=true;
+   if(!soloCopiar||!event)options.open=true;
    if(!relay){el('preview').open=true;el('message').focus();el('message').select()}
    else{
     const range=document.createRange();range.selectNodeContents(el('call'));
@@ -737,8 +760,11 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
    if(reviewing)status('Consulta guardada. Enviá el pedido en ChatGPT para recibir la revisión acá.','pending');
   }else if(reviewing&&!item&&input.value.trim()&&!job)status(sync.textContent||'No se pudo compartir la consulta. Iniciá sesión en ChatGPT.','error');
  };
- el('delete').onclick=()=>{
-  if(confirm('¿Borrar esta consulta y su respuesta de la cuenta? El mapa se conserva.'))void refresh('DELETE');
+ el('delete').onclick=async()=>{
+  const id=thread?.id;
+  if(!id)return;
+  const sim=await confirmarNoMapa({titulo:'¿Borrar este intercambio?',texto:'Se eliminarán la consulta y la respuesta de tu cuenta. El mapa se conserva.',aceitar:'Borrar',perigo:true,idioma:'es-AR'});
+  if(sim&&dialog.open&&thread?.id===id)void refresh('DELETE');
  };
  el('close').onclick=()=>dialog.close();
  dialog.onclick=e=>{
