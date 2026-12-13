@@ -1,5 +1,9 @@
 import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=dictado-1';
 
+import {aplicarEstructura,pideEstructura,planEstructura} from './mapa-estructura.js';
+import {categoriaTitulo} from './mapa-estructura-temas.js';
+import {pedidoCiclo} from './mapa-estructura-ciclo.js';
+
 // La IA y el dictado solo aportan texto. Los destinos se resuelven contra el
 // mapa local y los efectos se cuentan antes de ofrecer la autorización.
 const limpio=s=>s.trim().replace(/\s+/gu,' ');
@@ -16,7 +20,7 @@ function seleccionar(p,id){
  return id==null?rootOf(p):find(p,id);
 }
 
-function crear(p,id,nombres,note='',notas=[]){
+function crear(p,id,nombres,note='',notas=[],opciones={}){
  const padre=seleccionar(p,id);
  if(!padre)return {error:'El tema seleccionado ya no existe. Elegí otro.'};
  let nivel=0;
@@ -27,23 +31,40 @@ function crear(p,id,nombres,note='',notas=[]){
   return {error:'Cada rama necesita un nombre de hasta 120 caracteres.'};
  }
  const titles=nombres.map(limpio);
+ if(!Array.isArray(notas)||notas.length&&(notas.length!==titles.length||notas.some(n=>typeof n!=='string'||n.length>16000))){
+  return {error:'Revisá las notas. Cada rama admite hasta 16.000 caracteres.'};
+ }
+ const entradas=titles.map((titulo,i)=>({titulo,nota:notas[i]??note}));
+ const plan=planEstructura(p,id,entradas,{...opciones,nota:note});
+ if(plan)return plan.error?plan:propuesta(p,plan);
  const usados=new Set(p.nodes.filter(n=>n.parent===padre.id).map(n=>clave(n.title)));
  for(const titulo of titles){
   if(usados.has(clave(titulo)))return {error:'«'+titulo+'» se repite en «'+padre.title+'». Elegí otro nombre.'};
   usados.add(clave(titulo));
- }
- if(notas.length&&(!Array.isArray(notas)||notas.length!==titles.length||notas.some(n=>typeof n!=='string'||n.length>16000))){
-  return {error:'Revisá las notas. Cada rama admite hasta 16.000 caracteres.'};
  }
  const items=titles.map((t,i)=>'Crear «'+t+'»'+(notas[i]?' — '+notas[i]:note?' con la respuesta como nota':''));
  if(p.personaje&&!padre.parent)items.push('Las ramas nuevas contarán como temas pendientes en la ficha.');
  return propuesta(p,{type:'create',parentId:padre.id,titles,ids:[],items,note,notas:Object.freeze([...notas]),
   summary:'Voy a crear '+cantidad(titles.length,'rama')+' en «'+padre.title+'».'});
 }
-export function proponerTitulos(p,selectedId,titles,notas){
- return crear(p,selectedId,titles,'',notas);
+export function proponerTitulos(p,selectedId,titles,notas,opciones={}){
+ return crear(p,selectedId,titles,'',notas,{...opciones,lista:true});
 }
-export function proponerNota(p,selectedId,texto){
+export function proponerTutor(p,pai,titulo,nota,eixo,paginas){
+ const plan=crear(p,pai.id,[titulo],'',[nota],{pregunta:eixo,idioma:'pt',tutor:true,paginas});
+ if(plan.error)return {error:plan.error.includes('ya están')?'Este nó já está no mapa.':'Confira o nome e selecione um ramo sem ambiguidade.'};
+ return plan;
+}
+export function proponerBase(p,opciones={}){
+ const plan=planEstructura(p,null,[],{...opciones,base:true});
+ return plan.error?plan:propuesta(p,plan);
+}
+export function proponerCiclo(p,id,ciclo,opciones={}){
+ if(ciclo.error)return ciclo;
+ const plan=planEstructura(p,id,[],{...opciones,ciclo});
+ return plan.error?plan:propuesta(p,plan);
+}
+export function proponerNota(p,selectedId,texto,opciones={}){
  const note=typeof texto==='string'?texto.trim():'';
  if(!note||note.length>16000)return {error:'Elegí una respuesta de hasta 16.000 caracteres.'};
  const padre=seleccionar(p,selectedId);
@@ -51,7 +72,7 @@ export function proponerNota(p,selectedId,texto){
  const base='Respuesta de la IA';
  let nombre=base;
  for(let i=2;usados.has(clave(nombre));i++)nombre=base+' '+i;
- return crear(p,selectedId,[nombre],note);
+ return crear(p,selectedId,[nombre],note,[],opciones);
 }
 
 function borrar(p,ramas){
@@ -95,6 +116,7 @@ export function aplicarRamas(copia,plan){
   throw Error('El mapa o la propuesta cambió. Volvé a pedir el cambio para revisarlo.');
  }
  pendientes.delete(plan);
+ if(plan.estructura)return aplicarEstructura(copia,plan.estructura);
  const padre=find(copia,plan.parentId);
  if(plan.type==='delete'){
   for(const id of plan.ids)removeBranch(copia,id);
@@ -122,8 +144,11 @@ function buscar(p,nombre,padre){
  return candidatos[0];
 }
 
-export function proponerRamas(p,selectedId,texto){
+export function proponerRamas(p,selectedId,texto,opciones={}){
  if(typeof texto!=='string')return null;
+ if(pideEstructura(texto))return proponerBase(p,opciones);
+ const ciclo=pedidoCiclo(texto);
+ if(ciclo)return proponerCiclo(p,selectedId,ciclo,opciones);
  const pedido=limpio(texto.normalize('NFC')).replace(inicio,'').replace(/[.?!, ]+$/u,'').replace(/[, ]+por favor$/iu,'');
  const eliminar=baja.test(pedido);
  const accion=pedido.match(eliminar?baja:alta);
@@ -138,6 +163,11 @@ export function proponerRamas(p,selectedId,texto){
  if(eliminar&&seleccionado.test(resto)){
   return actual?borrar(p,[actual]):{error:'Seleccioná la rama que querés borrar.'};
  }
+ const destinoNombrado=nombre=>{
+  const nodo=buscar(p,nombre);
+  const categoria=!eliminar&&categoriaTitulo(nombre);
+  return nodo.error&&categoria?{categoria}:nodo;
+ };
  let objetoPedido=resto.match(objeto),padre;
  if(!objetoPedido){
   // También «creá debajo de Huevo las ramas Fértil y No fértil».
@@ -147,7 +177,7 @@ export function proponerRamas(p,selectedId,texto){
    for(const sep of linea.matchAll(/[, ]+/gu)){
     const sufijo=linea.slice(sep.index+sep[0].length);
     if(!objeto.test(sufijo))continue;
-    padre=buscar(p,leer(linea.slice(0,sep.index)));
+    padre=destinoNombrado(leer(linea.slice(0,sep.index)));
     resto=sufijo;
     objetoPedido=resto.match(objeto);
     break;
@@ -170,6 +200,7 @@ export function proponerRamas(p,selectedId,texto){
   if(/^(?:con|com|sobre|para|acerca de|en base a|a partir de) /.test(tema)||
      /^(?:(?:de|del|da|do) )?(?:(?:la|el|los|las|a|o|as|os) )?(?:morfo(?:logia)?|ciclo(?: de vida| biologico)?|formas?|estructura|estrutura|patogen(?:ia|ese|esis)|patologia|clinica|diagnostico|sintomas|tratamiento|tratamento|prevencion|prevencao|transmision|transmissao|epidemiologia|caracteristicas|resumen|resumo|fases|etapas|funcion|funcao) (?:de|del|do|da|dos|das|sobre|para) /.test(tema))return null;
  }
+ const literal=llamada.test(resto);
  if(objetoPedido)resto=resto.replace(llamada,'');
  if(!eliminar&&/^(?:con eso|con (?:esa|la|tu) respuesta|com isso|com (?:essa |a )?resposta|a partir de |sobre |en base a |para |de (?:esta|la|tu) respuesta)/iu.test(resto))return null;
  if(/["«»“”]/u.test(resto))return {error:'Cerrá las comillas de cada nombre.'};
@@ -185,7 +216,7 @@ export function proponerRamas(p,selectedId,texto){
    resto=nombre.slice(corte.index+corte[0].length).trim().replace(llamada,'');
    nombre=nombre.slice(0,corte.index).trim();
   }else resto=resto.slice(0,destino.index).replace(/,$/u,'');
-  padre=seleccionado.test(nombre)?actual:buscar(p,leer(nombre));
+  padre=seleccionado.test(nombre)?actual:destinoNombrado(leer(nombre));
   if(!padre)return {error:'Elegí un tema para la operación.'};
   if(padre.error)return padre;
  }
@@ -201,7 +232,10 @@ export function proponerRamas(p,selectedId,texto){
  const cuantas=cantidades[numero]??parseInt(numero,10);
  if(Number.isFinite(cuantas)&&cuantas!==nombres.length)return {error:'Escribí un nombre por rama y separalos con comas.'};
  if(nombres.some(s=>!s))return {error:ejemplo};
- if(!eliminar)return crear(p,padre?.id??selectedId,nombres);
+ if(!eliminar){
+  const id=padre?.categoria?rootOf(p).id:padre?.id??selectedId;
+  return crear(p,id,nombres,'',[],{...opciones,pregunta:'',literal:literal||Boolean(padre?.id),destino:padre?.categoria});
+ }
  const ramas=nombres.map(nombre=>buscar(p,nombre,padre));
  return ramas.find(n=>n.error)??borrar(p,ramas);
 }

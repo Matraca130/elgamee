@@ -1,4 +1,6 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos} from './mapa-chat-ramas.js?v=dictado-1';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=dictado-1';
+
+import {categoriaTitulo} from './mapa-estructura-temas.js';
 
 // La respuesta se trata como texto. Solo un pedido explícito puede convertir su lista en títulos.
 function entradasDeLista(texto) {
@@ -16,13 +18,20 @@ export function titulosDeLista(texto){
  return entradasDeLista(texto).map(e=>e.titulo);
 }
 
-export function propuesta(page,id,texto,respuesta,modo) {
- if(modo==='nota')return proponerNota(page,id,texto);
+export function propuesta(page,id,texto,respuesta,modo,opciones={}) {
+ if(modo==='base')return proponerBase(page,opciones);
+ if(modo==='ciclo'){
+  const entradas=entradasDeLista(respuesta);
+  const titulos=entradas.map(e=>e.titulo.replace(/^(.+?)\s+>\s+/, (ruta,nombre)=>categoriaTitulo(nombre)==='ciclo'?'':ruta));
+  if(titulos.some(t=>/\s+>\s+/.test(t)))return {error:'Usá solo etapas del ciclo, sin otras ramas.'};
+  return proponerCiclo(page,id,{titulos,cerrado:false,notas:entradas.map(e=>e.nota)},opciones);
+ }
+ if(modo==='nota')return proponerNota(page,id,texto,opciones);
  if(modo==='lista'||/^(?:cre[aá]|creame|creáme|crear|cria|crie|arm[aá])\s+(?:las?\s+|os\s+)?ram[ao]s\s+(?:con eso|com isso|con (?:esa|la|tu) respuesta|(?:de|con) (?:esa|la) lista|de eso|a partir de (?:esta|la) respuesta)[.!]?$/iu.test(texto)){
   const entradas=entradasDeLista(respuesta);
-  return entradas.length?proponerTitulos(page,id,entradas.map(e=>e.titulo),entradas.map(e=>e.nota)):{error:'Necesito una lista de títulos. Podés decir «Creá las ramas A y B».'};
+  return entradas.length?proponerTitulos(page,id,entradas.map(e=>e.titulo),entradas.map(e=>e.nota),opciones):{error:'Necesito una lista de títulos. Podés decir «Creá las ramas A y B».'};
  }
- return proponerRamas(page,id,texto);
+ return proponerRamas(page,id,texto,opciones);
 }
 
 // La vista previa pertenece a una sola revisión. El reloj de estudio puede seguir corriendo.

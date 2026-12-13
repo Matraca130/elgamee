@@ -1,5 +1,6 @@
 import {recibirDirecto} from './mapa-chat-direto.js';
-import {tutorMapa} from './mapa-tutor.js';
+import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
+import {tutorMapa} from './mapa-tutor.js?v=nos-1';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
@@ -1097,6 +1098,7 @@ function choose(id){
  memory.draw();
  for(const el of nodes.children)el.classList.toggle('selected',el.dataset.id===id);
  positionActions();
+ if(tool==='select')tutor?.focar(id);
 }
 function terminarFlechas(){
  if(!flechaRapida)return;
@@ -1129,6 +1131,7 @@ function setTool(next,rapida=false){
  if(tool==='tramo')tramo.cancelar();
  $('.shelf.tools').hidden=next==='multi'||next==='tramo'||next==='corregir';
  tool=next;
+ tutor?.posicionar();
  for(const key of ['select','hand','link'])$('.tools [data-do="'+key+'"]').setAttribute('aria-pressed',String(key===tool));
  board.classList.toggle('linking',tool==='link'||tool==='corregir');board.classList.toggle('hand',tool==='hand');
  flechaRapida=next==='link'&&rapida;
@@ -1696,7 +1699,7 @@ function chat(request){
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   pdf:memory.scopeDocs().length?(q,ramo)=>fragmentosChat(memory.scopeDocs(),memory.temaPDF(),q,ramo):null,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
-  page:p,selectedId:n.id,current:page,notify,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
+  page:p,paginas:book.pages,selectedId:n.id,current:page,notify,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
@@ -2505,6 +2508,7 @@ function endGesture(e){
  pointers.delete(e.pointerId);pinch=null;
  if(!gesture||gesture.id!==e.pointerId)return;
  const g=gesture;gesture=null;
+ tutor?.posicionar();
  if(g.drag){finishDrag(g,e);return}
  if(e.type!=='pointerup'||tool==='hand')return;
  if(tool==='corregir'){correccion.cancelar();return}
@@ -2521,6 +2525,9 @@ function endGesture(e){
    board.focus({preventScroll:true});
   }
   return;
+ }
+ if(tool==='select'&&tutor?.apontou(g.n)){
+  recent=null;board.focus({preventScroll:true});return;
  }
  if(g.idGrupo){elegirGrupo(g.idGrupo);return}
  if(g.sumar){iniciarMultiple(g.n);return}
@@ -2701,7 +2708,7 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
  insertKeywords:(texto,contexto,destinoId)=>{
   let result;
   commit(()=>{
-   result=organizarClaves(page(),texto,contexto,destinoId);
+   result=organizarClaves(page(),texto,contexto,destinoId,book.pages);
    const pasos=new Set(find(page(),destinoId)?.ciclo?.etapas.map(e=>e.id));
    for(const n of result.added)if(!pasos.has(n.id))ubicarRama(n);
   },autoFit);
@@ -2743,14 +2750,25 @@ guiaPDF({nodes,page,notify,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:m
  }
 });
 tutor=tutorMapa({board,page,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
+ permitido:()=>tool==='select'&&!memory.lists.isPicking(),
+ escrever(pai){
+  titles.finish(true);flushTitle();
+  const n=find(page(),pai.id);
+  if(!n)return;
+  if(n.collapsed)commit(()=>n.collapsed=false,false);
+  choose(n.id);subtema(n);
+ },
  docs:memory.fontesTutor,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
  configurar:()=>chat({setup:true}),confirmar:modal,notify,
- fixar(pai,titulo,nota){
-  commit(()=>{
-   const filho=makeNode(page(),pai,titulo,nota,{icon:'spark'});
-   ubicarRama(filho);chosen=filho.id;
-  },false,false,pai.id);
-  followWord(chosen);
+ planejar:(pai,titulo,nota,eixo)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages),
+ fixar(pai,plano){
+  const p=page(),copia=structuredClone(p);
+  const id=aplicarRamas(copia,plano);
+  find(copia,id).icon='spark';
+  const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
+  ubicarNuevas(copia,anteriores,graph,compact,efeitos);
+  commit(()=>{p.nodes=copia.nodes;chosen=id},false,false,pai.id);
+  followWord(id);
  }
 });
 function localizarPalabra(n){

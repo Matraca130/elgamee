@@ -107,7 +107,7 @@ export function plantillaDe(p){
  if(/\b(hidatidosis|hidatidose|(?:echinococcus|e\.?)\s+granulosus)\b/.test(nombre))return 'hidatidosis';
 }
 export const esCicloCelular=n=>!!n&&normal(n.title)==='ciclo celular';
-export const esCiclo=n=>!!n.ciclo||/^ciclo(?: biologico| celular| de vida| vital)?$/.test(normal(n.title));
+export const esCiclo=n=>!!n.ciclo||n.ejeEstudio==='ciclo'||/^(?:ciclo(?: biologico| celular| de vida| vital| replicativo| de replica(?:cion|cao))?|replica(?:cion|cao)(?: viral)?)$/.test(normal(n.title));
 export function ramaCiclo(p,n){
  if(n?.ciclo||(!n?.parent&&esCicloCelular(n)))return n;
  const padre=n&&find(p,n.parent);
