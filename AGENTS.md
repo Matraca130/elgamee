@@ -63,6 +63,8 @@ Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres
 
 No modo **Tutor**, mantenha a conversa, as perguntas, as dicas, as correções, as confirmações e os controles em espanhol, mesmo quando o aluno escrever em português. Preserve os textos do aluno, os nomes científicos e as citações originais. Use o ChatGPT do plano conectado ao Atlas para responder junto ao nó. Mantenha visíveis o estado da conexão e o controle de desligar. Ao receber um pedido de explicação ou um “não lembro”, conserve a pergunta e peça uma resposta direta. Use o banco e o PDF para fundamentar a consulta. Sem o plano, identifique a desconexão e não simule uma resposta da IA.
 
+No Tutor, mantenha cada pergunta no subtema escolhido. Em [vacinação](docs/decisoes/mapa-mental.md#vacinação-no-tutor), use o Módulo 8 da cátedra para delimitar o conteúdo e o calendário argentino datado para os esquemas. Priorize vacina, proteção, público, idade, doses e reforços. Outros assuntos do módulo entram quando solicitados. Preserve separadamente o enunciado original das provas.
+
 Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.
 
 Na [bolinha de atalhos](docs/decisoes/mapa-mental.md#bolinha-de-atalhos), mantenha **Juntar** disponível no modo foco e permita agrupar palavras de ramos diferentes sem uma ligação prévia. Preserve os subtópicos e registre o agrupamento inteiro em uma ação de Desfazer.

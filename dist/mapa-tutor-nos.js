@@ -3,6 +3,8 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
+import {focoVacunal} from './mapa-tutor-vacunas.js';
+
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';
 const eixos={
@@ -19,6 +21,7 @@ function limpo(s){return String(s||'').replace(/\s+/g,' ').trim()}
 export function perguntaDoNo(t){
  const s=limpo(t.pergunta),eixo=t.eixo?.[0];
  const termo=normalizar(t.pendente||'');
+ if(t.vacunas)return s;
  if(t.lacuna)return '¿Qué término falta en el fragmento del PDF?';
  if(!t.q)return ['¿Cómo explicarías '+nome(t.titulo)+'?','¿Cómo se conecta con la rama anterior?','¿Podés dar un ejemplo?'][t.vez%3];
  const q=normalizar(s);
@@ -50,7 +53,7 @@ export function previstoComoResposta(t,n,forcado=false){
  if(forcado)return true;
  if(n.parent!==t.no.id||t.respondido||!t.no.parent)return false;
  const titulo=normalizar(n.title);
- if(categoriaTitulo(n.title)||n.ejeEstudio)return false;
+ if(focoVacunal(n)||categoriaTitulo(n.title)||n.ejeEstudio)return false;
  // Um cabeçalho recém-criado começa seu próprio assunto.
  return !/^(morf\w*|diagn\w*|ciclo( biologico)?|transmi\w*|pato\w*|clinica|prevenc\w*|tratam\w*|replic\w*|sintomas?)$/.test(titulo);
 }

@@ -2,6 +2,7 @@
 // Os pontos e as questões só recebem pesos nesta chamada.
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {generales,normalizar} from './mapa-preguntas-indice.js';
+import {focoVacunal} from './mapa-tutor-vacunas.js';
 import {temaTutor} from './mapa-tutor-estudo.js';
 
 const ignorar=new Set('como para entre cuando cuales qual quais onde sobre este esta essa esse caso forma formas presente explique explica mencione menciona cite cita nombre datos agente enfermedad'.split(' '));
@@ -83,8 +84,9 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
  const filhos=new Map(),resolver=temasDosNos(p,tema),temas=new Set(),pontos=[],porId=new Map();
  for(const n of p.nodes)filhos.set(n.parent,(filhos.get(n.parent)||0)+1);
  for(const [ordem,n] of p.nodes.entries()){
-  const pai=porId.get(n.parent),assunto=resolver(n,pai),esquecido=esquecidos.has(n.id);
-  if(assunto)temas.add(assunto);
+  const pai=porId.get(n.parent);
+  const assunto=!tema&&(pai?.tema==='vacunas'||focoVacunal(n))?'vacunas':resolver(n,pai),esquecido=esquecidos.has(n.id);
+  if(assunto&&assunto!=='vacunas')temas.add(assunto);
   const cabecalho=n.ejeEstudio||categoriaTitulo(n.title);
   const tituloDeTema=n===raiz||assunto&&assunto!==pai?.tema;
   const semNota=!(n.note?.trim()||explicados.has(n.id)||n.image||n.ciclo?.etapas?.length);
@@ -112,6 +114,9 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
  const prioridade=(a,b)=>b.peso-a.peso||b.visivel-a.visivel||a.ordem-b.ordem;
  pontos.sort((a,b)=>b.afinidade-a.afinidade||b.profundidade-a.profundidade||prioridade(a,b));
  function atribuir(ponto){
+  // Las etiquetas de vacunación también aparecen en preguntas de diagnóstico.
+  // La consigna de calendario se elige por edad y vacuna al abrir cada nodo.
+  if(ponto.tema==='vacunas')return;
   const item=escolher(indices.get(ponto.tema),ponto,ocupadas);
   if(!item)return;
   ponto.questao=item.q;
