@@ -112,8 +112,23 @@ export function seccionVacunas(docs,v,pregunta,coincideFicha){
  return {...principal,apoyos};
 }
 
-export function ordenarPasajes(hits,pregunta){
+// La sigla o el grupo que acaba de mencionar el alumno puede ser la
+// única diferencia entre dos páginas de la misma sección del apunte.
+function clavesDeLectura(s){
+ return new Set((simple(s).replace(/\b(ig|ns|gp|cd|p) (\d+|[agm])\b/g,'$1$2').match(/[a-z0-9]+/g)||[])
+  .filter(w=>(w.length>=3||/^\d+$/.test(w))&&!/^(?:como|que|con|por|los|del|las|una|para|esta|este|caso|donde|esto|eso|creo|segun|cuando|primero|puede|tiene|quiero|explicame|seria|son|sobre|tema|datos|sirve|hace|hay|mas|respuesta|pregunta|podria|tambien|cual|otra|otro|recuerdo|ejemplo|apunte|pdf|tenemos|entiendo|buscaria|pediria)$/.test(w)));
+}
+export function ordenarPasajes(hits,pregunta,intento=''){
  if(hits.length<2)return hits;
- const pedido=palabras(pregunta||'');
- return hits.map(h=>({h,peso:puntuar(h.snippet,pedido)})).sort((a,b)=>b.peso-a.peso).map(x=>x.h);
+ const pedido=clavesDeLectura(pregunta||''),ultima=clavesDeLectura(intento);
+ function valor(claves,fragmento){
+  let peso=0;
+  for(const k of claves)if(fragmento.has(k))peso+=/\d/.test(k)||k.length===3?2:1;
+  return peso;
+ }
+ return hits.map(h=>{
+  const palabras=clavesDeLectura(h.snippet);
+  const peso=puntuar(h.snippet,[])+valor(pedido,palabras)*3+valor(ultima,palabras)*5;
+  return {h,peso};
+ }).sort((a,b)=>b.peso-a.peso).map(x=>x.h);
 }

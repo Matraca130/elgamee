@@ -37,7 +37,7 @@ function pagina(titulo='VIH'){
  return p;
 }
 
-async function escenario(t,conNodos=false,tema='vih',titulo='VIH'){
+async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{simulaciones=[],docs=[]}={}){
  const doc=new Elemento(),control=k=>doc.querySelector('#tu-'+k);
  const localStorage=almacen(),sessionStorage=almacen();
  const window=Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'},localStorage,sessionStorage});
@@ -79,7 +79,7 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH'){
   const evaluacion=estado==='ausente'?'':estado==='truncada'?'\nEVALUACION={"estado":"correcta"':
    '\nEVALUACION='+JSON.stringify({estado,falta,nueva,vinculo});
   nueva='';
-  const texto=comentario+nodos+evaluacion;
+  const texto=simulaciones.shift()??(comentario+nodos+evaluacion);
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
  const el=k=>board.caixa.querySelector('.tu-'+k),captura=()=>tutor.capturar();
@@ -87,7 +87,7 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH'){
   board=new Elemento();
   tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>p.nodes[1],
    vista:()=>({graph:{map:new Map(p.nodes.map(n=>[n.id,{el:{isConnected:true}}]))}}),
-   docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},abrirBanco:(...args)=>fuentes.push(args),
+   docs:()=>docs,conectado:()=>!!docs.length,permitido:()=>true,notify(){},abrirBanco:(...args)=>fuentes.push(args),
    editar(plan){
     ediciones.push(plan);
     aplicarEdicaoTutor(p,plan);
@@ -149,7 +149,7 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH'){
  const primera=await pregunta();
  cuenta(0);
  assert.equal(pedidos.length,0);
- return {primera,porId,pedidos,fuentes,cuenta,el,control,pregunta,captura,consultar,enviar,escribir,continuar,
+ return {ocupado:()=>tutor.ocupacao(),primera,porId,pedidos,fuentes,cuenta,el,control,pregunta,captura,consultar,enviar,escribir,continuar,
   original,antes,cambiar,encender,ediciones,actualizar:()=>tutor.atualizar(),fallo:()=>{fallar=true},evaluar:estado=>{veredicto=estado},proponer:s=>{nueva=s},
   cerrarCampo:()=>board.caixa.onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}})};
 }
@@ -553,5 +553,47 @@ test('mencionar VIH en una digresión no reemplaza una pregunta de prueba sobre 
  const {repaso}=await enviar('Me interesa el algoritmo de diagnóstico del VIH en menores de 18 meses.');
  assert.match(repaso.siguiente,/menores de 18 meses/);
  assert.equal(el('proxima').querySelector('span').textContent,repaso.siguiente);
+ cuenta(1);
+});
+
+
+test('el eco se descarta antes de calificar y el reintento recibe la página de la última intervención',async t=>{
+ const intento='Mi respuesta es el algoritmo diagnóstico en menores de 18 meses.';
+ const docs=[{id:'guia',title:'VIH',pages:[
+  'VIH. Algoritmo diagnóstico de adultos y mayores de 18 meses. Sección A.',
+  'VIH. Algoritmo diagnóstico de menores de 18 meses. Sección B.']}];
+ const simulaciones=[
+  'Correcto, el algoritmo diagnóstico en menores de 18 meses.\nNODOS=["Eco"]\nEVALUACION={"estado":"correcta","falta":""}',
+  'Te falta justificar el criterio de edad.\nCompará la sección B con la A (p. 2).\nEVALUACION={"estado":"incompleta","falta":"Criterio"}'];
+ const {escribir,pedidos,cuenta,ocupado,el,original,antes}=await escenario(t,false,'vih','VIH',{simulaciones,docs});
+ escribir(intento);
+ await esperar(()=>pedidos.length>0&&!ocupado(),'terminó la corrección');
+ assert.equal(pedidos.length,2);
+ for(const [i,consulta] of pedidos.entries()){
+  assert.equal(!!consulta.reintentoPorEco,!!i);
+  assert.equal(consulta.fuente.pagina,2);
+  assert.deepEqual(consulta.dialogo,[['Vos',intento]]);
+ }
+ const globo=el('resumo').querySelector('span').textContent;
+ assert.match(globo,/criterio de edad.*sección B/);
+ assert.doesNotMatch(globo,/NODOS|EVALUACION|Correcto/);
+ assert.match(el('indice').querySelector('span').textContent,/Volverá.*1 respuesta\b/);
+ cuenta(0);
+ assert.deepEqual(original,antes);
+});
+
+test('dos copias seguidas conservan la consigna pendiente y no generan nodos',async t=>{
+ const intento='Gag incluye la proteína p24.';
+ const eco=intento+'\nNODOS=["Eco"]\nEVALUACION={"estado":"correcta","falta":""}';
+ const {primera,escribir,ocupado,cuenta,pedidos,el,captura,original,antes,enviar}=await escenario(t,false,'vih','VIH',{simulaciones:[eco,eco]});
+ escribir(intento);
+ await esperar(()=>pedidos.length>0&&!ocupado(),'se cerró el reintento');
+ assert.equal(pedidos.length,2);
+ assert.equal(primera,captura().q);
+ assert.doesNotMatch(el('resumo').querySelector('span').textContent,/Gag incluye|NODOS|EVALUACION/);
+ assert.equal(el('proxima').hidden,true);
+ assert.deepEqual(original,antes);
+ cuenta(0);
+ await enviar('Otro intento distinto.');
  cuenta(1);
 });

@@ -25,7 +25,7 @@ const segunda='¿Qué rasgo destaca en Marte?';
 const tercera='¿Qué gas predomina en la atmósfera de Venus?';
 const correccion='Correcto. La Luna es el satélite natural de la Tierra.';
 const respuestas=[primera,correccion+'\nNODOS=["Luna","'+segunda+'"]',
- 'Correcto. Su color es rojizo.\nNODOS=["Color rojizo","'+tercera+'"]',
+ 'Correcto. El tono rojizo se debe a los óxidos de hierro.\nNODOS=["Color rojizo","'+tercera+'"]',
  'Exacto. Predomina el dióxido de carbono.','¿De qué color son las nubes de Venus?'];
 
 async function esperar(listo){

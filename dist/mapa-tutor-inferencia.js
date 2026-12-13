@@ -1,5 +1,5 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {caminhoTutor} from './mapa-tutor-estudo.js?v=guia-1';
+import {caminhoTutor} from './mapa-tutor-estudo.js?v=aporte-1';
 import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js?v=rutas-2';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {comPrazo} from './mapa-revisao-estado.js';

@@ -17,6 +17,33 @@ export function intencaoTutor(texto){
  return 'resposta';
 }
 
+// Detectar una copia aun con una confirmación o una muletilla. Conservar
+// negaciones, cantidades y el orden cuando invertirlo cambia el significado.
+function contenido(s){
+ return normalizar(s||'')
+  .replace(/^(?:(?:muy bien|bien|si|claro|exactamente|exact[oa]|correct[oa]|perfect[oa]|asi es|tal cual|es correcto|es cierto que|como (?:vos )?(?:dijiste|decis|mencionaste)|(?:vos )?(?:dijiste|mencionaste|decis) que|yo diria que|creo que|pienso que|me parece que|mi respuesta es|yo|acho que|eu)\b *)+/,'')
+  .replace(/\b(?:es correcto|esta bien|verdad|cierto|no es asi)$/,'')
+  .replace(/\b(?:el|la|las|los|un|una|es|son|que|se|de|del|a|al|en|y|e)\b/g,' ')
+  .replace(/\s+/g,' ').trim();
+}
+export function esEco(texto,intento){
+ if(!texto||!intento)return false;
+ const a=contenido(intento),b=contenido(texto);
+ if(!a||!b)return normalizar(texto)===normalizar(intento);
+ if(a===b)return true;
+ if(/\b(?:no|nunca|sin|antes|despues|menos|mas|solo|nao)\b/.test(a+' '+b))return false;
+ const palabras=a.split(' '),respuesta=b.split(' ');
+ return palabras.length>=3&&palabras.length===respuesta.length&&
+  palabras.sort().join(' ')===respuesta.sort().join(' ');
+}
+export function preguntaEco(s,intento){
+ if(!intento||!s)return false;
+ // «¿Por qué ...?» sí pide un razonamiento nuevo.
+ if(esEco(s,intento))return true;
+ if(/^(?:por que|para que|cuando|donde|cual|que pasaria|que cambiaria)\b/.test(normalizar(s)))return false;
+ return esEco(s.replace(/^¿(?:[Cc]ómo )?(?:pod[eé]s |podr[ií]as )?(?:explicar(?:me|ías)?|repetir|describir|recordar|decir(?:me)?)\s+(?:que\s+)?/iu,''),intento);
+}
+
 // A primeira linha é a única fala. O complemento facultativo contém só
 // rótulos. Nunca mostrar o formato de transporte, nem em um delta parcial.
 export function rutaValida(s){
@@ -25,10 +52,19 @@ export function rutaValida(s){
  return partes.length<=5&&partes.every(v=>v.length<=80&&/[\p{L}\d]/u.test(v)&&
   !/[<>¿?{}[\]\p{Cc}\p{Cf}]|^(?:[$#]\d|(?:NODOS|REPASO)\s*[:=])/iu.test(v));
 }
-export function separarRetorno(texto,acao){
+export function separarRetorno(texto,acao,final=false){
  const s=String(texto??'').trim();
  const marca=s.search(/(?:^|\s)NODOS\s*[:=]/i);
- const corpo=(marca<0?s:s.slice(0,marca)).split(/\r?\n/,1)[0].trim();
+ const lineas=(marca<0?s:s.slice(0,marca)).split(/\r?\n/);
+ // En streaming la siguiente línea podría ser un marcador aún incompleto.
+ // Al cerrar, conservar la explicación en prosa que sigue a la confirmación.
+ let corpo=lineas[0].trim();
+ if(final&&['resposta','explicar'].includes(acao)){
+  for(const linea of lineas.slice(1)){
+   if(/^\s*(?:[{\[<\x60]|[A-Z_ÁÉÍÓÚÑ]+\s*=|NODOS\b|REPASO\b|EVALUACI[OÓ]N\b)/u.test(linea))break;
+   if(linea.trim())corpo+=' '+linea.trim();
+  }
+ }
  const fala=acao==='inicio'?corpo.replace(/\?.*$/u,'?'):corpo;
  const resultado={fala:fala.slice(0,1200),titulos:[]};
  if(!fala||!['resposta','explicar'].includes(acao)||marca<0||s.length>3000)return resultado;

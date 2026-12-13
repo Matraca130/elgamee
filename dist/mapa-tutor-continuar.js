@@ -1,9 +1,10 @@
-import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=guia-1';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=rutas-2';
+import {preguntaEco} from './mapa-tutor-resposta.js?v=aporte-1';
+import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=aporte-1';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=aporte-1';
 import {practicaVacunas} from './mapa-tutor-vacunas.js?v=rutas-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=rutas-2';
-import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=rutas-2';
-import {comparteConcepto} from './mapa-tutor-orientar.js?v=guia-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=aporte-1';
+import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=aporte-1';
+import {comparteConcepto} from './mapa-tutor-orientar.js?v=aporte-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // La tarjeta y el turno al abrirla deben referirse al mismo inciso. No
@@ -74,7 +75,7 @@ export function proponerPaso(p,t,destino,datos){
 }
 
 export function preguntaPropuesta(paso,propuesta){
- if(!paso||!propuesta||paso.tema==='vacunas')return false;
+ if(!paso||!propuesta||paso.tema==='vacunas'||preguntaEco(propuesta,paso.op?.ultimaTentativa))return false;
  const {opcion,historico,vista}=paso.punto;
  if(!preguntaPertinente({...opcion,tema:paso.tema},propuesta)||vista(propuesta)||repetida(propuesta,historico))return false;
  // Una propuesta libre puede preparar el próximo inciso o profundizar

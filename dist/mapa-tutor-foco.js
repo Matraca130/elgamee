@@ -43,14 +43,34 @@ function cambioDeForma(detalle){
  const m=detalle.match(/^(?:se )?(?:transforma|transformacion|transformación|transformação|passa|pasa|cambia) de ([\p{L}\d-]{2,25}) (?:a|en|para|em) ([\p{L}\d-]{2,25})$/iu);
  return m?m[1]+' a '+m[2]:'';
 }
+export const precisos=/\b(?:ns1|p24|gp120|gp41|gag|pol|env|igm|igg|avidez|pcr|elisa|hbsag|anti hbs|anti hbc|serologia|sorologia|latencia|proglotides|cinetoplasto|hemaglutinina|neuraminidasa)\b/;
+
+// Una frase en un nodo es una hipótesis del alumno. Conservarla en el
+// mapa, pero no exigir que el PDF o la próxima pregunta la repitan entera.
+function conceptoDeFrase(titulo){
+ const s=normalizar(titulo);
+ if(!/\b(?:es|son|esta|tiene|tienen|produce|codifica\w*|sirve|permite|se|forma parte|funciona|causa|creo|pienso|recuerdo|usaria|buscaria|pediria|elegiria|detecta\w*|estoy|explicame|acho|lembro|tem|fica)\b/.test(s))return '';
+ const claves=[...s.matchAll(new RegExp(precisos,'g'))];
+ const sigla=claves.find(m=>!['serologia','sorologia'].includes(m[0]))||claves[0];
+ if(sigla){
+  const original=titulo.match(new RegExp('\\b'+sigla[0].replace(' ','[ -]+')+'\\b','iu'));
+  return original?.[0]||sigla[0];
+ }
+ // También admitir materias libres sin un diccionario propio.
+ const sujeto=titulo.trim().match(/^(?:(?:el|la|los|las|o|a|os|as|un|una)\s+)?([\p{L}\d-]+(?:\s+[\p{L}\d-]+){0,3}?)\s+(?:es|son|está|tiene|tienen|produce|permite|causa|sirve|codifica|funciona|forma parte|é|tem|fica)\s+/iu)?.[1];
+ if(sujeto&&!/\b(?:que|yo|creo|pienso|esto|eso|como|cual|porque|acho|no|nao)\b/.test(normalizar(sujeto)))return sujeto;
+ return titulo.match(/\b(?:[A-Z][A-Z0-9-]{2,}|[a-zA-Z]+\d+[a-zA-Z]*)\b/)?.[0]||'';
+}
 export function focoDelCamino(camino,esTema){
  const ultimo=camino.at(-1);
  const eje=[...camino].slice(1).reverse().map(n=>categoriaTitulo(n.title)||n.ejeEstudio).find(Boolean)||'';
- const detalle=camino.length>1&&!categoriaTitulo(ultimo.title)&&!ultimo.ejeEstudio&&!esTema?ultimo.title.trim().slice(0,120):'';
- const cambio=(!eje||eje==='ciclo')&&cambioDeForma(detalle);
+ const titulo=camino.length>1&&!categoriaTitulo(ultimo.title)&&!ultimo.ejeEstudio&&!esTema?ultimo.title.trim().slice(0,120):'';
+ const cambio=(!eje||eje==='ciclo')&&cambioDeForma(titulo);
+ const concepto=!cambio&&conceptoDeFrase(titulo);
+ const detalle=concepto||titulo;
  const categoria=eje||(cambio?'ciclo':categoriaConcepto(detalle));
  const etiqueta=etiquetaCategoria(categoria);
- return {eje:cambio?'ciclo':eje,detalle,etiqueta,...(cambio?{cambio}:{}),orientacion:orientaciones[categoria],clave:clave(detalle)};
+ return {eje:cambio?'ciclo':eje,detalle,etiqueta,...(concepto?{frase:titulo}:{}),...(cambio?{cambio}:{}),orientacion:orientaciones[categoria],clave:clave(detalle)};
 }
 export function menciona(foco,texto){
  if(!foco.clave)return false;
@@ -113,7 +133,15 @@ export function preguntaEnFoco(t){
  if(!f)return;
  const s=t.inciso?.trim()||'';
  if(t.paso?.pendiente)return t.paso.pregunta;
- if(unSoloPunto(s)&&!explicitamenteAjeno(f,primerEje(s),s)&&/^¿[^¿?]{9,79}\?$/.test(s)&&!/\b(?:esto|este|esta|ese|esa|anterior|caso|paciente|estos|esas)\b/i.test(s))return s;
+ if(f.frase){
+  if(f.clave==='ns1'&&(!f.eje||f.eje==='diagnostico'))return '¿Qué cambia al interpretar NS1 según el día de evolución?';
+  if(/^(?:gag|pol|env)$/.test(f.clave)&&(!f.eje||f.eje==='genoma')){
+   const producto=f.frase.match(/\b(?:gp|p)\d+\b/i)?.[0];
+   return producto?'¿Qué función le atribuís a '+producto+' en tu explicación de '+f.detalle+'?':'¿Qué función cumple un producto de '+f.detalle+'?';
+  }
+  if(!f.eje&&!categoriaConcepto(f.detalle))return '¿Qué dato de '+f.detalle+' te permite justificar esa idea?';
+ }
+ if(!f.frase&&unSoloPunto(s)&&!explicitamenteAjeno(f,primerEje(s),s)&&/^¿[^¿?]{9,79}\?$/.test(s)&&!/\b(?:esto|este|esta|ese|esa|anterior|caso|paciente|estos|esas)\b/i.test(s))return s;
  const vez=t.vez||0;
  if(f.cambio)return '¿En qué parte del ciclo ubicarías el paso de '+f.cambio+'?';
  if(f.detalle){
