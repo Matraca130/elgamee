@@ -289,3 +289,9 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
 #tutor-mapa .tu-lista-temas span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #tutor-mapa:has(.tu-temas:not([hidden])) :is(.tu-idea,.tu-pdf,.tu-roteiro,.tu-indice,.tu-outra){display:none}
 #tutor-mapa:has(.tu-temas:not([hidden])) .tu-resumo span{max-height:3.9em}
+
+#tutor-mapa .tu-error-memoria{
+ width:calc(100% - 12px);margin:0 6px 5px;padding:4px 6px;
+ background:#ff8d8220;color:#ffc0b6;font-size:14px;font-weight:600
+}
+#tutor-mapa.tu-sinal .tu-error-memoria{display:none}

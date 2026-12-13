@@ -1,3 +1,4 @@
+import {registrarErrorTutor} from '../dist/mapa-tutor-errores.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -56,7 +57,7 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
  let elegir=rama,aplicados=0,liberar;
  const espera=new Promise(r=>liberar=r);
- const respuestas=['¿Cuál es su satélite natural?','Es la Luna.\nNODOS=["Luna","Satélite natural","Tierra"]','¿Cómo se representa la superficie?','La Luna gira alrededor de la Tierra.','¿Qué sabés de la Tierra?'];
+ const respuestas=['¿Cuál es su satélite natural?','Es la Luna.\nNODOS=["Luna","Satélite natural","Tierra"]\nEVALUACION={"estado":"incorrecta","falta":"Confundiste un planeta con un satélite."}','¿Cómo se representa la superficie?','La Luna gira alrededor de la Tierra.','¿Qué sabés de la Tierra?'];
  t.mock.method(globalThis,'fetch',async(url,opt)=>{
   if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
@@ -65,7 +66,8 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
   return new Response(JSON.stringify({texto:respuestas[i]})+'\n');
  });
  const esperar=async fn=>{for(let i=0;i<160&&!fn();i++)await pausa(15);assert.ok(fn())};
- const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>elegir,vista:()=>({graph:{map:new Map()}}),
+ let abierta;
+ const tutor=tutorMapa({board,guardarError:dato=>registrarErrorTutor(p,dato),abrirErrores:id=>abierta=id,autorizar:async()=>true,page:()=>p,selecionado:()=>elegir,vista:()=>({graph:{map:new Map()}}),
   docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
   editar(plano){aplicados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
  const el=k=>board.caixa.querySelector('.tu-'+k);
@@ -83,7 +85,20 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  el('explicar').onclick();
  assert.equal(pedidos.length,2);
  liberar();await esperar(()=>texto()==='Es la Luna.');
- assert.match(pedidos[1].pregunta,/NODOS=/);
+ assert.match(pedidos[1].pregunta,/NODOS=.*EVALUACION=/);
+ assert.equal(p.erroresTutor.length,1);
+ const [error]=p.erroresTutor;
+ assert.equal(error.topic,rama.id);
+ assert.equal(error.pregunta,respuestas[0]);
+ assert.equal(error.intento,'Marte. Corrija em uma frase');
+ assert.equal(error.correccion,'Es la Luna.');
+ assert.equal(error.falta,'Confundiste un planeta con un satélite.');
+ assert.equal(error.estado,'incorrecta');
+ assert.equal(el('error-memoria').hidden,false);
+ el('error-memoria').onclick();
+ assert.equal(abierta,error.id);
+ // Los controles de la propuesta no modifican la ficha ya guardada.
+ antes.erroresTutor=structuredClone(p.erroresTutor);
  const idea=el('idea'),boton=idea.querySelector('.tu-incorporar');
  const opciones=()=>idea.querySelector('.tu-arbol').hijos.filter(e=>e.onclick);
  assert.equal(idea.hidden,false);
@@ -122,6 +137,8 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  await pausa(30);assert.equal(pedidos.length,3);
  enviar('¿Qué movimiento hace?');
  await esperar(()=>texto()===respuestas[3]);
+ assert.equal(el('error-memoria').hidden,true);
+ assert.deepEqual(p.erroresTutor,antes.erroresTutor);
  const datos=JSON.parse(pedidos[3].contexto);
  assert.equal(datos.preguntaEnElMapa,respuestas[0]);
  assert.match(pedidos[3].pregunta,/respuesta directa/);

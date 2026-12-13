@@ -164,6 +164,7 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
   commit(()=>{page().memoryDual=!page().memoryDual},false);
  };
  function setSection(to){
+  if(section!==to&&(to==='errores'||section==='errores'))$('#rec-scroll').scrollTop=0;
   section=to;cancel();clearGlow();closeMenu();
   for(const b of document.querySelectorAll('#rec-nav button')){
    const on=b.dataset.section===to;
@@ -533,8 +534,13 @@ export function caderno({page,selected,save,commit,mark,choose,modal,checkpoint,
  sheets.querySelectorAll('.sheet').forEach((root,side)=>panes.push(makePane(root,side)));
  function draw(){
   const p=page(),rows=visibleRows(p,selected()),count=rows.length;
-  $('#total').textContent=count;$('#badge').textContent=count;$('#badge').hidden=!count;
-  name($('.memory-btn'),count?'Memória · '+count:'Memória e PDFs');
+  const pendientes=(p.erroresTutor||[]).reduce((n,e)=>n+Number(!e.repasado),0);
+  const total=count+pendientes;
+  $('#total').textContent=count;$('#badge').textContent=total;$('#badge').hidden=!total;
+  $('#errores-count').textContent=pendientes;$('#errores-count').hidden=!pendientes;
+  const texto=pendientes+(pendientes===1?' pendiente':' pendientes');
+  name($('#rec-nav [data-section="errores"]'),'Errores del Tutor · '+texto);
+  name($('.memory-btn'),pendientes?'Memória · Lista '+count+' · Errores del Tutor · '+texto:count?'Memória · '+count:'Memória e PDFs');
   if(active!==p){
    active=p;glow=focusRow=null;cancel();closeMenu();cache.clear();concealed.clear();slots.clear();
    $('#board').classList.remove('from-memory');

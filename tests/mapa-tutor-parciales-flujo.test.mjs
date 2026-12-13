@@ -1,3 +1,4 @@
+import {registrarErrorTutor} from '../dist/mapa-tutor-errores.js';
 import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,7 +40,7 @@ function pagina(titulo='VIH'){
  return p;
 }
 
-async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simulaciones=[],docs=[]}={}){
+async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simulaciones=[],docs=[],memoria=false}={}){
  const doc=new Elemento(),control=k=>doc.querySelector('#tu-'+k);
  const localStorage=almacen(),sessionStorage=almacen();
  const window=Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'},localStorage,sessionStorage});
@@ -89,7 +90,7 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simu
  const el=k=>board.caixa.querySelector('.tu-'+k),captura=()=>tutor.capturar();
  async function encender(){
   board=new Elemento();
-  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>p.nodes[1],
+  tutor=tutorMapa({board,guardarError:memoria?dato=>registrarErrorTutor(p,dato):undefined,autorizar:async()=>true,page:()=>p,selecionado:()=>p.nodes[1],
    edicion:()=>editor.hidden?null:{id:'borrador',focoId:p.nodes[1].id,nuevo:true},
    cerrarBorrador(){editor.hidden=true;editor.value=''},
    vista:()=>({graph:{map:new Map(p.nodes.map(n=>[n.id,{el:{isConnected:true}}]))}}),
@@ -725,4 +726,59 @@ test('un pedido de temas en el borrador sólo añade las opciones confirmadas y 
  assert.equal(captura().q,primera);
  assert.equal(pedidos.length,0);
  cuenta(0);
+});
+
+test('Memoria registra el intento equivocado o incompleto una sola vez y sin alterar las ramas ni Olvidos',async t=>{
+ const {primera,porId,cuenta,el,control,original,antes,evaluar,enviar,pregunta}=await escenario(t,false,'vih','VIH',{memoria:true});
+ evaluar('duda');
+ await enviar('Un intento que no se puede verificar.');
+ assert.equal(original.erroresTutor,undefined);
+ evaluar('incorrecta');
+ await enviar('Mi primer intento.');
+ cuenta(0);
+ const [e]=original.erroresTutor;
+ assert.equal(e.estado,'incorrecta');
+ assert.equal(e.pregunta,porId.get(primera));
+ assert.equal(e.intento,'Mi primer intento.');
+ assert.equal(e.correccion,'Revisá la función.');
+ assert.equal(e.veces,1);
+ assert.equal(el('error-memoria').hidden,false);
+ el('proxima').onclick();
+ await pregunta(primera);
+ assert.equal(el('error-memoria').hidden,true);
+ evaluar('incompleta');
+ await enviar('Contesté solo una parte.');
+ assert.deepEqual(original.erroresTutor.map(x=>x.estado),['incompleta','incorrecta']);
+ assert.equal(original.erroresTutor[0].correccion,'Falta el segundo inciso.');
+ control('desligar').onclick();
+ const {erroresTutor,...mapa}=original;
+ assert.equal(erroresTutor.length,2);
+ assert.deepEqual(mapa,antes);
+});
+
+test('el error de Idea libre se conserva sin atribuirlo a la pregunta de examen',async t=>{
+ const simulaciones=['La primera relación está invertida.\nEVALUACION={"estado":"duda","falta":"","errorIdea":"Orden de la relación"}'];
+ const {original,cuenta,el,enviar,primera,porId}=await escenario(t,false,'vih','VIH',{memoria:true,simulaciones});
+ el('idea-libre').onclick();
+ await enviar('Mi idea sobre el primer punto.');
+ cuenta(0);
+ assert.equal(original.erroresTutor.length,1);
+ const [e]=original.erroresTutor;
+ assert.equal(e.estado,'incorrecta');
+ assert.match(e.pregunta,/^Idea libre/);
+ assert.notEqual(e.pregunta,porId.get(primera));
+ assert.equal(e.falta,'Orden de la relación');
+});
+
+test('la afirmación de una consulta manual se guarda sin adjudicarle un parcial ni puntuar una ayuda',async t=>{
+ const simulaciones=Array(2).fill('Invertiste la relación.\nEVALUACION={"estado":"incorrecta","falta":"Orden"}');
+ const {control,original,enviar,captura}=await escenario(t,false,'vih','VIH',{memoria:true,simulaciones});
+ control('parciales').onclick();
+ await esperar(()=>captura()?.conversa.manual,'se pausó el repaso');
+ await enviar('Creo que B viene antes de A, ¿está bien?');
+ assert.equal(original.erroresTutor.length,1);
+ assert.match(original.erroresTutor[0].pregunta,/^Idea libre/);
+ await enviar('No me acuerdo.');
+ assert.equal(original.erroresTutor.length,1);
+ assert.equal(original.erroresTutor[0].veces,1);
 });

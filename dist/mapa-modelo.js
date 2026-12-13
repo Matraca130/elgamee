@@ -1,6 +1,7 @@
 import {camposLaminas} from './mapa-laminas-nodo.js';
 import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
+import {leerErroresTutor} from './mapa-tutor-errores.js';
 import {leerErrorInicial} from './mapa-errores.js';
 import {limpiarPares} from './mapa-pares.js';
 import {leerTamano} from './mapa-tamano.js?v=essencial-1';
@@ -127,6 +128,7 @@ export function removeBranch(p,id){
   if(!p.secuencias.length)delete p.secuencias;
  }
  for(const row of p.memory??[])if(ids.has(row.topic))row.topic=null;
+ for(const e of p.erroresTutor??[])if(ids.has(e.topic))e.topic=null;
  limpiarPares(p);
  if(p.olvidos){
   p.olvidos=p.olvidos.filter(o=>!ids.has(o.topic));
@@ -219,6 +221,7 @@ export function copyPage(src,name,mode){
   delete out.study;
   delete out.personaje;
   delete out.olvidos;
+  delete out.erroresTutor;
   for(const n of out.nodes){
    n.id=ids.get(n.id);n.parent=ids.get(n.parent)||null;n.collapsed=false;
    if(n.ciclo)n.ciclo=remapCiclo(n.ciclo,key=>ids.get(key));
@@ -407,12 +410,13 @@ export function readBook(data){
    olvidos.push({topic,text});
   }
   const puntosLibres=normalizarPuntos(p.puntosLibres);
+  const erroresTutor=leerErroresTutor(p.erroresTutor,ids);
   const explicaciones=normalizarExplicaciones(p.explicaciones,nodes);
   const tipo=fichasValidas.has(p.personaje)?{personaje:p.personaje}:p.libre===true?{libre:true}:{};
   return {id:key(p.id),...tipo,explanation:str(p.explanation??'',16000),avatar:portraits.includes(p.avatar)?p.avatar:'livre',nodes,links,
    memory,memorySplit:size(p.memorySplit,15,85,50),memoryDual:p.memoryDual===true,study:readStudy(p.study),
    ...(olvidos.length?{olvidos}:{}),...(secuencias.length?{secuencias}:{}),...(puntosLibres.length?{puntosLibres}:{}),
-   ...(explicaciones.length?{explicaciones}:{})};
+   ...(erroresTutor.length?{erroresTutor}:{}),...(explicaciones.length?{explicaciones}:{})};
  });
  if(new Set(pages.map(p=>p.id)).size!==pages.length)bad();
  const repaso=readRepaso(data.repaso);

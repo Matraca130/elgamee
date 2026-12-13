@@ -1,5 +1,5 @@
 import {orientarParcial,pedidoOrientacion} from './mapa-tutor-orientar.js?v=temas-2';
-import {leerEvaluacion} from './mapa-tutor-correccion.js?v=temas-2';
+import {leerEvaluacion} from './mapa-tutor-correccion.js?v=errores-1';
 import {variaciones} from './mapa-tutor-variar.js?v=temas-2';
 import {pedidoRelacion,proponerRelacion} from './mapa-tutor-vinculo.js?v=temas-2';
 import {bancoTutor} from './mapa-tutor-banco.js?v=temas-2';
@@ -12,13 +12,13 @@ import {percursoTutor} from './mapa-tutor-percurso.js?v=rutas-2';
 import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=temas-2';
 import {categoriaTitulo,categoriaConcepto,perfilTema} from './mapa-estructura-temas.js';
 import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=temas-2';
-import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=temas-2';
+import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=errores-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {previaProativa} from './mapa-tutor-visual.js?v=temas-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=temas-2';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=temas-2';
+import {previaProativa} from './mapa-tutor-visual.js?v=errores-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=errores-1';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=errores-1';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=temas-2';
+import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=errores-1';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -31,13 +31,13 @@ import {observarNos} from './mapa-tutor-presenca.js?v=rutas-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=rutas-2';
 import {querEditarMapa} from './mapa-tutor-pedido.js?v=rutas-2';
 import {querExplicacao,intencaoTutor,separarRetorno,esEco,preguntaEco} from './mapa-tutor-resposta.js?v=temas-2';
-import {microSessao} from './mapa-tutor-sessao.js?v=temas-2';
+import {microSessao} from './mapa-tutor-sessao.js?v=errores-1';
 import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=rutas-2';
 import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=rutas-2';
 import {accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
 import {comandoTutor} from './mapa-tutor-comandos.js?v=rutas-2';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=temas-2';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=errores-1';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
 
 function errorDelTutor(e){
@@ -49,7 +49,7 @@ function errorDelTutor(e){
  return e.message||'Volvé a conectarte a ChatGPT.';
 }
 
-export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecionado,vista,revelar,docs,fontesProntas,conectado,abrirPDF,abrirPagina,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,edicion,cerrarBorrador,permitido,notify}){
+export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecionado,vista,revelar,docs,fontesProntas,conectado,abrirPDF,abrirPagina,abrirBanco,guardarError,abrirErrores,configurar,confirmar,planejar,fixar,editar,escrever,edicion,cerrarBorrador,permitido,notify}){
  const $=s=>document.querySelector(s),botao=$('#tutor-toggle'),editor=$('#map-title-editor');
  const caixa=document.createElement('aside');
  caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nodo temporal del tutor');
@@ -66,6 +66,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    <button class="tu-resumo" aria-expanded="false" aria-controls="tu-opcoes">${icon('spark')}<span aria-live="polite" dir="auto"></span></button>
    <button class="tu-mini" aria-label="Ocultar pregunta" title="Ocultar pregunta">${icon('close')}</button>
   </div>
+   <button type="button" class="tu-error-memoria" aria-controls="errores" hidden></button>
    <button class="tu-pdf">${icon('book')}<span></span></button>
   <div id="tu-acoes">
    <button class="tu-responder" title="Responder, preguntar o pedir nodos">Responder</button>
@@ -599,6 +600,13 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const seguir=el('continuar');
   mostrarPaso();
   const respondida=resuelto(turno);
+  const aviso=el('error-memoria');
+  const ficha=respondida&&turno.errorId&&page().erroresTutor?.find(e=>e.id===turno.errorId);
+  aviso.hidden=!ficha||!!pedido||aberto||apontando;
+  if(!aviso.hidden){
+   aviso.textContent=(ficha.estado==='incorrecta'?'Incorrecto':'Incompleto')+' · Ver en Memoria';
+   aviso.onclick=()=>{if(valido(turno)&&turno.errorId===ficha.id)abrirErrores?.(ficha.id)};
+  }
   const posponer=!!turno?.parciales;
   const otra=el('outra');
   otra.textContent=posponer?'Posponer':'Otra';
@@ -1034,7 +1042,10 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
      iniciarRelacion(t,valor))return;
   if(!explicar&&querEditarMapa(valor)){abrirEdicao(valor);return}
   sugerir(t,false);
-  const acao=explicar||t.manual||t.esgotado?'explicar':intencaoTutor(valor);
+  // Con las preguntas automáticas apagadas también se puede enviar una
+  // afirmación para corregir. Una consulta o pista sigue siendo una ayuda.
+  const intencion=explicar?'explicar':intencaoTutor(valor);
+  const acao=(t.manual||t.esgotado)&&intencion==='pista'?'explicar':intencion;
   const foco=pedidoDeFoco(valor,t,acao);
   if(foco?.seguir){outra();return}
   if(t.parciales){
@@ -1478,12 +1489,12 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
      renovar();
      if(!iniciou){iniciou=true;mostrarMotor('ChatGPT escribiendo…')}
      if(acao==='inicio')return;
-     const avance=separarRetorno(t.parciales?leerEvaluacion(parcial).texto:parcial,acao).fala;
+     const avance=separarRetorno(leerEvaluacion(parcial).texto,acao).fala;
      if(!comprobar||!esEco(avance,alumno))texto.textContent=avance;
     }}),80000);
     if(!atual())return;
-    ev=t.parciales?leerEvaluacion(resposta):null;
-    retorno=separarRetorno(ev?.texto??resposta,acao,true);
+    ev=leerEvaluacion(resposta);
+    retorno=separarRetorno(ev.texto,acao,true);
     if(!retorno.fala)throw Error('ChatGPT no envió una respuesta.');
     if(!comprobar||!esEco(retorno.fala,alumno))break;
     // No registrar, sugerir nodos ni otorgar crédito por una copia.
@@ -1530,6 +1541,20 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    const evaluar=t.parciales&&!revisarPDF&&!t.contestada&&(acao==='resposta'||t.idea);
    const dudosa=evaluar&&ev.estado==='duda'&&!t.idea;
    if(evaluar&&!dudosa)registrarRespuesta(t,ev);
+   // Una sola alta por devolución terminada. Una idea libre puede tener
+   // un error propio sin ser una respuesta a la consigna de examen.
+   t.errorId=null;
+   const ideaErrada=evaluar&&t.idea&&t.contestada&&ev.errorIdea;
+   const intentoValido=acao==='resposta'&&!revisarPDF&&!t.idea&&(!t.parciales||evaluar&&t.contestada);
+   const sinConsigna=!t.parciales&&t.perguntaVisivel===alumno;
+   if(alumno&&(ideaErrada||intentoValido&&(ev.estado==='incorrecta'||!sinConsigna&&ev.estado==='incompleta'))){
+    const ficha=guardarError?.({pagina:t.pagina,topic:t.no.id,
+     pregunta:ideaErrada||sinConsigna?'Idea libre · '+assuntoVisivel(t):
+      t.lacuna?'Completá el fragmento de '+assuntoVisivel(t)+(t.fonte?.pagina?' · pág. '+t.fonte.pagina:''):
+      t.perguntaVisivel||t.pergunta,
+     intento:alumno,correccion:curto,estado:ideaErrada?'incorrecta':ev.estado,falta:ideaErrada||ev.falta});
+    t.errorId=ficha?.id;
+   }
    const enlazar=evaluar&&proativo.checked&&(ev.estado==='correcta'||t.idea&&ev.vinculo.length===2);
    fala(t,'ChatGPT',curto+(dudosa?' Queda pendiente. Podés volver a responder o posponerla.':''));
    if(!t.parciales&&acao!=='pista'){
@@ -1558,7 +1583,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    solicitando=true;
    try{
     const sim=await autorizar({titulo:'¿Activás el tutor con tu plan de ChatGPT?',idioma:'es-AR',aceitar:'Activar tutor',
-     texto:'Al editar, seleccionar o mantener el puntero 1 s sobre un nodo, se envían a OpenAI la rama, la pregunta, la conversación reciente, tus preferencias de estudio y hasta tres fragmentos pertinentes de los PDF vinculados. En modo proactivo, una pausa al escribir puede enviar también tu borrador y los títulos mencionados para sugerir relaciones. La charla dura hasta 30 min sin actividad en esta pestaña. El dispositivo recuerda las preguntas, los nodos y los puntos a reforzar hasta que reinicies cada recorrido. La guía incluye el título del próximo nodo. Las consultas usan tu plan hasta que desactives el tutor.',
+     texto:'Al editar, seleccionar o mantener el puntero 1 s sobre un nodo, se envían a OpenAI la rama, la pregunta, la conversación reciente, tus preferencias de estudio y hasta tres fragmentos pertinentes de los PDF vinculados. En modo proactivo, una pausa al escribir puede enviar también tu borrador y los títulos mencionados para sugerir relaciones. La charla dura hasta 30 min sin actividad en esta pestaña. Memoria guarda con el mapa las respuestas incorrectas o incompletas, su pregunta y la corrección hasta que las quites. El dispositivo recuerda las preguntas, los nodos y los puntos a reforzar hasta que reinicies cada recorrido. La guía incluye el título del próximo nodo. Las consultas usan tu plan hasta que desactives el tutor.',
      extra:area=>{
       const detalles=document.createElement('details');
       detalles.innerHTML='<summary>Mapa completo y edición</summary><p>El análisis del mapa incluye un resumen de los títulos. Si pedís una edición con IA, se envía la estructura de esta página. Solo se aplica lo que confirmes.</p>';

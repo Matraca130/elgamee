@@ -94,3 +94,44 @@ main{min-width:0}
 #guia-pdf footer button:last-child{background:#9ee7d7;color:#092628}
 #guia-pdf small,#guia-pdf a{color:#a6dacf;font-size:.84rem}
 #guia-pdf p{user-select:text;cursor:text;max-height:155px;overflow:auto;margin:9px 0;padding-right:6px}
+
+/* Las cuatro secciones comparten el ancho regulable del panel. */
+#recall #rec-nav{justify-content:space-between;gap:3px;padding-inline:12px;flex-wrap:wrap}
+#recall #rec-nav button[data-section]{gap:4px;padding-inline:3px}
+#recall #rec-nav :is(#total,#doc-count,#errores-count){padding:2px 6px}
+#errores-count,#errores .error-meta strong{
+ color:var(--rose);background:#482438;font-size:.79rem;line-height:1.25;
+ font-weight:650;border-radius:9px;padding:3px 8px
+}
+#errores{padding:14px}
+#errores h2{font-size:1rem;font-weight:650;margin:0 0 9px}
+#errores #errores-repasados{color:var(--mint);margin-top:18px}
+#errores ul{margin:0;padding:0;list-style:none}
+#errores li{
+ padding:8px 12px 12px;background:#131e39;border:1px solid var(--rule);
+ border-radius:13px;overflow-wrap:anywhere;scroll-margin-block:10px
+}
+#errores li+li{margin-top:10px}
+#errores li:focus-within{border-color:#a897f5}
+#errores .error-meta,#errores .error-acciones{display:flex;align-items:center;gap:6px}
+#errores .error-meta .incompleta{color:#ffdb9a;background:#443325}
+#errores .error-meta small{font-size:.8125rem;color:var(--sub)}
+#errores .error-quitar{margin-left:auto;margin-right:-6px;padding:6px}
+#errores .error-quitar:hover:enabled{color:var(--rose);background:#482438}
+#errores .error-pregunta{font-size:1rem;font-weight:600;line-height:1.43;margin:3px 0;white-space:pre-wrap}
+#recall #errores summary{color:var(--lav);font-size:.9rem;min-height:36px;padding-block:8px}
+#errores details strong{display:block;color:var(--sub);font-size:.875rem;margin-top:5px}
+#errores details strong:last-of-type{color:var(--mint)}
+#errores .error-acciones{flex-wrap:wrap;border-top:1px solid var(--rule);margin-top:6px;padding-top:9px}
+#errores .error-acciones button{font-size:.875rem;padding:6px 8px}
+#errores .error-repasar{color:var(--mint);background:#14373c}
+#errores-historial .error-repasar{color:var(--lav);background:var(--wash)}
+@container paper (max-width:360px){
+ #recall #rec-nav{padding-inline:6px;gap:2px}
+ #recall #rec-nav button[data-section]{font-size:.875rem;gap:3px;padding-inline:2px}
+ #recall #rec-nav :is(#total,#doc-count,#errores-count){padding-inline:4px}
+ #errores{padding:10px}
+}
+@media(max-width:720px) and (max-height:560px){
+ #recall #rec-nav{padding-right:90px}
+}
