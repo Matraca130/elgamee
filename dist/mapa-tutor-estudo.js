@@ -288,7 +288,7 @@ export async function fonteTutor(docs,p,no,tema,q,signal,vacunas){
 function referenciaPDF(docs,hit){
  if(!hit)return;
  const d=docs.find(d=>d.id===hit.id);
- return {titulo:d.title,pagina:hit.page,trechoOCR:!!d.ocr,snippet:hit.snippet,link:d.pdf?d.pdf+'#page='+hit.page:''};
+ return {id:d.id,titulo:d.title,pagina:hit.page,trechoOCR:!!d.ocr,snippet:hit.snippet,link:d.pdf?d.pdf+'#page='+hit.page:''};
 }
 
 // O modo amplo percorre o mapa localmente. O resumo para o plano só é

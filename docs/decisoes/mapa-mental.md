@@ -2,7 +2,17 @@
 
 **Implementado em 11 de dezembro de 2026**
 
-O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e, em outra aba, durante uma pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
+O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e dentro da pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
+
+## Estudo na mesma aba
+
+Na pausa, **Mapa mental** abre um painel sobre a arena. Conclua as edições e feche os diálogos antes de voltar. Só **Continuar** retoma o jogo. Para entrar na conta durante a partida, use a opção explícita de abrir outra aba.
+
+O guia, a Memória e o Tutor permitem ler o texto indexado de uma página de PDF no mapa. Sem documento associado, o guia mostra a área de PDFs. Vincular documentos pelo acervo privado e abrir o original com imagens são ações externas opcionais.
+
+As confirmações do tutor e as exclusões de dados ficam em diálogos do mapa. Em **ChatGPT · Copia manual**, Enter copia a pergunta e o contexto. Se o navegador bloquear a cópia, o texto fica selecionado. Só o link de abertura leva a outra aba.
+
+Ao conectar a aba ao computador, o Atlas guarda uma cópia temporária da seleção, da vista, do histórico e da conversa. A cópia fica na sessão da aba, vale cinco minutos e só pode ser recuperada uma vez se o livro continuar igual. O retorno não envia a pergunta. No computador atualizado, **Salvamento e cópias** oferece **Atualizar nesta aba** quando a nova edição está pronta. A atualização aguarda o fim da edição e o salvamento.
 
 ## Barra de edição do mapa
 
@@ -480,7 +490,7 @@ Em **Memória → Revisar tudo**, preparar a pergunta, enviar ao ChatGPT e receb
 
 O botão **Revisar sessão** envia para avaliação as alterações textuais desta aba desde a abertura ou desde **Nova sessão**. O registro atravessa recargas na aba e a primeira abertura da cópia pessoal em um navegador vazio. Ele guarda assinaturas dos valores e ignora movimentos, rascunhos vazios, reversões e textos que chegaram apenas pela sincronização. **Revisar ficha inteira** inclui o conteúdo já existente da ficha atual.
 
-A [revisão no site](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?revisao=1) começa pela prévia. Em **Usar meu plano pelo computador**, mantenha o iniciador atualizado aberto no mesmo perfil do navegador. A janela local identifica o modelo e pede confirmação antes de receber os textos. Apenas o site oficial e a janela local aberta por ele trocam dados. A consulta ao plano é feita no computador. A janela devolve as avaliações ao site e preserva o livro local e as credenciais.
+A [revisão no site](https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-mental.html?revisao=1) começa pela prévia. Use o ChatGPT já conectado nesta aba ou conecte o Atlas do computador. Ao voltar, confira os textos e escolha se deseja enviá-los. A confirmação em uma janela separada fica em **Outras opções**.
 
 Em **Revisar com ChatGPT**, envie a mensagem na conversa com o complemento **Lóbulo hepático**. O painel aguarda até dez minutos e confere o pedido antes de exibir a resposta. A aba guarda apenas o código para retomar a consulta. Sem o complemento, copie o pedido completo e cole a resposta no mapa. Cada parte recebe um código próprio. A IA do navegador fica em **Outras opções**.
 
@@ -563,7 +573,7 @@ Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a con
 
 O Tutor conversa em espanhol rioplatense em todas as etapas. O idioma da última mensagem, do navegador e dos apontamentos não altera as perguntas, pistas, explicações nem os controles. O aluno pode escrever em espanhol ou português. Ao fixar, o Atlas conserva a fala original, as citações e os títulos existentes. Novos cabeçalhos do Tutor ficam em espanhol.
 
-Abra o Atlas no computador com a conta do plano conectada. Em **Tutor**, confirme o uso automático do ChatGPT para essa sessão. No Site oficial, o tutor aproveita uma conexão direta ou uma janela de chat já vinculada. Sem vínculo, toque em **Conectar** no balão e confirme uma vez no computador. No Pages, **Abrir Atlas** leva ao Site oficial. Um link que abre o tutor nunca autoriza o envio de textos por conta própria.
+Abra o Atlas no computador com a conta do plano conectada. Em **Tutor**, confirme o uso automático do ChatGPT para essa sessão. No Site oficial, o tutor aproveita uma conexão direta ou uma janela de chat já vinculada. Sem vínculo, toque em **Conectar** no balão e escolha **Conectar esta pestaña** com o Atlas aberto no computador. No Pages, **Ir al sitio oficial** leva ao Site oficial na mesma aba. Um link que abre o tutor nunca autoriza o envio de textos por conta própria.
 
 O banco e o PDF fornecem a pergunta inicial. O balão indica se o ChatGPT está conectado, respondendo ou indisponível. Somente o ChatGPT do plano gera orientação e correção. Se a conta estiver indisponível, o pedido fica pendente naquele nó para a reconexão. Desligar **Tutor** interrompe as consultas, apaga a conversa temporária e preserva o chat normal e os nós gravados.
 

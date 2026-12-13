@@ -83,7 +83,24 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
  iniciador,atualizador=dir===root||iniciador?atualizarMapa:null}={}){
  let origin,atender,edicao,pendente;
  const entradas=new Set();
+ // Uma aba que está carregando, autorizando ou recarregando ainda não
+ // aparece no canal de eventos. Dê tempo a ela antes de chamar o navegador.
+ let esperaAba,transicaoAte=0,autorizandoAte=0;
+ function movimentoAba(fase){
+  clearTimeout(esperaAba);esperaAba=null;
+  if(fase==='saiu'){transicaoAte=Date.now()+3200;return}
+  autorizandoAte=fase==='autorizando'?Date.now()+30000:0;
+  transicaoAte=fase==='abrindo'?Date.now()+4000:0;
+ }
+ function abrirUmaVez(abrir){
+  if(!server.listening||abas.size||esperaAba||Date.now()<autorizandoAte)return;
+  const demora=transicaoAte-Date.now();
+  if(demora<=0){abrir();return}
+  esperaAba=setTimeout(()=>{esperaAba=null;abrirUmaVez(abrir)},demora);
+  esperaAba.unref();
+ }
  function nuevaEntrada(){
+  if(edicao?.codigo)movimentoAba('abrindo');
   const path='/inicio/'+random();
   entradas.add(path);
   setTimeout(()=>entradas.delete(path),120000).unref();
@@ -105,7 +122,8 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
  server.listen(port,'127.0.0.1');
  await once(server,'listening');
  origin='http://127.0.0.1:'+server.address().port;
- const ctx={origin,dir,session,entradas,primerInicio,flash:'',streaming:null,pareja:null,catalogo:null,abas,pacotes,liberar};
+ const ctx={origin,dir,session,entradas,primerInicio,flash:'',streaming:null,pareja:null,catalogo:null,abas,pacotes,liberar,movimentoAba};
+ if(iniciador)ctx.aplicarNaAba=()=>reabrir();
  function instalar(mapa,rotas){
   const anterior=edicao;
   atender=rotas;edicao=mapa;
@@ -122,7 +140,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
    }catch{console.warn('Atlas vai usar o mapa incluído nesta pasta. Não foi possível verificar a versão.')}
   }
   instalar(edicao,criarAtendimento(ctx,edicao,verModelos,consulta));
-  server.once('close',()=>edicao?.fechar());
+  server.once('close',()=>{clearTimeout(esperaAba);edicao?.fechar()});
  }catch(e){server.close();throw e}
 
  async function atualizar(){
@@ -156,11 +174,13 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   const emitir=dados=>{
    for(const [aba] of abas)if(!aba.destroyed)aba.write('data: '+JSON.stringify(dados)+'\n\n');
   };
-  emitir({verificando:true});
+  if(abrir)emitir({verificando:true});
   pendente=atualizar().then(resultado=>resultado||edicao?.estado().estado||'atual',()=> 'erro').then(estado=>{
    if(!server.listening)return;
-   if(abas.size&&edicao?.codigo)emitir({codigo:edicao.codigo,estado,atalho:true});
-   else abrir();
+   const resultado={codigo:edicao?.codigo,estado,atalho:!!abrir};
+   if(abas.size&&edicao?.codigo)emitir(resultado);
+   else if(abrir)abrirUmaVez(abrir);
+   return resultado;
   }).finally(()=>{pendente=null});
   return pendente;
  }
@@ -194,12 +214,15 @@ function criarAtendimento(ctx,edicao,verModelos=modelos,consulta=responder){
   if(actual!==ctx.pareja||state.active!==actual.cuenta||!state.enabled||state.welcome)return deny();
   actual.hasta=Date.now()+vigencia;
   const {pregunta,contexto,anterior,acao}=datos;
-  return responderMapa(res,{pregunta,contexto,anterior,acao,tutor:datos.tutor===true,cuenta:actual.cuenta,model:actual.model},actual);
+  const revisao=datos.revisao===true;
+  if(revisao&&(anterior!==''||acao!==undefined||datos.tutor===true))return deny();
+  return responderMapa(res,{pregunta,contexto,anterior,acao,revisao,tutor:datos.tutor===true,cuenta:actual.cuenta,model:actual.model},actual);
  }
 
  async function autorizar(res,id){
   const url=new URL(await auth.iniciar(id));
   if(url.origin!=='https://auth.openai.com'||url.username||url.password)throw Error();
+  if(edicao?.codigo)ctx.movimentoAba?.('autorizando');
   return redirect(res,url.href);
  }
  async function handle(req,res){
@@ -268,7 +291,11 @@ function criarAtendimento(ctx,edicao,verModelos=modelos,consulta=responder){
     if(!ctx.pacotes.has(id))return json(res,{},404);
     res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
     ctx.abas.set(res,id);
-    res.once('close',()=>{ctx.abas.delete(res);ctx.liberar()});
+    ctx.movimentoAba?.('conectada');
+    res.once('close',()=>{
+     ctx.abas.delete(res);ctx.liberar();
+     if(!ctx.abas.size)ctx.movimentoAba?.('saiu');
+    });
     res.write('data: '+JSON.stringify({codigo:edicao.codigo})+'\n\n');
     return;
    }
@@ -277,6 +304,8 @@ function criarAtendimento(ctx,edicao,verModelos=modelos,consulta=responder){
     if(!ctx.pacotes.has(recurso[1])||recurso[2].toLowerCase().endsWith('.html')||recurso[2]==='/')return json(res,{},404);
     return archivo(recurso[2],dir,res,ctx.pacotes.get(recurso[1]));
    }
+   if(edicao?.codigo&&(path==='/'||path==='/mapa-mental.html')&&!url.searchParams.has('revisaoPC'))
+    ctx.movimentoAba?.('abrindo');
    return archivo(path,dir,res,edicao?.recursos,edicao?.codigo);
   }
   if(req.method!=='POST'||req.headers.origin!==origin||
@@ -286,6 +315,7 @@ function criarAtendimento(ctx,edicao,verModelos=modelos,consulta=responder){
    try{
     const destino=new URL(await enlace.iniciar());
     if(destino.origin!=='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site'||destino.pathname!=='/mapa-vincular.html')return deny();
+    if(edicao?.codigo)ctx.movimentoAba?.('autorizando');
     return redirect(res,destino.href);
    }catch{return redirect(res,'/mapa-mental.html?sincronizar=error')}
   }
@@ -301,7 +331,13 @@ function criarAtendimento(ctx,edicao,verModelos=modelos,consulta=responder){
   if(!data||typeof data!=='object'||Array.isArray(data))return deny();
   if(path==='/atualizacao/estado'||path==='/atualizacao/verificar'){
    if(!edicao)return json(res,{estado:'erro'},503);
-   return json(res,path.endsWith('/verificar')?await edicao.verificar():edicao.estado());
+   const info=path.endsWith('/verificar')?await edicao.verificar():edicao.estado();
+   return json(res,ctx.aplicarNaAba&&ctx.abas.size?{...info,aplicarNaAba:true}:info);
+  }
+  if(path==='/atualizacao/aplicar'){
+   // A ação do painel exige uma aba conectada e nunca abre o navegador.
+   if(!ctx.aplicarNaAba||!ctx.abas.size)return json(res,{estado:'erro'},409);
+   return json(res,await ctx.aplicarNaAba());
   }
   if(path==='/sincronizar/estado')return json(res,await enlace.estado());
   if(path==='/sincronizar/desconectar')return json(res,await enlace.salir());

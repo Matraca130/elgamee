@@ -41,7 +41,7 @@ class Elemento extends EventTarget{
 test('uma única consulta traz a correção e os títulos. A prévia e a volta ao ramo não disparam outra consulta',{timeout:9000},async t=>{
  const doc=new Elemento(),board=new Elemento();
  const globais={document:doc,window:Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'}}),
-  confirm:()=>true,requestAnimationFrame:()=>1,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
+  requestAnimationFrame:()=>1,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
  for(const [k,v] of Object.entries(globais)){
   globalThis[k]=v;
   t.after(()=>{delete globalThis[k]});
@@ -65,7 +65,7 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
   return new Response(JSON.stringify({texto:respuestas[i]})+'\n');
  });
  const esperar=async fn=>{for(let i=0;i<160&&!fn();i++)await pausa(15);assert.ok(fn())};
- const tutor=tutorMapa({board,page:()=>p,selecionado:()=>elegir,vista:()=>({graph:{map:new Map()}}),
+ const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>elegir,vista:()=>({graph:{map:new Map()}}),
   docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
   editar(plano){aplicados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
  const el=k=>board.caixa.querySelector('.tu-'+k);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
-import {edicaoAberta,observarAtalho,retomarAtalho} from '../dist/mapa-reabrir.js';
+import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from '../dist/mapa-reabrir.js';
 
 const atual='a'.repeat(64),nova='b'.repeat(64);
 const mapa='livro local';
@@ -96,4 +96,20 @@ test('se a gravação local falhar ou faltar espaço para o histórico a aba fic
  await esperar(()=>a.avisos.length===2);
  assert.equal(a.vezes,0);assert.equal(a.sessao.size,0);
  assert.match(a.avisos.at(-1),/Mantive esta aba aberta/);
+});
+
+test('conectar na mesma aba preserva a ficha, o tutor e o histórico uma só vez',async t=>{
+ const a=aba(t,{codigo:null});
+ const dados={...estado,painel:'revisao',escopo:'ficha'};
+ await guardarConexao(dados,()=>mapa);
+ assert.deepEqual(await retomarConexao(mapa),dados);
+ assert.equal(a.sessao.size,0);
+ assert.equal(await retomarConexao(mapa),undefined);
+ await guardarConexao(dados,()=>mapa);
+ assert.equal(await retomarConexao('livro alterado'),undefined);
+ await guardarConexao(dados,()=>mapa);
+ const agora=Date.now();
+ t.mock.method(Date,'now',()=>agora+300001);
+ assert.equal(await retomarConexao(mapa),undefined);
+ assert.equal(a.sessao.size,0);
 });

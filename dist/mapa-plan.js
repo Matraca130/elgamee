@@ -75,10 +75,11 @@ async function prepararPlano(signal,revisao,modoTutor=false){
   throw Object.assign(Error(modoTutor?'Conectá tu plan y aceptá el aviso de uso para consultar a ChatGPT.':'Conecte o seu plano e confirme o aviso de uso para consultar o ChatGPT.'),{conectar:true});
  }
  const conta=state.active,modelo=await modeloActivo(conta,signal,modoTutor);
- const consultar=async({pergunta,contexto,anterior='',tutor=modoTutor,acao,signal,parcial=()=>{}})=>{
-  const editar=!revisao&&acao==='editar';
+ const consultar=async({pergunta,contexto,anterior='',tutor=modoTutor,acao,revisar,signal,parcial=()=>{}})=>{
+  const revisarAgora=revisao||revisar===true;
+  const editar=!revisarAgora&&acao==='editar';
   const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,
-   anterior:revisao||editar?'':anterior,revisao,acao:editar?'editar':undefined,tutor:tutor&&!revisao?true:undefined},signal);
+   anterior:revisarAgora||editar?'':anterior,revisao:revisarAgora,acao:editar?'editar':undefined,tutor:tutor&&!revisarAgora?true:undefined},signal);
   return leerRespuesta(res.body,parcial);
  };
  consultar.modelo=modelo.label&&modelo.label!==modelo.slug?modelo.label+' ('+modelo.slug+')':modelo.slug;
@@ -91,7 +92,7 @@ export function panelPlan(box,{reset,signal,setup,publica}){
    <a href="${uso}" target="_blank" rel="noopener noreferrer">Gestionar uso</a>
   </div>
   <section data-ap="direct" hidden>
-   <p>Usar este modelo no site oficial nesta aba? Cada envio usa seu plano e inclui a pergunta, os apontamentos escolhidos e a última troca. A conexão termina após 30 minutos sem uso ou ao fechar a aba.</p>
+   <p>Usar este modelo no site oficial nesta aba? Cada envio usa seu plano e inclui a pergunta, os apontamentos escolhidos e a última troca. Na revisão, você escolhe quando enviar os textos e os caminhos dos itens. A conexão termina após 30 minutos sem uso ou ao fechar a aba.</p>
    <button type="button" class="mc-primary" data-ap="pair">Ativar e voltar ao mapa</button>
   </section>
   <section data-ap="settings" hidden>

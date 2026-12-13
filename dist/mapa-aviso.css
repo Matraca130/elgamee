@@ -1,0 +1,22 @@
+dialog.av-mapa {
+ position:fixed;inset:0 22px 0 auto;margin:auto 0;width:min(385px,calc(100vw - 32px));
+ max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+ color:#eff3ff;background:linear-gradient(145deg,#202741,#121729 78%);
+ padding:21px;border:1px solid #596184;border-radius:19px;
+ box-shadow:0 16px 58px #02041480;font-size:1rem;line-height:1.48;
+}
+.av-mapa::backdrop{background:#04081752}
+.av-mapa h2{margin:0 0 10px;font-size:1.16rem;line-height:1.28}
+.av-mapa p{color:#d4d8ea;white-space:pre-line;margin:0}
+.av-mapa section{margin-top:12px}
+.av-mapa .av-acoes{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.av-acoes button{min-height:40px;padding:8px 13px;font-weight:650}
+.av-acoes .av-sim{background:#b7adff;color:#131832}
+.av-acoes .av-perigo{background:#842b44;color:#fff}
+.av-acoes .av-sim:hover:enabled,.av-acoes .av-sim:focus-visible{background:#d1cbff;color:#101229}
+.av-acoes .av-perigo:hover:enabled,.av-acoes .av-perigo:focus-visible{background:#a23755}
+.av-mapa summary{cursor:pointer;color:#bcb6ff;font-size:.94rem}
+.av-mapa a{display:inline-flex;padding:8px 0;color:#82e8d4;text-decoration:underline}
+@media(max-width:640px){
+ dialog.av-mapa{inset:auto 0 max(14px,env(safe-area-inset-bottom)) 0;margin:0 auto;padding:18px}
+}
