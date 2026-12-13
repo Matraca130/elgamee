@@ -4,9 +4,9 @@ import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-pre
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=rotacao-2';
+import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=par-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=rotacao-2';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=par-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -400,8 +400,8 @@ export function instrucoesTutor(acao,vacunas,reformular=false){
   'Hacé una sola cosa por turno. Escribí tu intervención en una línea. Usá sesion para respetar cómo estudia y seguir el hilo de la rama. Priorizá la última intervención de Vos en dialogo. Si plantea varios puntos, abordá el primero. Esperá al alumno para avanzar.',
   vacunas?instruccionVacunas(acao)+(reformular?' Usá otra formulación de preguntasPermitidas.':''):paso[acao]||paso.inicio
  ];
- if(acao==='resposta'||acao==='explicar')instrucciones.push(
-  'Si hay conceptos útiles y seguros en tu respuesta y no hay sinRama, en una segunda línea técnica escribí NODOS=["título breve","otro título"]. Proponé de 1 a 3 hijos directos de ultimo, solo del punto resuelto. Usá palabras clave concretas, sin repetir el camino, cercanos, errores ni consignas. Omití la línea si no aporta. No anuncies la propuesta.'
+ if(!vacunas&&(acao==='resposta'||acao==='explicar'))instrucciones.push(
+  'Después de corregir o explicar, incluso ante un acierto, proponé dos borradores en una segunda línea técnica NODOS=["concepto clave","¿Pregunta breve de repaso?"]. El primero resume la respuesta correcta. Si ya es el nodo ultimo, elegí un dato nuevo relacionado. El segundo pide otro dato del mismo foco, sin adelantar la solución. Hasta 80 caracteres cada uno. Evitá repetir camino, cercanos o errores. Omití lo que no tenga sustento o si hay sinRama. No anuncies los borradores en la charla.'
  );
  return [...(vacunas?[]:base),...instrucciones].join(' ');
 }

@@ -1,9 +1,13 @@
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
 import {normalizar} from './mapa-preguntas-indice.js';
+import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rotacao-2';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=par-1';
+import {alternativasTutor} from './mapa-tutor-alternativas.js?v=par-1';
+import {repetida} from './mapa-tutor-rotacao.js?v=par-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=par-1';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
 const tituloCalendario=/^calendario(?: nacional)?(?: de (?:vacunacion|vacinacao|vacunas|vacinas))?(?: argentino)?(?: 2026)?$/;
@@ -138,4 +142,80 @@ export function sugerirMapa(p,t){
   if(!hijo(destino,n=>esFicha(n,f)))crear(destino,f.nombre,f.esquema+'\n'+fuente);
  }
  return sugerir('vacunas · '+grupo,'Al agruparlas por etapa podés recordar cuáles corresponden y distinguir las dosis de los refuerzos.');
+}
+
+// Sólo una confirmación inequívoca permite recuperar como respuesta las
+// palabras del alumno. Una corrección o una pista no validan su intento.
+const acierto=/^(?:si|(?:si )?(?:correct[oa]|exacto|exactamente|muy bien|bien|perfecto|asi es|tal cual|esta bien|es correcto|tu respuesta es correcta|acertaste|excelente))$/;
+const limpio=s=>typeof s==='string'&&!/[<>{}\p{Cc}\p{Cf}]|\b(?:NODOS|REPASO)\s*[:=]/iu.test(s)&&!!normalizar(s);
+const clave=s=>claveTitulo(s.replace(/^(?:el|la|los|las)\s+/i,'').replace(/[.!]+$/,''));
+function intentoBreve(texto){
+ const titulo=texto.replace(/[, ]*¿?(?:está bien|es correcto|acerté|acertei|tá certo)\?$/iu,'').replace(/[.!]+$/u,'').trim();
+ return titulo.length<=80&&!/[¿?]/.test(titulo)?titulo:'';
+}
+
+export function sugerirEstudio(p,t){
+ if(!t||t.omitida||t.acao==='pista')return null;
+ // El calendario conoce las fichas, sus fuentes y las etapas que faltan.
+ if(t.vacunas)return sugerirMapa(p,t);
+ if(!t.respondido||t.pendenteIA||t.rotulo!=='ChatGPT'||!['resposta','explicar'].includes(t.acao)||!limpio(t.exibido))return null;
+ const actual=p.nodes.find(n=>n.id===t.no?.id);
+ if(!actual||t.pagina&&t.pagina!==p.id||t.titulo&&t.titulo!==actual.title)return null;
+ const lectura=lecturaTutor(p,actual,t.pedidoFoco);
+ const visto=normalizar(t.exibido);
+ if(/^(?:no (?:tengo|puedo|dispongo|encontre|veo|hay datos|hay informacion)|falta (?:el|la) (?:fuente|apunte|pdf))\b/.test(visto)||
+    /^no sé(?!\p{L})/iu.test(t.exibido)||/^(?:no|incorrect[oa]|es incorrect[oa]|casi|no exactamente)$/.test(visto))return null;
+ if(lectura.virtual)return sugerirMapa(p,t);
+ if(lectura.no.id!==actual.id)return null;
+
+ const correcto=t.acao==='resposta'&&acierto.test(visto);
+ const intento=limpio(t.ultimaTentativa)?t.ultimaTentativa.trim():'';
+ const escrito=intento===[actual.title,actual.note].filter(Boolean).join(' — ').slice(0,350);
+ const breve=correcto&&!escrito?intentoBreve(intento):'';
+ const nota=correcto?'':respuesta(t);
+ const respaldo=!correcto&&nota?sugerirMapa(p,t)?.acoes[0]:null;
+ const pai=respaldo?.pai||actual.id;
+ const destino=p.nodes.find(n=>n.id===pai);
+ const usados=new Set(caminhoTutor(p,destino).map(n=>clave(n.title)));
+ for(const n of p.nodes)if(n.parent===pai)usados.add(clave(n.title));
+ const acoes=[];
+ function agregar(titulo,dato){
+  if(!limpio(titulo)||titulo.length>120||usados.has(clave(titulo)))return;
+  usados.add(clave(titulo));
+  acoes.push({op:'criar',pai,titulo,...(dato&&clave(dato)!==clave(titulo)?{nota:dato}:{})});
+ }
+ const pregunta=t.perguntaVisivel||t.pergunta;
+ const consigna=limpio(pregunta)&&/^¿[^¿?]{3,118}\?$/.test(pregunta)?pregunta:'';
+ const anteriores=[...(t.historico||[]),{pergunta:pregunta||''}];
+ const nueva=q=>limpio(q)&&preguntaPertinente(t,q)&&!repetida(q,anteriores)&&!usados.has(clave(q));
+ const repaso=nueva(t.repaso)?t.repaso:'';
+ const conceptos=Array.isArray(t.sugestoes)?t.sugestoes:[];
+ const corregido=/^(?:no|incorrect[ao]|casi|te falto)\b/.test(visto);
+ for(const titulo of conceptos){
+  if(!limpio(titulo)||/[¿?]/.test(titulo)||corregido&&clave(titulo)===clave(intento))continue;
+  const dato=nota||(breve&&clave(breve)!==clave(titulo)?breve:consigna);
+  agregar(titulo,acoes.length?'':dato);
+  if(acoes.length===(repaso?1:2))break;
+ }
+ if(!acoes.length){
+  // Respuestas cortas como «Es la Luna.» no llegan a formar una nota.
+  const directo=nota.match(/^(?:No[.,] )?(?:Es|Son) (?:la |el |las |los )?([\p{L}\d+-]+(?: [\p{L}\d+-]+){0,3})\.?$/iu)?.[1];
+  if(breve)agregar(breve,consigna);
+  else if(directo)agregar(mayuscula(directo),consigna);
+  else if(respaldo)agregar(respaldo.titulo,respaldo.nota);
+ }
+ const yaGuardada=t.repaso&&usados.has(clave(t.repaso));
+ if(!yaGuardada&&acoes.length<2&&(acoes.length||correcto||nota||repaso)){
+  // La pregunta nueva no hereda la solución de la anterior. Si el modelo
+  // omitió el repaso, se puede conservar la consigna que se acaba de resolver.
+  const alternativa=!repaso&&t.foco?.eje&&alternativasTutor(p,destino,t)
+   .find(a=>!t.vistos?.includes(a.objetivo)&&nueva(a.pergunta));
+  if(repaso||alternativa)agregar(repaso||alternativa.pergunta);
+  else if(consigna)agregar(consigna,nota||breve);
+  else if(acoes.length||correcto){
+   const tema=acoes[0]?.titulo||actual.title;
+   if(!/[¿?]/.test(tema))agregar('¿Cómo explicarías «'+tema+'» en una frase?');
+  }
+ }
+ return acoes.length?{titulo:'Agregar al mapa',motivo:'Elegí qué querés guardar para repasar.',acoes}:null;
 }
