@@ -1,6 +1,8 @@
 // Este servidor solo se ejecuta en el equipo que abre el mapa.
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {watch} from 'node:fs';
+import {setTimeout as esperar} from 'node:timers/promises';
+import {readFile,writeFile,rename,rm,lstat,unlink} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join,extname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
@@ -13,6 +15,7 @@ import {crearSesion} from './sesion.mjs';
 import {modelos,responder} from './respuestas.mjs';
 
 const root=fileURLToPath(new URL('./',import.meta.url));
+const privado=join(homedir(),'.atlas-viral','plan');
 const random=()=>randomBytes(32).toString('hex');
 const mime={'.css':'text/css','.js':'text/javascript','.html':'text/html','.webp':'image/webp'};
 const json=(res,obj,code=200)=>{
@@ -48,9 +51,17 @@ async function archivo(path,dir,res,recursos){
  res.end(bytes);
 }
 
-export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.atlas-viral','plan'),sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder,
+export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder,
+ primerInicio=process.platform==='win32'&&process.env.ATLAS_PRIMER_INICIO==='1',
  iniciador,atualizador=dir===root||iniciador?atualizarMapa:null}={}){
- let auth,enlace,edicao,origin,flash='',entry='/inicio/'+random();
+ let auth,enlace,edicao,origin,flash='';
+ const entradas=new Set();
+ function nuevaEntrada(){
+  const path='/inicio/'+random();
+  entradas.add(path);
+  setTimeout(()=>entradas.delete(path),120000).unref();
+  return origin+path;
+ }
  const session='atlas_local='+random();
  let streaming=null;
  const server=createServer((req,res)=>handle(req,res).catch(e=>{
@@ -71,6 +82,11 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
   }
  }
  catch(e){server.close();throw e}
+ async function autorizar(res,id){
+  const url=new URL(await auth.iniciar(id));
+  if(url.origin!=='https://auth.openai.com'||url.username||url.password)throw Error();
+  return redirect(res,url.href);
+ }
  async function handle(req,res){
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('Referrer-Policy','no-referrer');
@@ -81,9 +97,17 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
   if('http://'+req.headers.host!==origin||!req.url.startsWith('/')||!auth)return deny();
   const url=new URL(req.url,origin),path=url.pathname;
   if(url.origin!==origin)return deny();
-  if(entry&&path===entry&&req.method==='GET'){
-   entry=null;
+  if(req.method==='GET'&&entradas.delete(path)){
    res.setHeader('Set-Cookie',session+'; Path=/; HttpOnly; SameSite=Lax');
+   // Solo el primer arranque del instalador inicia el consentimiento. Nunca
+   // repetirlo tras cancelar, cerrar sesión o elegir una cuenta guardada.
+   if(primerInicio){
+    primerInicio=false;
+    try{
+     const estado=await auth.estado();
+     if(!estado.active&&!estado.accounts.length)return await autorizar(res,'');
+    }catch(e){flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
+   }
    return redirect(res,'/mapa-mental.html?plan=abrir');
   }
   if(!(req.headers.cookie||'').split(/;\s*/).includes(session))return deny();
@@ -135,9 +159,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
    try{
     const id=new URLSearchParams(await body(req)).get('cuenta')||'';
     streaming?.abort();
-    const redirectUrl=await auth.iniciar(id);
-    if(new URL(redirectUrl).origin!=='https://auth.openai.com')throw Error();
-    return redirect(res,redirectUrl);
+    return await autorizar(res,id);
    }catch(e){flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
   }
   if(type!=='application/json'||req.headers['x-atlas']!=='mapa')return deny();
@@ -191,18 +213,80 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=join(homedir(),'.a
    res.end(JSON.stringify({error:mensaje(e),limit:e.status===429})+'\n');
   }finally{if(streaming===cancel)streaming=null}
  }
- return {server,origin,entrada:origin+entry};
+ return {server,origin,entrada:nuevaEntrada(),nuevaEntrada};
+}
+
+// El segundo iniciador solo pide abrir el mapa. Nunca recibe una URL, la
+// cookie ni los permisos de la cuenta. No se envía nada al puerto ocupado.
+const aviso=(dir,port)=>join(dir,'reabrir-'+port+'.id');
+const solicitud=(port,clave)=>'abrir-'+port+'-'+clave+'-';
+
+async function escuchar(dir,server,abrir){
+ const port=server.address().port,clave=random(),archivo=aviso(dir,port),tmp=archivo+'.'+random();
+ const prefijo=solicitud(port,clave);
+ // Cada petición es un archivo vacío, de nombre único. Solo una eliminación
+ // puede tener éxito aunque Windows notifique varias veces el mismo cambio.
+ const ipc=watch(dir,async(_,nombre)=>{
+  if(!nombre?.startsWith(prefijo)||!/^[a-f0-9]{64}$/.test(nombre.slice(prefijo.length)))return;
+  try{await unlink(join(dir,nombre))}catch{return}
+  if(server.listening)try{abrir()}catch{console.error('No pude volver a abrir Atlas.')}
+ });
+ ipc.on('error',()=>ipc.close());
+ try{
+  await writeFile(tmp,clave,{mode:0o600,flag:'wx'});
+  await rename(tmp,archivo);
+  server.once('close',()=>ipc.close());
+ }catch(e){ipc.close();await rm(tmp,{force:true}).catch(()=>{});throw e}
+}
+
+async function solicitarApertura(dir,port){
+ const archivo=aviso(dir,port);
+ let pedido,tmp;
+ try{
+  const carpeta=await lstat(dir);
+  if(!carpeta.isDirectory()||(process.getuid&&(carpeta.uid!==process.getuid()||(carpeta.mode&0o077))))return false;
+  const info=await lstat(archivo);
+  if(!info.isFile()||info.nlink!==1||info.size!==64||
+     (process.getuid&&(info.uid!==process.getuid()||(info.mode&0o077))))return false;
+  const clave=await readFile(archivo,'utf8');
+  if(!/^[a-f0-9]{64}$/.test(clave))return false;
+  pedido=join(dir,solicitud(port,clave)+random());
+  tmp=pedido+'.tmp';
+  await writeFile(tmp,'',{mode:0o600,flag:'wx'});
+  await rename(tmp,pedido);
+  for(let i=0;i<30;i++){
+   await esperar(50);
+   try{await lstat(pedido)}catch(e){return e.code==='ENOENT'}
+  }
+  return false;
+ }catch{return false}
+ finally{
+  if(pedido)await Promise.all([tmp,pedido].map(file=>rm(file,{force:true}).catch(()=>{})));
+ }
+}
+
+function navegador(entrada,fallar){
+ const command=process.platform==='darwin'?'open':process.platform==='win32'?'rundll32.exe':'xdg-open';
+ const args=process.platform==='win32'?['url.dll,FileProtocolHandler',entrada]:[entrada];
+ const browser=spawn(command,args,{stdio:'ignore'});
+ browser.once('error',fallar);
+ browser.once('exit',code=>{if(code)fallar()});
 }
 
 export async function iniciarAtlas(opcoes={}){
- const ligado=await abrirAtlas(opcoes);
- const {entrada,server}=ligado;
+ const {carpeta=privado,port=47831,navegar=navegador}=opcoes;
+ let ligado;
+ try{ligado=await abrirAtlas(opcoes)}
+ catch(e){
+  if(e.code==='EADDRINUSE'&&await solicitarApertura(carpeta,port))return {reabierto:true};
+  throw e;
+ }
+ const {entrada,server,nuevaEntrada}=ligado;
+ const fallo=()=>console.error('No pude abrir el navegador predeterminado.');
  try{
-  const command=process.platform==='darwin'?'open':process.platform==='win32'?'rundll32.exe':'xdg-open';
-  const args=process.platform==='win32'?['url.dll,FileProtocolHandler',entrada]:[entrada];
-  const browser=spawn(command,args,{stdio:'ignore'});
-  browser.once('error',()=>{console.error('No pude abrir el navegador predeterminado.');server.close()});
-  browser.once('exit',code=>{if(code){console.error('Revisá tu navegador predeterminado.');server.close()}});
+  await escuchar(carpeta,server,()=>navegar(nuevaEntrada(),fallo))
+   .catch(()=>console.warn('Para volver a abrir Atlas, primero cerrá esta ventana.'));
+  navegar(entrada,()=>{fallo();server.close()});
   console.log('Atlas se abre en tu navegador. Dejá esta ventana abierta mientras estudiás. Ctrl+C cierra Atlas.');
   return ligado;
  }catch(e){server.close();throw e}
@@ -211,7 +295,7 @@ export async function iniciarAtlas(opcoes={}){
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
   const {iniciarComAtualizacao}=await import('./atalho.mjs');
-  await iniciarComAtualizacao({dir:root,carpeta:join(homedir(),'.atlas-viral','plan'),iniciar:iniciarAtlas});
+  await iniciarComAtualizacao({dir:root,carpeta:privado,iniciar:iniciarAtlas});
  }catch(e){
   console.error(e.code==='EADDRINUSE'?'Atlas ya está abierto o el puerto está ocupado. Cerrá la instancia anterior y volvé a abrirlo.':mensaje(e));
   process.exitCode=1;

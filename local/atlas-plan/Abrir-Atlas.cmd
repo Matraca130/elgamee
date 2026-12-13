@@ -1,5 +1,8 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+set "NODE_OPTIONS="
+set "NODE_PATH="
+set "ATLAS_NODE="
 if not exist "%~dp0atlas.mjs" goto :extrair
 if not exist "%~dp0web\mapa-mental.html" goto :extrair
 cd /d "%SystemRoot%\System32" || goto :manual
@@ -60,13 +63,13 @@ pause
 exit /b 1
 
 :extrair
-echo Clique em Extrair tudo no ZIP e abra Abrir-Atlas.cmd na pasta extraida.
+echo Clique em Extrair tudo no ZIP e abra Atlas-Windows.cmd na pasta extraida.
 pause
 exit /b 1
 
 :manual
 echo Falha ao preparar o Node.js. Confira a internet e tente de novo.
 echo Se continuar, instale o Node.js 24 LTS em https://nodejs.org/pt-br/download
-echo e abra Abrir-Atlas.cmd novamente.
+echo e abra Atlas-Windows.cmd novamente.
 pause
 exit /b 1

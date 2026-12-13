@@ -63,7 +63,7 @@ test('el manifiesto y cada recurso público coinciden byte a byte con la edició
  assert.equal(entries['Atlas-Plan/versao.json'].toString(),version);
  assert.equal(JSON.stringify(spec.versao),version);
  for(const [name,code] of Object.entries(mapa))assert.equal(entries['Atlas-Plan/web/'+name].toString('base64'),code);
- for(const nombre of ['Abrir-Atlas.cmd','Abrir-Atlas.command','atalho.mjs','chave.mjs']){
+ for(const nombre of ['Atlas-Windows.cmd','Atlas-Mac.command','atalho.mjs','chave.mjs']){
   assert.ok(entries['Atlas-Plan/'+nombre]?.length);
  }
  const nativos=['atlas.mjs','atualizar.mjs','respuestas.mjs','sesion.mjs','vinculo.mjs'];
@@ -136,4 +136,32 @@ test('solo se firma el manifiesto compilado con P-256, sin publicar la clave',as
   assert.equal(fallo.headers.get('Cache-Control'),'no-store');
   assert.equal(await fallo.text(),'');
  }
+});
+
+test('el instalador de Windows valida el ZIP de esta compilación antes de abrirlo',async t=>{
+ const {fetch}=await compilar(t);
+ const zip=Buffer.from(await (await fetch('/Atlas-Plan.zip')).arrayBuffer());
+ const path='/Atlas-Windows.bat',res=await fetch(path);
+ assert.equal(res.status,200);
+ assert.equal(res.headers.get('Content-Disposition'),'attachment; filename="Atlas-Windows.bat"');
+ assert.match(res.headers.get('Cache-Control'),/no-store/);
+ assert.equal(res.headers.get('Content-Type'),'application/octet-stream');
+ assert.equal((await fetch(path,'HEAD')).body,null);
+ assert.equal((await fetch(path,'POST')).status,405);
+ const bat=await res.text();
+ assert.match(bat,/^@echo off\r\n/);
+ assert.doesNotMatch(bat,/[^\x20-\x7e\r\n]|(?<!\r)\n|__ZIP|ExecutionPolicy|Bypass|Unblock-File|RunAs|Invoke-Expression|mis-mapas|sesion.json|\.command/i);
+ assert.ok(bat.includes('set "ATLAS_HASH='+sha(zip)+'"'));
+ let indice=-1;
+ for(const paso of ['if exist "%ATLAS_START%" goto :abrir','Invoke-WebRequest -Uri $url -UseBasicParsing -MaximumRedirection 0',
+  'Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $env:ATLAS_HASH','::ExtractToDirectory($zip,$temp)',
+  '::Move($temp,$dest)','CreateShortcut($link)','set "ATLAS_PRIMER_INICIO=1"','\r\n:abrir\r\n','\r\n"%ATLAS_START%"']){
+  const i=bat.indexOf(paso);
+  assert.ok(i>indice,paso);
+  indice=i;
+ }
+ const lineas=bat.split('-Command ^\r\n')[1].split('\r\nif not "%errorlevel%"')[0].split('\r\n');
+ assert.ok(lineas.join('').length<7400);
+ for(const linea of lineas.slice(0,-1))assert.match(linea,/^ +"[^"%]*" \^$/);
+ assert.match(lineas.at(-1),/^ +"[^"%]*"$/);
 });

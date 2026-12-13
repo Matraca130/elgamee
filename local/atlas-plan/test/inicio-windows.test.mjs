@@ -70,3 +70,49 @@ test('o parser do Windows PowerShell aceita o comando sem executá-lo',{skip:pro
   ],{env:{...process.env,ATLAS_TEST_INPUT:script},encoding:'utf8'});
   assert.equal(result.status,0,result.stdout+result.stderr);
 });
+
+// Windows real: se reemplaza únicamente la red, el escritorio y el módulo que
+// abriría el navegador. El CMD, el ZIP y la extracción se ejecutan en una carpeta temporal.
+test('la descarga instala en una ruta con espacios, abre el acceso directo y rechaza un ZIP modificado',
+ {skip:process.platform!=='win32',timeout:60000},async t=>{
+ const {mkdtemp,readFile,writeFile,rm}=await import('node:fs/promises');
+ const {join}=await import('node:path');
+ const {tmpdir}=await import('node:os');
+ const {createHash}=await import('node:crypto');
+ const {zipPlan}=await import('../../../dist/mapa-plan-zip.js');
+ const dir=await mkdtemp(join(tmpdir(),'Atlas con espacios & prueba! '));
+ t.after(()=>rm(dir,{recursive:true,force:true}));
+ const env={...process.env,LOCALAPPDATA:dir,ATLAS_FIXTURE:dir};
+ const run=(args)=>spawnSync(process.env.ComSpec,['/d','/v:off','/c',args],
+  {cwd:dir,env,timeout:20000,encoding:'utf8',input:'\r\n'});
+ const contenido={'Atlas-Windows.cmd':cmd.replaceAll('\n','\r\n'),
+  'atlas.mjs':"import {appendFileSync} from 'node:fs';import {join} from 'node:path';appendFileSync(join(process.env.ATLAS_FIXTURE,'inicio.txt'),process.env.ATLAS_PRIMER_INICIO||'2');",
+  'atalho.mjs':'','chave.mjs':'','versao.json':'{}','web/mapa-mental.html':'mapa'};
+ const zip=zipPlan(Object.entries(contenido).map(([file,value])=>['Atlas-Plan/'+file,Buffer.from(value)]));
+ const hash=createHash('sha256').update(zip).digest('hex');
+ const original=await readFile(new URL('../Atlas-Windows.bat',import.meta.url),'ascii');
+ const bat=original.replace('__ZIP_SHA256__',hash)
+  .replace('Invoke-WebRequest -Uri $url -UseBasicParsing -MaximumRedirection 0 -TimeoutSec 180 -OutFile $zip',"[IO.File]::Copy((Join-Path $env:ATLAS_FIXTURE 'prueba.zip'),$zip)")
+  .replace("[Environment]::GetFolderPath('DesktopDirectory')",'$env:ATLAS_FIXTURE')
+  .replace(/\r?\n/g,'\r\n');
+ assert.doesNotMatch(bat,/Invoke-WebRequest|DesktopDirectory/);
+ await writeFile(join(dir,'Atlas-Windows.bat'),bat);
+ await writeFile(join(dir,'prueba.zip'),'invalido');
+ const roto=run('Atlas-Windows.bat');
+ assert.equal(roto.status,1,roto.stdout+roto.stderr);
+ assert.match(roto.stdout,/El paquete cambio/);
+ await writeFile(join(dir,'prueba.zip'),zip);
+ const ok=run('Atlas-Windows.bat');
+ assert.equal(ok.status,0,ok.stdout+ok.stderr);
+ const marca=join(dir,'inicio.txt');
+ assert.equal(await readFile(marca,'utf8'),'1');
+ await rm(join(dir,'prueba.zip'));
+ const nuevo=run('Atlas-Windows.bat');
+ assert.equal(nuevo.status,0,nuevo.stdout+nuevo.stderr);
+ assert.equal(await readFile(marca,'utf8'),'12');
+ const link=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',
+  "$l=(New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $env:ATLAS_FIXTURE 'Atlas Viral.lnk')); if (!$l.TargetPath) { exit 1 }; Start-Process -FilePath $l.TargetPath -WorkingDirectory $l.WorkingDirectory -ArgumentList $l.Arguments -Wait -NoNewWindow"
+ ],{cwd:dir,env,encoding:'utf8',timeout:15000});
+ assert.equal(link.status,0,link.stdout+link.stderr);
+ assert.equal(await readFile(marca,'utf8'),'122');
+});
