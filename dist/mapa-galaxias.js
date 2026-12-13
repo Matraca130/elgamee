@@ -1,5 +1,5 @@
-import {textura} from './mapa-texturas.js?v=orbes-1';
-import {proyectarDisco} from './mapa-paralaje.js?v=orbes-1';
+import {textura} from './mapa-texturas.js?v=cielos-2';
+import {proyectarDisco} from './mapa-paralaje.js?v=cielos-2';
 
 // El horizonte puede montarse en un turno libre después de abrir la página.
 const fondos=new WeakMap();

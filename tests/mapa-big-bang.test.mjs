@@ -44,11 +44,11 @@ function simular(t){
 }
 const origen={x:330,y:480},destino={x:3630,y:480};
 
-test('Los cuatro Big Bang cambian la geometría de la onda y de la estela con el mismo presupuesto',t=>{
+test('Los ocho Big Bang cambian la geometría de la onda y de la estela con el mismo presupuesto',t=>{
  const {cielo,cola,capas,telas,avanzar}=simular(t);
  const paletas=new Set(),formas=new Set(),estelas=new Set();
  let finales=0;
- for(let variante=0;variante<4;variante++){
+ for(let variante=0;variante<8;variante++){
   const cancelar=bigBang(cielo,origen,destino,()=>finales++,variante);
   assert.equal(capas.size,2);
   const [onda,chorro]=capas;
@@ -71,9 +71,9 @@ test('Los cuatro Big Bang cambian la geometría de la onda y de la estela con el
   assert.equal(capas.size,0);
   assert.equal(finales,variante+1);
  }
- assert.equal(paletas.size,4);
- assert.equal(formas.size,4);
- assert.equal(estelas.size,4);
+ assert.equal(paletas.size,8);
+ assert.equal(formas.size,8);
+ assert.equal(estelas.size,8);
 });
 
 test('El frente nace en la galaxia y la materia sigue una curva hasta el otro núcleo en dos capas locales',t=>{
@@ -132,4 +132,24 @@ test('Sin lienzo, coordenadas válidas o documento visible no se programa ni se 
  doc.hidden=false;doc.sinCanvas=true;bigBang(cielo,origen,destino)();
  assert.equal(capas.size,0);
  assert.equal(cola.size,0);
+});
+
+test('Las nuevas estelas completan la trayectoria a 1100 ms con menos de 200 trazos por cuadro',t=>{
+ const {cielo,capas,avanzar}=simular(t);
+ const curvas=new Set();
+ for(let variante=4;variante<8;variante++){
+  bigBang(cielo,origen,destino,null,variante);
+  const [onda,chorro]=capas;
+  const curva=[];
+  for(let ms=0;ms<=1100;ms+=20){
+   avanzar(ms);
+   const trazos=(onda.hidden?0:onda.ctx.cantidad)+chorro.ctx.cantidad;
+   assert.ok(trazos<200,'variante '+variante+' a '+ms+' ms');
+   if(ms>170)curva.push(chorro.style.transform);
+  }
+  assert.equal(curva.at(-1),'translate(3504px,354px)');
+  curvas.add(curva.join());
+  avanzar(1500);
+ }
+ assert.equal(curvas.size,4);
 });

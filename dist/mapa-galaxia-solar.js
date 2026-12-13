@@ -7,16 +7,39 @@ function generador(semilla){
  return ()=>((semilla=Math.imul(1664525,semilla)+1013904223>>>0)/4294967296);
 }
 let tabla;
-function ruido(x,y){
+function ruido(x,y,datos=tabla){
  const i=Math.floor(x),j=Math.floor(y);
  let u=x-i,v=y-j;
  u*=u*(3-2*u);v*=v*(3-2*v);
  const a=(j&127)*128,b=((j+1)&127)*128,c=i&127,d=(i+1)&127;
- return (1-v)*(tabla[a+c]*(1-u)+tabla[a+d]*u)+v*(tabla[b+c]*(1-u)+tabla[b+d]*u);
+ return (1-v)*(datos[a+c]*(1-u)+datos[a+d]*u)+v*(datos[b+c]*(1-u)+datos[b+d]*u);
 }
 const roca=[218,125,74], hielo=[84,164,229], oceano=[41,109,192];
 const ambar=[237,192,138],glaciar=[138,155,215];
 const cobre=[238,136,70],jade=[61,185,168],mar=[14,88,182],piedra=[192,183,167];
+
+const basalto=[100,77,74],banquisa=[120,205,232],oxido=[222,100,51],amatista=[152,99,218];
+const conAnillos=color=>color===ambar||color===cobre||color===jade||color===glaciar||color===amatista;
+
+// Distancia al borde entre placas vecinas. El campo de 128 × 128 se
+// construye sólo para mundos fracturados y se reutiliza en todos los rayos.
+let bordes;
+function placas(){
+ const datos=new Float32Array(128*128);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const a=x/16,b=y/16,i=x>>4,j=y>>4;
+  let cerca=9,siguiente=9;
+  for(let n=j-1;n<=j+1;n++)for(let m=i-1;m<=i+1;m++){
+   const k=(n&7)*8+(m&7);
+   const dx=m+.1+.8*tabla[k]-a,dy=n+.1+.8*tabla[k+64]-b;
+   const d=dx*dx+dy*dy;
+   if(d<cerca){siguiente=cerca;cerca=d}
+   else if(d<siguiente)siguiente=d;
+  }
+  datos[y*128+x]=Math.sqrt(siguiente)-Math.sqrt(cerca);
+ }
+ return datos;
+}
 
 // La cámara orbita una escena ortográfica. Los puntos, normales y vectores
 // de luz se expresan en la misma base, con el eje Z hacia el observador.
@@ -32,7 +55,7 @@ export function camara(u,v,amplitud=1){
 // El perfil óptico es unidimensional. Se integra sobre la huella del píxel
 // para que la división oscura de los anillos no parpadee al verlos de canto.
 const muestras=1024;
-const perfil=new Float32Array(2304),finos=new Float32Array(2304);
+const perfil=new Float32Array(2304),finos=new Float32Array(2304),dobles=new Float32Array(2304);
 for(let i=0;i<perfil.length;i++){
  const d=i/muestras;
  const franjas=.82+.1*Math.sin(d*121)+.06*Math.cos(d*236)+.038*Math.sin(d*398);
@@ -41,6 +64,8 @@ for(let i=0;i<perfil.length;i++){
  perfil[i]=(perfil[i-1]||0)+opacidad;
  const arcos=.84*gauss((d-1.83)*24)+.46*gauss((d-2.016)*51)+.21*gauss((d-1.59)*10);
  finos[i]=(finos[i-1]||0)+arcos;
+ const par=.59*gauss((d-1.37)*13)+.91*gauss((d-1.91)*10)+.47*gauss((d-2.09)*66);
+ dobles[i]=(dobles[i-1]||0)+par*franjas;
 }
 function densidad(r,huella,curva){
  const a=Math.max(0,Math.floor((r-huella)*muestras));
@@ -56,7 +81,9 @@ export function esfera(datos,w,h,radio,color,luz,anillos=false,apertura=.295,mx=
  const proyeccion=coseno*ly-apertura*lz;
  const bandas=anillos||color===hielo,frio=color===glaciar;
  const turquesa=color===jade,agua=color===mar,calido=color===ambar||color===cobre;
- const curva=turquesa?finos:perfil;
+ const lava=color===basalto,hielos=color===banquisa,desierto=color===oxido,violeta=color===amatista;
+ if(lava||hielos)bordes??=placas();
+ const curva=turquesa?finos:violeta?dobles:perfil;
  const reflejoMar=agua?1/Math.sqrt(Math.max(.001,2+2*lz)):0;
  const escala=1/radio;
  const inverso=1/(Math.abs(apertura)<.006?.006:apertura);
@@ -80,7 +107,7 @@ export function esfera(datos,w,h,radio,color,luz,anillos=false,apertura=.295,mx=
      const meridiano=x*mx+q*mz,frente=q*mx-x*mz;
      const u=meridiano*5+frente*2.4,v=lat*7;
      const n=ruido(u*3,v*3)*.25+ruido(u,v)*.55+ruido(u*8,v*8)*.2;
-     let albedo=.84+n*.26,nubes=0,continente=0,tormenta=0;
+     let albedo=.84+n*.26,nubes=0,continente=0,tormenta=0,magma=0;
      if(bandas){
       let f=lat+.028*(n-.5)+.005*Math.sin(meridiano*8+v*3);
       if(turquesa&&frente>0){
@@ -94,16 +121,50 @@ export function esfera(datos,w,h,radio,color,luz,anillos=false,apertura=.295,mx=
         tormenta=.75*gauss((borde-.82)*3)+.40*gauss((borde-1.26)*6)-.8*gauss(borde*2.2);
        }
       }
+      if(violeta&&frente>0){
+       // Los chorros de las bandas se curvan alrededor de una tormenta oval.
+       const px=(meridiano+.25)*2.6,py=(lat+.18)*5.8;
+       const r2=px*px+py*py;
+       if(r2<7){
+        const r=Math.sqrt(r2)+.48*(n-.5);
+        f+=.31*(py+.55*px)*Math.exp(-r2*.55);
+        tormenta=.78*gauss((r-.88)*4)+.46*gauss((r-1.35)*5)-.58*gauss(r*1.8);
+       }
+      }
       albedo+=.12*Math.cos(f*21)+.052*Math.sin(f*78)+.035*Math.cos(f*143)+.022*Math.sin(f*282);
       nubes=sat((ruido(f*24,2)-.47)*.82+(n-.5)*.46);
       if(frio){
        const remolino=gauss((meridiano+.32)*6)*gauss((f-.15)*18)*sat(frente*3);
        nubes+=remolino*(.53-nubes);
       }
-      if(turquesa){
+      if(turquesa||violeta){
        albedo+=Math.min(0,tormenta);
        nubes=sat(nubes+Math.max(0,tormenta));
       }
+     }else if(lava||hielos){
+      const oeste=meridiano*4.3-frente*1.65;
+      const falla=ruido(u*2,v);
+      const corte=ruido(oeste*13+5*n,v*(lava?6:3)+frente*15+4*falla,bordes);
+      if(lava){
+       const calor=sat((ruido(oeste*.65,v*.43+4)-.31)*1.73+n*.44);
+       const grieta=corte/(.037+.057*calor+.22*escala);
+       magma=calor*(.19/(1+grieta*grieta*.082)+1.28/(1+grieta*grieta));
+       albedo=.48+1.12*n+.26*ruido(u*17,v*17);
+      }else{
+       const nieve=ruido(oeste*1.8,lat*5+frente*3);
+       const veta=(.46+.69*falla)/(1+340*corte*corte);
+       const lago=sat((.52-nieve)*5+.66*(n-.5));
+       albedo=(.78+.49*n-.35*lago)*(1-.76*veta);
+       nubes=sat(.67+.55*(n-.4)-.78*lago+.41*lat*lat)*(1-veta);
+      }
+     }else if(desierto){
+      const relieve=ruido(meridiano*3.8+frente*2,lat*4.8+.95*n);
+      const latitud=Math.abs(lat)+.17*(n-.5)+.06*(relieve-.5);
+      const duna=lat*83+meridiano*19+15*relieve+frente*14+n*5;
+      const polvo=ruido(u*2.7,v*1.8+.6*n);
+      const barranco=lat+.12+.34*(relieve-.45)+.12*meridiano+.13*(n-.5)+.08*(polvo-.5);
+      albedo=.38+.72*relieve+.42*n+.2*polvo+.12*polvo*Math.sin(duna)-.61*gauss(barranco*28)*sat(frente*3);
+      nubes=sat((latitud-.77)*10+.28*relieve);
      }else if(agua){
       // Dos escalas distintas de relieve y vapor dejan costas iluminadas
       // bajo un frente de nubes que gira con la superficie.
@@ -128,6 +189,10 @@ export function esfera(datos,w,h,radio,color,luz,anillos=false,apertura=.295,mx=
      r=3+difusa*color[0]*(1-nubes)+brillo;
      g=5+difusa*color[1]*(1-nubes)+brillo;
      b=13+difusa*color[2]*(1-nubes)+brillo;
+     if(lava){
+      // Las grietas emiten incluso en el hemisferio en sombra.
+      r+=magma*351;g+=magma*magma*105;b+=magma*magma*19;
+     }
      if(agua&&dia){
       const costa=difusa*continente*(1-nubes);
       const cosenoLuz=sat((incidencia+z)*reflejoMar);
@@ -141,8 +206,8 @@ export function esfera(datos,w,h,radio,color,luz,anillos=false,apertura=.295,mx=
      const halo=aire*(1-a);
      a+=halo;
      const reflejo=aire*.48+halo/Math.max(a,.001);
-     r+=reflejo*(calido?237:105);
-     g+=reflejo*180;b+=reflejo*(calido?109:250);
+     r+=reflejo*(lava?255:desierto?249:calido?237:105);
+     g+=reflejo*(lava?67:180);b+=reflejo*(lava?14:desierto?126:calido?109:250);
     }
    }
    if(anillos&&disco>1.29&&disco<4.72&&(d>1||zDisco>z)){
@@ -155,9 +220,9 @@ export function esfera(datos,w,h,radio,color,luz,anillos=false,apertura=.295,mx=
     const alfa=a*(1-opacidad)+opacidad;
     if(alfa>0){
      const fondo=a*(1-opacidad)/alfa,aro=opacidad*intensidad/alfa;
-     r=r*fondo+aro*(frio?211:turquesa?168:248);
+     r=r*fondo+aro*(frio?211:turquesa?168:violeta?233:248);
      g=g*fondo+aro*(frio?211:221);
-     b=b*fondo+aro*(frio||turquesa?235:180);
+     b=b*fondo+aro*(frio||turquesa?235:violeta?255:180);
      a=alfa;
     }
    }
@@ -215,7 +280,11 @@ const estrellas=[
  ['#ffca78','#ff8d42','#f37330','#ffac5a','#ffe2ad','#ffc484','#d99264','#ffd599','#ff9769','#ffd380','#fa8a31'],
  ['#b1eaff','#449eff','#3575ed','#63d6ff','#eafaff','#a3dbff','#798aff'],
  ['#ff9d70','#fd572d','#b1321c','#ff7146','#ffb38c','#ff713e','#c95536'],
- ['#e5ddff','#9d87ff','#7850da','#c49fff','#ede8ff','#c6adff','#8484fb']
+ ['#e5ddff','#9d87ff','#7850da','#c49fff','#ede8ff','#c6adff','#8484fb'],
+ ['#ffcc9a','#ff923c','#d9722d','#ffd18f','#fff3dc','#acc4ff','#e59265'],
+ ['#fafdfd','#96defc','#5489db','#c5eeff','#f7ffff','#6bacc5','#729bce'],
+ ['#ff9773','#ff443f','#cb393a','#ff7158','#ffe5d6','#ff6f51','#ca6258'],
+ ['#a4fffc','#49bde5','#278eba','#5dcbff','#dcfffb','#72b4e4','#469ec0']
 ];
 function estrella(ctx,azar,paleta){
  const [luz,halo,aura,rayo,borde,,,centella=luz,cola=halo,penacho=luz,corona=halo]=paleta;
@@ -257,17 +326,35 @@ const sistemas=[
  [.18,.21,[
   [-96,11,58,12.4,mar,.13],[-56,-11,-46,6,roca,.32],
   [21,8,42,4.5,piedra,-.26],[70,-10,-56,15.4,glaciar,-.32],[109,3,21,6,hielo,.45]
+ ]],
+ [.08,.32,[
+  [-98,6,16,12.8,banquisa,-.4],[-43,-21,-60,9,basalto,.21],
+  [44,21,63,6,oxido,.07],[87,-13,-38,12.7,amatista,.75]
+ ]],
+ [.61,.57,[
+  [-83,31,44,9.6,mar,.35],[-46,-31,-45,13,cobre,-.78],
+  [12,43,61,6.8,banquisa,.15],[62,-25,-35,14,oxido,.12],[103,6,9,5.3,piedra,.22]
+ ]],
+ [.03,.22,[
+  [-101,1,5,6.5,roca,.08],[-71,13,62,13.8,amatista,-.17],
+  [-40,-8,-34,5.5,banquisa,.35],[30,4,25,7,basalto,.7],
+  [64,-15,-65,9.5,mar,-.5],[100,8,32,12.7,oxido,.25]
+ ]],
+ [.54,.41,[
+  [-82,-16,-35,16.7,basalto,.21],[-32,12,26,5.7,oxido,-.28],
+  [28,-17,-42,6.4,hielo,.19],[64,26,62,15.9,jade,-.82],[105,-8,-15,7.6,banquisa,.26]
  ]]
 ];
 function polvoSolar(semilla,variante){
- const paleta=estrellas[variante],cinturon=[69,91,53,77][variante];
+ const paleta=estrellas[variante],cinturon=[69,91,53,77,96,104,51,43][variante];
  const azar=generador(semilla),polvo=['#ffd6ab','#fff2db','#adbede','#a3cefc'];
  const tela=lienzo(800,300),p=tela.getContext('2d');
  p.translate(400,150);p.scale(3,3);
  velo(p,132,.24,[[0,paleta[5]+'7c'],[.21,paleta[6]+'44'],[.63,'#82759436'],[1,'#45558500']]);
  for(let i=0;i<4400;i++){
   const a=azar()*tau,ancho=azar()+azar()+azar()-1.5;
-  const eje=i<2300?cinturon+ancho*(9+5*Math.sin(3*a)):16+azar()*109;
+  const eje=variante===6?(i%2?cinturon:94)+ancho*7:
+   i<2300?cinturon+ancho*(9+5*Math.sin(3*a)):16+azar()*109;
   const px=eje*Math.cos(a),py=eje*Math.sin(a)*.315+ancho*3+azar()*2;
   const grano=.15+.85*azar()**8;
   p.fillStyle=polvo[i%4];
@@ -276,7 +363,14 @@ function polvoSolar(semilla,variante){
  }
  const sol=lienzo(624,522),e=sol.getContext('2d');
  e.translate(312,261);e.scale(3,3);estrella(e,azar,paleta);
- return {tela,sol,semilla,variante};
+ let secundaria;
+ if(variante===4){
+  secundaria=lienzo(312,261);
+  const luz=secundaria.getContext('2d');
+  luz.translate(156,130.5);luz.scale(1.5,1.5);
+  estrella(luz,azar,estrellas[1]);
+ }
+ return {tela,sol,secundaria,semilla,variante};
 }
 
 export function sistemaSolar(ctx,x,y,r,angulo=0,semilla=32,u=0,v=0,variante=0){
@@ -286,7 +380,7 @@ export function sistemaSolar(ctx,x,y,r,angulo=0,semilla=32,u=0,v=0,variante=0){
  const [giro,apertura,cuerpos]=sistemas[variante];
  angulo+=giro;
  if(cache.polvo?.semilla!==semilla||cache.polvo.variante!==variante)cache.polvo=polvoSolar(semilla,variante);
- const {tela,sol}=cache.polvo;
+ const {tela,sol,secundaria}=cache.polvo;
  const observar=camara(u,v,.5),escala=r/128;
  const c=Math.cos(angulo),s=Math.sin(angulo);
  const desdeOrbita=(x,y,z)=>observar(x*c-y*s,y*c+x*s,z);
@@ -294,14 +388,27 @@ export function sistemaSolar(ctx,x,y,r,angulo=0,semilla=32,u=0,v=0,variante=0){
  const [ax,ay]=desdeOrbita(1,0,0),[bx,by]=desdeOrbita(0,apertura/.315,Math.sqrt(1-apertura**2)/.315);
  ctx.save();ctx.translate(x,y);ctx.scale(escala/3,escala/3);
  ctx.save();ctx.transform(ax,ay,bx,by,0,0);ctx.drawImage(tela,-400,-150);ctx.restore();
- const diametro=[1,.92,.79,1.13][variante];
+ const diametro=[1,.92,.79,1.13,1.08,1.21,.98,.73][variante];
  ctx.scale(diametro,diametro);ctx.drawImage(sol,-312,-261);ctx.restore();
+ const binaria=secundaria&&desdeOrbita(24,-8,-22);
+ if(binaria){
+  ctx.save();ctx.translate(x+binaria[0]*escala,y+binaria[1]*escala);
+  ctx.scale(escala*.4,escala*.4);ctx.drawImage(secundaria,-156,-130.5);ctx.restore();
+ }
  const lista=cuerpos.map(([px,py,pz,radio,color,inclinacion],id)=>{
   const [a,b,z]=desdeOrbita(px,py,pz);
   return {a,b,z,radio,color,inclinacion,id};
  }).sort((a,b)=>a.z-b.z);
  for(const {a,b,z,radio,color,inclinacion,id} of lista){
-  mundo(ctx,id,x+a*escala,y+b*escala,radio*escala,color,angulo+inclinacion,[-a,-b,-z],observar,color===ambar||color===cobre||color===jade||color===glaciar);
+  const luz=[-a,-b,-z];
+  if(binaria){
+   // Aproximación de una sola pasada. La dirección resultante pondera
+   // cada estrella por su luminosidad y por el inverso de la distancia².
+   const dx=binaria[0]-a,dy=binaria[1]-b,dz=binaria[2]-z;
+   const peso=.31*((a*a+b*b+z*z)/(dx*dx+dy*dy+dz*dz))**1.5;
+   luz[0]+=peso*dx;luz[1]+=peso*dy;luz[2]+=peso*dz;
+  }
+  mundo(ctx,id,x+a*escala,y+b*escala,radio*escala,color,angulo+inclinacion,luz,observar,conAnillos(color));
  }
 }
 
@@ -315,7 +422,13 @@ const exteriores=[
  [mar,.563,.23,[.68,-.36,.59],[[.6,.45,.44,.137,piedra]]],
  [jade,.447,-.99,[.87,-.31,.42],[
   [-.64,-.52,.41,.093,roca],[.58,.39,-.44,.061,piedra],[.34,.68,.39,.048,hielo]
- ]]
+ ]],
+ [basalto,.565,-.29,[-.76,-.56,.27],[[.62,-.46,-.41,.086,piedra],[-.44,.59,.44,.115,oxido]]],
+ [banquisa,.58,.46,[.71,-.61,.34],[[-.53,-.52,.39,.132,piedra]]],
+ [oxido,.575,-.26,[.82,-.29,.52],[
+  [.72,.26,-.28,.065,piedra],[.43,-.61,.26,.049,roca],[-.59,.55,.22,.067,banquisa]
+ ]],
+ [amatista,.433,.18,[-.8,-.46,.4],[[-.45,.63,.45,.112,banquisa],[.57,-.57,-.3,.081,oxido]]]
 ];
 export function sistemaExterior(ctx,r,u=0,v=0,variante=0){
  const observar=camara(u,v);
@@ -327,6 +440,6 @@ export function sistemaExterior(ctx,r,u=0,v=0,variante=0){
  }).sort((a,b)=>a.z-b.z);
  const luna=({x,y,tamano,material,id})=>mundo(ctx,id,r*(1+x),r*(1+y),r*tamano,material,-.25,luz,observar);
  for(const satelite of lista)if(satelite.z<0)luna(satelite);
- mundo(ctx,'gigante',r,r,r*radio,color,giro,luz,observar,color!==mar);
+ mundo(ctx,'gigante',r,r,r*radio,color,giro,luz,observar,conAnillos(color));
  for(const satelite of lista)if(satelite.z>=0)luna(satelite);
 }
