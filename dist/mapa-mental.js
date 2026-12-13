@@ -4,7 +4,7 @@ import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao}
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=rutas-2';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=centro-1';
+import {tutorMapa} from './mapa-tutor.js?v=pdf-voz-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
@@ -90,7 +90,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=centro-1');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=pdf-voz-1');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();
@@ -2002,7 +2002,10 @@ function act(key,anchor){
   case 'duplicate':duplicarPagina();break;
   case 'rename':editNode(root());break;
   case 'deletepage':erasePage();break;
-  case 'chat':chat();break;
+  case 'chat':
+   if(tutor?.observa()){memory.stop();tutor.hablar()}
+   else chat();
+   break;
   case 'revisar-sessao':revisarSessao();break;
   case 'undo':rewind(true);break;
   case 'redo':rewind(false);break;

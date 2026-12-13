@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -30,7 +31,9 @@ async function esperar(listo){
  assert.ok(listo(),'el Tutor completó el turno');
 }
 
-async function escenario(t,pregunta,respuesta){
+const ejemploPDF='Abecedario. Las palabras Lago y Luna empiezan con la letra L y tienen cuatro letras. Son ejemplos de uso de la letra L.';
+
+async function escenario(t,pregunta,respuesta,{material=conPDF(ejemploPDF),simulada}={}){
  const doc=new Elemento(),board=new Elemento();
  let tutor;
  t.after(()=>tutor?.ligar(false,true));
@@ -52,11 +55,13 @@ async function escenario(t,pregunta,respuesta){
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   assert.equal(url,'/plan/responder');
   consultas.push(JSON.parse(JSON.parse(opt.body).contexto));
-  return new Response(JSON.stringify({texto:respuesta})+'\n');
+  const texto=simulada??conCita(respuesta,consultas.at(-1));
+  return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>rama,
-  vista:()=>({graph:{map:new Map()}}),docs:()=>[],conectado:()=>false,permitido:()=>true,notify:mensaje=>avisos.push(mensaje),
+  vista:()=>({graph:{map:new Map()}}),...material,
+  permitido:()=>true,notify:mensaje=>avisos.push(mensaje),
   editar(plan){cambios.push(plan);aplicarEdicaoTutor(p,plan);tutor.atualizar()}});
  const el=k=>board.caixa.querySelector('.tu-'+k),idea=el('idea');
  const agregar=idea.querySelector('.tu-incorporar');
@@ -176,4 +181,67 @@ test('Nodos de la respuesta recupera los borradores y ofrece solo lo pendiente t
  assert.ok(avisos.length>n);
  assert.equal(p.nodes.length,antes.nodes.length+2);
  assert.deepEqual(tutor.capturar().conversa.falas,charla);
+});
+
+for(const sinPDF of [true,false]){
+ test('no muestra ni propone como nodo una respuesta '+(sinPDF?'sin PDF':'con una cita inventada'),async t=>{
+  const simulada='CITA=["La letra L inicia la palabra Lirio."]\nLirio.\nNODOS=["Lirio"]';
+  const material=sinPDF?{docs:()=>[],conectado:()=>false}:conPDF(ejemploPDF);
+  const {tutor,p,antes,consultas,cambios,enviar,idea,el,doc}=await escenario(t,null,null,{material,simulada});
+  const vistas=[],globo=el('resumo').querySelector('span');
+  Object.defineProperty(globo,'textContent',{set:s=>vistas.push(s),get:()=>vistas.at(-1)});
+  const proactivo=doc.querySelector('#tu-proativo');
+  proactivo.checked=true;proactivo.onchange();
+  enviar('¿Qué palabras empiezan con esta letra?');
+  await esperar(()=>!tutor.ocupacao());
+  if(sinPDF)assert.equal(consultas.length,0);
+  else assert.ok(consultas.length>0&&consultas.every(datos=>datos.extracto===ejemploPDF));
+  assert.match(tutor.capturar().conversa.exibido,/PDF|apunte/i);
+  assert.doesNotMatch(vistas.join(' '),/Lirio|CITA=|NODOS=/,'tampoco se filtra en la transmisión');
+  assert.doesNotMatch(JSON.stringify(tutor.capturar().conversa),/Lirio/);
+  assert.equal(idea.hidden,true);
+  enviar(pedido);
+  assert.equal(idea.hidden,true);
+  assert.equal(cambios.length,0);
+  assert.deepEqual(p,antes);
+ });
+}
+
+test('al vincular el PDF se puede revisar la consulta pendiente sin volver a escribirla',async t=>{
+ let docs=[];
+ const material={docs:()=>docs,conectado:()=>!!docs.length};
+ const {tutor,p,antes,consultas,enviar,el,doc}=await escenario(t,null,'Lago y Luna.',{material});
+ const pregunta='¿Qué palabras empiezan con esta letra?';
+ enviar(pregunta);
+ await esperar(()=>!tutor.ocupacao());
+ assert.equal(consultas.length,0);
+ docs=conPDF(ejemploPDF).docs();
+ doc.querySelector('#source-choice').dispatchEvent(new Event('change'));
+ await esperar(()=>!tutor.ocupacao());
+ assert.equal(consultas.length,0,'el cambio de fuente no envía una consulta por sí solo');
+ el('pdf').onclick();
+ const revisar=el('fonte').querySelector('.revisar-pdf');
+ assert.equal(revisar.hidden,false);
+ revisar.onclick();
+ await esperar(()=>!tutor.ocupacao());
+ assert.equal(consultas.length,1);
+ assert.deepEqual(consultas[0].dialogo.at(-1),['Vos',pregunta]);
+ assert.equal(tutor.capturar().conversa.exibido,'Lago y Luna.');
+ assert.deepEqual(p,antes);
+});
+
+test('una cita de la fuente anterior no habilita nodos al volver a la pregunta',async t=>{
+ const material=conPDF(ejemploPDF);
+ const {tutor,consultas,enviar,idea,el,doc}=await escenario(t,
+  '¿Qué palabras empiezan con esta letra?','Lago y Luna.\nNODOS=["Lago","Luna"]',{material});
+ material.docs()[0].pages[0]='Abecedario. Lupa y Llama son ejemplos de palabras con la letra L.';
+ doc.querySelector('#source-choice').dispatchEvent(new Event('change'));
+ await esperar(()=>!tutor.ocupacao());
+ assert.match(tutor.capturar().conversa.exibido,/PDF/i);
+ el('voltar').onclick();
+ if(!el('voltar').hidden)el('voltar').onclick();
+ assert.notEqual(tutor.capturar().conversa.exibido,'Lago y Luna.');
+ enviar(pedido);
+ assert.equal(idea.hidden,true);
+ assert.equal(consultas.length,1);
 });

@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -64,15 +65,18 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   assert.equal(url,'/plan/responder');
   pedidos.push(JSON.parse(opcoes.body));
   const numero=pedidos.length;
-  if(JSON.parse(pedidos.at(-1).contexto).calendario){
-   const texto=numero>7?'La respuesta a tu pregunta.':'¿Cómo se replica el virus?';
+  const datos=JSON.parse(pedidos.at(-1).contexto);
+  if(datos.calendario){
+   const texto=conCita(numero>7?'Para el recién nacido, BCG y hepatitis B.':'¿Cómo se replica el virus?',datos);
    return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
   }
   if(numero===4){
    pendente=opcoes.signal;
    return new Promise((_,reject)=>pendente.addEventListener('abort',()=>reject(pendente.reason),{once:true}));
   }
-  const texto=['¿Qué función cumplen los lisosomas?','Respuesta parcial.','Explicación directa.'][numero-1]||'¿Qué función cumplen los lisosomas?';
+  const frase=numero===11?'Se detecta el antígeno NS1.':
+   ['¿Qué función cumplen los lisosomas?','Respuesta parcial.','Explicación directa.'][numero-1]||'¿Qué función cumplen los lisosomas?';
+  const texto=conCita(frase,datos);
   return new Response(JSON.stringify({delta: texto.slice(0,4)})+'\n'+JSON.stringify({texto})+'\n');
  });
  const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
@@ -80,7 +84,9 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  const tutor=tutorMapa({board,autorizar,page:()=>p,editar(plano){
   aplicarEdicaoTutor(p,plano);aplicados++;tutor.atualizar();
  },selecionado:()=>n,vista:()=>({graph:{map:new Map()}}),
-  docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){}});
+  ...conPDF('Chagas. Lisossomos. En Trypanosoma cruzi los lisosomas participan en la entrada. Su función se estudia en la patogenia.',
+   'Calendario de vacunas. Recién nacido. BCG y hepatitis B al nacer. A los 12 meses se incluye la triple viral.',
+   'Dengue. Diagnóstico por detección del antígeno NS1.'),permitido:()=>true,notify(){}});
  const caixa=board.caixa,el=k=>caixa.querySelector('.tu-'+k);
  const texto=()=>el('resumo').querySelector('span').textContent;
  const responder=s=>{
@@ -200,22 +206,21 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.match(texto(),/recién nacido/);
  assert.equal(el('calendario').hidden,false);
  const ideia=el('idea'),revisar=ideia.querySelector('.tu-incorporar'),proativo=obter('#tu-proativo');
- assert.equal(ideia.hidden,false);
- assert.match(ideia.querySelector('p').textContent,/repasar|recordar|comparar/);
- assert.match(revisar.textContent,/Agregar/);
+ assert.equal(ideia.hidden,true,'una pregunta descartada no propone datos del calendario');
  proativo.checked=false;proativo.onchange();
  assert.equal(ideia.hidden,true);
  proativo.checked=true;proativo.onchange();
- assert.equal(ideia.hidden,false);
+ assert.equal(ideia.hidden,true);
  assert.equal(pedidos.length,6);
  assert.deepEqual(p,antes);
- const anterior=revisar.onclick;
  el('outra').onclick();
  await esperar(()=>pedidos.length===7&&el('status').querySelector('span').textContent==='ChatGPT conectado');
  assert.match(texto(),/12 meses/);
- assert.equal(JSON.parse(pedidos.at(-1).contexto).calendario.año,2026);
+ const datosVacunas=JSON.parse(pedidos.at(-1).contexto);
+ assert.equal(datosVacunas.calendario.pais,'Argentina');
+ assert.equal(datosVacunas.calendario.esquemas,undefined);
+ assert.match(datosVacunas.extracto,/12 meses/);
  assert.equal(ideia.hidden,true);
- anterior();
  assert.deepEqual(p,antes);
  // Pedir otro eje sale del calendario. El plan simulado insiste en
  // lisosomas, pero el globo, el PDF y «Seguir» conservan el nuevo punto.
@@ -255,8 +260,15 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.equal(pedidos.length,12,'no hay pregunta automática al entrar');
  proativo.checked=false;proativo.onchange();
  responder('Quais as vacinas do recém-nascido?');
- await esperar(()=>texto()==='La respuesta a tu pregunta.');
+ await esperar(()=>texto()==='Para el recién nacido, BCG y hepatitis B.');
  assert.equal(ideia.hidden,true);
+ proativo.checked=true;proativo.onchange();
+ assert.equal(ideia.hidden,false);
+ assert.match(revisar.textContent,/Agregar/);
+ const anterior=revisar.onclick;
+ proativo.checked=false;proativo.onchange();
+ anterior();
+ assert.equal(aplicados,0,'el botón de la propuesta descartada ya no puede agregar nodos');
  proativo.checked=true;proativo.onchange();
  assert.equal(ideia.hidden,false);
  assert.deepEqual(p,antes);
@@ -268,7 +280,8 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  adicionar();adicionar();
  assert.equal(aplicados,1);
  assert.deepEqual(p.nodes.slice(-3).map(n=>n.title),['Recién nacido','BCG','Hepatitis B']);
- assert.equal(texto(),'La respuesta a tu pregunta.');
+ assert.doesNotMatch(JSON.stringify(p.nodes.slice(-3)),/argentina\.gob\.ar|Argentina 2026|12 meses/i);
+ assert.equal(texto(),'Para el recién nacido, BCG y hepatitis B.');
  assert.equal(ideia.hidden,true);
  assert.equal(pedidos.length,13);
  obter('#tu-desligar').onclick();
@@ -279,8 +292,9 @@ async function tutorConIndicePendiente(t,texto){
  const {board,obter,tutorMapa}=await prepararTutor(t);
  const p=mapaLibre('Vacunas'),n=makeNode(p,p.nodes[0],'Componentes');
  const relleno='Texto de prueba para simular un párrafo largo. '.repeat(4);
+ const cita='4. Adyuvantes. Fin de la enumeración.';
  const seccion='Componentes de las vacunas. 1. Antígeno. '+relleno+'2. Diluyente. '+relleno+
-  '3. Estabilizantes. '+relleno+'4. Adyuvantes. Fin de la enumeración.';
+  '3. Estabilizantes. '+relleno+cita;
  assert.ok(seccion.indexOf('4. Adyuvantes')>480);
  const doc={id:'modulo-8-inmunoprofilaxis',title:'Módulo ficticio de vacunas',
   pages:['Índice. Componentes de las vacunas.', '', 'Actividad. Mencione los componentes de las vacunas.',seccion]};
@@ -292,7 +306,7 @@ async function tutorConIndicePendiente(t,texto){
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo-do-plano'}]});
   assert.equal(url,'/plan/responder');
   pedidos.push(JSON.parse(opciones.body));
-  return new Response(JSON.stringify({texto})+'\n');
+  return new Response(JSON.stringify({texto:'CITA='+JSON.stringify([cita])+'\n'+texto})+'\n');
  });
  const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>n,
   vista:()=>({graph:{map:new Map()}}),fontesProntas,docs:()=>[doc],conectado:()=>true,
@@ -301,7 +315,7 @@ async function tutorConIndicePendiente(t,texto){
  obter('#tutor-toggle').onclick();
  await esperar(()=>el('resumo').querySelector('span').textContent?.includes('componentes')&&
   obter('#tu-conexao').textContent==='Desconectar ChatGPT');
- return {tutor,el,liberar,pedidos,aperturas,doc,seccion};
+ return {tutor,el,liberar,pedidos,aperturas,doc,seccion,cita};
 }
 
 test('La primera consulta espera los PDF y conserva la lista completa y la página al enviarla y abrirla',{timeout:6000},async t=>{
@@ -329,7 +343,7 @@ test('La primera consulta espera los PDF y conserva la lista completa y la pági
 
 test('Un intento escrito mientras carga el índice genera una sola corrección con el PDF',{timeout:6000},async t=>{
  const respuesta='Revisá el cuarto elemento del ejemplo.';
- const {tutor,el,liberar,pedidos,seccion}=await tutorConIndicePendiente(t,respuesta);
+ const {tutor,el,liberar,pedidos,seccion,cita,aperturas,doc}=await tutorConIndicePendiente(t,respuesta);
  try{
   el('responder').onclick();
   el('tentativa').querySelector('input').value='El agente';
@@ -343,5 +357,12 @@ test('Un intento escrito mientras carga el índice genera una sola corrección c
   assert.deepEqual(dialogo.at(-1),['Vos','El agente']);
   assert.equal(fuente.pagina,4);
   assert.equal(extracto,seccion);
+  assert.match(el('pdf').querySelector('span').textContent,/Ver cita.*p\. 4/);
+  el('pdf').onclick();
+  const panel=el('fonte');
+  assert.equal(panel.querySelector('strong').textContent,doc.title+' · p. 4');
+  assert.equal(panel.querySelector('p').textContent,'«'+cita+'»');
+  panel.querySelector('.ler-pdf').onclick();
+  assert.deepEqual(aperturas,[[doc.id,4,'es',extracto]]);
  }finally{tutor.ligar(false);liberar()}
 });

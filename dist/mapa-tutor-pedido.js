@@ -1,5 +1,6 @@
+import {validarCitas,fuenteInventada} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
 import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-2';
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rutas-2';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Somente a fala digitada pelo aluno pode abrir uma revisão. Uma dúvida, um
@@ -57,6 +58,7 @@ export function lerProposta(texto,nomes){
   if(!nomes.has(id))throw Error('No reconocí uno de los nodos. Indicá el nombre de la rama.');
   return nomes.get(id);
  }
+ const previa=texto.length<=4500?JSON.stringify({operacoes:r.operacoes}):undefined;
  const operacoes=r.operacoes.map(op=>{
   if(!op||typeof op!=='object'||Array.isArray(op))throw invalido();
   for(const k of ['id','pai','de','para'])if(Object.hasOwn(op,k))op[k]=resolver(op[k]);
@@ -66,5 +68,14 @@ export function lerProposta(texto,nomes){
   }
   return op;
  });
- return {operacoes,mensagem:r.mensagem.trim().slice(0,600)};
+ return {operacoes,mensagem:r.mensagem.trim().slice(0,600),citas:r.citas,previa};
+}
+
+// El título y el número de página los devuelve el índice del dispositivo.
+// Una referencia a otra respuesta o al borrador no es una cita del PDF.
+export function referenciaPropuesta({citas,mensagem,operacoes},estudo){
+ if(fuenteInventada(mensagem)||operacoes.some(o=>fuenteInventada(o.titulo)||fuenteInventada(o.nota)))return '';
+ const referencias=validarCitas(citas,estudo);
+ if(!referencias?.length)return '';
+ return [...new Set(referencias.map(r=>r.titulo+' · p. '+r.pagina))].join(' · ');
 }

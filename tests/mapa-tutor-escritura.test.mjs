@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -58,8 +59,9 @@ test('Enter deja una propuesta junto a la respuesta escrita en la rama pedida. S
   if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   assert.equal(url,'/plan/responder');
-  const texto=respuestas[consultas.length];
-  consultas.push(JSON.parse(JSON.parse(opt.body).contexto));
+  const datos=JSON.parse(JSON.parse(opt.body).contexto);
+  const texto=conCita(respuestas[consultas.length],datos);
+  consultas.push(datos);
   return new Response(JSON.stringify({texto})+'\n');
  });
  const esperar=async fn=>{for(let i=0;i<250&&!fn();i++)await pausa(10);assert.ok(fn())};
@@ -72,7 +74,7 @@ test('Enter deja una propuesta junto a la respuesta escrita en la rama pedida. S
   return {graph:{map:new Map([[elegido.id,punto]]),visible:[punto]},view:{x:0,y:0,z:1},frame:{w,top:40,bottom:50,cy:h/2}};
  }
  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>elegido,vista,
-  docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
+  ...conPDF('Dengue. Morfología del virus con envoltura. Diagnóstico por detección del antígeno NS1.'),permitido:()=>true,notify(){},
   editar(plano){aplicarEdicaoTutor(p,plano);aplicados++;tutor.atualizar()}});
  const caja=board.caixa,el=k=>caja.querySelector('.tu-'+k),idea=el('idea');
  Object.assign(caja,{offsetWidth:226,offsetHeight:255,scrollHeight:253});

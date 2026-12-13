@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
@@ -62,11 +63,13 @@ for(const proactivo of [true,false]){
    assert.equal(url,'/plan/responder');
    const datos=JSON.parse(JSON.parse(opt.body).contexto);
    consultas.push(datos);
-   const texto=consultas.length===1?datos.preguntaEnElMapa:respuesta;
+   const texto=conCita(consultas.length===1?datos.preguntaEnElMapa:respuesta,datos);
    return new Response(JSON.stringify({texto})+'\n');
   });
   tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>raiz,
-   vista:()=>({graph:{map:new Map()}}),docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
+   vista:()=>({graph:{map:new Map()}}),
+   ...conPDF('Vacunas del recién nacido. Se incluyen BCG y hepatitis B.','Calendario de vacunas. '+respuesta),
+   permitido:()=>true,notify(){},
    editar(plano){guardados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
   const el=k=>board.caixa.querySelector('.tu-'+k),idea=el('idea'),form=el('tentativa');
   const enviar=texto=>{
@@ -79,6 +82,8 @@ for(const proactivo of [true,false]){
   enviar(pregunta);
   await esperar(()=>tutor.capturar()?.conversa.exibido===respuesta&&!tutor.ocupacao());
   assert.equal(consultas.length,2);
+  assert.match(consultas.at(-1).extracto,/3 meses.*6 meses/);
+  assert.equal(consultas.at(-1).calendario.esquemas,undefined);
   assert.equal(idea.hidden,!proactivo);
   if(proactivo)idea.querySelector('.tu-omitir').onclick();
   assert.equal(idea.hidden,true);
@@ -100,6 +105,10 @@ for(const proactivo of [true,false]){
   assert.equal(consultas.length,2);
   assert.equal(p.nodes.length,antes.nodes.length+4);
   const hijos=n=>p.nodes.filter(h=>h.parent===n.id).map(h=>h.title).sort();
+  for(const nodo of p.nodes.slice(-4)){
+   assert.match(nodo.note,/Apunte de prueba · p\. 2/);
+   assert.doesNotMatch(nodo.note,/argentina\.gob\.ar|Argentina 2026|dosis/i);
+  }
   assert.deepEqual(hijos(m3),tres);
   assert.deepEqual(hijos(m6),[...seis].sort());
   assert.equal(p.nodes.find(n=>n.id===m3.id).note,'Mi nota');

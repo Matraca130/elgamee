@@ -31,7 +31,7 @@ test('em mapas grandes, o pedido cabe no canal e só usa identificadores locais 
  assert.throws(()=>lerProposta('{"operacoes": []}',envio.nomes));
 });
 
-function preparar(t,consultar,inicial=''){
+function preparar(t,consultar,inicial='',buscarPDF){
  const {p,no,turno}=exemplo(),antes=structuredClone(p);
  class Campo{
   hidden=false;value='';style={};classList={toggle(){}};
@@ -52,14 +52,14 @@ function preparar(t,consultar,inicial=''){
  let d,gravados=0;
  globalThis.document={createElement:()=>new Campo(),body:{append:el=>{d=el;d.querySelector('section').hidden=true}}};
  t.after(()=>delete globalThis.document);
- const acao=editarComTutor({turno,inicial,page:()=>p,disponivel:()=>({consultar,local:true}),fechar(){},
+ const acao=editarComTutor({turno,inicial,buscarPDF,page:()=>p,disponivel:()=>({consultar,local:true}),fechar(){},
   aplicar:plano=>{aplicarEdicaoTutor(p,plano);gravados++}});
  const $=s=>d.querySelector(s),b=k=>$('[data-ui="'+k+'"]');
  const enviar=pedido=>{
   $('textarea').value=pedido;
   return $('form').onsubmit({preventDefault(){}});
  };
- return {p,no,antes,acao,enviar,$,b,d,gravados:()=>gravados};
+ return {p,no,turno,antes,acao,enviar,$,b,d,gravados:()=>gravados};
 }
 test('a proposta do ChatGPT admite esclarecimento e aguarda confirmação explícita uma única vez',async t=>{
  const pedidos=[];
@@ -68,14 +68,15 @@ test('a proposta do ChatGPT admite esclarecimento e aguarda confirmação explí
   const dados=JSON.parse(x.contexto);pedidos.push(dados);
   if(pedidos.length===1)return '{"mensagem":"Qual é o grupo?","operacoes":[]}';
   const {foco}=dados;
-  return JSON.stringify({mensagem:'Separei duas etapas para revisão.',operacoes:[
+  return JSON.stringify({mensagem:'Separei duas etapas para revisão.',citas:[dados.estudo.extracto],operacoes:[
    {op:'criar',pai:foco,titulo:'Parte A',ref:'$1'},{op:'criar',pai:'$1',titulo:'Detalhe'},
    {op:'essencial',id:'$1',valor:true}
   ]});
  });
  const {enviar,b,$,p,antes,gravados}=ctx;
+ ctx.turno.fonte={titulo:'Guía',pagina:4,snippet:'Parte A contiene un elemento denominado Detalhe.'};
  await enviar('Reorganize o mapa');
- assert.match($('.te-retorno').textContent,/Qual é o grupo/);
+ assert.match($('.te-retorno').textContent,/Indicá qué nodos/);
  assert.ok($('section').hidden);assert.deepEqual(p,antes);
  await enviar('O da primeira aula');
  assert.equal(pedidos[1].anterior.pedido,'Reorganize o mapa');
@@ -130,10 +131,14 @@ test('sem conta, a interface diferencia comandos locais de pedidos que precisam 
 test('un pedido de nodos en Responder usa una sola vez la conexión ya activa y espera confirmación',async t=>{
  const llamadas=[];
  const {p,antes,b,$,gravados}=preparar(t,async({contexto})=>{
-  const {pedido,foco}=JSON.parse(contexto);
+  const {pedido,foco,estudo}=JSON.parse(contexto);
   llamadas.push(pedido);
-  return JSON.stringify({operacoes:[{op:'criar',pai:foco,titulo:'Ejemplo'}]});
- },'Hacé los nodos sobre el ciclo');
+  return JSON.stringify({citas:[estudo.extracto],operacoes:[{op:'criar',pai:foco,titulo:'Ejemplo'}]});
+ },'Hacé los nodos sobre el ciclo',async(pedido,signal)=>{
+  assert.equal(signal.aborted,false);
+  assert.equal(pedido,'Hacé los nodos sobre el ciclo');
+  return {titulo:'Guía de estudio',pagina:42,snippet:'Ejemplo de las fases de un ciclo.'};
+ });
  await new Promise(r=>setImmediate(r));
  assert.deepEqual(llamadas,['Hacé los nodos sobre el ciclo']);
  assert.equal($('section').hidden,false,$('.te-retorno').textContent);
@@ -141,4 +146,36 @@ test('un pedido de nodos en Responder usa una sola vez la conexión ya activa y 
  b('aplicar').onclick();
  assert.equal(gravados(),1);
  assert.equal(p.nodes.at(-1).title,'Ejemplo');
+});
+
+test('las ediciones con contenido nuevo exigen citas válidas y permiten comandos literales sin PDF',async t=>{
+ const {p,antes,$,enviar,turno}=preparar(t,async({contexto})=>JSON.stringify({
+  mensagem:'Contenido sin respaldo.',citas:['Frase que no está en la guía.'],
+  operacoes:[{op:'criar',pai:JSON.parse(contexto).foco,titulo:'Inventado'}]
+ }));
+ for(const fonte of [undefined,{titulo:'Guía',pagina:1,snippet:'Este tema requiere un desarrollo posterior.'}]){
+  turno.fonte=fonte;
+  await enviar('Agregá los nodos sobre la clasificación');
+  assert.match($('.te-retorno').textContent,/PDF/);
+  assert.doesNotMatch($('.te-retorno').textContent,/sin respaldo/);
+  assert.ok($('section').hidden);
+  assert.deepEqual(p,antes);
+ }
+ turno.fonte=undefined;
+ await enviar('Creá los nodos “Uno” y “Dos”');
+ assert.equal($('section').hidden,false);
+ assert.equal($('ol').filhos.length,2);
+ assert.deepEqual(p,antes);
+});
+
+test('una respuesta tardía con un PDF reemplazado queda fuera de la vista previa',async t=>{
+ const fonte={titulo:'Guía',pagina:2,snippet:'Primer punto seguido del segundo punto.'};
+ const {turno,enviar,$}=preparar(t,async({contexto})=>{
+  turno.fonte={...fonte,pagina:3};
+  return JSON.stringify({citas:[fonte.snippet],operacoes:[{op:'criar',pai:JSON.parse(contexto).foco,titulo:'Primer punto'}]});
+ });
+ turno.fonte=fonte;
+ await enviar('Creá los nodos sobre los puntos');
+ assert.match($('.te-retorno').textContent,/PDF cambió/);
+ assert.ok($('section').hidden);
 });

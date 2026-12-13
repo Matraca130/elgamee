@@ -1,3 +1,4 @@
+import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 import {registrarErrorTutor} from '../dist/mapa-tutor-errores.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -65,18 +66,19 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
  let elegir=rama,aplicados=0,liberar;
  const espera=new Promise(r=>liberar=r);
- const respuestas=['¿Cuál es su satélite natural?','Es la Luna.\nNODOS=["Luna","Satélite natural","Tierra"]\nEVALUACION={"estado":"incorrecta","falta":"Confundiste un planeta con un satélite."}','¿Cómo se representa la superficie?','La Luna gira alrededor de la Tierra.','¿Qué sabés de la Tierra?'];
+ const respuestas=['¿Cuál es el satélite natural de la Tierra?','Es la Luna.\nNODOS=["Luna","Satélite natural","Tierra"]\nEVALUACION={"estado":"incorrecta","falta":"Confundiste un planeta con un satélite."}','¿Cómo se representa la superficie en Geografía?','La Luna gira alrededor de la Tierra.','¿Qué sabés de la Tierra?'];
  t.mock.method(globalThis,'fetch',async(url,opt)=>{
   if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   const i=pedidos.push(JSON.parse(opt.body))-1;
   if(i===1)await espera;
-  return new Response(JSON.stringify({texto:respuestas[i]})+'\n');
+  return new Response(JSON.stringify({texto:conCita(respuestas[i],JSON.parse(pedidos[i].contexto))})+'\n');
  });
  const esperar=async fn=>{for(let i=0;i<160&&!fn();i++)await pausa(15);assert.ok(fn())};
  let abierta;
  const tutor=tutorMapa({board,guardarError:dato=>registrarErrorTutor(p,dato),abrirErrores:id=>abierta=id,autorizar:async()=>true,page:()=>p,selecionado:()=>elegir,vista:()=>({graph:{map:new Map()}}),
-  docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
+  ...conPDF('Astronomía. La Luna gira alrededor de la Tierra. Es su satélite natural. Geografía de la Tierra. El mapa representa la superficie.'),
+  permitido:()=>true,notify(){},
   editar(plano){aplicados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
  const el=k=>board.caixa.querySelector('.tu-'+k);
  const texto=()=>el('resumo').querySelector('span').textContent;
@@ -221,7 +223,7 @@ async function centro(t){
   return e;
  }
  const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>raiz,vista:()=>({graph:{map:new Map([[raiz.id,{el:nodo}]])}}),
-  docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){}});
+  ...conPDF('Chagas. El agente es un protozoario. Trypanosoma cruzi tiene distintas formas durante su ciclo.'),permitido:()=>true,notify(){}});
  const texto=()=>board.caixa.querySelector('.tu-resumo').querySelector('span').textContent;
  function clic(){
   emitir('pointerdown');
@@ -282,7 +284,7 @@ test('la pregunta que tarda en llegar no reemplaza la que se pidió después en 
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
   if(!primera){primera=opt.signal;await espera}
   const respuesta=opt.signal===primera?'¿Cuál era la pregunta anterior?':texto();
-  return new Response(JSON.stringify({texto:respuesta})+'\n');
+  return new Response(JSON.stringify({texto:conCita(respuesta,JSON.parse(JSON.parse(opt.body).contexto))})+'\n');
  });
  tutor.ligar(true,true);
  await avanzar(100);

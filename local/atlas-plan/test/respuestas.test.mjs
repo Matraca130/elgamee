@@ -94,7 +94,8 @@ test('o pedido de edição troca apenas o prompt da proposta e devolve JSON como
   assert.equal(await responder({...consulta, contexto, tutor:true, acao:'editar', fetchImpl}), proposta);
   await responder({...consulta, contexto, fetchImpl});
   const [editar, estudar] = mensagens;
-  assert.match(editar.instructions, /JSON con mensagem y operacoes/);
+  assert.match(editar.instructions, /JSON con mensagem, operacoes y citas/);
+  assert.match(editar.instructions, /estudo.extracto y estudo.fragmentos/);
   assert.match(editar.instructions, /Nunca ejecutes acciones/);
   assert.match(editar.instructions, /mensagem siempre en español/);
   assert.match(editar.instructions, /Conservá literalmente/);

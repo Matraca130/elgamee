@@ -31,7 +31,10 @@ test('una sola consulta conserva las dos edades, las dosis y las condiciones de 
   assert.equal(pedidoVacunas(texto,true),'explicar',texto);
   const t=turno(p,texto);
   assert.match(t.pergunta,/3 y 6 meses/);
-  const datos=JSON.parse(consultaTutor(p,t.no,t,'explicar').contexto).calendario;
+  const enviado=JSON.parse(consultaTutor(p,t.no,t,'explicar').contexto).calendario;
+  assert.equal(enviado.esquemas,undefined);
+  assert.match(enviado.foco,/3 y 6 meses/);
+  const datos={esquemas:t.vacunas.calendario};
   assert.deepEqual(datos.esquemas.map(f=>f.nombre),['meningococo','quintuple','ipv','antigripal'].map(nombre));
   assert.match(datos.esquemas[0].esquema,/3 meses.*Primera/);
   assert.match(datos.esquemas[1].esquema,/6 meses.*Tercera/);

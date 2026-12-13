@@ -3,13 +3,13 @@ import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
 import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=rutas-2';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
-import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=rutas-2';
-import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js?v=rutas-2';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=pdf-voz-1';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=pdf-voz-1';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
 // plano local fica vinculado à lista exibida, nunca ao texto livre da IA.
-export function editarComTutor({turno,page,paginas,inicial='',conectar,disponivel,falha,aplicar,fechar,visualizar,interpretar}){
+export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar,disponivel,falha,aplicar,fechar,visualizar,interpretar}){
  const d=document.createElement('dialog');
  d.id='tu-edicao';d.lang='es-AR';d.setAttribute('aria-labelledby','tu-titulo-edicao');
  d.innerHTML=`
@@ -115,20 +115,32 @@ export function editarComTutor({turno,page,paginas,inicial='',conectar,disponive
   try{
    if(!operacoes){
     ocupado(true);avisar('ChatGPT está preparando la propuesta…');
-    const envio=pedidoEdicao(p,turno,pedido,anterior);
+    const fuenteInicial=turno.fonte;
+    const fonte=buscarPDF?await buscarPDF(pedido,atual.signal):fuenteInicial;
+    if(encerrado||!d.open||atual.signal.aborted)return;
+    const envio=pedidoEdicao(p,{...turno,fonte},pedido,anterior);
     parcial=envio.parcial;
     const resposta=await comPrazo(atual.signal,(signal,renovar)=>consultar({
      pergunta:envio.pergunta,contexto:envio.contexto,acao:'editar',tutor:true,signal,parcial:renovar
     }),80000);
     if(encerrado||!d.open||atual.signal.aborted)return;
+    if(turno.fonte!==fuenteInicial)throw Error('El PDF cambió. Volvé a pedir la vista previa.');
     const r=lerProposta(resposta,envio.nomes);
+    const referencia=referenciaPropuesta(r,JSON.parse(envio.contexto).estudo);
+    // Los comandos que reordenan el mapa o reproducen los títulos del
+    // alumno siguen disponibles aunque el documento no contenga el dato.
+    const literal=s=>!s||typeof s==='string'&&(pedido.includes(s)||p.nodes.some(n=>n.title===s||n.note===s));
+    if(!referencia&&r.operacoes.some(o=>!literal(o.titulo)||!literal(o.nota)))
+     throw Error('No pude verificar el contenido nuevo en el PDF. Revisá el apunte o indicá los títulos que querés agregar.');
+    const mensaje=referencia?[r.mensagem,referencia].filter(Boolean).join(' · '):
+     r.operacoes.length?'Revisá los cambios propuestos.':'Indicá qué nodos querés cambiar y cómo. Para agregar contenido, revisá el PDF del tema.';
     operacoes=ubicarAltas(p,r.operacoes,pedido);
     // Somente o que o próprio modelo propôs. A prévia calculada pelo
     // Atlas pode incluir notas preexistentes de outros ramos.
-    if(resposta.length<=4500)previa=resposta;
-    msg='ChatGPT'+(r.mensagem?' · '+r.mensagem:'');
+    previa=r.previa;
+    msg='ChatGPT · '+mensaje;
     if(!operacoes.length){
-     anterior={pedido,mensagem:r.mensagem};
+     anterior={pedido,mensagem:mensaje};
      avisar(msg);campo.value='';campo.focus();return;
     }
    }
