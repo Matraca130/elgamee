@@ -1,4 +1,4 @@
-import {guiaPDF} from './mapa-guia-pdf.js';
+import {guiaPDF} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
 import {laminasDeNodo,camposLaminas} from './mapa-laminas-nodo.js';
@@ -68,7 +68,7 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
 import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
-import {memoria} from './mapa-memoria.js?v=termos-1';
+import {memoria} from './mapa-memoria.js?v=pdf-curso-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
@@ -1253,7 +1253,7 @@ function nuevoMapaLibre(origen){
   <label for="title">Tema central</label>
   <input id="title" required maxlength="120" pattern=".*\\S.*" autocomplete="off"
    data-titulo-libre placeholder="Ej. Historia del arte" aria-describedby="libre-detalle">
-  <p id="libre-detalle">Empezá con un solo tema y agregá tus propias ramas. Sin iniciar sesión, el mapa se guarda en este navegador.</p>
+  <div id="libre-pdf" class="rec-msg" aria-live="polite"></div><p id="libre-detalle">Empezá con un solo tema y agregá tus propias ramas. Sin iniciar sesión, el mapa se guarda en este navegador.</p>
  </div>`,()=>{
   const title=$('#title').value.trim();
   if(!title)return false;
@@ -1261,6 +1261,9 @@ function nuevoMapaLibre(origen){
   creado=true;
   if(!$('#saved').dataset.falhaLocal)notify('Doble clic en el fondo para agregar tu primera rama.');
  },'Crear mapa');
+ $('#title').addEventListener('input',e=>{
+  $('#libre-pdf').textContent=memory.prever(e.target.value.trim());
+ });
  if(origen)box.addEventListener('close',()=>{
   if(!creado&&!box.open)fichas.abrir('mapas',origen);
  },{once:true});
@@ -1620,7 +1623,7 @@ function backup(){
   <button type="button" id="import">${icon('upload')}Importar mapas</button>
   ${resumo}
   ${iguales.size&&!posicoes.size&&!repetidas.size?`<button type="button" lang="es" id="copias-ficha">${icon('pages')}Revisar copias con los mismos apuntes</button>`:''}
-  ${posicoes.size?`<button type="button" id="unify-layout">${icon('pages')}Revisar outras posições desta ficha (${posicoes.size})</button>`:''}</div><small>Importações pulam páginas idênticas. Conecte os PDFs em cada dispositivo.</small>`);
+  ${posicoes.size?`<button type="button" id="unify-layout">${icon('pages')}Revisar outras posições desta ficha (${posicoes.size})</button>`:''}</div><small>Importações pulam páginas idênticas. Conecte o acervo uma vez por navegador. Os PDFs acompanham o tema central.</small>`);
  if($('#resguardos'))$('#resguardos').onclick=verResguardos;
  if($('#copias-ficha'))$('#copias-ficha').onclick=()=>{
   modal('¿Unir las copias?',`<p lang="es">Se conserva la ficha abierta de <b>${escape(root().title)}</b> y se retiran ${iguales.size} copias con los mismos apuntes, marcas e historial. Solo cambian la posición o las ramas plegadas. Podés deshacerlo.</p>`,
@@ -2723,7 +2726,7 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
  },
  fit:()=>{if(!alterandoTela)requestAnimationFrame(()=>render(true))},
  choose:localizarPalabra,review:text=>chat(text)});
-guiaPDF({nodes,page,notify,docs:memory.scopeDocs,fontes:()=>memory.toggle(true,'refs'),
+guiaPDF({nodes,page,notify,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:memory.conectado,fontes:()=>memory.toggle(true,'refs'),
  bloqueado:()=>draft||tool!=='select'||ocupado(),
  editar(n,r,nome){
   if(!r){editNode(n);return}
