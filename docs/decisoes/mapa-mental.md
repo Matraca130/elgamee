@@ -579,11 +579,11 @@ O banco e o PDF fornecem a pergunta inicial. O balão indica se o ChatGPT está 
 
 Em 13 de dezembro de 2026, o criador pediu uma intervenção por vez. O Tutor responde à dúvida, corrige um ponto da tentativa ou dá a pista solicitada. Espera o aluno avançar. Passar o mouse enquanto ele responde, indexar outro PDF ou confirmar os novos nós não dispara uma segunda pergunta.
 
-A mesma aba guarda a pergunta visível, até seis mensagens, as pistas e as sugestões de até doze nós recentes. Cada conversa expira depois de 30 minutos sem atividade. A confirmação de uso do plano continua separada. Se o navegador impedir o armazenamento temporário, a memória dura até recarregar. **… → Ver conversación** mostra a troca do nó. Em **Opciones del tutor**, **Reiniciar conversación** limpa a conversa dessa página. Desativar o Tutor limpa todas as conversas da aba. O mapa, o histórico de edição e a sincronização ficam separados dessa memória.
+A mesma aba guarda a pergunta visível, até seis mensagens, as pistas e as sugestões de até doze nós recentes. Cada conversa expira depois de 30 minutos sem atividade. A confirmação de uso do plano continua separada. Se o navegador impedir o armazenamento temporário, a memória dura até recarregar. **… → Ver conversación** mostra a troca do nó. Em **Opciones del tutor**, **Reiniciar recorrido y charla** limpa a conversa da página e as marcas locais de estudo do tutor. Desativar o Tutor limpa todas as conversas da aba. O mapa, o histórico de edição e a sincronização ficam separados dessa memória.
 
 Ao voltar, o Tutor confere página, tema, caminho, título e nota. Ao mudar de nó no mesmo ramo e tema, pode aproveitar o último par de mensagens e preferências como palavras-chave, uma frase ou estudo de memória. A consulta usa o recorte do PDF atual. A retomada de uma pergunta já respondida dispensa nova consulta.
 
-Ao ativar o Tutor, o painel lateral mostra **Modo proactivo**, **Preguntas automáticas**, **Mantener 1 segundo** e **Mapa completo**. O sinal de menos recolhe os controles e a aba **Tutor** os reabre. Sem perguntas automáticas, use **Consultar** ou **Preguntame**. As três primeiras preferências e a prioridade ficam neste navegador. A leitura do mapa completo começa desligada em uma nova sessão. Desligar sugestões mantém a conversa e os comandos manuais.
+Ao ativar o Tutor, o painel lateral mostra **Modo proactivo**, **Preguntas automáticas**, **Mantener 1 segundo**, **Guiar por el mapa** e **Mapa completo**. O sinal de menos recolhe os controles e a aba **Tutor** os reabre. Sem perguntas automáticas, use **Consultar** ou **Preguntame**. As três primeiras preferências e a prioridade ficam neste navegador. A leitura do mapa completo começa desligada em uma nova sessão. Desligar sugestões mantém a conversa e os comandos manuais.
 
 O **Modo proactivo** começa ligado. Depois de uma resposta ou correção, inclusive um acerto breve, o Tutor propõe um conceito e uma pergunta de revisão sobre o mesmo ponto. Os dois usam a mesma consulta. Se a resposta já estiver no mapa, o Tutor evita repeti-la e pode oferecer só a pergunta. Se faltar uma pergunta nova pertinente, pode aproveitar a que o aluno acabou de resolver. Os grupos de vacinação conservam as fichas e as fontes do calendário. Ao pedir uma pista, a solução continua oculta.
 
@@ -616,6 +616,14 @@ Em qualquer tema, a iniciativa parte do ramo selecionado, da pergunta escrita pe
 
 O Tutor compara o trecho da questão com o conceito específico, inclusive siglas curtas. O balão mostra um ponto de cada vez. O original continua disponível em **…**. Ao encontrar uma questão com vários pontos, pode priorizar um deles que ainda não aparece naquele ramo. A ausência no mapa não conta como erro. A busca do PDF exige menção ao conceito sinalizado. Sem trecho compatível, a prática continua sem atribuir uma página ao PDF.
 
+### Percurso guiado do tutor
+
+Com o ChatGPT conectado, **Modo proactivo** e **Preguntas automáticas**, a correção ou explicação pode vir acompanhada da prévia da resposta e da próxima pergunta. Toque em **Agregar** para incorporar os nós escolhidos. **Descartar** mantém a próxima pergunta. Tocá-la abre o campo no próprio nó, sem salvar o rascunho ou pedir a mesma pergunta ao plano. Se faltar uma pergunta adequada na resposta, o Atlas procura uma alternativa no banco ou no mapa. Pode recusar paráfrases ou deixar passar equivalências pouco usuais.
+
+**Guiar por el mapa** é opcional. O tutor passa de um ponto para outro por escolha do aluno. Prefere o ciclo ou a sequência desenhada, depois assuntos próximos, pontos de Olvidos e essenciais. Com **Mapa completo**, considera também a prioridade escolhida. A guia calcula o caminho localmente e pode fornecer ao plano a próxima referência e o último intercâmbio pertinente para relacionar os pontos. Pedidos de um assunto específico mantêm o foco até mudar de nó. **Saltar a** adia um ponto. Ao fim o contador indica os nós trabalhados, sem atestar domínio da matéria. Pontos novos entram na contagem. Um mapa criado só com o tema central ainda permite praticar esse assunto.
+
+Cada mapa guarda no dispositivo marcas de perguntas e progresso separadas do livro. Até 32 perguntas por nó, 512 por mapa e 1.024 no total, além das marcas de até 8.192 nós. As marcas persistentes são códigos de comparação. O texto de perguntas e respostas recentes fica na aba, com expiração em 30 minutos. Ao desligar, saem as conversas e ficam as marcas. Para recomeçar use **Reiniciar recorrido y charla**. A memória local não acompanha o mapa em outro dispositivo ou navegador.
+
 ### Perguntas do tutor
 
 O tutor lê o inciso pertinente da questão original, o caminho até o nó, a nota e o trecho disponível do PDF. O ChatGPT conectado pode escrever a própria pergunta em espanhol usando esses dados. No menu **…**, a referência do parcial permite conferir o original. Nas perguntas derivadas, **Base** indica a fonte da primeira questão.
@@ -626,7 +634,7 @@ O tutor lê o inciso pertinente da questão original, o caminho até o nó, a no
 
 As verificações locais reconhecem equivalências frequentes, como “qué función cumple” e “qué papel tiene”. Se o plano repetir um ponto ao avançar, o mapa mantém a alternativa local disponível. Sem conexão, é possível praticar com o banco, o PDF e o mapa. As respostas e correções do plano dependem do ChatGPT conectado.
 
-Depois da resposta ou correção, **Seguir** pede outra pergunta sobre o mesmo ponto. **Otra** e “seguí” também avançam. A troca de foco descarta a conversa anterior da consulta e conserva as preferências de estudo disponíveis. O pedido fica na sessão temporária. A validação da pergunta do plano é textual e pode recusar uma paráfrase. Nesse caso, o balão conserva a pergunta local.
+Depois da resposta ou correção, **Responder** na pergunta sugerida abre a escrita sobre aquele enunciado. **Preguntar** permite tirar outra dúvida. **Otra** procura outro dado no ponto atual. Sem uma continuação pronta, **Seguir** pede nova pergunta. Ao mudar o foco por um pedido específico, a nova consulta conserva as preferências de estudo disponíveis. O pedido fica na sessão temporária. A validação da pergunta do plano é textual e pode recusar uma paráfrase. Nesse caso, o balão conserva a pergunta local.
 
 Verifique com `node --test tests/mapa-tutor*.test.mjs`.
 

@@ -1,13 +1,14 @@
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
+import {intencaoTutor} from './mapa-tutor-resposta.js';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=fontes-3';
-import {alternativasTutor} from './mapa-tutor-alternativas.js?v=fontes-3';
-import {repetida} from './mapa-tutor-rotacao.js?v=fontes-3';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=fontes-3';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=percurso-1';
+import {alternativasTutor} from './mapa-tutor-alternativas.js?v=percurso-1';
+import {repetida} from './mapa-tutor-rotacao.js?v=percurso-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=percurso-1';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
 const tituloCalendario=/^calendario(?: nacional)?(?: de (?:vacunacion|vacinacao|vacunas|vacinas))?(?: argentino)?(?: 2026)?$/;
@@ -24,11 +25,37 @@ const grupos={
  'en la adultez':'Adultos','al personal de salud':'Personal de salud','en el puerperio':'Puerperio'
 };
 
+// Sólo una confirmación inequívoca permite recuperar como respuesta las
+// palabras del alumno. Una corrección o una pista no validan su intento.
+const acierto=/^(?:si|(?:si )?(?:correct[oa](?: asi es)?|exacto|exactamente|muy bien|bien|perfecto|asi es|tal cual|esta bien|es correcto|tu respuesta es correcta|acertaste|excelente))$/;
+const limpio=s=>typeof s==='string'&&!/[<>{}\p{Cc}\p{Cf}]|\b(?:NODOS|REPASO)\s*[:=]/iu.test(s)&&!!normalizar(s);
+const clave=s=>claveTitulo(s.replace(/^(?:el|la|los|las)\s+/i,'').replace(/[.!]+$/,''));
+const sinPregunta=s=>s.trim().replace(/\s+¿[^¿?]+\?$/u,'');
+
+// Una devolución no es por sí misma un apunte. No confundir el aviso
+// de falta de fuentes con una afirmación negativa de la materia.
+function comentario(texto){
+ const s=normalizar(texto);
+ return !s||acierto.test(s)||
+  /^(?:no|todavia no|incorrect[oa]|es incorrect[oa]|casi|no exactamente|no es (?:la )?respuesta correcta|falta algo|pero no del todo)$/.test(s)||
+  /^(?:eso es|vas bien|vas por buen camino|buen intento|segui asi|bien hecho|muy buena respuesta|respuesta correcta|concepto clave|clave de repaso|excelente trabajo|es un buen comienzo)$/.test(s)||
+  /^(?:no (?:tengo|puedo|dispongo|encontre|veo|hay datos|hay informacion)|falta (?:el|la) (?:fuente|apunte|pdf)|te (?:falto|falta)|tu respuesta|pensa|recorda|revisa|intenta|pista|compara|proba|volvamos)\b/.test(s)||
+  /^no sé(?!\p{L})/iu.test(texto)||/\bno (?:se )?(?:pued[eo]|permite|alcanza) (?:verificar|confirmar|comprobar)\b/.test(s);
+}
 function respuesta(t){
  if(!t.respondido||t.rotulo!=='ChatGPT'||!t.exibido||t.pendenteIA)return '';
- // Solo quitar saludos separados por puntuación. Conservar negaciones.
- const nota=t.exibido.trim().replace(/^¡?(?:muy bien|exacto|correcto|casi|sí|bien)[!.,:]+\s*/iu,'');
- if(!nota||/[¿?{}]/.test(nota)||/^(?:no (?:tengo|puedo|dispongo|encontré|veo)|te (?:faltó|falta)|tu respuesta|pensá|recordá)\b/iu.test(nota))return '';
+ // Quitar sólo la evaluación separada por puntuación y una eventual
+ // pregunta posterior. No cambiar “No se obtiene…” ni la polaridad.
+ let nota=sinPregunta(t.exibido)
+  .replace(/^¡?(?:muy bien|exact[oa]|correct[oa]|incorrect[oa]|perfecto|casi|no exactamente|sí|bien|excelente)[!.,:]+\s*/iu,'')
+  .replace(/^No (?:es|son) [^,.]+, (?=(?:es|son) )/iu,'');
+ if(t.acao==='resposta'){
+  nota=nota.replace(/^No[.,:]\s+/iu,'');
+  const partes=nota.match(/^(.+?)[.:]\s+(.+)$/u);
+  // Un aviso sobre la fuente o una pista invalida la propuesta entera.
+  if(partes&&/^(?:te falto|te falta|buen intento|vas bien|tu respuesta es incompleta)\b/.test(normalizar(partes[1])))nota=partes[2];
+ }
+ if(!limpio(nota)||/[¿?]/.test(nota)||comentario(nota))return '';
  return nota;
 }
 
@@ -146,14 +173,17 @@ export function sugerirMapa(p,t){
  return sugerir('vacunas · '+grupo,'Al agruparlas por etapa podés recordar cuáles corresponden y distinguir las dosis de los refuerzos.');
 }
 
-// Sólo una confirmación inequívoca permite recuperar como respuesta las
-// palabras del alumno. Una corrección o una pista no validan su intento.
-const acierto=/^(?:si|(?:si )?(?:correct[oa]|exacto|exactamente|muy bien|bien|perfecto|asi es|tal cual|esta bien|es correcto|tu respuesta es correcta|acertaste|excelente))$/;
-const limpio=s=>typeof s==='string'&&!/[<>{}\p{Cc}\p{Cf}]|\b(?:NODOS|REPASO)\s*[:=]/iu.test(s)&&!!normalizar(s);
-const clave=s=>claveTitulo(s.replace(/^(?:el|la|los|las)\s+/i,'').replace(/[.!]+$/,''));
-function intentoBreve(texto){
- const titulo=texto.replace(/[, ]*¿?(?:está bien|es correcto|acerté|acertei|tá certo)\?$/iu,'').replace(/[.!]+$/u,'').trim();
- return titulo.length<=80&&!/[¿?]/.test(titulo)?titulo:'';
+function respuestaConfirmada(texto){
+ const dato=texto.replace(/[, ]*¿?(?:está bien|es correcto|acerté|acertei|tá certo)\?$/iu,'').trim();
+ return !/[¿?]/.test(dato)&&!comentario(dato)&&intencaoTutor(dato)==='resposta'?dato:'';
+}
+function tituloCorto(dato){
+ // Si el texto es largo queda íntegro en la nota. El título es sólo una
+ // referencia a esa nota, nunca una afirmación recortada sin aviso.
+ const s=dato.replace(/[.!]+$/u,'');
+ if(s.length<=80)return s;
+ const corte=s.slice(0,65).lastIndexOf(' ');
+ return corte>0?s.slice(0,corte)+'…':'';
 }
 
 export function sugerirEstudio(p,t){
@@ -164,18 +194,19 @@ export function sugerirEstudio(p,t){
  const actual=p.nodes.find(n=>n.id===t.no?.id);
  if(!actual||t.pagina&&t.pagina!==p.id||t.titulo&&t.titulo!==actual.title)return null;
  const lectura=lecturaTutor(p,actual,t.pedidoFoco);
- const visto=normalizar(t.exibido);
- if(/^(?:no (?:tengo|puedo|dispongo|encontre|veo|hay datos|hay informacion)|falta (?:el|la) (?:fuente|apunte|pdf))\b/.test(visto)||
-    /^no sé(?!\p{L})/iu.test(t.exibido)||/^(?:no|incorrect[oa]|es incorrect[oa]|casi|no exactamente)$/.test(visto))return null;
+ const visto=normalizar(sinPregunta(t.exibido));
+ const correcto=t.acao==='resposta'&&acierto.test(visto);
+ const nota=correcto?'':respuesta(t);
+ if(!correcto&&!nota)return null;
  if(lectura.virtual)return sugerirMapa(p,t);
  if(lectura.no.id!==actual.id)return null;
 
- const correcto=t.acao==='resposta'&&acierto.test(visto);
- const intento=limpio(t.ultimaTentativa)?t.ultimaTentativa.trim():'';
- const escrito=intento===[actual.title,actual.note].filter(Boolean).join(' — ').slice(0,350);
- const breve=correcto&&!escrito?intentoBreve(intento):'';
- const nota=correcto?'':respuesta(t);
- const respaldo=!correcto&&nota?sugerirMapa(p,t)?.acoes[0]:null;
+ const ultimo=t.falas?.findLast(f=>f.de==='Vos')?.texto;
+ const reciente=ultimo??t.ultimaTentativa;
+ const intento=limpio(reciente)?reciente.trim():'';
+ const escrito=intento===[actual.title,actual.note].filter(Boolean).join(' — ');
+ const confirmado=correcto&&!escrito?respuestaConfirmada(intento):'';
+ const respaldo=nota?sugerirMapa(p,t)?.acoes[0]:null;
  const pai=respaldo?.pai||actual.id;
  const destino=p.nodes.find(n=>n.id===pai);
  const usados=new Set(caminhoTutor(p,destino).map(n=>clave(n.title)));
@@ -190,30 +221,35 @@ export function sugerirEstudio(p,t){
  const consigna=limpio(pregunta)&&/^¿[^¿?]{3,118}\?$/.test(pregunta)?pregunta:'';
  const anteriores=[...(t.historico||[]),{pergunta:pregunta||''}];
  const nueva=q=>limpio(q)&&preguntaPertinente(t,q)&&!repetida(q,anteriores)&&!usados.has(clave(q));
- const repaso=nueva(t.repaso)?t.repaso:'';
+ // Si la próxima pregunta ya está en el globo no duplicarla en un
+ // borrador. Sin ese control se conserva el par seleccionable habitual.
+ const enGlobo=t.proximaPregunta==='';
+ const candidata=t.proximaPregunta??t.repaso;
+ const repaso=nueva(candidata)?candidata:'';
  const conceptos=Array.isArray(t.sugestoes)?t.sugestoes:[];
- const corregido=/^(?:no|incorrect[ao]|casi|te falto)\b/.test(visto);
- for(const titulo of conceptos){
-  if(!limpio(titulo)||/[¿?]/.test(titulo)||corregido&&clave(titulo)===clave(intento))continue;
-  const dato=nota||(breve&&clave(breve)!==clave(titulo)?breve:consigna);
+ const corregido=/^(?:no|incorrect[ao]|casi|te falto|no exactamente|en realidad)\b/.test(visto);
+ const yaEscrito=dato=>dato&&p.nodes.some(n=>(n.parent===pai||n.id===pai)&&n.note&&clave(n.note)===clave(dato));
+ const repetido=yaEscrito(nota||confirmado);
+ if(!repetido)for(const titulo of conceptos){
+  if(!limpio(titulo)||/[¿?]/.test(titulo)||comentario(titulo)||corregido&&clave(titulo)===clave(intento))continue;
+  const dato=nota||(confirmado&&clave(confirmado)!==clave(titulo)?confirmado:consigna);
   agregar(titulo,acoes.length?'':dato);
-  if(acoes.length===(repaso?1:2))break;
+  if(acoes.length===(repaso||enGlobo?1:2))break;
  }
- if(!acoes.length){
-  // Respuestas cortas como «Es la Luna.» no llegan a formar una nota.
-  const directo=nota.match(/^(?:No[.,] )?(?:Es|Son) (?:la |el |las |los )?([\p{L}\d+-]+(?: [\p{L}\d+-]+){0,3})\.?$/iu)?.[1];
-  if(breve)agregar(breve,consigna);
-  else if(directo)agregar(mayuscula(directo),consigna);
-  else if(respaldo)agregar(respaldo.titulo,respaldo.nota);
+ if(!repetido&&!acoes.length){
+  const directo=nota.match(/^(?:No[.,] )?(?:Es|Son|La respuesta(?: correcta)? es) (?:la |el |las |los )?([\p{L}\d+-]+(?: [\p{L}\d+-]+){0,3})\.?$/iu)?.[1];
+  const dato=confirmado||nota;
+  const titulo=directo?mayuscula(directo):respaldo&&respaldo.titulo!=='Clave de repaso'?respaldo.titulo:tituloCorto(dato);
+  if(titulo)agregar(titulo,directo||clave(titulo)===clave(dato)?consigna:dato);
  }
- const yaGuardada=t.repaso&&usados.has(clave(t.repaso));
- if(!yaGuardada&&acoes.length<2&&(acoes.length||correcto||nota||repaso)){
+ const yaGuardada=candidata&&usados.has(clave(candidata));
+ if(!enGlobo&&!yaGuardada&&acoes.length<2&&(acoes.length||correcto||nota||repaso)){
   // La pregunta nueva no hereda la solución de la anterior. Si el modelo
   // omitió el repaso, se puede conservar la consigna que se acaba de resolver.
   const alternativa=!repaso&&t.foco?.eje&&alternativasTutor(p,destino,t)
    .find(a=>!t.vistos?.includes(a.objetivo)&&nueva(a.pergunta));
   if(repaso||alternativa)agregar(repaso||alternativa.pergunta);
-  else if(consigna)agregar(consigna,nota||breve);
+  else if(consigna&&!repetido)agregar(consigna,nota||confirmado);
   else if(acoes.length||correcto){
    const tema=acoes[0]?.titulo||actual.title;
    if(!/[¿?]/.test(tema))agregar('¿Cómo explicarías «'+tema+'» en una frase?');

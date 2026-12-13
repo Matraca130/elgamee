@@ -167,3 +167,17 @@ test('pressionar o nó sob o mouse mantém o tempo já cumprido e Escape cancela
  assert.ok(botao.hidden);
  assert.deepEqual(chamadas,[['A',false]]);
 });
+
+test('mover el globo después de un clic no abre el nodo que quedó debajo del puntero',t=>{
+ const {board,controle,avancar,chamadas,a,b}=ambiente(t);
+ controle.trasClic({pointerType:'mouse',clientX:128,clientY:160});
+ board.emitir('pointerover',{target:a});
+ board.emitir('pointermove',{target:b,clientX:129});
+ avancar(1600);
+ assert.deepEqual(chamadas,[]);
+ board.emitir('pointermove',{target:b,clientX:137});
+ avancar(999);
+ assert.deepEqual(chamadas,[]);
+ avancar(1);
+ assert.deepEqual(chamadas,[['B',false]]);
+});
