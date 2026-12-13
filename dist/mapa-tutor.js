@@ -1,5 +1,6 @@
 import {icon} from './mapa-icones.js';
-import {ubicarAtajos} from './mapa-atajos.js?v=ramas-1';
+import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,retornoDoNo,ramoDaPergunta} from './mapa-tutor-nos.js';
+export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
 import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
@@ -7,40 +8,39 @@ import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {tutorNoPC} from './mapa-revisao-pc.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,pistaTutor,retornoLocal,fonteTutor,consultaTutor} from './mapa-tutor-estudo.js';
+import {tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,pistaTutor,fonteTutor,consultaTutor} from './mapa-tutor-estudo.js';
 
-export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,abrirBanco,configurar,confirmar,fixar,notify}){
+export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,abrirBanco,configurar,confirmar,planejar,fixar,escrever,permitido,notify}){
  const $=s=>document.querySelector(s),botao=$('#tutor-toggle'),editor=$('#map-title-editor');
  const caixa=document.createElement('aside');
  caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nó temporário do tutor');
+ caixa.lang='pt-BR';
  caixa.innerHTML=`
-  <div class="tu-topo">
-   <button class="tu-recolher" aria-expanded="true" aria-controls="tu-corpo" title="Recolher o tutor">${icon('spark')}<strong>Tutor</strong><span>Temporário</span></button>
-   <button class="tu-fechar" aria-label="Desligar tutor" title="Desligar tutor">${icon('close')}</button>
+  <div class="tu-linha">
+   <button class="tu-resumo" aria-expanded="false" aria-controls="tu-acoes">${icon('spark')}<span aria-live="polite" dir="auto"></span></button>
+   <button class="tu-mini" aria-label="Recolher pergunta" title="Recolher pergunta">${icon('close')}</button>
   </div>
-  <div id="tu-corpo">
-   <div class="tu-refs">
-    <button class="tu-tema" aria-label="Escolher assunto do tutor" title="Escolher assunto"></button>
-    <button class="tu-pdf">${icon('book')}<span></span></button>
-   </div>
-   <div class="tu-leitura" aria-live="polite" aria-atomic="false">
-    <div class="tu-motivo"></div><p class="tu-pergunta" dir="auto"></p>
-    <button class="tu-origem" aria-haspopup="dialog"></button>
-    <div class="tu-conversa"></div>
-   </div>
-   <div class="tu-fonte" hidden><strong></strong><p></p><a target="_blank" rel="noopener noreferrer">Abrir página no PDF</a></div>
-   <form class="tu-responder">
-    <input type="text" maxlength="650" autocomplete="off" aria-label="Responder ou perguntar ao tutor" placeholder="Responda ou pergunte…">
-    <button type="submit">Enviar</button>
-   </form>
-   <div class="tu-acoes">
-    <button class="tu-pista">Pista</button><button class="tu-outra">Outra</button>
+  <div id="tu-acoes" hidden>
+   <button class="tu-novo" aria-label="Responder com um novo nó" title="Escrever uma resposta no ramo · Enter salva o nó">${icon('plus')}Nó</button>
+   <button class="tu-apontar" title="Responder apontando para um nó existente" aria-pressed="false">Apontar</button>
+   <button class="tu-pista">Pista</button>
+   <button class="tu-mais" aria-label="Mais opções do tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Outra questão, fontes, fixar e IA">${icon('more')}</button>
+  </div>
+  <div id="tu-opcoes" hidden>
+   <div class="tu-atalhos">
+    <button class="tu-outra">${icon('cycle')}Outra</button>
     <button class="tu-fixar" aria-haspopup="dialog">${icon('plus')}Fixar no mapa</button>
    </div>
+   <button class="tu-voltar" hidden>Rever pergunta</button>
+   <button class="tu-inteira">Ler por inteiro</button>
+   <button class="tu-origem" aria-haspopup="dialog"></button>
+   <button class="tu-pdf">${icon('book')}<span></span></button>
+   <button class="tu-tema" aria-label="Escolher assunto do tutor" title="Escolher assunto"></button>
    <div class="tu-status"><span role="status"></span><button class="tu-ia"></button></div>
-  </div>`;
+  </div>
+  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><a target="_blank" rel="noopener noreferrer">Abrir página no PDF</a></div>`;
  const obter=s=>caixa.querySelector(s),el=k=>obter('.tu-'+k);
- const painel=obter('#tu-corpo'),input=obter('input'),fonte=el('fonte');
+ const painel=obter('#tu-acoes'),opcoes=obter('#tu-opcoes'),fonte=el('fonte'),texto=el('resumo').querySelector('span');
  const fio=document.createElementNS('http://www.w3.org/2000/svg','svg');
  fio.id='tutor-fio';fio.setAttribute('aria-hidden','true');
  fio.innerHTML='<path/><circle r="3"/>';
@@ -48,16 +48,25 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
  const podePC=!conPlan&&window.location.origin===sitioAtlas&&window.top===window;
  let ativo=false,anterior,turno,aguarda,pedido,timer,quadro,plano,sessao,browser=false;
  let temaManual='',recolhido=false,fixando=false,versao=0,geracao=0,observador,localPronto;
+ let apontando=false,forcado=false,aberto=false,manual=false,fecho,foco,esperaNo,anteriorEl,aguardaSelecao;
+ const marcacao=(alvo)=>{
+  if(anteriorEl===alvo)return;
+  anteriorEl?.classList.remove('tu-alvo');
+  anteriorEl=alvo;
+  alvo?.classList.add('tu-alvo');
+ };
  const usadas=new Set();
  const valido=t=>ativo&&t&&turno===t&&page().id===t.pagina&&page().nodes.some(n=>n.id===t.no.id&&n.title===t.titulo);
  const status=s=>{el('status').querySelector('span').textContent=s};
  const motor=()=>plano?'ChatGPT':browser?'IA do navegador':'Banco local';
  function mostrarMotor(texto){
   status(texto||motor());
+  caixa.classList.toggle('tu-pensando',!!pedido);
+  botao.title=ativo?'Desligar tutor · '+(texto||motor()):'Ativar tutor';
   el('ia').textContent=sessao?(plano?'Desconectar':'Cancelar'):conPlan||podePC?'Usar ChatGPT':'Opções de IA';
  }
  function pararPedido(){
-  pedido?.abort();pedido=null;
+  pedido?.abort();pedido=null;caixa.classList.remove('tu-pensando');
  }
  function desconectar(){
   pararPedido();sessao?.abort();sessao=plano=null;mostrarMotor();
@@ -65,8 +74,17 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
  function limpar(){
   clearTimeout(timer);aguarda?.abort();aguarda=null;pararPedido();
   versao++;turno=null;caixa.hidden=true;fio.style.display='none';
-  el('conversa').replaceChildren();input.value='';fonte.hidden=true;
-  for(const item of ['pergunta','origem','motivo','tema'])el(item).textContent='';
+  clearTimeout(fecho);clearTimeout(foco);marcacao(null);
+  esperaNo=null;aguardaSelecao=null;apontando=false;forcado=false;aberto=false;manual=false;
+  board.classList.remove('tu-apontando');
+  el('apontar').setAttribute('aria-pressed','false');
+  el('apontar').textContent='Apontar';
+  el('resumo').setAttribute('aria-expanded','false');
+  el('mais').setAttribute('aria-expanded','false');
+  painel.hidden=opcoes.hidden=fonte.hidden=true;
+  caixa.classList.remove('tu-sinal','tu-escolha','tu-retorno');
+  texto.textContent='';
+  for(const item of ['origem','tema'])el(item).textContent='';
   fonte.querySelector('p').textContent='';fonte.querySelector('strong').textContent='';
   fonte.querySelector('a').removeAttribute('href');
  }
@@ -76,7 +94,7 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
   observador?.disconnect();
   botao.setAttribute('aria-pressed',String(on));
   botao.title=on?'Desligar tutor':'Ativar tutor';
-  if(!on){notify('Tutor desligado. As perguntas temporárias foram removidas.');return}
+  if(!on){notify('Tutor desligado.');return}
   observador??=new MutationObserver(atualizarFontes);
   observador.observe($('#source-choice'),{childList:true});
   localPronto=estadoIA().then(x=>{
@@ -86,13 +104,46 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
   });
   atualizar();
  }
- function encolher(sim){
-  painel.hidden=sim;
-  el('recolher').setAttribute('aria-expanded',String(!sim));
-  el('recolher').title=sim?'Mostrar pergunta':'Recolher o tutor';
-  el('recolher').querySelector('span').textContent=sim?'Ver pergunta':'Temporário';
-  caixa.classList.toggle('tu-mini',sim);
+ function escreverBalao(t,s,rotulo='Pergunta'){
+  if(!valido(t))return;
+  t.exibido=s;t.rotulo=rotulo;
+  if(rotulo==='Pergunta')t.perguntaVisivel=s;
+  if(!apontando)texto.textContent=resumoNo(s);
+  el('resumo').title=rotulo+' · '+t.titulo+' · Toque para interagir';
+  el('voltar').hidden=!t.perguntaVisivel||s===t.perguntaVisivel;
+  el('inteira').hidden=texto.textContent===s&&t.pergunta===s;
+  el('inteira').textContent=texto.textContent!==s?'Ler por inteiro':t.lacuna?'Ver lacuna no trecho':'Ver enunciado';
+  caixa.classList.toggle('tu-retorno',rotulo!=='Pergunta');
   posicionar();
+ }
+ function opcoesVisiveis(sim){
+  opcoes.hidden=!sim;fonte.hidden=true;
+  el('mais').setAttribute('aria-expanded',String(sim));
+  posicionar();
+ }
+ function acoes(sim,fixo=false){
+  if(apontando)return;
+  clearTimeout(fecho);
+  aberto=sim;manual=fixo&&sim;
+  painel.hidden=!sim;
+  if(!sim){forcado=false;opcoesVisiveis(false)}
+  el('resumo').setAttribute('aria-expanded',String(sim));
+  posicionar();
+ }
+ function apontar(sim){
+  if(!turno)return;
+  apontando=sim;
+  board.classList.toggle('tu-apontando',sim);
+  caixa.classList.toggle('tu-escolha',sim);
+  el('apontar').setAttribute('aria-pressed',String(sim));
+  el('apontar').textContent=sim?'Cancelar':'Apontar';
+  texto.textContent=sim?'Qual nó responde? Toque nele.':resumoNo(turno.exibido);
+  if(sim){pararPedido();mostrarMotor();manual=true;opcoesVisiveis(false)}
+  else acoes(false);
+ }
+ function recolher(){
+  apontar(false);recolhido=true;forcado=false;
+  board.focus({preventScroll:true});posicionar();
  }
  function desenharFio(a,x,y,w,h){
   const cx=(a.left+a.right)/2,cy=(a.top+a.bottom)/2;
@@ -104,48 +155,85 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
   fio.firstElementChild.setAttribute('d',`M${origemX} ${origemY} C${meio} ${origemY} ${meio} ${fimY} ${fimX} ${fimY}`);
   fio.lastElementChild.setAttribute('cx',origemX);fio.lastElementChild.setAttribute('cy',origemY);
  }
- // Fora do plano ampliado para manter a leitura e os alvos de toque no mesmo tamanho.
+ // O balão usa a escala da tela e só existe enquanto o nó estiver visível.
  function posicionar(){
   if(!ativo||caixa.hidden||quadro)return;
   quadro=requestAnimationFrame(()=>{
    quadro=null;
    if(!ativo||caixa.hidden||!turno)return;
-   const {graph,view,frame}=vista(),w=board.clientWidth,h=board.clientHeight;
+   const {graph,view,frame}=vista(),w=Math.min(frame.w,board.clientWidth),h=board.clientHeight;
    const ancora=graph.map.get(turno.no.id),area=board.getBoundingClientRect();
-   const topo=Math.max(8,frame.top),fim=Math.max(topo+72,h-Math.min(frame.bottom,Math.round(h*.19)));
+   const topo=Math.max(7,frame.top),fim=Math.max(topo+44,h-Math.min(frame.bottom,Math.round(h*.19)));
    const local=r=>({left:r.left-area.left,top:r.top-area.top,right:r.right-area.left,bottom:r.bottom-area.top});
    const a=ancora?.el?.isConnected?local(ancora.el.getBoundingClientRect()):null;
-   const visivel=a&&a.left<w&&a.right>0&&a.top<fim&&a.bottom>topo;
-   const reduzido=!editor.hidden&&w<670;
-   if(painel.hidden!==(recolhido||reduzido))encolher(recolhido||reduzido);
-   const largura=caixa.offsetWidth;
-   const leitura=el('leitura');
-   const extra=painel.hidden?0:Math.max(0,Math.min(leitura.scrollHeight,Math.max(112,Math.min(innerHeight*.26,300)))-leitura.offsetHeight);
-   const altura=Math.min(fim-topo,caixa.scrollHeight+2+extra);
-   let limite=fim-topo;
-   let x=w-largura-12,y=topo+8;
-   if(visivel){
-    const outros=[];
-    for(const q of graph.visible){
-     const b=q.box;if(!b||q===ancora)continue;
-     outros.push({left:view.x+b.l*view.z-6,right:view.x+b.r*view.z+6,top:view.y+b.t*view.z-6,bottom:view.y+b.b*view.z+6});
-    }
-    for(const item of [editor,$('#selection'),$('#atajos-nodo'),$('#mini'),$('#ba-botao'),$('#pl-nuevo'),$('#guia-pdf')]){
-     if(!item||item.hidden||!item.offsetHeight)continue;
-     const r=local(item.getBoundingClientRect());outros.push(r,r,r);
-    }
-    const margem=largura<220?17:27;
-    const alvo={left:a.left-margem,right:a.right+margem,top:a.top-22,bottom:a.bottom+22};
-    const pos=posicaoTutor(alvo,largura,altura,{left:10,right:w-10,top:topo,bottom:fim},outros);
-    x=pos.left;y=pos.top;
-    limite=pos.altura||limite;
-    desenharFio(a,x,y,largura,Math.min(limite,altura));
+   const liberado=permitido();
+   if(!liberado&&apontando)apontar(false);
+   const visivel=a&&a.left<w&&a.right>0&&a.top<fim&&a.bottom>topo&&liberado&&!board.classList.contains('dragging');
+   marcacao(visivel?ancora.el:null);
+   caixa.style.visibility=visivel?'visible':'hidden';fio.style.display=visivel?'block':'none';
+   if(!visivel)return;
+   const outros=[];
+   for(const q of graph.visible){
+    const b=q.box;if(!b||q===ancora)continue;
+    outros.push({left:view.x+b.l*view.z-7,right:view.x+b.r*view.z+7,top:view.y+b.t*view.z-7,bottom:view.y+b.b*view.z+7});
    }
-   fio.style.display=visivel?'block':'none';
-   caixa.style.maxHeight=limite+'px';
-   if(fonte.hidden)leitura.style.maxHeight='min(clamp(112px,26dvh,300px), '+Math.max(68,limite-(caixa.scrollHeight-leitura.offsetHeight)-3)+'px)';
-   else leitura.style.removeProperty('max-height');
-   caixa.style.left=Math.max(0,x)+'px';caixa.style.top=Math.max(0,y)+'px';
+   for(const item of [editor,$('#selection'),$('#atajos-nodo'),$('#mini'),$('#ba-botao'),$('#pl-nuevo'),$('#guia-pdf'),$('#teclas-nodo')]){
+    if(!item||item.hidden||!item.offsetHeight)continue;
+    const r=local(item.getBoundingClientRect());outros.push(r,r,r);
+   }
+   const centro={left:w*.40,right:w*.60,top:frame.cy-84,bottom:frame.cy+84};
+   const limites={left:7,right:w-7,top:topo,bottom:fim,centro};
+   const sinal=!apontando&&(recolhido||(!editor.hidden&&(editor.value.trim()||w<670)&&!aberto&&!esperaNo));
+   const alvo={left:a.left-6,right:a.right+6,top:a.top-13,bottom:a.bottom+7};
+   // Meça a versão aberta só se preciso. O botão de retorno nunca se solta
+   // da palavra, mesmo com um mapa muito cheio ou no modo de edição.
+   const media=matchMedia('(pointer:coarse)').matches;
+   const base=Math.min(226,w-14);
+   const natural=caixa.classList.contains('tu-sinal')?76:caixa.offsetHeight;
+   const altura=Math.max(38,Math.min(natural+(!aberto&&!sinal?(media?46:37):0),fim-topo));
+   const pos=posicaoTutor(alvo,sinal?32:base,sinal?32:altura,limites,outros,aberto||forcado||apontando);
+   const mini=!!(sinal||pos.compacto);
+   caixa.classList.toggle('tu-sinal',mini);
+   if(mini)el('resumo').setAttribute('aria-label','Ver pergunta sobre '+turno.titulo);
+   else el('resumo').removeAttribute('aria-label');
+   caixa.style.maxHeight=(fim-topo)+'px';
+   caixa.style.left=pos.left+'px';caixa.style.top=pos.top+'px';
+   desenharFio(a,pos.left,pos.top,caixa.offsetWidth,caixa.offsetHeight);
+  });
+ }
+ function apontou(n){
+  if(!ativo||!apontando||!valido(turno))return false;
+  if(n?.id===turno.no.id){texto.textContent='Escolha outro nó para responder.';return true}
+  apontar(false);
+  if(n)responderNo(n);
+  return true;
+ }
+ function focar(id){
+  if(!ativo||fixando)return;
+  clearTimeout(foco);aguardaSelecao=null;
+  if(apontando&&apontou(page().nodes.find(o=>o.id===id)))return;
+  if(!id){if(turno)acoes(false);return}
+  if(id===turno?.no.id){recolhido=false;posicionar();return}
+  const p=page().id;
+  const escolher=()=>{
+   if(!ativo||page().id!==p||selecionado()?.id!==id||!permitido()||document.querySelector('dialog[open]'))return;
+   if(!editor.hidden){aguardaSelecao=escolher;return}
+   aguardaSelecao=null;recolhido=false;agendar(id,0,0,null,true);
+  };
+  foco=setTimeout(escolher,370);
+ }
+ function responderNo(n){
+  const t=turno;
+  if(!valido(t))return;
+  const dados={...t,escopo:t.titulo,anterior:{tema:t.tema,no:t.titulo,pergunta:(t.perguntaVisivel||t.pergunta).slice(0,300)},no:n,titulo:n.title,respondido:true,
+   falas:[...t.falas.slice(-5),{de:'Você',texto:[n.title,n.note].filter(Boolean).join(' — ').slice(0,650)}]};
+  limpar();turno=dados;recolhido=false;
+  caixa.hidden=false;caixa.style.visibility='hidden';
+  referencias(dados);
+  escreverBalao(dados,retornoDoNo(dados,n),'Para pensar');
+  mostrarMotor();
+  buscarFonte(dados).then(ok=>{
+   if(ok&&valido(dados)&&!document.hidden&&!recolhido&&dados.falas.at(-1)?.de==='Você')perguntar('resposta');
   });
  }
  function atualizar(){
@@ -157,11 +245,15 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
    if(turno)turno.no=page().nodes.find(n=>n.id===turno.no.id)||turno.no;
    posicionar();return;
   }
+  recolhido=false;
+  if(!trocou&&valido(turno)&&previstoComoResposta(turno,no,!!esperaNo&&esperaNo===no.parent)){
+   responderNo(no);return;
+  }
   const contexto=!trocou&&turno?.no.parent&&no.parent&&(turno.no.id===no.parent||turno.no.parent===no.parent||turno.no.id===no.id)?
    {tema:turno.tema,no:turno.titulo,pergunta:turno.pergunta.slice(0,300),troca:turno.falas.slice(-2).map(f=>[f.de,f.texto.slice(0,300)])}:null;
   agendar(no.id,trocou?100:1050,0,contexto);
  }
- function agendar(id,atraso=0,vez=0,contexto=null){
+ function agendar(id,atraso=0,vez=0,contexto=null,leitura=false){
   limpar();
   const v=versao;
   const seguir=()=>{
@@ -171,7 +263,7 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
     timer=setTimeout(seguir,400);return;
    }
    const p=page(),no=p.nodes.find(n=>n.id===id)||p.nodes[0];
-   mostrar(p,no,v,vez,contexto);
+   mostrar(p,no,v,vez,contexto,leitura);
   };
   timer=setTimeout(seguir,atraso);
  }
@@ -179,9 +271,8 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
   if(!ativo||!turno)return;
   const t=turno;
   pararPedido();
-  el('pergunta').textContent=t.pergunta;
-  if(t.q)el('origem').textContent=origemTutor(t.q);
-  t.falas=[];t.anterior=undefined;t.pistas=0;el('pista').textContent='Pista';el('conversa').replaceChildren();
+  t.falas=[];t.anterior=undefined;t.pistas=0;t.respondido=false;
+  referencias(t);escreverBalao(t,perguntaDoNo(t));
   buscarFonte(t).then(ok=>{if(ok&&valido(t)&&!t.falas.length&&!document.hidden&&!recolhido)perguntar('inicio')});
  }
  async function buscarFonte(t){
@@ -196,25 +287,27 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
    const hit=await fonteTutor(fontes,page(),t.no,t.tema,t.q,controle.signal);
    if(!valido(t)||controle.signal.aborted)return;
    t.fonte=hit;
-   if(!t.q){
+   if(!t.q&&!t.respondido){
     t.lacuna=lacunaPDF(hit,t.no,t.vez);
     t.pergunta=t.lacuna?.texto||perguntaLivre(t.no,t.vez);
-    el('pergunta').textContent=t.pergunta;
-    el('motivo').textContent=(t.lacuna?'Complete de memória · PDF':'Recordação livre')+' · '+t.no.title;
+    escreverBalao(t,perguntaDoNo(t));
    }
    legenda.textContent=hit?'PDF · p. '+hit.pagina:conectado()?'Sem trecho':'Conectar PDF';
    b.title=hit?hit.titulo+' · p. '+hit.pagina:conectado()?'Nenhum trecho do assunto. Ver fontes':'Conectar seus PDFs';
-   if(hit){
-    fonte.querySelector('strong').textContent=hit.titulo+' · p. '+hit.pagina+(hit.trechoOCR?' · OCR':'');
-    fonte.querySelector('p').textContent=hit.snippet;
-    const link=fonte.querySelector('a');link.hidden=!hit.link;
-    if(hit.link)link.href=hit.link;
-   }
    posicionar();return true;
   }catch{if(!controle.signal.aborted)legenda.textContent='Ver PDFs'}
   finally{if(!controle.signal.aborted)b.disabled=false}
  }
- async function mostrar(p,no,v,vez,contexto){
+ function referencias(t){
+  const {tema,total,q,falhou}=t;
+  el('tema').textContent=(tema?nombreTema(tema):'Tema livre')+(total?' · '+total:'');
+  el('tema').title='Trocar assunto · '+el('tema').textContent;
+  el('origem').textContent=q?origemTutor(q):falhou?'Tentar abrir o banco':'';
+  el('origem').hidden=!q&&!falhou;
+  el('origem').title=q?'Abrir a questão completa no banco':'Tentar novamente';
+  el('pista').textContent='Pista';el('fixar').disabled=false;
+ }
+ async function mostrar(p,no,v,vez,contexto,leitura){
   const tema=temaManual==='-'?'':temaManual||temaTutor(p,no);
   let banco=[],falhou=false,local;
   if(tema)try{banco=await cargarPreguntas()}catch{falhou=true}
@@ -222,42 +315,31 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
   try{local=window.localStorage}catch{}
   const params={p,no,tema,banco,usadas,marca:registroPreguntas(local).marca};
   let opcao=escolherPergunta(params);
-  if(!opcao.q&&opcao.total&&vez){usadas.clear();opcao=escolherPergunta(params)}
-  const {q,motivo,total}=opcao;
-  if(q)usadas.add(q.id);
-  const t=turno={...opcao,no,anterior:contexto?.tema===tema?contexto:undefined,pagina:p.id,titulo:no.title,tema,vez,pergunta:q?.pregunta||perguntaLivre(no,vez),falas:[],pistas:0};
-  const temaLabel=tema?nombreTema(tema):'Tema livre';
-  el('tema').textContent=temaLabel+(total?' · '+total:'');
-  el('tema').title='Trocar assunto · '+temaLabel;
-  el('motivo').textContent=(motivo||'Recordação livre')+'  ·  '+no.title;
-  el('pergunta').textContent=t.pergunta;el('pergunta').lang=q?'es':'pt-BR';
-  el('origem').textContent=q?origemTutor(q):falhou?'Banco indisponível · tentar novamente':'';
-  el('origem').hidden=!q&&!falhou;
-  el('origem').title=q?'Abrir a questão no banco do curso':'Tentar novamente';
-  el('pista').textContent='Pista';
-  el('fixar').disabled=false;
-  caixa.hidden=false;caixa.scrollTop=0;el('leitura').scrollTop=0;
-  encolher(recolhido);mostrarMotor();
+  if(!opcao.q&&opcao.total){usadas.clear();opcao=escolherPergunta(params)}
+  const {q}=opcao;
+  if(!no.parent&&!selecionado()&&!leitura&&!vez){
+   const {graph}=vista();
+   no=ramoDaPergunta(p,opcao,id=>graph.map.get(id)?.el?.isConnected);
+  }
+  if(q&&!leitura)usadas.add(q.id);
+  const t=turno={...opcao,no,falhou,anterior:contexto?.tema===tema?contexto:undefined,pagina:p.id,titulo:no.title,tema,vez,pergunta:q?.pregunta||perguntaLivre(no,vez),falas:[],pistas:0};
+  referencias(t);caixa.hidden=false;caixa.style.visibility='hidden';caixa.scrollTop=0;
+  escreverBalao(t,perguntaDoNo(t));mostrarMotor();
   const atual=await buscarFonte(t);
   await localPronto;
-  if(atual&&valido(t)&&!t.falas.length&&!document.hidden&&!recolhido)perguntar('inicio');
+  if(atual&&!leitura&&valido(t)&&!t.falas.length&&!document.hidden&&!recolhido)perguntar('inicio');
  }
  function fala(t,de,texto){
   if(!valido(t))return;
   t.falas.push({de,texto});
-  const linha=document.createElement('p');linha.dir='auto';
-  const rotulo=document.createElement('b');rotulo.textContent=de+'  ';
-  linha.append(rotulo,document.createTextNode(texto));
-  el('conversa').append(linha);
-  el('leitura').scrollTop=el('leitura').scrollHeight;
-  posicionar();
+  escreverBalao(t,texto,de);
  }
- async function perguntar(acao,resposta=''){
-  const t=turno;if(!valido(t))return;
+ async function perguntar(acao){
+  const t=turno;if(!valido(t)||apontando||esperaNo)return;
   pararPedido();
   const ajuda=()=>{
    if(acao==='pista')fala(t,'Pista',pistaTutor(t,t.pistas-1));
-   if(acao==='resposta')fala(t,'Para comparar',retornoLocal(t,resposta,t.falas.filter(f=>f.de==='Você').length-1));
+   if(acao==='resposta'&&t.respondido)fala(t,'Para pensar',retornoDoNo(t,t.no));
   };
   if(!plano&&!browser){ajuda();return}
   const job=pedido=new AbortController(),modo=motor();
@@ -270,19 +352,14 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
    const curto=texto.trim().slice(0,800);
    if(!curto)throw Error();
    // A consigna e a fonte permanecem imutáveis. O texto gerado fica identificado à parte.
-   if(acao==='inicio'){
-    el('pergunta').textContent=curto;
-    el('pergunta').lang='';
-    t.falas.push({de:modo,texto:curto});
-    el('motivo').textContent=modo+' · '+t.titulo;posicionar();
-    if(t.q)el('origem').textContent='Ver questão · '+origemTutor(t.q);
-   }else fala(t,modo,curto);
+   if(acao==='inicio')t.perguntaVisivel=curto;
+   fala(t,modo,curto);
    mostrarMotor();
   }catch(e){
    if(!valido(t)||job.signal.aborted)return;
    if(plano)desconectar();else browser=false;
    ajuda();mostrarMotor(modo+' indisponível · Banco local');
-  }finally{if(pedido===job)pedido=null}
+  }finally{if(pedido===job){pedido=null;caixa.classList.remove('tu-pensando')}}
  }
  async function conectar(){
   if(sessao){desconectar();return}
@@ -324,108 +401,163 @@ export function tutorMapa({board,page,selecionado,vista,docs,conectado,abrirPDF,
   const t=turno;
   if(!valido(t)||fixando)return;
   const pai=page().nodes.find(n=>n.id===t.no.id);
-  const titulo=t.pergunta.length<=100?t.pergunta:'Revisar · '+(t.eixo?.[0]||pai.title);
+  const titulo=t.exibido&&t.exibido.length<=100?t.exibido:t.pergunta.length<=100?t.pergunta:'Revisar · '+(t.eixo?.[0]||pai.title);
   const linhas=[t.pergunta,...t.falas.map(f=>f.de+' — '+f.texto)];
-  if(input.value.trim())linhas.push('Você — '+input.value.trim());
+  if(t.exibido!==t.pergunta&&!t.falas.some(f=>f.texto===t.exibido))linhas.push(t.exibido);
   if(t.q)linhas.push(origemTutor(t.q));
-  const corpo='<p>Adicionar um subtópico em <b id="tu-pai"></b>. Você pode desfazer com Ctrl+Z.</p><label for="tu-titulo">Título do nó</label><input type="text" id="tu-titulo" maxlength="120" required autocomplete="off"><label for="tu-nota">Anotação que ficará no mapa</label><textarea id="tu-nota" rows="6" maxlength="16000"></textarea>';
+  const corpo=`<div role="status">
+   <p id="tu-pai" class="origin"></p><p id="tu-novos" hidden></p><p id="tu-aviso" hidden></p>
+  </div>
+  <label for="tu-titulo">Título do nó</label><input type="text" id="tu-titulo" maxlength="120" required autocomplete="off" aria-describedby="tu-pai tu-novos tu-aviso">
+  <label for="tu-nota">Anotação que ficará no mapa</label><textarea id="tu-nota" rows="6" maxlength="16000"></textarea>`;
+  let aplicar;
   confirmar('Fixar no mapa',corpo,()=>{
    if(!valido(t)||!page().nodes.includes(pai)){notify('O ramo mudou. Tente novamente.');return}
-   const nome=$('#tu-titulo').value.trim();
-   if(!nome)return false;
    fixando=true;
-   try{fixar(pai,nome,$('#tu-nota').value.trim())}finally{fixando=false}
+   try{if(!aplicar())return false}finally{fixando=false}
    el('fixar').disabled=true;notify('Nó fixado. Use Ctrl+Z para desfazer.');
    agendar(pai.id,400,t.vez+1);
   },'Adicionar nó');
-  $('#tu-pai').textContent=pai.title;
   $('#tu-titulo').value=titulo.slice(0,120);
   $('#tu-titulo').select();
   $('#tu-nota').value=linhas.join('\n\n').slice(0,16000);
+  aplicar=previaFixacao($('#box'),(nome,nota)=>planejar(pai,nome,nota,t.eixo?.[0]||''),plano=>fixar(pai,plano));
  }
- el('responder').onsubmit=e=>{
-  e.preventDefault();
-  if(!valido(turno)||!input.value.trim())return;
-  const texto=input.value.trim();input.value='';
-  fala(turno,'Você',texto);perguntar('resposta',texto);
-  input.focus({preventScroll:true});
+ el('novo').onclick=()=>{
+  if(!valido(turno)||!permitido())return;
+  if(apontando)apontar(false);
+  const pai=turno.no;
+  pararPedido();mostrarMotor();acoes(false);esperaNo=pai.id;forcado=false;
+  escrever(pai);
  };
+ el('apontar').onclick=()=>{if(valido(turno))apontar(!apontando)};
  el('pista').onclick=()=>{
   if(!valido(turno))return;
+  acoes(true,true);opcoesVisiveis(false);
   const gabarito=turno.q?.respuesta||turno.lacuna?.palavra;
   if(turno.pistas>=2&&gabarito){
    pararPedido();mostrarMotor();fala(turno,turno.lacuna?'Termo do PDF':'Gabarito do banco',gabarito);turno.pistas=0;
   }else{
    turno.pistas++;perguntar('pista');
   }
-  el('pista').textContent=turno.pistas>=2&&gabarito?'Gabarito':turno.pistas?'Mais uma pista':'Pista';
+  el('pista').textContent=turno.pistas>=2&&gabarito?'Gabarito':turno.pistas?'Pista 2':'Pista';
  };
- el('outra').onclick=()=>{if(valido(turno))agendar(turno.no.id,0,turno.vez+1)};
+ el('outra').onclick=()=>{
+  if(!valido(turno))return;
+  if(turno.q)usadas.add(turno.q.id);
+  agendar(turno.no.id,0,turno.vez+1);
+ };
  el('origem').onclick=()=>{if(valido(turno))turno.q?abrirBanco(turno.tema,'',turno.q.id):agendar(turno.no.id)};
  el('tema').onclick=assunto;
+ function detalhe(titulo,conteudo,link){
+  opcoesVisiveis(false);
+  fonte.hidden=false;
+  fonte.querySelector('strong').textContent=titulo;
+  fonte.querySelector('p').textContent=conteudo;
+  const a=fonte.querySelector('a');a.hidden=!link;
+  if(link)a.href=link;else a.removeAttribute('href');
+  fonte.scrollTop=0;posicionar();
+ }
  el('pdf').onclick=()=>{
   if(!valido(turno))return;
-  if(!turno.fonte){abrirPDF();return}
-  fonte.hidden=!fonte.hidden;posicionar();
+  const hit=turno.fonte;
+  if(!hit){abrirPDF();return}
+  detalhe(hit.titulo+' · p. '+hit.pagina+(hit.trechoOCR?' · OCR':''),hit.snippet,hit.link);
+ };
+ el('voltar').onclick=()=>{
+  if(!valido(turno)||!turno.perguntaVisivel)return;
+  opcoesVisiveis(false);escreverBalao(turno,turno.perguntaVisivel);
+ };
+ el('inteira').onclick=()=>{
+  if(!valido(turno))return;
+  if(texto.textContent!==turno.exibido)detalhe(turno.rotulo,turno.exibido);
+  else detalhe(turno.q?origemTutor(turno.q):'Pergunta',turno.pergunta);
  };
  el('ia').onclick=conectar;
  el('fixar').onclick=guardar;
- el('recolher').onclick=()=>{
-  recolhido=!painel.hidden;encolher(recolhido);
+ el('mais').onclick=()=>{acoes(true,true);opcoesVisiveis(opcoes.hidden)};
+ el('resumo').onclick=()=>{
+  if(apontando){apontar(false);return}
+  if(manual){acoes(false);return}
+  forcado=true;recolhido=false;acoes(true,true);
  };
- el('fechar').onclick=()=>{ligar(false);botao.focus({preventScroll:true})};
+ el('mini').onclick=recolher;
+ caixa.onpointerenter=e=>{
+  clearTimeout(fecho);
+  if(e.pointerType==='mouse'&&!aberto&&!caixa.classList.contains('tu-sinal')&&editor.hidden)acoes(true);
+ };
+ caixa.onpointerleave=()=>{
+  if(!manual&&!apontando&&!caixa.contains(document.activeElement))fecho=setTimeout(()=>acoes(false),230);
+ };
+ caixa.addEventListener('focusout',e=>{
+  if(!caixa.contains(e.relatedTarget)&&!apontando&&!manual)acoes(false);
+ });
  caixa.onkeydown=e=>{
   e.stopPropagation();
-  if(e.key==='Escape'){e.preventDefault();recolhido=true;encolher(true);board.focus({preventScroll:true})}
+  if(e.key==='Escape'){e.preventDefault();if(apontando)apontar(false);else recolher()}
  };
+ document.addEventListener('keydown',e=>{
+  if(ativo&&apontando&&e.key==='Escape'){
+   e.preventDefault();e.stopPropagation();apontar(false);board.focus({preventScroll:true});
+  }
+ },true);
+ board.addEventListener('pointerdown',()=>{if(ativo&&turno&&!apontando){forcado=false;acoes(false)}});
  botao.onclick=()=>ligar(!ativo);
  botao.onkeydown=e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()};
  $('#source-choice').addEventListener('change',atualizarFontes);
  new ResizeObserver(posicionar).observe(caixa);
  editor.addEventListener('input',posicionar);
- editor.addEventListener('blur',posicionar);
+ editor.addEventListener('blur',()=>{posicionar();requestAnimationFrame(()=>{if(editor.hidden){esperaNo=null;aguardaSelecao?.()}})});
  editor.addEventListener('focus',posicionar);
  window.addEventListener('pagehide',()=>{if(ativo)ligar(false)});
- return {atualizar,posicionar,ligar};
+ return {atualizar,posicionar,ligar,focar,apontou};
 }
 
-// Se o atalho mais próximo cobrir uma palavra, avaliar também as bordas.
-// O peso maior do próprio ramo evita que o aluno perca de vista o que escreveu.
-export function posicaoTutor(alvo,w,h,area,outros){
- const direita=alvo.right+alvo.left<area.right+area.left;
- const inicial=ubicarAtajos(alvo,w,h,direita,area,outros);
- const pontoX=(alvo.left+alvo.right)/2,pontoY=(alvo.top+alvo.bottom)/2;
- const maxX=Math.max(area.left,area.right-w),maxY=Math.max(area.top,area.bottom-h);
- function custo({left,top,altura=h}){
-  const areaComum=r=>Math.max(0,Math.min(left+w,r.right)-Math.max(left,r.left))*
-   Math.max(0,Math.min(top+altura,r.bottom)-Math.max(top,r.top));
-  const sobreposicao=outros.reduce((v,r)=>v+areaComum(r),0)+areaComum(alvo)*10;
-  const distancia=Math.hypot(Math.max(0,left-pontoX,pontoX-left-w),Math.max(0,top-pontoY,pontoY-top-altura));
-  return sobreposicao+distancia+2*(h-altura);
+// A prévia e a confirmação usam o mesmo plano. Se o usuário confirma enquanto
+// ainda digita, exiba uma mudança de destino antes de gravar qualquer nó.
+export function previaFixacao(dialogo,planejar,fixar){
+ const campo=k=>dialogo.querySelector('#tu-'+k);
+ const titulo=campo('titulo'),nota=campo('nota'),pai=campo('pai'),novos=campo('novos'),aviso=campo('aviso');
+ let nome,texto,plano,espera,concluido=false;
+ function avisar(msg){
+  aviso.hidden=!msg;
+  aviso.textContent=msg||'';
  }
- let melhor=inicial,menor=custo(inicial);
- const candidatosX=[area.left,maxX,Math.max(area.left,Math.min(maxX,pontoX-w/2))];
- const candidatosY=[area.top,maxY,Math.max(area.top,Math.min(maxY,pontoY-h/2))];
- // Contorne a barra de seleção larga sem deixar uma faixa livre inutilizada.
- for(const r of new Set(outros)){
-  if(r.right-r.left>(area.right-area.left)*.65){
-   if(r.bottom+6<=maxY)candidatosY.push(r.bottom+6);
-   if(r.top-h-6>=area.top)candidatosY.push(r.top-h-6);
+ function atualizar(){
+  clearTimeout(espera);
+  nome=titulo.value.trim();texto=nota.value.trim();
+  try{plano=nome?planejar(nome,texto):{error:'Digite um título para o nó.'}}
+  catch{plano={error:'Não consegui localizar o ramo. Confira o mapa e tente novamente.'}}
+  const ramos=plano.cabeceras||[];
+  pai.hidden=!!plano.error;
+  pai.textContent=plano.error?'':'O nó ficará em '+plano.destino+'.';
+  novos.hidden=!ramos.length;
+  novos.textContent=ramos.length?'Ramos a criar · '+ramos.join(' · '):'';
+  avisar(plano.error);
+ }
+ titulo.oninput=nota.oninput=()=>{
+  clearTimeout(espera);
+  espera=setTimeout(atualizar,180);
+ };
+ dialogo.addEventListener('close',()=>clearTimeout(espera),{once:true});
+ atualizar();
+ return ()=>{
+  if(concluido)return false;
+  clearTimeout(espera);
+  if(nome!==titulo.value.trim()||texto!==nota.value.trim()){
+   const destino=pai.textContent,ramos=novos.textContent;
+   atualizar();
+   if(!plano.error&&(destino!==pai.textContent||ramos!==novos.textContent)){
+    avisar('O destino ou os ramos mudaram. Confira a prévia antes de adicionar.');
+    return false;
+   }
   }
- }
- for(const left of candidatosX)for(const top of candidatosY){
-  const custoAtual=custo({left,top});
-  if(custoAtual<menor){menor=custoAtual;melhor={left,top}}
- }
- // Entre uma pergunta rolável e cobrir o texto do aluno, manter livre a escrita.
- if(menor>500&&h>245){
-  const alturas=[Math.min(h,alvo.top-area.top-6),Math.min(h,area.bottom-alvo.bottom-6)];
-  for(const left of candidatosX)for(const [i,altura] of alturas.entries()){
-   if(altura<210)continue;
-   const pos={left,top:i?area.bottom-altura:area.top,altura};
-   const v=custo(pos);
-   if(v<menor){melhor=pos;menor=v}
+  if(plano.error)return false;
+  try{concluido=fixar(plano)!==false}catch{concluido=false}
+  if(!concluido){
+   atualizar();
+   if(!plano.error)avisar('O mapa mudou. Confira a nova prévia antes de adicionar.');
   }
- }
- return melhor;
+  return concluido;
+ };
 }

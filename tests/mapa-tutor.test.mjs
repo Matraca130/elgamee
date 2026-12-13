@@ -124,3 +124,69 @@ test('a barra de seleção não obriga a cortar uma pergunta que cabe na lateral
  assert.ok(pos.left+342<=alvo.left);
  assert.equal(pos.altura||399,399);
 });
+
+import {perguntaDoNo,resumoNo,previstoComoResposta,retornoDoNo,ramoDaPergunta} from '../dist/mapa-tutor-nos.js';
+
+test('uma pergunta curta acompanha o ramo e a resposta altera a pista, preservando o parcial',()=>{
+ const p=mapaLibre('Tripa'),m=makeNode(p,p.nodes[0],'Morfologia');
+ const escolha=escolherPergunta({p,no:m,tema:'chagas',banco});
+ const t={...escolha,no:m,pergunta:escolha.q.pregunta,titulo:m.title,vez:0};
+ assert.equal(ramoDaPergunta(p,t,()=>true),m);
+ assert.equal(ramoDaPergunta(p,t,()=>false),p.nodes[0]);
+ assert.match(perguntaDoNo(t),/cinetoplasto.*núcleo/);
+ assert.ok(perguntaDoNo(t).length<65);
+ const n=makeNode(p,m,'Cinetoplasto');
+ assert.ok(previstoComoResposta(t,n));
+ const antes=structuredClone(p);
+ assert.match(retornoDoNo({...t,escopo:m.title},n),/posição.*núcleo/);
+ assert.equal(origemTutor(t.q),'Parcial 2025 · 61');
+ assert.deepEqual(p,antes);
+ assert.equal(previstoComoResposta({...t,respondido:true},n),false);
+ assert.equal(previstoComoResposta({...t,respondido:true},n,true),true);
+ assert.equal(previstoComoResposta(t,makeNode(p,m,'Patogenia')),false);
+ assert.equal(previstoComoResposta(t,makeNode(p,p.nodes[0],'Transmisión')),false);
+});
+test('abrir o tutor em uma ficha usa um ramo visível sem duplicar títulos nem escolher entre dois iguais',()=>{
+ const p=mapaLibre('Tripa'),m=makeNode(p,p.nodes[0],'Morfología');
+ const t={q:{},eixo:['morfologia']};
+ assert.equal(ramoDaPergunta(p,t,()=>true),m);
+ m.collapsed=true;assert.equal(ramoDaPergunta(p,t,()=>true),p.nodes[0]);
+ m.collapsed=false;makeNode(p,p.nodes[0],'Morfo');
+ assert.equal(ramoDaPergunta(p,t,()=>true),p.nodes[0]);
+});
+test('todas as aulas oferecem uma intervenção curta mesmo com enunciados longos',()=>{
+ for(const [tema,f] of entradas){
+  const p=fichaNueva(f.portada);
+  for(const no of p.nodes){
+   const t=escolherPergunta({p,no,tema,banco});
+   const frase=perguntaDoNo({...t,vez:0,pergunta:t.q?.pregunta,titulo:no.title});
+   assert.ok(frase.length&&resumoNo(frase).length<=82,tema);
+  }
+ }
+ assert.equal(resumoNo('Texto de apoio. '.repeat(9)+'Qual é o próximo passo?'),'Qual é o próximo passo?');
+});
+test('balões nas duas laterais respeitam o editor e a zona central. Sem espaço, aparece só o sinal',()=>{
+ const area={left:7,top:70,right:1173,bottom:785,centro:{left:470,right:710,top:270,bottom:530}};
+ const sobrepoe=(p,r,w=226,h=90)=>p.left<r.right&&p.left+w>r.left&&p.top<r.bottom&&p.top+h>r.top;
+ for(const x of [65,270,760,970]){
+  const a={left:x,right:x+130,top:365,bottom:415};
+  const editor={left:x,right:x+156,top:429,bottom:490};
+  const p=posicaoTutor(a,226,90,area,[editor]);
+  assert.ok(!p.compacto&&!sobrepoe(p,area.centro)&&!sobrepoe(p,a)&&!sobrepoe(p,editor));
+  assert.ok(p.left>=area.left&&p.left+226<=area.right&&p.top>=area.top&&p.top+90<=area.bottom);
+ }
+ const pequena={left:7,right:354,top:65,bottom:220};
+ const alvo={left:95,right:241,top:94,bottom:170};
+ const sinal=posicaoTutor(alvo,226,90,pequena,[]);
+ assert.ok(sinal.compacto&&!sobrepoe(sinal,alvo,32,32));
+ assert.ok(!posicaoTutor(alvo,226,90,pequena,[],true).compacto);
+});
+test('o balão pode aparecer após o segundo subtópico sem cobrir a palavra apontada',()=>{
+ const alvo={left:300,top:312,right:515,bottom:395};
+ const area={left:7,right:1357,top:122,bottom:823,centro:{left:545,right:819,top:377,bottom:545}};
+ const nos=[{left:20,right:245,top:365,bottom:429},{left:20,right:245,top:282,bottom:362},
+  {left:5,top:203,right:1357,bottom:277},{left:300,top:460,right:520,bottom:542},
+  {left:545,right:820,top:335,bottom:602}];
+ const pos=posicaoTutor(alvo,226,90,area,nos);
+ assert.ok(!pos.compacto&&pos.left+226<=alvo.left&&pos.top>=429);
+});

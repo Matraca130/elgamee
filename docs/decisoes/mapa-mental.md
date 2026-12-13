@@ -549,12 +549,31 @@ Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a con
 
 [Ativar no mapa atual](../../dist/mapa-mental.html?tutor=1) · [Criar um mapa livre com tutor](../../dist/mapa-mental.html?libre=1&tutor=1)
 
-O botão **Tutor** liga ou desliga a sessão. Depois de confirmar uma palavra ou anotação, faça uma pausa de cerca de um segundo. Um nó temporário acompanha o ponto editado. Arrastar e ampliar preservam a pergunta. Toque no título do tutor para recolher. Ao mudar de ramo, o tutor descarta respostas atrasadas. Ao desligar, encerra as consultas e limpa a conversa. **Fixar no mapa** permite editar o título e a anotação. Só **Adicionar nó** grava um subtópico, reversível com Desfazer.
+O botão **Tutor** liga e desliga o acompanhamento. Ao selecionar ou editar uma palavra, aparece uma única pergunta curta ligada ao nó. Se a ficha já tiver um ramo adequado, a primeira pergunta aparece ali. Com pouco espaço, a estrela abre a pergunta. O balão acompanha o movimento do ramo e desaparece quando o nó sai da área visível. O × recolhe a pergunta. Uma nova edição pode gerar outra.
 
-O contexto usa a ficha ou o título livre e o caminho do ramo. O apelido “Tripa” abre o conteúdo de Chagas. A tripanossomíase africana fica fora dessa associação. A escolha de assunto no cartão corrige ambiguidades durante a sessão e preserva o ID e o progresso do mapa livre. Conecte os PDFs em **Memória**. O tutor procura nos capítulos relacionados e indica a página original quando encontra um trecho. Ao clicar na referência da questão, confira a consigna no banco.
+Passe o mouse sobre a pergunta ou toque nela para revelar as ações.
+
+- **+ Nó** abre a escrita no próprio ramo. Enter grava a sua palavra como um nó comum. Esc cancela o rascunho. Também dá para responder escrevendo no ramo como de costume.
+- **Apontar** usa o próximo nó tocado como resposta. A pista seguinte aparece junto a ele e o mapa permanece intacto. Esc cancela a escolha.
+- **Pista** substitui o texto no balão, sem abrir um painel. Em **…**, escolha **Rever pergunta** para voltar.
+- **…** reúne a questão completa, o PDF, o assunto, a opção de trocar de questão, a conexão com IA e **Fixar no mapa**. Para manter uma intervenção do tutor, confira o destino, edite o texto e confirme **Adicionar nó**. É possível desfazer.
+
+O contexto usa a ficha ou o título livre e o caminho do ramo. O apelido “Tripa” abre o conteúdo de Chagas. A tripanossomíase africana fica fora dessa associação. A escolha de assunto em **…** corrige ambiguidades durante a sessão e preserva o ID e o progresso do mapa livre. Conecte os PDFs em **Memória**. O tutor procura nos capítulos relacionados e indica a página original quando encontra um trecho. Ao clicar na referência da questão, confira a consigna no banco.
 
 O banco prioriza questões de parcial, assuntos do ramo ativo e itens marcados para rever. Um termo ausente é motivo para perguntar. Só o estudante pode confirmar se o esqueceu. **Pista** oferece ajuda gradual antes do gabarito, quando disponível. **Outra** muda a questão. Sem uma pergunta do banco, o tutor tenta montar uma lacuna com o trecho ou propor recordação livre. A comparação local de palavras não avalia a correção científica da resposta.
 
-O cartão identifica o banco local, a IA disponível no navegador ou o ChatGPT. **Usar ChatGPT** pede autorização para acompanhar edições automaticamente. No Site oficial, usa a conexão direta da aba se já estiver ativa ou abre uma janela de confirmação no Atlas do computador. Também funciona no próprio aplicativo local. O contexto enviado inclui o assunto, títulos próximos, a nota do ponto, uma questão e sua referência de resposta, um trecho curto do PDF se disponível e as últimas falas. Cada envio usa o plano autorizado. Desligar o tutor interrompe seus envios. A autorização de uso do chat normal é independente.
+O menu **…** identifica o banco local, a IA disponível no navegador ou o ChatGPT. **Usar ChatGPT** pede autorização para acompanhar edições automaticamente. No Site oficial, usa a conexão direta da aba se já estiver ativa ou abre uma janela de confirmação no Atlas do computador. Também funciona no próprio aplicativo local. O contexto enviado inclui o assunto, títulos próximos, a nota do ponto, uma questão e sua referência de resposta, um trecho curto do PDF se disponível e as últimas falas. Cada envio usa o plano autorizado. Desligar o tutor interrompe seus envios. A autorização de uso do chat normal é independente.
 
 A prática de recuperação, as pistas em etapas e o feedback após a tentativa seguem princípios do [estudo de Kestin e colegas em Harvard](https://doi.org/10.1038/s41598-025-97652-6). O experimento avaliou aulas de física. A eficácia desta adaptação no Atlas ainda não foi medida.
+
+## Estrutura de estudo compartilhada
+
+No [mapa livre](../../dist/mapa-mental.html?libre=1), dê ao centro o nome do tema. Em **Hablar con IA**, experimente “Crie ramos Amastigota, Megacólon e Tropismo”. A prévia mostra o caminho de cada palavra. O chat usa a mesma organização para **Organizar ramas** nas respostas em lista. **Completar estructura** permite montar a base antes da primeira pergunta ou recuperar seções que faltam. Uma criação confirmada corresponde a um único Desfazer.
+
+O Atlas procura os cabeçalhos no mapa ativo, inclusive em português e espanhol. Uma página sem base pode aproveitar a ordem das categorias de outro mapa do mesmo tema ou grupo. A estrutura fica nos próprios ramos do livro e acompanha o salvamento e a sincronização do mapa. O campo opcional `ejeEstudio` identifica os cabeçalhos gerados mesmo depois de uma mudança de nome. O modelo de outra página fornece apenas categorias reconhecidas, sem copiar notas, títulos particulares, IDs ou progresso. Mapas livres continuam independentes.
+
+Na organização automática de palavras-chave, o destino escolhido manualmente tem prioridade. O chat usa caminhos como “Morfologia > Amastigota > Cinetoplasto”. Sem uma indicação suficiente em um tema reconhecido, o Atlas reúne termos em **Por organizar** ou **A organizar**. Para o tutor, **Fixar no mapa** mostra a previsão de destino e de novos cabeçalhos. O balão temporário fica fora do livro.
+
+Para criar um percurso no chat, use “Crie o ciclo A → B → C” ou **Crear ciclo con estos pasos** em uma resposta sobre o ciclo. A lista comum continua sendo uma proposta de ramos. O retorno ao início só entra se for indicado. Os passos existentes preservam as notas e o editor de ciclo continua disponível para bifurcações e mudanças de percurso.
+
+Confira com `node --test tests/mapa-estructura*.test.mjs tests/mapa-claves-estructura.test.mjs tests/mapa-tutor-fixar.test.mjs`.
