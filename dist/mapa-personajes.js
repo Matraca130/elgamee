@@ -327,11 +327,14 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    // La misma etapa se puede desmarcar. Las opciones de Parciales siguen siendo binarias.
    const nivel=Number(btn.dataset.etapa||3);
    const valor=btn.getAttribute('aria-pressed')==='true'?false:nivel===3?true:nivel;
-   const retrato=valor===true&&btn.closest('.ce-nombre');
    registrar(marca,valor);
    dibujar(true);
-   // El filtro de pendientes puede haber retirado esta tarjeta.
-   if(retrato)celebrar?.(grid.querySelector('[data-marca="'+marca+'"]')?.closest('.ce-nombre')?.querySelector('img'),dialog);
+   // La tarjeta puede desaparecer al cambiar de nivel con un filtro activo.
+   if(valor!==false&&btn.dataset.etapa){
+    const marcado=grid.querySelector(`[data-marca="${marca}"][data-etapa="${nivel}"]`);
+    const contador=etapas.querySelector(`[data-etapa="${nivel}"] b`);
+    celebrar?.(nivel,marcado,contador,dialog);
+   }
   }else if(ver){
    cambiar('parcial');
    if(ver==='extra'){estado.value='extra';dibujar();estado.focus({preventScroll:true})}

@@ -10,14 +10,14 @@ test('Cada sector crece con su rama más extensa hasta diez, sin sumar ramas peq
  for(let n=2;n<=10;n++){
   ramas[5].masa=n;
   const estado=reparto(ramas);
-  assert.equal(estado[1].escala,1+n*.023);
-  assert.equal(estado[1].hija,n===10?1:0);
+  assert.equal(estado[1].radio,(52+n*4)/100);
+  assert.equal(estado[1].hija,n===10?.56:0);
   assert.deepEqual(estado[2],inicial[2]);
  }
  ramas[1].masa=10;
- assert.equal(reparto(ramas)[1].hija,1.09);
+ assert.equal(reparto(ramas)[1].hija,.63);
  for(const rama of ramas)rama.masa=2000;
- assert.ok(reparto(ramas).every(({escala,hija})=>escala===1.23&&hija===1.45));
+ assert.ok(reparto(ramas).every(({radio,hija})=>radio===.92&&hija===.92));
 });
 
 function nodos(...masas){
@@ -76,8 +76,8 @@ test('Cargar o volver a un mapa restaura sus cuatro hijas sin repetir la emisió
   assert.equal(hija.className,'galaxia-hija');
   assert.equal(hija.children[0].tipo,'canvas');
   assert.ok(hija.style.transform.includes(i%2?'scaleY(0.68)':'scaleY(0.48)'));
-  assert.equal(hija.style['--masa-hija'],i?'1.000':'1.090');
-  assert.equal((i===0||i===3?cielo:fondo).style['--masa-'+i],'1.230');
+  assert.equal(hija.style['--radio-hija'],i?'0.56':'0.63');
+  assert.equal((i===0||i===3?cielo:fondo).style['--radio-'+i],'0.92');
  }
  ui.actualizar('b',nodos(1));
  assert.ok(hijas.every(h=>h.hidden));
@@ -134,4 +134,33 @@ test('Una edición en pausa solo actualiza la masa. Pegar varias ramas juntas cr
  ui.actualizar('b',nodos(10,10,10,10,10));
  assert.equal(cola.size,0);
  assert.equal(capas.size,4);
+});
+
+test('El borde se extiende en su sector y la hija sigue creciendo tras el décimo tópico sin repetir el Big Bang',t=>{
+ const {ui,capas,cielo,fondo,cola,animaciones,tablero}=simular(t);
+ ui.actualizar('a',nodos(3,4,1,6));
+ const cerca=cielo.style,lejos=fondo.style;
+ assert.deepEqual([cerca['--radio-0'],lejos['--radio-1'],lejos['--radio-2'],cerca['--radio-3']],['0.64','0.68','0.56','0.76']);
+ for(let n=4;n<=10;n++){
+  ui.actualizar('a',nodos(n,4,1,6));
+  assert.equal(Number(cerca['--radio-0']),(52+4*n)/100);
+  assert.equal(lejos['--radio-1'],'0.68');
+  assert.equal(cerca['--radio-3'],'0.76');
+ }
+ const [hija]=capas;
+ const [textura]=hija.children;
+ assert.equal(hija.style['--radio-hija'],'0.56');
+ for(let n=11;n<=31;n++){
+  ui.actualizar('a',nodos(n,4,1,6));
+  assert.equal(Number(hija.style['--radio-hija']),Math.min(92,56+(n-10)*2)/100);
+  assert.equal(cerca['--radio-0'],'0.92');
+  assert.deepEqual(hija.children,[textura]);
+  assert.equal(cola.size,1);
+  assert.equal(animaciones.length,1);
+ }
+ ui.actualizar('a',nodos(9,4,1,6));
+ assert.ok(hija.hidden);
+ assert.equal(cerca['--radio-0'],'0.88');
+ assert.equal(cola.size,0);
+ assert.equal(tablero.style['--tamanho-galaxias'],'1.35');
 });

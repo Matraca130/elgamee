@@ -1,4 +1,4 @@
-import {galaxiasMapa} from './mapa-galaxias.js?v=bracos-1';
+import {galaxiasMapa} from './mapa-galaxias.js?v=aneis-1';
 
 export function horizonteMapa(){
  let disco;

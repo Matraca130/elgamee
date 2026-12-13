@@ -1,5 +1,5 @@
 import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=solar-2';
-import {pintarDisco} from './mapa-galaxias-espirales.js?v=bracos-1';
+import {pintarDisco} from './mapa-galaxias-espirales.js?v=aneis-1';
 
 // El giro se aplica al disco completo. La inclinación queda en la moldura.
 const espiral={semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
@@ -12,7 +12,7 @@ function pintarGalaxia(ctx,disco){
  // O gás se dissipa antes da borda quadrada da textura, inclusive ao girar.
  ctx.globalCompositeOperation='destination-in';
  ctx.globalAlpha=1;
- const borda=ctx.createRadialGradient(0,0,105,0,0,149);
+ const borda=ctx.createRadialGradient(0,0,121,0,0,149);
  borda.addColorStop(0,'#fff');borda.addColorStop(1,'#fff0');
  ctx.fillStyle=borda;ctx.fillRect(-150,-150,300,300);
 }
@@ -86,7 +86,7 @@ export function textura(ctx,tipo,disco){
  pendientes.set(++id,trabajo);
  try{
   if(!tarea){
-   tarea=new Worker(new URL('./mapa-texturas.js?v=bracos-1',import.meta.url),{type:'module'});
+   tarea=new Worker(new URL('./mapa-texturas.js?v=aneis-1',import.meta.url),{type:'module'});
    tarea.onmessage=recibir;
    tarea.onerror=tarea.onmessageerror=recuperar;
   }
