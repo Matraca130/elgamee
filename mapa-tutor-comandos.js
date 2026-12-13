@@ -1,0 +1,95 @@
+import {nomesCores} from './mapa-efeitos.js?v=universo-3';
+
+// Apenas instruções literais escritas pelo aluno. O resultado usa a mesma
+// prévia e a mesma confirmação das propostas do ChatGPT, sem alterar a página.
+const chave=s=>s.trim().replace(/\s+/gu,' ').toLowerCase().normalize('NFD')
+ .replace(/[\u0300-\u0302\u0308]/gu,'').normalize('NFC');
+const foco=/^(?:(?:est[ae]|ess[ae]) (?:n[oó]|nodo|ram[oa]|tema|t[oó]pico)|(?:[oa] |el |la )?(?:n[oó]|nodo|ram[oa]|tema|t[oó]pico) selec{1,2}ionad[oa])$/iu;
+const citacao=/^\uE000(\d+)\uE000$/u;
+const separar=/ *, *(?:(?:e|y) )?| (?:e|y) /iu;
+const complemento=/^(?:sobre|acerca|con|com|que|explicando|resumiendo|resumindo|relacionad[oa]s?|algo|outro|otro|un[ao]?|um[a]?|isso|eso|essa?|esta?|a resposta|la respuesta|de acordo|seg[uú]n|a partir|o que|lo que)\b| (?:para|pra|debajo|abaixo|sob|bajo|depois|entonces|em|en|no|na|neste|nesse|dentro|acima|sobre|como|sem|sin|seg[uú]n|com|con|ou|o) /iu;
+
+export function comandoTutor(p,idFoco,pedido){
+ const atual=p.nodes.find(n=>n.id===idFoco);
+ if(!atual||typeof pedido!=='string'||/[\uE000\r\n]/u.test(pedido))return null;
+ // Os separadores de uma lista ou uma preposição podem fazer parte do título.
+ const aspas=[];
+ const s=pedido.normalize('NFC').trim()
+  .replace(/"([^"]+)"|“([^”]+)”|«([^»]+)»|'([^']+)'/gu,
+   (_,a,b,c,d)=>'\uE000'+(aspas.push((a??b??c??d).trim())-1)+'\uE000')
+  .replace(/\s+/gu,' ').replace(/^por favor,? /iu,'').replace(/[.!]$/u,'').replace(/,? por favor$/iu,'');
+ if(!s||/[?"“”«»'¿;!]/u.test(s)||/\. /u.test(s))return null;
+ const literal=valor=>{
+  const m=valor.match(citacao);
+  if(m)return aspas[m[1]];
+  if(valor.includes('\uE000')||separar.test(valor)||complemento.test(valor))return null;
+  return valor;
+ };
+ let erro=null;
+ function resolver(alvo){
+  if(foco.test(alvo))return atual;
+  const nome=alvo.replace(/^(?:(?:o|a|el|la) )?(?:n[oó]|nodo|ram[oa]|tema|t[oó]pico) /iu,'');
+  const entreAspas=nome.match(citacao);
+  if(!entreAspas&&nome.includes('\uE000'))return null;
+  const termos=entreAspas?[aspas[entreAspas[1]]]:[nome,alvo];
+  const nomes=new Set(termos.map(chave));
+  const candidatos=p.nodes.filter(n=>nomes.has(chave(n.title)));
+  if(candidatos.length>1)erro={error:'Hay más de un nodo con ese nombre. Seleccioná el que querés y escribí “este nodo”.'};
+  return candidatos.length===1?candidatos[0]:null;
+ }
+ let m=s.match(/^(?:cri[ae]r?|cre[aá]r?|adicion[ae]r?|agreg[aá]r?) (?:(?:uma?|una?|os?|as?|los|las?|el) )?(?:n[oó]s?|nodos?|ram[oa]s?|subram[oa]s?) (?:((?:chamad|llamad)[oa]s?) )?(.+)$/iu);
+ if(m){
+  const nomes=m[2].split(separar);
+  if(!nomes.every(v=>citacao.test(v))&&(!m[1]||nomes.length!==1))return null;
+  const titulos=nomes.map(literal);
+  return titulos.every(Boolean)?titulos.map(titulo=>({op:'criar',pai:idFoco,titulo})):null;
+ }
+ m=s.match(/^(?:renome(?:ie|ia|ar)|renombr[aá]r?|mud[ae] o nome de|cambi[aá] el nombre de) (.+?) (?:para|pra|a|por) (.+)$/iu);
+ if(m){
+  const id=resolver(m[1])?.id,titulo=literal(m[2]);
+  return id&&titulo?[{op:'renomear',id,titulo}]:erro;
+ }
+ m=s.match(/^(mov[aée]|mover|mueve|(?:des)?(?:conect(?:e|[aá]r?)|lig(?:a|ue))) (.+?) (?:para|pra|a|ao|com|con|de|do|da|del|sob|bajo|debajo de|abaixo de) (.+)$/iu);
+ if(m){
+  const de=resolver(m[2])?.id,para=resolver(m[3])?.id;
+  if(!de||!para)return erro;
+  if(/^m/iu.test(m[1]))return [{op:'mover',id:de,pai:para}];
+  return [{op:/^des/iu.test(m[1])?'desconectar':'conectar',de,para}];
+ }
+ m=s.match(/^(des)?mar(?:que|c[aá]r?) (.+?) (?:como |na |en (?:la )?|para )?(ess?encial|mem[oó]ria)$/iu);
+ if(m){
+  const id=resolver(m[2])?.id;
+  return id?[{op:/^m/iu.test(m[3])?'memoria':'essencial',id,valor:!m[1]}]:erro;
+ }
+ m=s.match(/^(?:apag(?:ue|ar?)|exclu(?:a|ir)|remov[ae]r?|borr[aá]r?|elimin[aeá]r?) (.+)$/iu);
+ if(m){
+  if(/^(?:a |la )?nota$/iu.test(m[1]))return [{op:'anotar',id:idFoco,nota:''}];
+  const id=resolver(m[1])?.id;
+  return id?[{op:'apagar',id}]:erro;
+ }
+ m=s.match(/^(?:anot[aeá]r?|(?:adicion[ae]r?|agreg[aá]r?) (?:(?:a|uma|la|una) )?nota) *:? (.+)$/iu);
+ if(m){
+  const linha=literal(m[1]);
+  return linha?[{op:'anotar',id:idFoco,nota:[atual.note,linha].filter(Boolean).join('\n')}]:null;
+ }
+ m=s.match(/^(?:mud[ae]|alter[ae]|ajust[aeá]|cambi[aá]) (?:a |o |el )?(cor|color|tamanho|tamaño) (?:de |do |da |del |d(?=es))(.+?) (?:para|pra|a) (\p{L}+|\d{2,3} ?%)$/iu);
+ if(m){
+  const id=resolver(m[2])?.id;
+  if(!id)return erro;
+  if(/^t/iu.test(m[1]))return m[3].endsWith('%')?[{op:'tamanho',id,valor:parseInt(m[3],10)}]:null;
+  const valor=nomesCores.findIndex(c=>chave(c)===chave(m[3]));
+  return valor<0?null:[{op:'cor',id,valor}];
+ }
+ const grupo=s.match(/^agrup[aeá]r? (.+?) (?:como|em|en) (.+)$/iu);
+ const lista=grupo||s.match(/^(?:cri[ae]r?|cre[aá]r?) (?:(?:uma|una|a|la) )?se(?:qu[eê]|cue)ncia *:? (.+)$/iu);
+ if(lista){
+  const nomes=lista[1].split(separar);
+  if(nomes.length>30)return null;
+  const ids=nomes.map(v=>resolver(v)?.id);
+  if(ids.length<2||!ids.every(Boolean))return erro;
+  if(!grupo)return [{op:'sequencia',ids}];
+  const titulo=literal(grupo[2]);
+  return titulo?[{op:'agrupar',ids,titulo}]:null;
+ }
+ return null;
+}

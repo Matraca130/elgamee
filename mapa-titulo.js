@@ -35,15 +35,17 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild,finDeEd
    fontSize:size+'px',fontWeight:style.fontWeight,letterSpacing:style.letterSpacing,color:style.color});
   input.style.setProperty('--accent-title',style.getPropertyValue('--c').trim()||'#b49aff');
  }
- function start(n,tab=false,create=null){
+ function start(n,tab=false,create=null,tutor=false){
   if(active)finish(true);
   active={pageId:page().id,id:n.id,original:n.title,tab,create};
   input.toggleAttribute('data-titulo-libre',!!page().libre&&n===rootOf(page()));
   input.value=create?'':n.title;
-  input.placeholder=create?'Palavra-chave':'';
-  input.title=create?'Enter cria ao lado · Tab cria abaixo · Esc cancela':'Enter para salvar · Esc para cancelar';
+  input.lang=tutor?'es-AR':'pt-BR';
+  input.placeholder=create?(tutor?'Palabra clave':'Palavra-chave'):'';
+  input.title=tutor?'Enter crea otro nodo al lado · Tab crea uno debajo · Esc cancela':
+   create?'Enter cria ao lado · Tab cria abaixo · Esc cancela':'Enter para salvar · Esc para cancelar';
   input.enterKeyHint=create?'next':'done';
-  input.setAttribute('aria-label',create?'Palavra-chave':n===rootOf(page())?'Título da página':'Título do tópico');
+  input.setAttribute('aria-label',create?input.placeholder:n===rootOf(page())?'Título da página':'Título do tópico');
   input.hidden=false;place();if(!active)return;
   input.focus({preventScroll:true});input.select();
  }

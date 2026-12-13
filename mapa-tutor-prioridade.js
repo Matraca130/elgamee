@@ -94,8 +94,8 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
   // A bandeira de Memória (forgot) é independente dos Olvidos.
   const peso=(esquecido?(lacunas?150:prova?22:100):0)+(n.pulse?(prova||lacunas?15:70):0)
    +(vazio?(lacunas?90:prova?6:34):curto?(lacunas?38:9):0)-(n.completo?20:0);
-  const motivo=esquecido?'Marcado em Olvidos':vazio&&(lacunas||!n.pulse)?'Ramo sem detalhes':
-   n.pulse?'Marcado como essencial':curto?'Ramo com um único detalhe':n.completo?'Revisar o que já foi concluído':'Retomar este ponto';
+  const motivo=esquecido?'Marcado en Olvidos':vazio&&(lacunas||!n.pulse)?'Rama sin detalles':
+   n.pulse?'Marcado como esencial':curto?'Rama con un solo detalle':n.completo?'Repasar lo que ya completaste':'Retomar este punto';
   const ponto={id:n.id,ordem,peso,motivo,tema:assunto,cabecalho,assunto:tituloDeTema,profundidade:(pai?.profundidade??-1)+1,
    termos:palavras(n.title+' '+(n.note||'')),visivel:!!visivel(n.id)};
   porId.set(n.id,ponto);
@@ -116,7 +116,7 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
   if(!item)return;
   ponto.questao=item.q;
   if((prova||ponto.peso<=item.peso)&&item.peso>0)
-   ponto.motivo=item.rever?'Questão marcada para rever':'Questão de parcial';
+   ponto.motivo=item.rever?'Pregunta marcada para repasar':'Pregunta de parcial';
   ponto.peso+=item.peso;
  }
  for(const ponto of pontos)atribuir(ponto);

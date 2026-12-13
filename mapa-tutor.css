@@ -36,7 +36,7 @@ main #pages .tiny-shelf #tutor-toggle:hover{border-color:#a5ebdf}
 #tutor-mapa.tu-sinal :is(.tu-mini,.tu-resumo span,#tu-acoes,#tu-opcoes,.tu-fonte){display:none}
 #tutor-mapa #tu-acoes,#tutor-mapa .tu-atalhos,#tutor-mapa .tu-status{display:flex;align-items:center;justify-content:space-between;gap:1px}
 #tutor-mapa #tu-acoes{gap:3px;padding:1px 6px 6px}
-#tutor-mapa #tu-acoes button{padding-inline:3px;flex:1}
+#tutor-mapa #tu-acoes button{padding-inline:3px;flex:1 1 auto}
 #tutor-mapa #tu-acoes .tu-responder{background:#234049;color:#a4fbe9}
 #tutor-mapa #tu-acoes .tu-mais{flex:0 0 30px}
 #tutor-mapa #tu-acoes :is(button:hover,button:focus-visible,[aria-expanded=true]){background:#33585f;color:#fff}
@@ -95,3 +95,81 @@ main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{
 #tutor-mapa .tu-tentativa button{width:32px;background:#a0f2dc;color:#121d27;font-size:18px}
 #tutor-mapa .tu-resumo span{max-height:min(172px,27dvh);overflow:auto;scrollbar-width:thin;white-space:pre-line}
 #tutor-mapa.tu-sinal :is(.tu-tentativa,.tu-status,.tu-roteiro){display:none}
+
+/* O anel fica no atalho. A contagem não bloqueia nem desloca as palavras. */
+#tu-chamar{width:32px;height:32px;min-height:32px;overflow:visible;box-sizing:border-box}
+#tu-chamar[data-tu-tempo]::before,#tu-chamar[data-tu-tempo]::after{
+ position:absolute;pointer-events:none
+}
+#tu-chamar[data-tu-tempo]::after{
+ content:attr(data-tu-tempo);left:calc(100% + 7px);top:50%;transform:translateY(-50%);
+ color:#d2fff5;background:#0c2434;border:1px solid #38746f;border-radius:20px;
+ font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap;
+ padding:4px 8px;line-height:1.25;box-shadow:0 2px 10px #03081466
+}
+#tu-chamar[data-tu-pronto]{color:#0f2933;background:#85ffe4;pointer-events:none}
+#tu-chamar[data-tu-pronto]::after{color:#a4ffea;border-color:#72e9ce}
+#board .node.tu-mirando{outline:2px solid #73eed8aa;outline-offset:5px;-webkit-touch-callout:none}
+#board .node.tu-reconhecido{outline:2px solid #90ffe4;outline-offset:5px}
+@property --tu-arco{syntax:"<percentage>";initial-value:0%;inherits:false}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-active:not(.fx-hidden)~#tu-chamar[data-tu-tempo]:not([data-tu-pronto])::before{
+  content:"";inset:-6px;border-radius:50%;
+  background:conic-gradient(#8effe6 var(--tu-arco),#336071 0);
+  mask:radial-gradient(closest-side,transparent calc(100% - 4px),black calc(100% - 3px));
+  animation:tu-contar var(--tu-duracao) linear forwards
+ }
+ #board.fx-active:not(.fx-hidden) .node.tu-reconhecido{
+  outline-offset:10px;outline-color:transparent;transition:outline-offset .42s ease-out,outline-color .42s ease-out
+ }
+ @keyframes tu-contar{to{--tu-arco:100%}}
+}
+@media(pointer:coarse){#tu-chamar{width:38px;height:38px}}
+
+/* Separar a proposta da resposta de estudo, sem cobrir o mapa ao passar pelo nó. */
+#tutor-mapa #tu-opcoes>.tu-editar{
+ margin:1px 0 4px;background:#75ebcf14;color:#a6f6e3;
+ font-size:.875rem;border:1px solid #75ebcf28;padding-inline:9px
+}
+#tutor-mapa .tu-editar svg{display:inline-block;vertical-align:middle;margin-right:4px}
+#tutor-mapa.tu-escolha #tu-opcoes>.tu-editar{display:none}
+#tutor-mapa.tu-pensando .tu-status span::before{background:transparent;border:1.5px solid currentColor;border-right-color:transparent}
+#tutor-mapa.tu-pensando .tu-status{color:#bcfcec}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-active~#tutor-mapa.tu-pensando .tu-status span::before{animation:tu-enviando .8s linear infinite}
+ #board.fx-active~#tutor-fio:has(+#tutor-mapa.tu-pensando) path{animation:tu-falar .75s linear infinite}
+ @keyframes tu-enviando{to{transform:rotate(1turn)}}
+ @keyframes tu-falar{to{stroke-dashoffset:-13}}
+}
+#tu-edicao{
+ width:min(29rem,95vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(14px,4vw,23px);background:linear-gradient(135deg,#132d39,#101b2c 46%,#161d33);
+ color:#eef9ff;border:1px solid #487e80;border-radius:20px;box-shadow:0 24px 72px #0008;
+ text-align:left;overflow-wrap:anywhere
+}
+#tu-edicao::backdrop{background:#030919a8}
+#tu-edicao h2{display:flex;align-items:center;gap:9px;font-size:1.25rem;margin:0}
+#tu-edicao h2 svg{width:22px;height:22px;color:#8cf7db}
+#tu-edicao .te-foco{font-size:.9rem;color:#a1efdd;margin:.2rem 0 1rem}
+#tu-edicao textarea{
+ width:100%;display:block;margin:7px 0 9px;padding:11px 13px;resize:vertical;min-height:70px;
+ background:#0a1423;border:1px solid #435a74;color:#f5f8ff;border-radius:12px
+}
+#tu-edicao textarea::placeholder{color:#98acbf}
+#tu-edicao textarea:focus{outline:2px solid #85e5cd;outline-offset:1px}
+#tu-edicao .te-amostras,#tu-edicao .actions{display:flex;flex-wrap:wrap;gap:6px}
+#tu-edicao .te-amostras button{border-radius:18px;font-size:.875rem;background:#93e1df0d;color:#b7edea;padding:6px 10px}
+#tu-edicao .te-info{font-size:.84rem;line-height:1.48;color:#b5c6d6;margin:13px 0}
+#tu-edicao .actions{justify-content:flex-end;margin-top:14px}
+#tu-edicao .te-ok{background:#8eefd5;color:#082436;font-weight:650;padding:9px 16px;border-radius:12px}
+#tu-edicao .te-alerta{background:#ffb5a6;color:#331b26}
+#tu-edicao button:hover:enabled{filter:brightness(1.15)}
+#tu-edicao .te-retorno{font-size:.91rem;color:#a9dbed;margin:12px 0 4px}
+#tu-edicao .te-erro{color:#ffbba7}
+#tu-edicao [data-ui=conectar]{background:#274c56;color:#ccfff1}
+#tu-edicao h3{font-size:1.025rem;margin:14px 0 8px;outline:none}
+#tu-edicao ol{max-height:39dvh;overflow:auto;overscroll-behavior:contain;background:#091626a6;padding:0 14px 0 38px;margin:0;border-radius:12px}
+#tu-edicao li{padding:10px 3px;line-height:1.45;white-space:pre-wrap}
+#tu-edicao li::marker{color:#8fead8}
+#tu-edicao li+li{border-top:1px solid #a5fff01f}
+@media(pointer:coarse){#tu-edicao button{min-height:42px}}

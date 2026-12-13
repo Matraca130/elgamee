@@ -60,23 +60,25 @@ export async function leerRespuesta(stream,parcial){
 }
 
 // Reutiliza a conta e o modelo escolhidos pelo usuário no painel de conversa.
-async function modeloActivo(conta,signal){
+async function modeloActivo(conta,signal,tutor=false){
  const {models}=await pedir('modelos',{cuenta:conta},signal);
- if(!models?.length)throw Object.assign(Error('Sua conta não ofereceu um modelo compatível.'),{conectar:true});
+ if(!models?.length)throw Object.assign(Error(tutor?'Tu cuenta no ofreció un modelo compatible. Revisá los permisos de tu plan.':'Sua conta não ofereceu um modelo compatível.'),{conectar:true});
  let preferido;
  try{preferido=localStorage.getItem('atlas-modelo-'+conta)}catch{}
  return models.find(m=>m.slug===preferido)||models[0];
 }
 export const prepararRevisaoPlano=signal=>prepararPlano(signal,true);
-export const prepararConsultaPlano=signal=>prepararPlano(signal,false);
-async function prepararPlano(signal,revisao){
+export const prepararConsultaPlano=(signal,{tutor=false}={})=>prepararPlano(signal,false,tutor);
+async function prepararPlano(signal,revisao,modoTutor=false){
  const state=await pedir('estado',{},signal);
  if(!state.enabled||state.welcome||!state.active){
-  throw Object.assign(Error('Conecte o seu plano e confirme o aviso de uso para consultar o ChatGPT.'),{conectar:true});
+  throw Object.assign(Error(modoTutor?'Conectá tu plan y aceptá el aviso de uso para consultar a ChatGPT.':'Conecte o seu plano e confirme o aviso de uso para consultar o ChatGPT.'),{conectar:true});
  }
- const conta=state.active,modelo=await modeloActivo(conta,signal);
- const consultar=async({pergunta,contexto,anterior='',signal,parcial=()=>{}})=>{
-  const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,anterior:revisao?'':anterior,revisao},signal);
+ const conta=state.active,modelo=await modeloActivo(conta,signal,modoTutor);
+ const consultar=async({pergunta,contexto,anterior='',tutor=modoTutor,acao,signal,parcial=()=>{}})=>{
+  const editar=!revisao&&acao==='editar';
+  const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,
+   anterior:revisao||editar?'':anterior,revisao,acao:editar?'editar':undefined,tutor:tutor&&!revisao?true:undefined},signal);
   return leerRespuesta(res.body,parcial);
  };
  consultar.modelo=modelo.label&&modelo.label!==modelo.slug?modelo.label+' ('+modelo.slug+')':modelo.slug;
