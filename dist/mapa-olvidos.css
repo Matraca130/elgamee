@@ -1,0 +1,125 @@
+/* El marcador dorado pertenece a Memória. El signo coral marca un olvido. */
+#miss-open{
+ border:1px solid #5a394b;background:#281f30;color:#ffadba;min-height:40px;
+ gap:7px;padding:8px 12px;margin-left:4px
+}
+#miss-open[aria-expanded=true],#miss-open:hover{background:#492536;border-color:#ee8195;color:#ffe1e6}
+#miss-open svg{width:18px;height:18px}
+#miss-count,#miss-total{border-radius:12px;min-width:21px;padding:2px 6px;font-size:.8125rem;font-weight:700;line-height:1.35}
+#miss-count{color:#2f1320;background:#ff9aac}
+.node .miss-node{
+ position:absolute;z-index:1;min-width:0;min-height:0;width:28px;height:28px;
+ border-radius:50%;color:#eea7b7;background:#201d31;padding:4px;transform:translateY(-50%);
+ top:-2px;right:4px;transition:color .15s,background .15s
+}
+.node .miss-node svg{height:20px;width:20px}
+.node .miss-node:is(:hover,:focus-visible){color:white;background:#8b3f54}
+.node .miss-node[aria-pressed=true]{
+ color:#321220;background:#ff98a9;box-shadow:0 0 0 2px #390e21,0 0 14px #ff5b8a85
+}
+.node .miss-node[aria-pressed=true] svg{stroke-width:2.35}
+.miss-node.has-details:after{
+ content:"";position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;
+ background:#ff849b;border:2px solid #251527;border-radius:50%
+}
+#board :is(.center,.branch) .flag{right:35px;top:-2px}
+/* Reserve a faixa dos dois botões na ponta da folha. A ligação continua
+   saindo do centro da bifurcação, sempre do lado oposto aos controles. */
+#board .leaf:not(:has(.fold)){width:max-content;max-width:280px}
+#board .leaf:not(:has(.fold)).left{padding-left:66px}
+#board .leaf:not(:has(.fold)).right{padding-right:66px}
+#board .leaf:not(:has(.fold)).left .miss-node{left:31px;right:auto;top:50%}
+#board .leaf:not(:has(.fold)).right .miss-node{right:31px;top:50%}
+#board .leaf:not(:has(.fold)).left .flag{left:0;right:auto}
+#board .leaf:not(:has(.fold)).right .flag{right:0}
+#board .leaf:has(.fold) .miss-node{right:50%;top:-2px}
+#board .leaf:has(.fold) .flag{left:50%;right:auto;top:-2px}
+#board.compact .leaf:not(:has(.fold)){max-width:195px;padding:3px 50px 3px 0}
+#board.compact .leaf:not(:has(.fold)) strong{padding:0}
+#board.compact .leaf:not(:has(.fold)) .miss-node{left:auto;right:21px;top:50%}
+#board.compact .leaf:not(:has(.fold)) .flag{left:auto;right:-8px}
+#board.compact .leaf.nested.left:not(:has(.fold)){padding:3px 0 3px 50px}
+#board.compact .leaf.nested.left:not(:has(.fold)) .miss-node{right:auto;left:21px}
+#board.compact .leaf.nested.left:not(:has(.fold)) .flag{right:auto;left:-8px}
+#selection .action-pin,#edit-marks :is(.miss-pin,.miss-cue){
+ color:#ffadba;background:#392535;padding:6px 10px;gap:5px;white-space:nowrap;
+ font-size:.875rem;border-radius:8px
+}
+#selection .action-pin:hover,#edit-marks :is(.miss-pin,.miss-cue):hover{background:#583044;color:white}
+#selection .action-pin[aria-pressed=true],#edit-marks [aria-pressed=true]{background:#ffa2b0;color:#35121e}
+#selection{max-width:calc(100% - 12px);flex-wrap:wrap;justify-content:center}
+#edit-marks{margin:11px 0;padding:10px;border:1px solid #443044;border-radius:12px}
+#edit-marks summary{cursor:pointer;color:#efb0c1;font-size:.875rem;padding:6px 0 2px}
+#edit-marks .miss-cue{white-space:normal}
+#edit-marks .miss-cues{max-height:160px;overflow:auto}
+#recall.review-misses .rec-head>i{color:#b42a4c}
+#recall.review-misses .rec-head>i svg{fill:none}
+#miss-tools{flex:none;min-height:0;background:#fffbfc;border-bottom:1px solid #f1dfe5;padding:12px 16px}
+#miss-target{overflow:auto;max-height:min(29dvh,240px);scrollbar-width:thin;scrollbar-color:#e9c4cc transparent}
+.miss-topic{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.miss-topic strong{min-width:0;font-size:1rem;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#recall .miss-pin,#recall #pin-speech,#recall .miss-cue{
+ display:flex;color:#a62b4b;background:#fff0f2;border:1px solid #f4c9d4;
+ flex:none;font-size:.875rem;gap:6px;line-height:1.25;min-height:36px;padding:6px 9px
+}
+#recall #miss-target summary{color:#5a4d60;font-weight:550;padding:9px 0 4px}
+#recall .miss-cue{color:#49536a;border-color:#e2dfe9;background:white}
+#recall .miss-cue svg{color:#bd4761}
+.miss-cues{display:flex;flex-wrap:wrap;gap:5px;padding:3px 0}
+.miss-cue{max-width:100%;overflow-wrap:anywhere;text-align:left}
+#recall #miss-target button[aria-pressed=true],#recall #miss-target button[aria-pressed=true] svg{
+ background:#a7294c;color:white;border-color:#a7294c
+}
+#recall #miss-target button:hover:enabled,#recall #pin-speech:hover:enabled{background:#ffe0e7;color:#952440}
+#recall #miss-target button:hover:enabled svg{background:transparent;color:inherit}
+#recall #miss-form{display:flex;margin-top:9px;gap:6px}
+#recall #miss-text{flex:1;min-width:0;background:white;border:1px solid #e0d7e0;color:var(--ink);padding:8px 10px}
+#recall #miss-form button{background:#a7294c;color:#fff}
+#recall #miss-form button:hover{background:#881838}
+#recall #pin-speech{margin-top:6px}
+#olvidos{display:flex;min-height:0;flex-direction:column;flex:1}
+#olvidos h2{display:flex;align-items:center;gap:8px;font-size:1rem;margin:14px 17px 5px}
+#miss-total{background:#ffe3e9;color:#952440;text-align:center}
+#miss-empty{margin:8px 17px;line-height:1.5;color:var(--sub);overflow:auto}
+#miss-list{list-style:none;overflow:auto;scrollbar-width:thin;padding:0 12px 14px;margin:0}
+.miss-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--rule)}
+#recall .miss-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;align-items:flex-start;
+ text-align:left;overflow-wrap:anywhere;color:var(--ink);font-size:1rem}
+.miss-name strong{font-weight:600}
+.miss-name small{color:var(--sub);font-size:.84rem}
+#recall .miss-done{color:#137962;background:#ebfaf4;min-height:38px;min-width:38px}
+#recall .miss-done:hover:enabled{color:#09624e;background:#cef3e6}
+@container map (max-width:402px){
+ #selection{gap:0;padding:3px}
+ #selection button{min-width:28px;padding:5px}
+ #selection .action-pin{padding-inline:6px}
+}
+@container map (max-width:345px){
+ #selection .action-pin{flex-basis:100%}
+}
+@media(max-width:1410px){#saved span,header .optional{display:none}}
+@media(max-width:1170px){header .ai span{display:none}}
+@media(max-width:1000px){header .brand strong{display:none}}
+@media(max-width:820px){
+ #miss-open{min-width:33px;height:35px;min-height:34px;padding:5px;gap:3px}
+ #miss-open span{display:none}
+ #miss-count{min-width:15px;padding:1px 4px}
+}
+@media(max-width:720px){
+ #miss-tools{padding:7px 12px}
+ #miss-target{max-height:min(14dvh,120px)}
+ #recall #miss-form{margin-top:5px}
+ #recall #miss-text{padding-block:5px}
+ #olvidos h2{margin:7px 14px 3px}
+}
+@media(max-width:550px){header h1,header .hair{display:none}}
+@media(max-width:460px){header:has(.timing) #saved,header:has(.timing) .brand{display:none}}
+@media(max-width:385px){header .brand{display:none}header{padding-inline:4px}header button{padding-inline:4px;min-width:28px}}
+@media(max-width:720px) and (max-height:560px){
+ #recall.review-misses .rec-head{position:static}
+ #recall.review-misses .rec-head strong{display:block}
+ #recall:has(#miss-tools:not([hidden])){overflow:auto;display:block}
+ #recall:has(#miss-tools:not([hidden])) #rec-resize{position:sticky;top:0}
+ #miss-target{max-height:none}
+ #olvidos{overflow:visible}
+}

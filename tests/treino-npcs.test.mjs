@@ -25,11 +25,11 @@ test('o macrófago solta a onda após a preparação, alterna para o campo e per
   const bosses={lungs:{rank:3,speed:53,wave:125,pressure:{duration:2.6,speedFactor:.74}}};
   const m=criar('macrofago',{bosses});
   m.usar();avancar(m,45);assert.equal(m.s.total,0);
-  m.esquivar({x:-1,y:0});avancar(m,220);assert.equal(m.s.total,0);
+  m.esquivar({x:-1,y:0});avancar(m,220);assert.equal(m.s.total,0);assert.equal(m.s.tipoSoltura,null);
   m.reiniciar();m.usar();avancar(m,51);
-  assert.equal(m.s.alvos[0].hp,41);assert.equal(m.s.ondas,1);
+  assert.equal(m.s.alvos[0].hp,41);assert.equal(m.s.ondas,1);assert.equal(m.s.tipoSoltura,'pulso');
   avancar(m,190);m.usar();avancar(m,51);
-  assert.equal(m.s.ondas,2);assert.equal(m.s.campos[0].fator,.74);assert.ok(m.s.alvos[0].lento);
+  assert.equal(m.s.ondas,2);assert.equal(m.s.tipoSoltura,'campo');assert.equal(m.s.campos[0].fator,.74);assert.ok(m.s.alvos[0].lento);
   assert.equal(m.s.alvos[0].hp,41);avancar(m,158);assert.equal(m.s.campos.length,0);
 });
 

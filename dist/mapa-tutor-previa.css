@@ -1,0 +1,39 @@
+/* Selección en el mapa y en la tarjeta compacta. */
+#board .node.tu-alvo:not(.selected,.center,.draft) .title-text{
+ background:#60dec622;border-radius:5px;box-shadow:0 0 0 3px #60dec622
+}
+#board:not(.hand,.linking,.dragging,.multi) .node.tu-alvo.selected .title-text{cursor:text}
+#tutor-mapa .tu-rotulo{
+ color:#a0ebdc;font-weight:620;font-size:13px;line-height:1.45;margin:2px 0 6px
+}
+#tutor-mapa .tu-idea p{margin:0 0 6px;font-size:12.5px;line-height:1.35;color:#deebf6}
+#tutor-mapa .tu-decision{
+ display:flex;gap:4px;position:sticky;bottom:0;align-items:center;
+ padding:4px 0 1px;background:#182139;border-radius:12px;z-index:1
+}
+#tutor-mapa .tu-decision button{min-height:40px;font-size:14px;padding-inline:3px}
+#tutor-mapa .tu-omitir{color:#dae4fc;padding-inline:4px}
+#tutor-mapa .tu-incorporar{flex:1;color:#102534;background:#9aedda;font-weight:650}
+#tutor-mapa .tu-incorporar:is(:hover,:focus-visible):enabled{background:#bcffea;color:#142738}
+#tutor-mapa .tu-incorporar:disabled{background:#2b3b50;color:#bccadd;cursor:default}
+#tutor-mapa .tu-arbol{max-height:min(180px,30dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#tutor-mapa .tu-arbol .tu-borrador{min-height:36px;flex:none;font-size:14px;max-width:calc(100% - var(--sangria,9px))}
+:is(#tutor-mapa,#tu-proyeccion) .tu-borrador svg{flex:none;width:15px;height:15px}
+:is(#tutor-mapa,#tu-proyeccion) .tu-borrador[aria-pressed=true] svg+svg,
+:is(#tutor-mapa,#tu-proyeccion) .tu-borrador[aria-pressed=false] svg:first-child{display:none}
+:is(#tutor-mapa,#tu-proyeccion) .tu-borrador[aria-pressed=false]{
+ background:#182537;color:#c8d5e7;border-color:#8296b4;box-shadow:none
+}
+:is(#tutor-mapa,#tu-proyeccion) .tu-borrador:focus-visible{outline:2px solid #fbf2be;outline-offset:-3px}
+body[data-luz=claro] #tu-proyeccion .tu-borrador[aria-pressed=false]{color:#3a5164;background:#eff4ff;border-color:#667f9e}
+@media(pointer:coarse){
+ #tutor-mapa .tu-decision button,#tutor-mapa .tu-arbol .tu-borrador{min-height:44px}
+}
+
+#tutor-mapa .tu-guardar-pregunta{
+ width:calc(100% - 12px);margin:0 6px 6px;border:1px dashed #6fb5ac;
+ font-size:14px;min-height:34px;color:#aff3df;gap:6px
+}
+#tutor-mapa.tu-sinal .tu-guardar-pregunta{display:none}
+#tu-proyeccion button.tu-borrador span{min-width:0;overflow-wrap:anywhere}
+#tu-proyeccion button.tu-pregunta span{-webkit-line-clamp:4}

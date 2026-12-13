@@ -1,0 +1,14 @@
+interface:
+  display_name: Animar o elenco do Atlas Viral
+  short_description: Anime formas e habilidades e confira a fluidez na arena.
+  default_prompt: Use $animar-elenco-atlas para animar a forma escolhida e testar
+    suas habilidades no treino do Atlas Viral.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

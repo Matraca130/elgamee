@@ -1,9 +1,15 @@
 [
   {
+    "tema": "tisulares",
+    "busca": ["tisulares", "trichinella", "triquinela", "tênia", "taenia solium", "echinococcus", "cisto hidático", "vesículas-filhas", "proglotes", "punho de fibra"],
+    "resumo": "Três formas jogáveis com nove tomadas, treino e evolução por rodada.",
+    "arquivos": ["docs/decisoes/combate-e-direcao-visual.md", "art/elenco/personagens/trichinella/README.md", "art/elenco/personagens/taenia/README.md", "art/elenco/personagens/echinococcus/README.md", "dist/tisulares.html", "dist/tisulares/demonstracao.js", "art/elenco/tisulares/renderizar.mjs"]
+  },
+  {
     "tema": "elenco",
-    "busca": ["remodelagem", "remodelação", "elenco", "ossito", "oocisto combinável", "olho laser", "asas", "proteína em volta", "manto", "avatar gato", "pranchas", "mascotes", "morfologia combinável", "morfologia modular"],
+    "busca": ["acervo visual", "ficha visual", "modelo 3D", "animações 3D", "Método de Auli", "Auli", "sprites 2D", "quadros intermediários", "remodelagem", "remodelação", "elenco", "ossito", "oocisto combinável", "olho laser", "asas", "proteína em volta", "manto", "avatar gato", "pranchas", "mascotes", "morfologia combinável", "morfologia modular"],
     "resumo": "O mesmo estágio aceita combinações de traços. Oito pranchas cobrem protagonistas, defesas, chefes, ameaças e auxiliares.",
-    "arquivos": ["docs/decisoes/produzir-animacoes-do-elenco.md", "dist/estudio-elenco.html", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/arte/elenco/index.html", "docs/decisoes/previa-ovo-e-antenas.md", "docs/decisoes/caminhos-da-morfologia.md", "AGENTS.md"]
+    "arquivos": ["art/elenco/personagens/README.md", "docs/decisoes/sprites-2d-do-elenco.md", "docs/decisoes/produzir-animacoes-do-elenco.md", "dist/estudio-elenco.html", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/arte/elenco/index.html", "docs/decisoes/previa-ovo-e-antenas.md", "docs/decisoes/caminhos-da-morfologia.md", "AGENTS.md"]
   },
   {
     "tema": "chagasico",
@@ -31,9 +37,9 @@
   },
   {
     "tema": "personagens",
-    "busca": ["personagem", "personaje", "personajes", "treino livre", "testar personagens", "testar habilidades", "jogar com o gato", "andar", "passada", "locomoção", "caminhar", "patas", "recuo", "virada", "giro do tronco", "olho laser", "encaixe de habilidades", "habilidades combinadas", "criação de personagens", "crear personajes", "animação", "animación", "arte articulada", "estúdio"],
+    "busca": ["personagem", "personaje", "personajes", "treino livre", "testar personagens", "testar habilidades", "jogar com o gato", "andar", "passada", "locomoção", "caminhar", "patas", "recuo", "virada", "animar-elenco-atlas", "revisão do elenco", "outro work", "giro do tronco", "olho laser", "encaixe de habilidades", "habilidades combinadas", "criação de personagens", "crear personajes", "animação", "animación", "arte articulada", "estúdio"],
     "resumo": "Escolha livre de personagem e habilidade para conferir os controles e os golpes na arena, além das poses no estúdio.",
-    "arquivos": ["docs/decisoes/teste-livre-de-personagens.md", "docs/decisoes/produzir-animacoes-do-elenco.md", "dist/locomocao.js", "dist/gato-passada.js", "dist/arte-oocisto.js", "dist/testar-personagem.js", "dist/elenco-personagens.js", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/decisoes/criacao-de-personagens.md", "docs/prototipo-influenza.md", "dist/personagem-2d.js", "dist/influenza-2d.js", "dist/arte-toxocara.js"]
+    "arquivos": ["art/elenco/personagens/README.md", "art/elenco/personagens/MODELO.md", "docs/contexto/revisao-da-animacao.md", ".agents/skills/animar-elenco-atlas/SKILL.md", "docs/decisoes/teste-livre-de-personagens.md", "docs/decisoes/produzir-animacoes-do-elenco.md", "dist/locomocao.js", "dist/gato-passada.js", "dist/arte-oocisto.js", "dist/testar-personagem.js", "dist/elenco-personagens.js", "docs/decisoes/morfologia-combinavel-e-elenco.md", "docs/decisoes/criacao-de-personagens.md", "docs/prototipo-influenza.md", "dist/personagem-2d.js", "dist/influenza-2d.js", "dist/arte-toxocara.js"]
   },
   {
     "tema": "parasitos",
@@ -49,9 +55,9 @@
   },
   {
     "tema": "combate",
-    "busca": ["controles", "mira", "ataque", "dash", "super", "raridade", "patogenia", "eco inflamatório", "replicação", "replicación", "ecos", "aliados"],
-    "resumo": "Disparos, defesas, fusões e aliados temporários.",
-    "arquivos": ["AGENTS.md", "dist/controles-arena.js", "dist/jogo.js", "dist/replicacao.js", "dist/arte-jogo.js", "dist/arte-defesas.js"]
+    "busca": ["controles", "mira", "ataque", "dash", "super", "raridade", "patogenia", "eco inflamatório", "replicação", "replicación", "ecos", "aliados", "binding of isaac", "hollow knight", "sinergia", "direção visual", "tisulares"],
+    "resumo": "Combinações do ataque, controle e leitura do impacto. Disparos, defesas, fusões e aliados temporários.",
+    "arquivos": ["docs/decisoes/combate-e-direcao-visual.md", "AGENTS.md", "dist/controles-arena.js", "dist/jogo.js", "dist/replicacao.js", "dist/arte-jogo.js", "dist/arte-defesas.js"]
   },
   {
     "tema": "perguntas",

@@ -49,7 +49,8 @@ button:disabled { cursor: default; opacity: .62; }
 .back { justify-self: start; color: var(--muted); font-weight: 700; text-decoration: none; }
 .back:hover { color: var(--ink); text-decoration: underline; }
 .mark { color: var(--gold); font-size: clamp(1.15rem, 3vw, 1.55rem); letter-spacing: -.045em; }
-#pause { justify-self: end; }
+.topbar-actions { display: flex; justify-self: end; gap: .35rem; }
+.topbar-actions button[data-tela-cheia] { padding-inline: 0; }
 
 .game {
   width: min(1110px, calc(100% - 26px), max(510px, calc((100svh - 162px) * 1.5)));
@@ -138,11 +139,13 @@ h2 { font-size: clamp(1.6rem, 5vw, 2rem); }
 .screen-body .selected.correct { border-color: var(--green); }
 .screen-footer { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
 .screen-footer a { color: var(--muted); font-size: .9rem; }
+dialog > button[data-tela-cheia] { margin-top: .75rem; }
 .reward { color: #e7befa; font-weight: 760; }
 
 @media (max-width: 680px) {
   .game { width: calc(100% - 20px); }
   .topbar { padding: .55rem .7rem; }
+  .topbar { grid-template-columns: minmax(0,1fr) auto auto; gap: .45rem; }
   .hud { display: grid; grid-template-columns: 1fr auto; gap: .22rem .5rem; margin-bottom: .55rem; }
   .objective { grid-column: 1 / -1; grid-row: 2; text-align: left; font-size: .93rem; }
   .visits { grid-column: 2; grid-row: 1; font-size: .9rem; }
@@ -162,6 +165,25 @@ h2 { font-size: clamp(1.6rem, 5vw, 2rem); }
   object-fit: contain;
   background: #251920;
 }
+
+html[data-tela-cheia-ativa] body {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+}
+html[data-tela-cheia-ativa] .game {
+  width: min(1140px,calc(100% - 26px));
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr) auto;
+}
+html[data-tela-cheia-ativa] .arena-viewport {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+html[data-tela-cheia-ativa] .arena { width: min(100%,150cqh); }
 
 .ranch-training { min-height: auto; }
 .ranch-training .topbar { display: none; }

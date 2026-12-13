@@ -1,5 +1,8 @@
+import { desenharOocistoAuli, permiteOocistoAuli, pontoTiroNormalOocisto } from './oocisto-auli-vistas.js';
+import { desenharBocaTiroNormalOocisto, desenharPeloteOocisto, instanteTiroNormalOocisto } from './oocisto-gesto-tiro.js';
 import { desenharPassadaGato, olharGato, pontoDirecionalGato, usarPassadaGato } from './gato-passada.js';
 import { desenharAdaptacao } from './arte-toxocara.js';
+import { desenharPinturaComOlhos, pontoOlhoNoRecorte } from './olhos-do-elenco.js';
 
 export const oocistoAtlas = new Image();
 oocistoAtlas.src = new URL('./toxoplasmose-formas.webp', import.meta.url).href;
@@ -8,11 +11,11 @@ const neutra = { x: 0, y: 0, giro: 0, sx: 1, sy: 1, guarda: 0, luz: 0, piscar: 0
 const quadroPose = (tempo, pose = {}) => ({ ...neutra, ...pose, tempo });
 const repouso = quadroPose(0);
 const detalhesFormas = [
-  { olho: [12.5, -4.1], casca: '#45685a' },
-  { olho: [15.2, -8.3], casca: '#6a7449' },
-  { olho: [13.8, -7.4], casca: '#6d7146' }
-];
-const soltura = .18;
+  { arte: '02-1', casca: '#45685a' },
+  { arte: '01-1', casca: '#6a7449' },
+  { arte: '01-4', casca: '#6d7146' }
+].map(forma => ({ ...forma, olho: pontoOlhoNoRecorte(forma.arte, 47, 52) }));
+const soltura = instanteTiroNormalOocisto;
 export const poseSolturaOocisto = quadroPose(soltura, { x: 4.6, y: -1.35, giro: .125, sx: 1.14, sy: .87, guarda: 1, luz: .68 });
 export const duracaoMutacao = .64;
 
@@ -31,24 +34,36 @@ function elipse(ctx, x, y, rx, ry, cor, giro = 0) {
   ctx.fill();
 }
 
-function corpo(ctx, pose, nivel) {
-  const { olho: [x, y], casca } = detalhesFormas[nivel];
-  const id = ['02-1', '01-1', '01-4'][nivel];
-  if (!globalThis.AtlasElenco?.desenhar(ctx, id, 0, 0, 47, 52) && !quadro(ctx, nivel, 0, 0, 59)) {
+function corpo(ctx, pose, nivel, aparencia = {}) {
+  if (permiteOocistoAuli(aparencia) && desenharOocistoAuli(ctx, nivel, aparencia.locomocao, undefined, aparencia.dash)) return;
+  const { arte, olho: [x, y], casca } = detalhesFormas[nivel];
+  if (!desenharPintura(ctx, arte, 47, 52, null, pose, aparencia) &&
+      ((aparencia.laser || aparencia.dash) || !quadro(ctx, nivel, 0, 0, 59))) {
     elipse(ctx, 0, 0, 24, 27, '#352d30', .55);
     elipse(ctx, 0, 0, 20.5, 24, nivel ? '#b78b42' : casca, .55);
-    elipse(ctx, x, y, 4.8, 2.8, '#ffe586', .25);
+    if (aparencia.laser || aparencia.dash) olhoEquipado(ctx, pose, aparencia, [x, y]);
+    else elipse(ctx, x, y, 4.8, 2.8, '#ffe586', .25);
   }
   if (pose.piscar > .15) {
     elipse(ctx, x, y + 1, 4.7, pose.piscar * 2.8, casca, .24);
   }
 }
 
-function crescente(ctx, pose) {
+// O centro da lâmina é também a origem do projétil no evento disparo.
+export function pontoCrescente(pose, loc, direcional = false) {
+  const avanco = pose.guarda * (pose.guarda < 0 ? 8 : 4);
+  const altura = 3 * Math.max(0, pose.guarda);
+  if (!direcional) return [24 + avanco, -1 - altura];
+  const [x,y] = pontoDirecionalGato('disparo', loc);
+  const [fx,fy] = olharGato(loc);
+  return [x + fx * (loc.lado ?? 1) * avanco, y + fy * avanco - altura];
+}
+
+function crescente(ctx, pose, ponto = pontoCrescente(pose), angulo = 0) {
   ctx.save();
   const { guarda } = pose;
-  ctx.translate(24 + guarda * (guarda < 0 ? 8 : 4), -1 - 3 * Math.max(0, guarda));
-  ctx.rotate(-.22 + guarda * .46);
+  ctx.translate(...ponto);
+  ctx.rotate(angulo - .22 + guarda * .46);
   if (pose.luz > 0) {
     elipse(ctx, 0, 0, 14, 12, 'rgba(255,214,118,' + pose.luz * .35 + ')');
   }
@@ -271,19 +286,17 @@ export const modeloOocisto = {
   desenharCamadas(ctx, pose, aparencia) {
     const { nivelMorfologia = 0, adaptacao, mudanca, flash = 0, crescente: equipado, encaixe = 0 } = aparencia;
     if (aparencia.dash) asas(ctx, pose, aparencia.novoTraco === 'dash' ? aparencia.montagem : 1);
-    if (mudanca) {
-      corpo(ctx, pose, mudanca.de);
-      ctx.save();
-      ctx.globalAlpha *= mudanca.t;
-      corpo(ctx, pose, nivelMorfologia);
-      ctx.restore();
-    } else {
-      corpo(ctx, pose, nivelMorfologia);
-    }
+    // Na metade da troca o brilho da muda cobre a passagem para a próxima
+    // casca. Até lá há um único rosto, sem uma segunda íris semitransparente.
+    const aro = mudanca && mudanca.t < .5 ? mudanca.de : nivelMorfologia;
+    corpo(ctx, pose, aro, aparencia);
     desenharAdaptacao(ctx, adaptacao);
     desenharTracos(ctx, aparencia, pose);
-    olhoEquipado(ctx, pose, aparencia, detalhesFormas[nivelMorfologia].olho);
-    if (pose.luz > 0 && !equipado && !aparencia.laser) {
+    if (pose.tiroNormal && !equipado && !aparencia.laser) {
+      const loc=aparencia.locomocao;
+      const angulo=Math.atan2(loc?.olharY??0,Math.abs(loc?.olharX??1))-pose.giro-(loc?.olharY??0)*.17;
+      desenharBocaTiroNormalOocisto(ctx,pose.tiroNormal,pontoTiroNormalOocisto(loc),loc?.reduzido,angulo);
+    } else if (pose.luz > 0 && !equipado && !aparencia.laser) {
       elipse(ctx, 22, -4, 5 + pose.luz * 2, 3 + pose.luz * 1.5, 'rgba(218,255,217,' + pose.luz * .6 + ')');
     }
     if (equipado) crescente(ctx, { ...pose, luz: Math.max(encaixe, pose.luz) });
@@ -318,7 +331,8 @@ export function desenharTrilhaOocisto(ctx, x, y, fx, fy) {
   ctx.restore();
 }
 
-export function desenharDisparoOocisto(ctx, tiro, reduzir) {
+export function desenharDisparoOocisto(ctx, tiro, reduzir, auli = false) {
+  if (auli && !tiro.dourado) return desenharPeloteOocisto(ctx, tiro, reduzir);
   const { x, y, dx, dy, dourado } = tiro;
   ctx.save();
   ctx.translate(x, y);
@@ -410,7 +424,7 @@ export function poseMetamorfoseGato(segundos) {
   return poseGato(segundos, { y: 2 * impulso, sx: 1 + .055 * impulso, sy: 1 - .08 * impulso });
 }
 
-function gatoReserva(ctx, final) {
+function gatoReserva(ctx, final, pose, aparencia) {
   const escuro = '#173c38';
   ctx.strokeStyle = escuro;
   ctx.lineWidth = 4;
@@ -421,17 +435,21 @@ function gatoReserva(ctx, final) {
   elipse(ctx,-5,6,16,9,'#568065',-.18);
   poligono(ctx, [[4,-8],[4,-20],[13,-12],[22,-21],[23,-6],[28,-2],[16,5],[5,3]], escuro);
   if (final) poligono(ctx,[[-19,4],[-24,-7],[-15,-4],[-19,-12],[-4,-5],[6,2]],'#43765e');
-  elipse(ctx,17,-6,3.5,1.6,'#ffd17c');
+  if (aparencia.laser || aparencia.dash) olhoEquipado(ctx, pose, aparencia, [17, -6]);
+  else elipse(ctx,17,-6,3.5,1.6,'#ffd17c');
   elipse(ctx,-8,13,7,2.8,'#c4a060');
   elipse(ctx,13,12,6,2.4,'#d7b476');
 }
 
-function desenharQuadroGato(ctx, id, largura, altura) {
-  const arte = globalThis.AtlasElenco;
-  const recorte = arte?.obter(id);
+function desenharPintura(ctx, id, largura, altura, chao, pose, aparencia) {
+  const recorte = globalThis.AtlasElenco?.obter?.(id);
   if (!recorte) return false;
-  const escala = Math.min(largura / recorte.w, altura / recorte.h);
-  return arte.desenhar(ctx, id, 0, 19 - recorte.h * escala / 2, largura, altura);
+  const { imagem, x, y, w, h } = recorte;
+  const escala = Math.min(largura / w, altura / h);
+  const destinoW = w * escala, destinoH = h * escala;
+  const esquerda = -destinoW / 2, topo = chao == null ? -destinoH / 2 : chao - destinoH;
+  desenharPinturaComOlhos(ctx,[imagem,x,y,w,h],id,esquerda,topo,destinoW,destinoH,pose,aparencia);
+  return true;
 }
 
 const gatoBase = ['02-6','09-3','09-4','09-3'];
@@ -439,28 +457,56 @@ const gatoFinal = ['10-1','10-2','10-3','10-4'];
 const alturasGato = [43,38,33,40];
 const largurasGato = [60,59,70,61];
 
-function mostrarGato(ctx, quadro, final) {
+export function pontoOlhoGato(pose, loc, final) {
+  if (usarPassadaGato(loc, {laser:true})) return pontoDirecionalGato('olho',loc,final);
+  const quadro = Math.round(pose.quadro);
   const id = (final ? gatoFinal : gatoBase)[quadro];
-  if (!desenharQuadroGato(ctx, id, largurasGato[quadro], alturasGato[quadro])) gatoReserva(ctx, final);
+  return pontoOlhoNoRecorte(id,largurasGato[quadro],alturasGato[quadro],19);
 }
 
-function mudarParaGato(ctx, t, final, nivel) {
-  const origem = ['02-1','01-1','09-1'][nivel];
-  const trechos = final
-    ? [origem,'09-2','09-3','10-2','10-1']
-    : [origem,'09-2','09-3','09-4','02-6'];
+function mostrarGato(ctx, quadro, final, pose, aparencia) {
+  const id = (final ? gatoFinal : gatoBase)[quadro];
+  if (!desenharPintura(ctx, id, largurasGato[quadro], alturasGato[quadro], 19, pose, aparencia)) {
+    gatoReserva(ctx, final, pose, aparencia);
+  }
+}
+
+// Encaixes medidos nas pinturas intermediárias com o chão em y=19.
+const posturasDaMuda = {
+  '09-2': { largura:55, altura:40, arma:[23, 0] },
+  '09-3': { largura:59, altura:38, arma:[24, 3] },
+  '09-4': { largura:70, altura:33, arma:[26, 6] },
+  '10-2': { largura:61, altura:38, arma:[28, 6] }
+};
+
+function mudarParaGato(ctx, pose, aparencia) {
+  const {metamorfose:t, ...equipamento} = aparencia;
+  const final = equipamento.gato === 'final';
+  const trechos = [null,'09-2','09-3',final ? '10-2' : '09-4',null];
   const posicao = Math.min(4, Math.max(0,t) * 4.25);
   const atual = Math.floor(posicao);
   const mistura = Math.max(0, (posicao - atual - .64) / .36);
-  const alturas = [37,40,38,final ? 38 : 33,43];
-  const larguras = [52,55,59,final ? 61 : 70,60];
-  if (!desenharQuadroGato(ctx, trechos[atual], larguras[atual], alturas[atual])) {
-    if (atual < 2) corpo(ctx, neutra, nivel); else gatoReserva(ctx, final);
+  function pintar(i) {
+    if (i === 0) {
+      modeloOocisto.desenharCamadas(ctx,pose,equipamento);
+    } else if (i === 4) {
+      modeloGato.desenharCamadas(ctx,pose,equipamento);
+    } else {
+      const id = trechos[i], quadro = posturasDaMuda[id];
+      if (equipamento.dash) asas(ctx,pose);
+      if (!desenharPintura(ctx,id,quadro.largura,quadro.altura,19,pose,equipamento)) {
+        gatoReserva(ctx,final,pose,equipamento);
+      }
+      desenharAdaptacao(ctx,equipamento.adaptacao);
+      desenharTracos(ctx,equipamento,pose);
+      if (equipamento.crescente) crescente(ctx,pose,quadro.arma);
+    }
   }
+  pintar(atual);
   if (mistura > 0 && atual < 4) {
     ctx.save();
     ctx.globalAlpha *= mistura;
-    desenharQuadroGato(ctx, trechos[atual + 1], larguras[atual + 1], alturas[atual + 1]);
+    pintar(atual + 1);
     ctx.restore();
   }
 }
@@ -495,9 +541,9 @@ export const modeloGato = {
   desenharCamadas(ctx, pose, aparencia) {
     const final = aparencia.gato === 'final';
     const loc = aparencia.locomocao;
-    const comPassada = typeof aparencia.metamorfose !== 'number' && usarPassadaGato(loc, aparencia);
-    const [olharX,olharY] = olharGato(loc);
-    let olho = modeloGato.pontos.olho;
+    if (typeof aparencia.metamorfose === 'number') return mudarParaGato(ctx,pose,aparencia);
+    const comPassada = usarPassadaGato(loc, aparencia);
+    const [olharX] = olharGato(loc);
     if (aparencia.dash && comPassada) {
       // Cada raiz fica no mesmo ombro do mundo. A asa distante emerge aos
       // poucos de trás das costas, inclusive quando a cabeça cruza a vertical.
@@ -515,26 +561,16 @@ export const modeloGato = {
         ctx.restore();
       }
     } else if (aparencia.dash) asas(ctx, pose);
-    if (typeof aparencia.metamorfose === 'number') {
-      const t = aparencia.metamorfose, nivel = aparencia.nivelMorfologia ?? 2;
-      mudarParaGato(ctx, t, final, nivel);
-      const inicio = detalhesFormas[nivel].olho;
-      olho = olho.map((fim,i) => inicio[i] + (fim - inicio[i]) * t);
-    } else if (comPassada) {
+    if (comPassada) {
       desenharPassadaGato(ctx, final, loc, pose, aparencia);
-      olho = pontoDirecionalGato('olho',loc,final);
     } else {
-      mostrarGato(ctx, Math.round(pose.quadro), final);
+      mostrarGato(ctx, Math.round(pose.quadro), final, pose, aparencia);
     }
     desenharAdaptacao(ctx, aparencia.adaptacao);
     desenharTracos(ctx, aparencia, pose);
-    const visibilidade = comPassada ? Math.min(1,Math.max(0,(olharY+.91)/.54)) : 1;
-    if (visibilidade > .01) {
-      ctx.save();
-      ctx.globalAlpha *= visibilidade;
-      olhoEquipado(ctx, pose, aparencia, olho);
-      ctx.restore();
+    if (aparencia.crescente) {
+      const angulo = comPassada ? Math.atan2(olharY, olharX * (loc.lado ?? 1)) : 0;
+      crescente(ctx,pose,pontoCrescente(pose,loc,comPassada),angulo);
     }
-    if (aparencia.crescente) crescente(ctx, pose);
   }
 };

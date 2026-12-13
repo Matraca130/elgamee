@@ -6,12 +6,16 @@
   <meta name="description" content="Explore o rancho de Chagasico no Atlas Viral.">
   <title>Chagasico · Rancho ao entardecer</title>
   <link rel="stylesheet" href="./rancho-chagasico.css">
+  <link rel="stylesheet" href="./tela-cheia.css">
 </head>
 <body>
   <header class="topbar">
     <a class="back" href="./index.html">Atlas Viral</a>
     <strong class="mark">Chagasico</strong>
-    <button type="button" id="pause" class="quiet" disabled>Pausa</button>
+    <div class="topbar-actions">
+      <button type="button" class="quiet" data-tela-cheia aria-label="Tela cheia" aria-pressed="false"></button>
+      <button type="button" id="pause" class="quiet" disabled>Pausa</button>
+    </div>
   </header>
   <main class="game">
     <section class="hud" aria-label="Estado da partida">
@@ -23,9 +27,11 @@
       <div class="objective" id="objective">Visite as duas casas</div>
       <div class="visits"><span id="visits-label">Casas</span> <strong id="houses">0 / 2</strong></div>
     </section>
-    <div class="arena">
-      <canvas id="field" width="1200" height="800" tabindex="0" aria-label="Arena de Chagasico" aria-describedby="controls-help"></canvas>
-      <p id="notice" class="notice" role="status" hidden></p>
+    <div class="arena-viewport">
+      <div class="arena">
+        <canvas id="field" width="1200" height="800" tabindex="0" aria-label="Arena de Chagasico" aria-describedby="controls-help" data-tela-cheia-foco></canvas>
+        <p id="notice" class="notice" role="status" hidden></p>
+      </div>
     </div>
     <div class="controls">
       <p id="controls-help"></p>
@@ -41,9 +47,11 @@
       <h1 id="panel-title">Rancho ao entardecer</h1>
       <p id="loading" role="status">Carregando o rancho…</p>
     </div>
+    <button type="button" class="quiet" data-tela-cheia aria-pressed="false">Tela cheia</button>
   </dialog>
   <script defer src="./controles-arena.js"></script>
   <script defer src="./elenco-sprites.js"></script>
+  <script type="module" src="./tela-cheia.js"></script>
   <script type="module" src="./rancho-chagasico.js"></script>
 </body>
 </html>

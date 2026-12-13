@@ -1,6 +1,24 @@
-import { registros } from './elenco-personagens.js';
+import { oocistoAuliCarregado, oocistoAuliPronto } from './oocisto-auli-vistas.js';
+import { modeloOocisto } from './arte-oocisto.js';
+import { registros, tracosCorteMucosa } from './elenco-personagens.js';
+import { evolucoesCorteMucosa } from './corte-mucosa.js';
+import { desenharCorpoCorteMucosa } from './arte-corte-mucosa.js';
+import { formas as formasTisulares, fichas as fichasTisulares } from './tisulares/catalogo.js';
+import { criarMundo as criarMundoTisular } from './tisulares/mundo.js';
+import { modeloOvoTrichuris } from './arte-trichuris.js';
+import { carregarEstilete, desenharEstilete } from "./arte-estilete.js";
+import { BROTO_PADRAO, carregarBrotoB, carregarBrotoVivo, desenharBrotoB, desenhoBrotoVivo } from './broto-piloto.js';
+let pinturaBroto=null,pinturaVivo=null;
+let pinturaEstilete=null;
 
 const personagens = new Map(registros);
+const retratosTisulares = new Map();
+for (const forma of formasTisulares) {
+  personagens.set(forma.id,{id:forma.id,nome:forma.nome,familia:'Tisulares',tipo:'tisular',aparencia:{},forma});
+}
+for(const [id,{nome,capsula}] of tracosCorteMucosa){
+  personagens.set(id,{id,nome,familia:'Uncinárias',tipo:'corte-mucosa',aparencia:{capsula}});
+}
 const oocisto = personagens.get('oocisto');
 personagens.set('oocisto', { ...oocisto, nome: 'Oocisto II' });
 personagens.set('oocisto-i', { ...oocisto, id: 'oocisto-i', nome: 'Oocisto I' });
@@ -24,6 +42,7 @@ const habilidadesRancho = [
 ];
 const padroesChefe = [['alternar','Alternar os dois golpes'],['pulso','Onda ou pulso'],['campo','Campo dourado']];
 const mira = [['manual','Manual'],['auto','Automática']];
+const visualMira = [['alvo','Círculo de alcance · padrão'],['atual','Retículo anterior'],['faixa','Faixa de trajetória · teste']];
 const patentes = [['0','Recruta'],['1','Explorador'],['2','Especialista'],['3','Veterano']];
 const salaNpcs = new Set(['estudo','companheiro','defesa','auxiliar']);
 const tratados = new Map();
@@ -41,19 +60,29 @@ function marca(chave, titulo, ativa = false) {
 function configuracao(ator) {
   const tipo = ator.tipo, id = ator.id;
   let itens = [];
-  if (tipo === 'gato' || tipo === 'oocisto') {
+  if (tipo === 'tisular') {
+    itens = [{chave:'tracos',titulo:'Evoluções equipadas',tipo:'multi',inicial:'',
+      itens:ator.forma.tracos.map(t => [t.id,t.nome])}];
+  } else if (tipo === 'gato' || tipo === 'oocisto') {
     const armas = [[tipo === 'gato' ? 'patada' : 'disparo', tipo === 'gato' ? 'Patada' : 'Disparo do Oocisto'],
       ['laser','Olho laser'],['crescente','Crescente dourado']];
     itens = [select('arma','Ataque equipado',armas,['laser','crescente'].includes(id) ? id : armas[0][0]),
       marca('asas','Asas de impulso · esquiva'),marca('manto','Manto de proteínas · defesa'),
       marca('pulso','Pulso dourado · a cada três disparos')];
+    if(tipo==='oocisto')
+      itens.push(select('oocistoVisual','Comparar o Oocisto', [['auli','Auli · virada e tiro normal'],['atual','Versão anterior']]));
+  } else if (tipo === 'corte-mucosa' && ator.aparencia.capsula) {
+    itens = [{chave:'corteEvolucoes',titulo:'Evoluções do Super',itens:evolucoesCorteMucosa,inicial:'',tipo:'multi'}];
   } else if (tipo === 'influenza') {
     itens = [marca('ha','Hemaglutinina · fortalece o disparo',id !== 'influenza'),
       marca('na','Neuraminidase · pulso no terceiro ataque',id !== 'influenza'),
       marca('ressonancia','Ressonância violeta · combina HA e NA'),
       marca('eco','Eco inflamatório · habilita o Super')];
+    if(id==='influenza')itens.push(select('brotoPiloto','Comparar o Broto', [[BROTO_PADRAO,'Auli · padrão (15% maior)'],['atual','Estilete I anterior'],['b100','Comparativo B · escala original'],['b115','Comparativo B · 15% maior']]));
   } else if (tipo === 'vsr') {
     itens = [marca('confluencia','Confluência · pulso com um eco',id === 'confluencia')];
+  } else if (tipo === 'estudo') {
+    itens = [select('estudoVisual','Comparar animação', [['auli','Auli · virada e ataque'],['anterior','Versão anterior']])];
   } else if (tipo === 'larva') {
     itens = [select('companheiro','Companheiro',[['nenhum','Sem companheiro'],['farejo','Farejador'],['broto','Broto do jardim']])];
   } else if (tipo === 'rancho' && !['senhora','armadilha'].includes(id)) {
@@ -63,7 +92,7 @@ function configuracao(ator) {
   } else if (['macrofago','bronquiolar'].includes(id)) {
     itens = [select('padrao','Sequência de ataque',padroesChefe)];
   }
-  return [...itens,select('mira','Mira',mira)];
+  return [...itens,select('mira','Mira',mira),select('visualMira','Visual da mira',visualMira)];
 }
 
 function valorPermitido(campo, recebido) {
@@ -81,12 +110,18 @@ function resolverOpcoes(campos, params) {
   return v;
 }
 function nomeAcao() {
+  if (ator.tipo === 'tisular') return fichasTisulares[ator.id].acao;
   const acao = {
     taquizoito:'Estocada', 'taquizoito-ii':'Dupla estocada', cisto:'Pulso da casca', celula:'Escudada',
     patrulha:'Contato', vigia:'Onda', traqueia:'Onda', correntes:'Onda',
     macrofago:'Pulso violeta e campo dourado', bronquiolar:'Onda e campo dourado',
     senhora:'Arremesso do chinelo', armadilha:'Estalo de proximidade'
   };
+  if (ator.tipo === 'corte-mucosa' && ator.aparencia.capsula) {
+    if(opcoes.corteEvolucoes?.split(',').includes('formaRubra'))
+      return 'Abra a ferida com Super ou E. Absorva o sangue e, com a carapaça rubra, mire e use Atacar ou J para soltar o arco.';
+    return 'Aproxime-se de um ponto marcado. Toque em Super ou pressione E para abrir a ferida e chegue perto para recuperar vida.';
+  }
   if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
     if (opcoes.arma === 'laser') return 'Mire pela lente e ataque para soltar o feixe.';
     if (opcoes.arma === 'crescente') return 'Mire no alvo e ataque para lançar o Crescente dourado.';
@@ -113,6 +148,10 @@ function nomeAcao() {
   return 'Mire e ataque para testar o disparo. Use a esquiva para reposicionar.';
 }
 function papel(ator) {
+  if (ator.tipo === 'tisular') return fichasTisulares[ator.id].corpo;
+  if (ator.tipo === 'corte-mucosa') return ator.aparencia.capsula?
+    'Traço de boca equipado no Corpo-base. Combine as evoluções do Super e use Testar defesa para experimentar o escudo.':
+    'Corpo-base para comparar a silhueta, a virada e a passada no mesmo jejuno.';
   if (ator.tipo === 'estudo') return 'Forma em estudo. O movimento e o golpe são experimentais e podem ser avaliados nesta sala.';
   if (ator.tipo === 'defesa' || ['senhora','armadilha'].includes(ator.id)) {
     return 'Adversário sob seu controle para experimentar o alcance e o tempo do golpe.';
@@ -167,9 +206,57 @@ function controle(campo) {
 function desenharRetrato() {
   const {width:w,height:h} = ui.retrato, ctx = ui.retrato.getContext('2d');
   ctx.clearRect(0,0,w,h);
+  if (ator?.tipo === 'tisular') {
+    const {forma} = ator;
+    if (!retratosTisulares.has(forma.id)) {
+      retratosTisulares.set(forma.id,criarMundoTisular(forma));
+      forma.carregar().then(() => {if (ator.forma === forma) desenharRetrato();}).catch(() => {});
+    }
+    const m = retratosTisulares.get(forma.id);
+    const fita = forma.id === 'taenia', escala = Math.min(w,h)/(fita ? 112 : 75);
+    ctx.save();ctx.translate(w*(fita ? .78 : .5),h*.54);ctx.scale(escala,escala);
+    ctx.translate(-m.jogador.x,-m.jogador.y);forma.desenhar(ctx,m,m.estado);ctx.restore();
+    return;
+  }
+  if(ator?.tipo==='corte-mucosa'){
+    const escala=Math.min(w,h)/78;
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
+    desenharCorpoCorteMucosa(ctx,{capsula:ator.aparencia.capsula,
+      locomocao:{olharX:.86,olharY:.51,ladoVisual:1},tempo:0,idadeGolpe:ator.aparencia.capsula ? .14 : null});
+    ctx.restore();
+    return;
+  }
+  if(ator?.tipo==='trichuris'){
+    const escala=Math.min(w,h)/82;
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
+    modeloOvoTrichuris.desenharCamadas(ctx,modeloOvoTrichuris.neutra);
+    ctx.restore();
+    return;
+  }
+  if(ator?.tipo==='influenza'){
+    const modo=opcoes?.brotoPiloto;
+    ctx.save();ctx.translate(w/2,h*.61);ctx.scale(w/125,h/125);
+    if(modo==='vivo')desenhoBrotoVivo(ctx,pinturaVivo,null,{});
+    else if(modo==='b100'||modo==='b115')desenharBrotoB(ctx,pinturaBroto,null,{},modo);
+    else desenharEstilete(ctx,pinturaEstilete,ator.aparencia.crista,null,{});
+    ctx.restore();
+    return;
+  }
+  if(ator?.tipo==='oocisto'&&opcoes?.oocistoVisual==='auli'&&opcoes.arma==='disparo'&&oocistoAuliCarregado(opcoes.asas==='1')){
+    const nivel=ator.id==='oocisto-base'?0:ator.id==='oocisto-i'?1:2;
+    const escala=Math.min(w,h)/78;
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(escala,escala);
+    modeloOocisto.desenharCamadas(ctx,modeloOocisto.neutra,{
+      oocistoAuli:true,nivelMorfologia:nivel,dash:opcoes.asas==='1',
+      defesa:opcoes.manto==='1'?'shell':null,pulso:opcoes.pulso==='1'
+    });
+    ctx.restore();
+    return;
+  }
   globalThis.AtlasElenco?.desenhar(ctx,ator.aparencia.celula || fotos[ator.id],w/2,h/2,w-4,h-6);
 }
 function arquivoArena() {
+  if (ator.tipo === 'tisular') return 'tisulares.html';
   if (ator.tipo === 'rancho') return 'rancho-chagasico.html';
   return salaNpcs.has(ator.tipo) ? 'treino-elenco.html' : 'index.html';
 }
@@ -186,7 +273,7 @@ function iniciarArena(focar = false) {
   const url = new URL('./' + arquivoArena(),window.location.href);
   url.searchParams.set('treino',ator.id);
   for (const [chave,valor] of Object.entries(opcoes)) {
-    if (chave === 'companheiro' && valor === 'nenhum') continue;
+    if ((chave === 'companheiro' && valor === 'nenhum') || (chave === 'visualMira' && valor === visualMira[0][0])) continue;
     if (valor !== '') url.searchParams.set(chave,valor);
   }
   const destino = url.href;
@@ -196,18 +283,26 @@ function iniciarArena(focar = false) {
     nomeAtivo = {crescente:'Oocisto com Crescente',laser:'Oocisto com olho laser',disparo:'Oocisto II'}[opcoes.arma];
   }
   ui.nome.textContent = nomeAtivo;
+  desenharRetrato();
   ui.habilidade.textContent = nomeAcao();
   ui.papel.textContent = papel(ator);
   ui.arena.title = 'Arena de treino · ' + nomeAtivo;
   ui.ampliar.href = destino;
-  const idEstudio = registros.has(ator.id) ? ator.id : 'oocisto';
+  const idEstudio = ator.tipo==='corte-mucosa'?'oocisto-base':registros.has(ator.id)?ator.id:'oocisto';
   const estudo = new URL('./estudio-elenco.html',window.location.href);
   estudo.hash = idEstudio;
-  if (idEstudio !== ator.id) estudo.searchParams.set('forma',ator.id);
+  if (idEstudio !== ator.id && ator.tipo!=='corte-mucosa') estudo.searchParams.set('forma',ator.id);
   if (ator.tipo === 'gato' || ator.tipo === 'oocisto') {
     for (const chave of ['arma','asas','manto','pulso']) estudo.searchParams.set(chave,opcoes[chave]);
   }
+  if(opcoes.oocistoVisual)estudo.searchParams.set('oocistoVisual',opcoes.oocistoVisual);
+  if(opcoes.estudoVisual)estudo.searchParams.set('estudoVisual',opcoes.estudoVisual);
   ui.estudio.href = estudo.href;
+  ui.estudio.textContent = ator.tipo==='corte-mucosa'?'Ver Corpo-base no estúdio':'Ver poses no estúdio';
+  if (ator.tipo === 'tisular') {
+    ui.estudio.href = './tisulares.html?modo=demonstracao&forma=' + ator.id;
+    ui.estudio.textContent = 'Comparar as três animações';
+  }
   // Um novo quadro reinicia a partida sem acrescentar as salas anteriores ao histórico do navegador.
   const frame = ui.arena.cloneNode(false);
   frame.removeAttribute('src');
@@ -235,7 +330,8 @@ function selecionar(id, params, navegacao, focar) {
     opcoesPersonagens.sort((a,b) => ordem.indexOf(a.id)-ordem.indexOf(b.id));
   }
   mostrarSelect(ui.personagem,opcoesPersonagens.map(p=>[p.id,p.nome]),ator.id);
-  ui.opcoes.replaceChildren(...campos.map(controle));
+  mostrarSelect(ui['cfg-visualMira'],visualMira,opcoes.visualMira);
+  ui.opcoes.replaceChildren(...campos.filter(c=>c.chave!=='visualMira').map(controle));
   const endereco = enderecoExterno();
   if (navegacao && endereco.href !== location.href) history[navegacao+'State'](null,'',endereco);
   desenharRetrato();
@@ -245,7 +341,7 @@ function lerEndereco(navegacao, focar) {
   const url = new URL(window.location.href);
   selecionar(url.hash.slice(1) || url.searchParams.get('personagem'),url.searchParams,navegacao,focar);
 }
-ui.opcoes.addEventListener('change',({target}) => {
+function alterarOpcao({target}) {
   const campo = campos.find(c => c.chave === target.name);
   if (!campo) return;
   if (campo.tipo === 'select') opcoes[campo.chave] = target.value;
@@ -265,7 +361,9 @@ ui.opcoes.addEventListener('change',({target}) => {
   tratados.set(ator.id,{...opcoes});
   history.replaceState(null,'',enderecoExterno());
   iniciarArena(true);
-});
+}
+ui.opcoes.addEventListener('change',alterarOpcao);
+ui['cfg-visualMira'].addEventListener('change',alterarOpcao);
 document.addEventListener('keydown',() => { entradaPorTeclado = true; },true);
 document.addEventListener('pointerdown',() => { entradaPorTeclado = false; },true);
 ui.personagem.addEventListener('change',() => selecionar(ui.personagem.value,null,'push',true));
@@ -278,3 +376,8 @@ window.addEventListener('hashchange',() => lerEndereco('replace',true));
 mostrarSelect(ui.familia,familias.map(nome=>[nome,nome]),familias[0]);
 lerEndereco('replace',true);
 globalThis.AtlasElenco?.pronto.then(desenharRetrato);
+oocistoAuliPronto.then(desenharRetrato);
+
+carregarEstilete().then(arte=>{pinturaEstilete=arte;if(arte)desenharRetrato();});
+carregarBrotoB().then(arte=>{pinturaBroto=arte;if(arte)desenharRetrato();});
+carregarBrotoVivo().then(arte=>{pinturaVivo=arte;if(arte)desenharRetrato();});

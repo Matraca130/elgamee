@@ -1,0 +1,94 @@
+/* A bolinha fica fora do plano que recebe a escala e da barra personalizável. */
+#ba-botao,#ba-menu{position:fixed;z-index:12;user-select:none;-webkit-user-select:none}
+#ba-botao{
+ width:52px;height:52px;border-radius:50%;padding:0;cursor:grab;
+ background:radial-gradient(ellipse at 35% 12%,#574583 0%,#352b5a 47%,#231e3b 100%);
+ color:#f5f0ff;border:1px solid #b9a6fc;box-shadow:0 0 0 4px #b59afa1f,0 5px 22px #03041585,inset 0 0 0 5px #1b183450;
+}
+#ba-botao:hover,#ba-botao[aria-expanded=true]{background:#51417f;box-shadow:0 0 0 5px #b59afa33,0 4px 16px #070822aa}
+#ba-botao.arrastando{cursor:grabbing;opacity:.84}
+#ba-botao svg{width:24px;height:24px}
+#ba-botao[aria-expanded=false] i,#ba-botao[aria-expanded=true] .ba-pontos{display:none}
+#ba-botao span{position:absolute;min-width:23px;right:-5px;top:-6px;line-height:19px;padding:0 4px;font-size:12px;font-weight:800;border-radius:14px;border:2px solid #192233;background:#8af0d5;color:#0b2a2d}
+#ba-menu{
+ width:min(310px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;
+ border-radius:20px;padding:12px;box-shadow:0 18px 54px #030615aa,0 0 0 1px #070a1988;
+ border:1px solid #474565;background:#171c2dfc;color:#f0efff;
+}
+#ba-menu .ba-topo{display:flex;padding:1px 3px 11px;height:auto;align-items:baseline;justify-content:space-between;gap:6px}
+#ba-menu strong{font-size:1rem;font-weight:680}
+#ba-menu small{color:#b8bdd4;font-size:.76rem;text-align:right;line-height:1.25}
+#ba-menu .ba-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#ba-menu button{display:flex;flex-direction:column;line-height:1.15;background:#252d43;color:#e8ecfa;border-radius:13px;padding:9px 2px;min-height:72px;gap:7px;font-size:.845rem}
+#ba-menu button svg{width:23px;height:23px;color:#c5b8ff}
+#ba-menu [data-ba=unir]{background:#1a4145;color:#c9fff1}
+#ba-menu [data-ba=unir] svg{color:#82f4d5}
+#ba-menu button:enabled:is(:hover,:focus-visible){background:#3a4262;color:white}
+#ba-menu [data-ba=unir]:enabled:is(:hover,:focus-visible){background:#25575a}
+#ba-menu button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ada0ed}
+#ba-area button:focus-visible{outline:3px solid #e3d9ff;outline-offset:1px}
+#tela-painel .ba-ajuste{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 0 0;border-top:1px solid #343956;font-size:.9rem}
+.ba-ajuste label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#ba-exibir{width:18px;height:18px;margin:0;accent-color:#b4a1ff}
+#tela-painel #ba-repor{font-size:.82rem;padding-inline:6px}
+/* O círculo tem a mesma área clicável da palavra. A confirmação não depende de cor. */
+#board.ba-marcando .leaf:not(.multi-elegida,.etapa-mapa){box-shadow:inset 0 0 0 1px #acbce959;background-color:#171f34ab}
+#board.ba-marcando .node:not(.center,.draft)::after{
+ content:'';position:absolute;display:grid;place-items:center;left:-10px;top:-10px;z-index:4;
+ width:22px;min-width:0;height:22px;padding:0;border-radius:50%;box-sizing:border-box;
+ border:2px solid #c2c6e9;box-shadow:0 0 0 2px #13162a;background:#1d2541;color:#0b2c30;
+ font:bold 16px/1 system-ui;pointer-events:auto;cursor:pointer
+}
+#board.ba-marcando .node.multi-elegida:not(.center)::after{content:'✓';background:#84f5d4;border-color:#afffe9}
+#board.ba-marcando.ba-par .node.etapa-mapa::after{display:none}
+#board.ba-marcando .node :is(.flag,.miss-node,.memory-point){visibility:hidden}
+#board.ba-marcando .node:not(.center):hover{outline:2px dashed #c1b3ff;outline-offset:3px}
+#board.ba-marcando .node.multi-elegida:hover{outline:2px solid #84f5d4}
+#multi-bar:not(.ba-multi) .ba-rapida,#multi-bar.ba-multi :is([data-do=delete],[data-do=agrupar]){display:none}
+#multi-bar.ba-multi .ba-rapida{padding-inline:12px}
+#multi-bar.ba-multi #ba-juntar{color:#0c2c2f;background:#92f1d8;font-weight:700}
+#multi-bar.ba-multi #ba-juntar:enabled:hover{background:#c1fff0}
+#multi-bar.g-direto{grid-template-areas:"conta dica limpar sair";padding:7px 10px;width:min(500px,calc(100% - 16px))}
+#multi-bar.g-direto #g-ajuda{white-space:normal;overflow-wrap:anywhere;max-height:3.9em}
+@container map (max-width:510px){
+ #multi-bar.g-direto{grid-template-areas:"conta limpar sair" "dica dica dica";grid-template-columns:1fr auto auto}
+ #multi-bar.ba-multi{gap:3px;padding:5px}
+ #multi-bar.ba-multi output{flex-basis:100%}
+ #multi-bar.ba-multi button{padding-inline:6px;min-height:41px}
+}
+@media (prefers-reduced-motion:no-preference){
+ #ba-menu:not([hidden]){animation:ba-abrir .13s ease-out}
+ @keyframes ba-abrir{from{opacity:0;translate:0 5px}}
+}
+
+#ba-menu [data-ba=essenciais]{
+ grid-column:1/-1;flex-direction:row;justify-content:flex-start;min-height:44px;
+ padding:7px 12px;background:var(--essential-ink);color:var(--essential-text);font-size:.9375rem
+}
+#ba-menu [data-ba=essenciais] svg{width:19px;height:19px;fill:currentColor;color:var(--essential-light)}
+#ba-menu [data-ba=essenciais] b{
+ margin-left:auto;border-radius:12px;padding:2px 7px;background:#221e2d;
+ color:var(--essential-light);font-size:.875rem;line-height:1.4;font-variant-numeric:tabular-nums
+}
+#box:has(#ba-leitura button){width:min(65rem,94vw);padding:0 clamp(14px,3vw,30px) 1.5rem}
+#box:has(#ba-leitura button):not(:has(.ba-ramos section+section)){width:min(36rem,94vw)}
+#box:has(#ba-leitura button) .row{
+ position:sticky;top:0;z-index:1;background:#171c2b;
+ margin:0;padding:.875rem 0 .25rem
+}
+#box:has(#ba-leitura button) h2{font-size:clamp(1.2rem,3vw,1.6rem)}
+#ba-leitura p{margin:0 0 1rem}
+#ba-leitura .ba-ramos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:1rem 2rem}
+#ba-leitura section{border-top:1px solid #3a4053;padding-top:.875rem;min-width:0}
+#ba-leitura h3{
+ margin:0 0 .45rem;font-size:1.0625rem;line-height:1.3;color:#ced4ed;
+ overflow-wrap:anywhere;font-weight:570
+}
+#ba-leitura button{
+ display:block;max-width:100%;font-size:clamp(1.4rem,3vw,1.875rem);font-weight:650;letter-spacing:-.025em;
+ line-height:1.25;min-height:44px;padding:.32rem .55rem;margin-left:-.55rem;text-align:left;
+ color:var(--essential-text);overflow-wrap:anywhere;scroll-margin-top:5rem
+}
+#ba-leitura>button{margin-bottom:1rem;font-size:clamp(1.6rem,3.6vw,2.25rem)}
+#ba-leitura .ba-memoria{color:#88ffef}
+#ba-leitura button:is(:hover,:focus-visible){background:#30384e}

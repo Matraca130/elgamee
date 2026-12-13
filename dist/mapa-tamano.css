@@ -1,0 +1,58 @@
+/* Medir la tipografía en el plano del mapa. La nota, la imagen, los
+   indicadores del grupo y los botones mantienen su tamaño habitual. */
+#board .node.texto-ajustado .title-text{font-size:var(--tam-titulo);line-height:1.25}
+#board:not(.compact) .branch.texto-ampliado:not(.etapa-mapa){max-width:calc(235px * var(--tam-factor))}
+#board:not(.compact) .leaf.texto-ampliado:not(.etapa-mapa):has(.fold){max-width:calc(214px * var(--tam-factor))}
+#board:not(.compact) .leaf.texto-ampliado:not(.etapa-mapa):not(:has(.fold)){max-width:calc(66px + 214px * var(--tam-factor))}
+/* Una etapa conserva su ancho habitual hasta que el título necesite más
+   espacio. El trazado ya reserva el ancho de la etapa mayor en la columna. */
+#board:not(.compact) .node.etapa-mapa.texto-ampliado:is(.leaf,.branch){
+ width:max-content;min-width:250px;max-width:calc(104px + 146px * var(--tam-factor))
+}
+#board.compact .node.etapa-mapa.texto-ampliado:is(.leaf,.branch){
+ width:max-content;min-width:202px;max-width:min(86cqw,calc(86px + 116px * var(--tam-factor)))
+}
+#board .node.texto-ajustado strong{min-width:0;max-width:100%}
+#board .node.texto-ajustado .label{min-width:0}
+
+.tamano-texto{
+ display:inline-flex;flex:none;align-items:stretch;gap:1px;padding:2px;
+ border-radius:9px;background:#10182a;box-shadow:inset 0 0 0 1px #34445d
+}
+#multi-bar.g-ativo #tamano-varias{display:none}
+#tamano-varias{display:flex}
+:is(#selection,#multi-bar) .tamano-texto button{
+ border-radius:7px;min-width:34px;padding:3px 5px;min-height:29px;
+ color:#c5e2ff;background:#20334e;font-size:1rem;font-weight:670;letter-spacing:-.025em
+}
+:is(#selection,#multi-bar) .tamano-texto [data-do=texto-menos]{font-size:.86rem}
+:is(#selection,#multi-bar) .tamano-texto [data-do=texto-normal]{
+ width:51px;font-size:.81rem;background:transparent;font-variant-numeric:tabular-nums;color:#e3ecff;font-weight:600
+}
+:is(#selection,#multi-bar) .tamano-texto button:enabled:is(:hover,:focus-visible){background:#34567e;color:white}
+:is(#selection,#multi-bar) .tamano-texto button:enabled:active{background:#a6ddff;color:#112139}
+:is(#selection,#multi-bar) .tamano-texto [data-do=texto-normal]:disabled{opacity:.85}
+.tamano-estado{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(pointer:coarse){
+ :is(#selection,#multi-bar) .tamano-texto button{min-height:38px;min-width:40px}
+}
+
+/* A mesma estrela aparece na palavra e nas duas formas de seleção. */
+#tamano-varias{gap:5px;align-items:center}
+#multi-bar.ba-multi #tamano-varias .tamano-texto{display:none}
+#atajos-nodo [data-atajo=esencial],:is(#selection,#multi-bar) [data-do=pulse]{
+ color:var(--star,var(--essential-light));background:var(--essential-ink);gap:5px;
+ font-weight:680;font-size:.875rem;white-space:nowrap
+}
+:is(#selection,#multi-bar) [data-do=pulse]{padding-inline:9px}
+#multi-bar [data-do=pulse] svg{width:18px;height:18px}
+#atajos-nodo [data-atajo=esencial].en-memoria[aria-pressed=true]{--star:#48f5db;background:#082f32}
+#atajos-nodo [data-atajo=esencial][aria-pressed=true] svg,#multi-bar [data-do=pulse][aria-pressed=true] svg{fill:currentColor}
+#multi-bar [data-do=pulse][aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--essential-light)}
+#multi-bar [data-do=pulse][aria-pressed=mixed]{outline:1px dashed var(--essential-light);outline-offset:-2px}
+#atajos-nodo [data-atajo=esencial]:is(:hover,:focus-visible),
+:is(#selection,#multi-bar) [data-do=pulse]:is(:hover,:focus-visible){background:var(--star,var(--essential-light));color:#12112a}
+@container map (max-width:510px){
+ #selection [data-do=pulse] span,#multi-bar:not(.ba-multi) [data-do=pulse] span{display:none}
+ :is(#selection,#multi-bar) [data-do=pulse]{min-height:38px;min-width:38px}
+}

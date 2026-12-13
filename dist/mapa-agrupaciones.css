@@ -1,0 +1,136 @@
+.ce-accesos,.ag-filtros,.ag-pie,.ag-sub,.ag-encabezado,.ag-huecos>span,.ag-fin li{display:flex;align-items:center;gap:9px}
+.ce-accesos [data-practicar]{font-size:.86rem;background:#ffcc93;color:#392439;font-weight:740;min-height:32px;padding:5px 12px}
+.ce-accesos [data-practicar]:hover{background:#ffe2c2;color:#291f32}
+.ag-filtros{gap:3px;justify-content:flex-end}
+.ag-filtros button{font-size:.87rem;font-weight:600;gap:6px;padding:6px 10px;border-radius:20px;white-space:nowrap}
+.ag-filtros small{color:#a5afc7;font-size:.78rem;font-weight:500}
+.ag-filtros [aria-pressed=true]{background:#163739;color:#87f3d4}
+.ag-filtros [aria-pressed=true] small{color:#87f3d4}
+.ag-practica{min-height:0;flex:1;display:flex;flex-direction:column;background:radial-gradient(ellipse at 12% 0%,#201e398c,transparent 58%)}
+.ag-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:23px 28px 24px;scrollbar-color:#505875 transparent}
+.ag-ronda{font-size:.8rem;text-transform:uppercase;letter-spacing:.13em;font-weight:760;color:#baabff;margin:0 0 3px}
+.ag-practica h3{margin:0;font-size:1.68rem;line-height:1.25;letter-spacing:-.035em;outline:0}
+.ag-ayuda,.ag-fin p:not(.ag-ronda){margin:4px 0 0;color:#b9c3db;font-size:.94rem}
+.ag-cajas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;margin:18px 0 15px}
+.ag-caja{--tinta:#c9baff;--oscuro:#261f46;--fondo:#292446;--borde:#9780f6;min-width:0;border:1px solid #3b435d;border-radius:17px;background:#191f31;padding:12px 14px 15px;transition:border-color .13s,background .13s}
+.ag-caja:only-child{grid-column:1/-1}
+.ag-caja:nth-child(2){--tinta:#8be9da;--oscuro:#123738;--fondo:#193638;--borde:#62d8c2}
+.ag-caja.activa,.ag-caja.ag-sobre{background:linear-gradient(130deg,var(--fondo),#1a2034);border-color:var(--borde);box-shadow:inset 0 0 0 1px var(--borde)}
+.ag-caja.acierto{border-color:#3b917d}
+.ag-caja.fallo{border-color:#a95770}
+.ag-caja.ag-sobre{box-shadow:inset 0 0 0 3px var(--borde)}
+.ag-encabezado{width:100%;text-align:left;min-height:36px;justify-content:flex-start;line-height:1.28;letter-spacing:-.012em;color:#edf1ff;font-size:1rem;padding:0 0 0 2px}
+.ag-encabezado:enabled:hover{background:transparent;color:var(--tinta)}
+.ag-letra,.ag-cuenta,.ag-tarjeta b{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--tinta);background:#12192a;border-radius:8px;font-weight:710;font-size:.9rem;line-height:1}
+.ag-letra{width:29px;height:29px;background:var(--tinta);color:var(--oscuro)}
+.ag-cuenta{margin-left:auto;font-variant-numeric:tabular-nums;padding:7px 10px;gap:5px}
+.ag-huecos{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:11px}
+.ag-caja:only-child .ag-huecos{grid-template-columns:repeat(auto-fit,minmax(min(192px,100%),1fr))}
+.ag-huecos>*{justify-content:center;min-width:0;text-align:center;min-height:45px;border:1px solid transparent;font-size:.91rem;border-radius:10px;color:#e5ddff;font-weight:600;padding:6px 8px;line-height:1.23;overflow-wrap:anywhere}
+.ag-huecos .ag-espacio{border:1px dashed #46526c;color:#8091ae;background:#1016288c}
+.activa .ag-espacio{border-color:var(--borde);color:var(--tinta)}
+.ag-espacio svg,.ag-asignada svg,.ag-cuenta svg{width:17px;height:17px;flex:none;stroke-width:2}
+.ag-huecos .ag-asignada{background:#12192c;color:var(--tinta);border-color:#505879}
+.ag-practica .bien,.ag-practica .acierto .ag-cuenta{color:#8ef2cb;background:#133833;border-color:#347662}
+.ag-practica .mal,.ag-practica .fallo .ag-cuenta{color:#ffadbb;background:#412338;border-color:#9b5061}
+.ag-practica .mal svg{stroke-width:2.6}
+.ag-devolucion{border-top:1px solid #ffffff17;margin-top:15px;padding:12px 2px 0;font-size:.91rem;line-height:1.45;color:#c2cbe0}
+.ag-devolucion p{margin:0 0 6px}
+.ag-devolucion strong{display:block;color:#89f1c8;margin-bottom:5px}
+.ag-devolucion b{color:#edf2ff}
+.ag-devolucion .ag-error,.ag-error b{color:#ffadbb}
+.ag-devolucion small{display:block;color:#a2b0cf;margin-top:11px}
+.ag-mazo{border-radius:14px}
+.ag-mazo.ag-sobre{outline:2px dashed #c8b7ff;outline-offset:4px}
+.ag-sub{justify-content:space-between;margin-bottom:8px}
+.ag-sub h4{font-size:1rem;margin:0}
+.ag-vaciar{font-size:.85rem;padding:3px 5px;color:#bfb1ef}
+.ag-cartas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.ag-tarjeta{flex-direction:column;position:relative;min-width:0;gap:3px;min-height:72px;padding:9px 6px 10px;border-radius:13px;border:1px solid #39435f;background:linear-gradient(155deg,#262c44,#1b2236);color:#edf1ff;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere;cursor:grab;user-select:none}
+.ag-tarjeta span{max-width:100%}
+.ag-tarjeta img{object-fit:contain;filter:drop-shadow(0 4px 6px #0004)}
+.ag-tarjeta:hover:enabled,.ag-tarjeta:focus-visible{background:#332e52;border-color:#ad9bef;color:white}
+.ag-tarjeta[aria-pressed=true]{background:#141928;border-color:#30394f;color:#a6afc6}
+.ag-tarjeta[aria-pressed=true] img{opacity:.45}
+.ag-tarjeta b{position:absolute;right:8px;top:8px;width:22px;height:22px;background:#464166;color:#e6e2ff;font-size:.76rem}
+.ag-origen{opacity:.55}
+.ag-pie{flex-shrink:0;justify-content:flex-end;padding:12px 28px;background:#151b2b;border-top:1px solid #303950}
+.ag-pie [role=status]{font-size:.91rem;color:#c4cee4;margin-right:auto}
+.ag-pie button{padding:10px 16px;min-height:42px}
+.ag-practica .ag-primario{background:#bdaaff;color:#201736;font-weight:730;padding-inline:24px}
+.ag-practica .ag-primario:hover:enabled,.ag-practica .ag-primario:focus-visible{background:#d6ceff;color:#1c1236}
+.ag-fin{margin:0 auto;padding:24px 10px;width:min(610px,100%)}
+.ag-fin ul{list-style:none;padding:0;display:grid;gap:7px;margin:20px 0 0}
+.ag-fin li{padding:11px 14px;border-radius:11px}
+.ag-fin li b{margin-left:auto}
+.ag-fin li svg{width:19px;height:19px;flex:none}
+@media(min-width:771px) and (max-width:1050px){
+ .ce-modos button{padding:4px 8px;font-size:.85rem}
+ .ce-controles{gap:5px}
+ .ce-controles select{max-width:44%}
+ .ce-controles input{padding-left:34px}
+ .ce-controles label svg{left:9px}
+ .ag-filtros button{padding-inline:6px;font-size:.81rem}
+ .ag-filtros small{display:none}
+ .ag-cartas{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:830px){
+ .ag-filtros{justify-content:space-between;gap:0}
+ .ag-filtros button{flex:auto;font-size:.82rem;padding-inline:5px;gap:4px}
+ .ce-extras .ce-cabecera{flex-wrap:wrap}
+ .ag-scroll{padding:15px}
+ .ag-practica h3{font-size:1.32rem}
+ .ag-cajas{gap:9px;margin:12px 0 6px}
+ .ag-caja{padding:9px}
+ .ag-encabezado{font-size:.9rem;gap:6px}
+ .ag-huecos{gap:6px;margin-top:8px;grid-template-columns:1fr}
+ .ag-caja:only-child .ag-huecos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ag-huecos>*{min-height:37px;font-size:.84rem}
+ .ag-cartas{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .ag-pie{padding:9px 14px}
+}
+@media(min-width:611px) and (max-width:830px){
+ .ag-huecos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ag-huecos>*{min-height:39px;font-size:.8rem;padding:4px;gap:3px}
+ .ag-tarjeta{min-height:52px;flex-direction:row;padding:5px 10px 5px 6px;justify-content:flex-start;text-align:left;font-size:.82rem}
+ .ag-tarjeta img{width:34px;height:34px}
+ .ag-tarjeta b{right:2px;top:2px;width:16px;height:16px;font-size:.68rem}
+}
+@media(max-width:610px){
+ .ce-modos button{font-size:clamp(.7rem,3.3vw,.86rem);padding-inline:3px;min-width:0;flex:1 1 auto}
+ .ce-accesos [data-practicar]{font-size:.8rem;padding:4px 7px}
+ .ag-filtros small{display:none}
+ .ag-filtros button{min-height:31px;font-size:.8rem}
+ .ag-scroll{padding:10px 12px 18px}
+ .ag-ayuda,.ag-devolucion{font-size:.82rem}
+ .ag-ronda{font-size:.71rem}
+ .ag-encabezado{flex-wrap:wrap;gap:3px;padding:0}
+ .ag-encabezado strong{order:3;width:100%;font-size:.83rem;margin-top:4px}
+ .ag-letra{width:22px;height:22px;font-size:.78rem}
+ .ag-cuenta{font-size:.77rem;padding:5px 7px}
+ .ag-caja{padding:8px;border-radius:12px}
+ .ag-huecos>*{min-height:32px;padding:4px 5px;gap:2px!important;font-size:.79rem}
+ .ag-cajas:has(.ag-devolucion){grid-template-columns:1fr}
+ .ag-cajas:has(.ag-devolucion) .ag-huecos{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ag-cartas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ag-tarjeta{min-height:50px;padding:5px 4px;flex-direction:row;justify-content:flex-start;text-align:left;font-size:.79rem}
+ .ag-tarjeta img{width:30px;height:30px}
+ .ag-tarjeta b{right:2px;top:2px;width:16px;height:16px;font-size:.68rem}
+ .ag-pie{gap:5px;padding:9px;flex-wrap:wrap}
+ .ag-pie [role=status]{font-size:.81rem;flex:auto;max-width:100%;min-width:75px}
+ .ag-pie button,.ag-practica .ag-primario{font-size:.82rem;padding:6px 9px;min-height:38px}
+}
+@media(max-height:760px) and (min-width:831px){
+ .ag-scroll{padding-block:13px}
+ .ag-cajas{margin:11px 0 6px}
+ .ag-huecos>*{min-height:36px}
+ .ag-caja{padding-block:7px}
+ .ag-tarjeta{min-height:55px;padding-block:4px}
+ .ag-tarjeta img{height:34px}
+ .ag-pie{padding-block:8px}
+}
+.ag-fantasma{position:fixed;left:0;top:0;z-index:10;pointer-events:none;background:#392f5d;color:#fff;border:1px solid #baa7ff;border-radius:11px;padding:9px 16px;font-weight:650;font-size:.92rem;box-shadow:0 8px 25px #0009}
+.ag-practica [data-tarjeta]{user-select:none;-webkit-user-select:none}
+.ag-practica [data-tarjeta] img,.ag-asignada{touch-action:none}
+.ag-asignada:enabled{cursor:grab}
+.ag-caja:has(button.ag-encabezado) .ag-espacio{cursor:pointer}

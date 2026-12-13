@@ -1,0 +1,42 @@
+/* Se mantienen los colores de cada rama y los indicadores de estudio. */
+#board .branch:where(:not(.pulse,.memory-glow,.memo-target,.multi-elegida,.rs-aviso,.etapa-mapa,.tema-listo,.gv-foco,.cor-origen,.selected,:hover,:focus-visible)){
+ background:linear-gradient(135deg,color-mix(in srgb,var(--c) 15%,#11162c),color-mix(in srgb,var(--c) 5%,#0a1023));
+ border-color:color-mix(in srgb,var(--c) 65%,#222a47);
+ box-shadow:inset 0 1px #fff2,0 3px 9px #0205105e,
+  0 0 14px color-mix(in srgb,var(--c) calc(11% * var(--intensity)),transparent)
+}
+#board .branch .label>svg{filter:none}
+#board .node.etapa-mapa:is(.leaf,.branch):is(.left,.right):where(:not(.pulse,.memory-glow,.memo-target,.multi-elegida,.rs-aviso,.cor-origen,.selected,:hover,:focus-visible)){
+ background:linear-gradient(115deg,color-mix(in srgb,var(--c) 12%,#10162b),#10162b 85%)
+}
+#board .node.etapa-mapa .bc-orden{
+ background-image:radial-gradient(circle at 28% 16%,#ffffff73,transparent 52%);
+ box-shadow:0 0 0 2px #0a1024,0 0 0 3px color-mix(in srgb,var(--c) 40%,transparent)
+}
+
+/* Palabras sueltas sobre el cielo, sin cubrir las conexiones. */
+#board :where(.center,.leaf):where(:not(.pulse,.gv-destino,.rs-aviso,.memory-glow,.memo-target,.etapa-mapa)) .title-text,
+#board :where(.center,.leaf) .desc{
+ text-shadow:0 1px 2px #040714,0 0 4px #040714
+}
+#board :where(.center,.leaf) .desc{color:#c0c9e1}
+#board .leaf:where(:not(.gv-membro,.pulse,.memory-glow,.memo-target,.rs-aviso))::before{
+ background:radial-gradient(circle at 32% 28%,#fff,var(--c) 49%,color-mix(in srgb,var(--c) 65%,#0a1024));
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 19%,transparent)
+}
+#board.fx-dense :where(.leaf,.center):where(:not(.pulse,.gv-destino,.rs-aviso,.memory-glow,.memo-target)) :is(.title-text,.desc){text-shadow:0 1px 2px #040714}
+#board .node.gv-destino .gv-titulo{
+ background-image:linear-gradient(110deg,color-mix(in srgb,var(--gv-saida) 8%,transparent),transparent)
+}
+#board .memory-point:where(:not(.memory-more,:hover,:focus-visible)){
+ background:linear-gradient(110deg,#123638,#102435);
+ border-color:#3f857f
+}
+
+#puntos-libres .pl-punto:where(:not(:hover,:focus-visible,.pl-moviendo)){
+ background:linear-gradient(110deg,color-mix(in srgb,var(--pl-color) 12%,#10162b),#10152a)
+}
+#puntos-libres .pl-punto i{
+ background:radial-gradient(circle at 39% 35%,white 2%,currentColor 22%,color-mix(in srgb,currentColor 46%,#161d34) 42%,transparent 47%)
+}
+#puntos-libres .pl-punto i::before{opacity:.19}

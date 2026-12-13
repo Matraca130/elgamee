@@ -1,0 +1,116 @@
+/* La capa comparte el área visible del mapa, sin interceptar el fondo ni el zoom. */
+#puntos-libres{
+ position:absolute;inset:66px 19px 90px;pointer-events:none;z-index:2;
+ user-select:none;-webkit-user-select:none
+}
+/* Al mostrar la barra en modo foco, el botón sigue en el mismo lugar. */
+body.map-immersive #puntos-libres{margin-top:var(--pl-cabecera,68px)}
+#puntos-libres>button{position:absolute;pointer-events:auto}
+#pl-nuevo{
+ right:0;top:0;border:1px solid #434963;background:#171e30eb;color:#dadcf6;
+ border-radius:20px;gap:6px;font-size:.875rem;padding:6px 11px 6px 8px
+}
+#pl-nuevo i svg{width:18px;height:18px;color:#95eee2}
+#pl-nuevo b{font-size:.8125rem;font-weight:550;color:#aab6d0;margin-left:3px;font-variant-numeric:tabular-nums}
+#pl-nuevo:hover:enabled{background:#282e49;border-color:#8286a7}
+#pl-nuevo[aria-disabled=true]{cursor:default}
+#pl-nuevo[aria-disabled=true] i{display:none}
+#pl-nuevo[aria-disabled=true] b{color:#94e9d8}
+#puntos-libres .pl-punto{
+ --pl-borde:color-mix(in srgb,var(--pl-color) 39%,#232c40);
+ top:0;right:0;height:42px;min-width:42px;width:max-content;max-width:min(238px,38cqw);
+ touch-action:none;cursor:grab;gap:10px;padding:8px 15px 8px 11px;border-radius:24px;
+ color:var(--pl-color);border:1px solid var(--pl-borde);font-size:.96rem;font-weight:640;
+ background:linear-gradient(105deg,color-mix(in srgb,var(--pl-color) 13%,#121729),#111828f7);
+ box-shadow:0 3px 12px #03091c43;letter-spacing:-.01em
+}
+#puntos-libres .pl-punto:has(span:empty){padding:0;width:42px}
+.pl-punto span:empty{display:none}
+.pl-punto span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#puntos-libres .pl-punto:is(:hover,:focus-visible,.pl-moviendo){
+ border-color:currentColor;background:#1b2539;box-shadow:0 0 16px color-mix(in srgb,currentColor 17%,transparent)
+}
+#puntos-libres .pl-moviendo{z-index:1;cursor:grabbing}
+.pl-punto i{
+ position:relative;flex:none;width:18px;height:18px;border-radius:50%;
+ background:radial-gradient(circle at 43% 38%,white 3%,currentColor 24%,transparent 52%)
+}
+.pl-punto i::before,.pl-punto i::after{content:"";position:absolute;inset:0;border-radius:50%}
+.pl-punto i::before{background:currentColor;filter:blur(4px);opacity:.44}
+.pl-punto i::after{
+ border:1px solid var(--pl-borde);border-top-color:currentColor;
+ background:radial-gradient(circle at 50% 1px,white 1px,currentColor 1.5px,transparent 2.4px)
+}
+@keyframes pl-orbita{to{transform:rotate(1turn)}}
+@keyframes pl-luz{from{opacity:.25;transform:scale(.84)}to{opacity:.64;transform:scale(1.22)}}
+/* El anillo se abre al crear y vuelve hacia la estrella al confirmar el borrado. */
+.pl-pulsar{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:1;display:none}
+.pl-pulsar::before,.pl-pulsar::after{
+ content:"";position:absolute;inset:-13px;animation:pl-estrella var(--pl-ritmo) ease-in-out both
+}
+.pl-pulsar::before{
+ animation-name:pl-onda;border-radius:50%;border:1px solid currentColor;
+ box-shadow:0 0 7px currentColor,inset 0 0 6px currentColor
+}
+.pl-pulsar::after{
+ background:radial-gradient(circle,white 18%,currentColor 66%,transparent);
+ clip-path:polygon(50% 0,59% 40%,100% 50%,59% 60%,50% 100%,41% 60%,0 50%,41% 40%)
+}
+#puntos-libres>.pl-pulsar::before,#puntos-libres>.pl-pulsar::after{animation-direction:reverse}
+@keyframes pl-onda{
+ 0%{opacity:0;transform:scale(.24)}
+ 33%{opacity:.8}
+ 100%{opacity:0;transform:scale(1.6)}
+}
+@keyframes pl-estrella{
+ 0%{opacity:0;transform:rotate(var(--pl-giro)) scale(.1)}
+ 36%{opacity:1;transform:rotate(0deg) scale(1.1)}
+ 100%{opacity:0;transform:rotate(calc(-1 * var(--pl-giro))) scale(.45)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-active.fx-cosmos:not(.fx-hidden)~#puntos-libres .pl-pulsar{display:block}
+ .pl-punto i::after{animation:pl-orbita 4.3s linear var(--pl-inicio) infinite}
+ .pl-punto i::before{animation:pl-luz 1.9s ease-in-out var(--pl-inicio) infinite alternate}
+ #board:is(:not(.fx-active),.fx-hidden)~#puntos-libres i::before,
+ #board:is(:not(.fx-active),.fx-hidden)~#puntos-libres i::after{animation-play-state:paused}
+}
+#pl-detalle,#pl-editor{
+ position:fixed;inset:auto;margin:0;color:#f1f4ff;background:#171e30;border:1px solid #46506c;
+ border-radius:17px;box-shadow:0 14px 42px #02041480;overflow-wrap:anywhere
+}
+#pl-detalle{
+ z-index:17;pointer-events:none;padding:12px 15px;width:max-content;
+ max-width:min(320px,calc(100vw - 16px));max-height:min(265px,45dvh);overflow:hidden
+}
+#pl-detalle strong{display:block;color:#a6f3e6;font-size:1rem}
+#pl-detalle span{
+ display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;
+ white-space:pre-wrap;margin-top:3px;font-size:.94rem
+}
+#pl-editor{width:min(365px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:16px;overscroll-behavior:contain}
+#pl-editor::backdrop{background:#02071438}
+#pl-editor form{display:grid;gap:13px}
+#pl-editor form>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#pl-editor h2{font-size:1.08rem;margin:0}
+#pl-editor label{display:grid;gap:5px;font-size:.9rem;font-weight:550;color:#dae0f4}
+#pl-editor :is(input,textarea){
+ width:100%;min-width:0;font-size:1rem;font-weight:400;color:white;background:#0c1221;
+ border-radius:9px;border:1px solid #414b67;padding:10px;resize:vertical
+}
+#pl-editor :is(input,textarea)::placeholder{color:#9aa7c0;font-size:.89rem}
+#pl-editor p{margin:0;color:#b2bed7;font-size:.875rem}
+#pl-editor button{font-size:.875rem;padding:6px}
+#pl-editor #pl-eliminar{color:#ffadb9}
+#pl-editor #pl-guardar{padding:8px 13px;margin-left:auto}
+@container map (max-width:620px){
+ #puntos-libres{inset:59px 10px 128px}
+ #puntos-libres .pl-punto{max-width:36cqw}
+}
+@container map (max-height:530px){
+ #puntos-libres{inset:52px 10px 67px}
+ #puntos-libres .pl-punto{height:37px;max-width:min(165px,34cqw)}
+}
+@container map (max-height:320px){
+ #puntos-libres{bottom:40px}
+ #pl-nuevo span{display:none}
+}

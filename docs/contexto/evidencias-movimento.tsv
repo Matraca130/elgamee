@@ -1,0 +1,52 @@
+id	motor_do_treino	acao_exercitada	poses_distintas_de_5_normal	poses_distintas_de_5_reduzido	unidade_do_placar	eventos_normal	eventos_reduzido	fase_imovel_ao_parar_nos_dois_modos
+gato	campanha	laser, asas e manto no Gato final	5	4	acertos	6	6	sim
+gato-base	campanha	laser, asas e manto no Gato base	5	4	acertos	6	6	sim
+oocisto-base	campanha	laser, asas e manto na casca-base	5	3	acertos	6	6	sim
+oocisto-i	campanha	laser, asas e manto na casca I	5	3	acertos	6	6	sim
+oocisto	campanha	laser, asas e manto na casca II	5	3	acertos	6	6	sim
+laser	campanha	laser da casca II	5	3	acertos	6	6	sim
+crescente	campanha	crescente da casca II	5	3	acertos	6	6	sim
+taquizoito	NPC	estocada do estudo	5	3	acertos	6	6	sim
+taquizoito-ii	NPC	estocada dupla do estudo	5	3	acertos	8	8	sim
+cisto	NPC	pulso do estudo	5	3	acertos	9	9	sim
+toxocara	campanha	disparo do ovo com os olhos pequenos	5	3	acertos	6	6	sim
+ovo-original	campanha	disparo do ovo com o olhar original	5	3	acertos	6	6	sim
+ovo-fosco	campanha	disparo do ovo sem olhos	5	3	acertos	6	6	sim
+ovo-larvado	campanha	disparo do ovo larvado	5	3	acertos	6	6	sim
+larva	campanha	disparo da larva	5	5	acertos	10	10	sim
+larva-folha	campanha	disparo com Casca de folha	5	5	acertos	10	10	sim
+larva-sulco	campanha	disparo com Trilha do sulco	5	5	acertos	10	10	sim
+farejador	NPC	coleta com o faro	5	5	fragmentos	17	17	sim
+broto	NPC	impacto recebido com o escudo	5	5	impacto protegido	1	1	sim
+influenza	campanha	disparo da crista inicial	5	5	acertos	6	6	sim
+jade	campanha	disparo com a crista jade	5	5	acertos	10	10	sim
+expansao	campanha	disparo com cinco hastes	5	5	acertos	10	10	sim
+coral	campanha	disparo com lâminas coral	5	5	acertos	10	10	sim
+vsr	campanha	disparo do VSR	5	5	acertos	6	6	sim
+confluencia	campanha	disparo do VSR com eco	5	5	acertos	7	7	sim
+chagasico	Rancho	pulso do Chagasico	5	5	acertos	3	3	sim
+amastigota	Rancho	pulso da amastigota	5	5	acertos	3	3	sim
+tripomastigota	Rancho	pulso da tripomastigota	5	5	acertos	3	3	sim
+epimastigota	Rancho	pulso da epimastigota	5	5	acertos	3	3	sim
+barbeiro	Rancho	pulso do barbeiro	5	5	acertos	3	3	sim
+senhora	Rancho	arremesso do chinelo	5	5	acertos	2	2	sim
+armadilha	Rancho	estalo da dobradiça sem deslocamento	5	5	acertos	2	2	sim
+celula	NPC	escudada no treino	5	3	acertos	6	6	sim
+patrulha	NPC	contato com alvo	5	3	acertos	3	3	sim
+vigia	NPC	onda da mucosa	5	5	acertos	2	2	sim
+traqueia	NPC	onda da traqueia	5	3	acertos	2	2	sim
+macrofago	NPC	pulso ou campo alveolar	5	3	acertos	2	2	sim
+correntes	NPC	onda das correntes	5	3	acertos	2	2	sim
+bronquiolar	NPC	onda ou campo bronquiolar	5	5	acertos	2	2	sim
+dane	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+eco	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+iris	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+zizi	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+pingo	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+cora	NPC	coleta de fragmentos	5	5	fragmentos	18	18	sim
+delta	NPC	coleta de fragmentos	5	5	fragmentos	18	18	sim
+nilo	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+brisa	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim
+nimbo	NPC	coleta de fragmentos	5	5	fragmentos	18	18	sim
+prisma	NPC	coleta de fragmentos	5	5	fragmentos	18	18	sim
+halo	NPC	coleta de fragmentos	5	2	fragmentos	18	18	sim

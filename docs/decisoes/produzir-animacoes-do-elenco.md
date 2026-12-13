@@ -2,6 +2,8 @@
 
 **Direção visual aprovada pelo criador · 28 de novembro de 2026**
 
+A [decisão de sprites 2D com poses e camadas](sprites-2d-do-elenco.md) orienta quando acrescentar quadros, como comparar versões e o que guardar na revisão de cada personagem.
+
 O criador aprovou os desenhos dos protagonistas, defesas e auxiliares da [galeria do elenco](../arte/elenco/README.md) e a transformação ilustrada do Gato. Pediu que apenas a última evolução do felino tivesse um perfil mais agressivo, com ângulos agudos. O primeiro Gato conserva os contornos da prancha 09. A [prancha 10](../arte/elenco/pranchas/10.webp) usa orelhas varridas para trás, tufos em ponta, cabeça mais baixa e uma quina na cauda. A direção das formas vem do pedido do criador. Os parâmetros de desbloqueio e combate são decisões de protótipo.
 
 ## O Gato na partida de teste
@@ -15,6 +17,11 @@ Leia a [regra de morfologia combinável](morfologia-combinavel-e-elenco.md) e ro
 Antes de desenhar, anote o personagem, a forma, o estágio, os traços equipados, a ação e a imagem exata que o criador escolheu. As posições das pranchas são lidas da esquerda para a direita, de cima para baixo. Por exemplo, `01-2` é o Oocisto I com asas, `01-5` conserva as asas na casca II e `10-3` é a soltura da patada final. Se existir uma mudança de regra, registre como ela afeta escolhas anteriores e leve o conflito ao criador.
 
 ## Da prancha até a arena
+
+Antes de criar uma forma, aplique a [fórmula obrigatória aprovada no Gato final](sprites-2d-do-elenco.md#fórmula-aprovada-no-gato-final-29-de-novembro-de-2026).
+Use o [teste visual do piloto](../../tests/gato-rosto-render.html) como referência para
+validar na tela, separadamente da lógica do disparo, cada marca visual de equipamento.
+
 
 1. **Escolher o que identifica o personagem.** Desenhe em tamanho grande e confira a silhueta a cerca de 50 px na escala de jogo. O Oocisto mantém o olho dourado e o corpo oval. O Gato herda o olhar, a marca clara na testa e o ouro da casca. Cada chefe tem um volume e um gesto de ataque reconhecíveis. Nos auxiliares, acompanhe a silhueta do mesmo mascote no retrato e na escolta.
 2. **Produzir poses que expressem a ação.** Fixe direção da luz, lado da mira, cores e marcas do personagem. Desenhe repouso, preparação, soltura e recuperação com articulações e distribuição de peso diferentes. Para o Gato, comprima o quadril, estenda a pata dianteira, plante-a e recupere o equilíbrio. Confira cada quadro espelhado. Deixe espaço nas bordas para cauda, asa ou projétil. Uma peça que muda por escolha do jogador deve poder ser desenhada separadamente do corpo.
@@ -65,6 +72,10 @@ Comece pela regra que concede a habilidade. Anote **quem a recebe, em qual forma
 **Origem e prioridade do gesto.** Para uma nova peça móvel, marque o ponto na pintura de cada forma e vista. Converta-o ao mundo com a mesma pose, giro, escala e espelhamento usados para desenhar o corpo. No laser, `pontoAtaque` resolve a origem na pose do evento `disparo`. No tiro em marcha, o tronco pode recuar enquanto as patas continuam na mesma fase. Durante uma patada, a dianteira assume o golpe até recuperar o apoio. Durante a esquiva felina, use o evento `patada` do salto. Respeite o cancelamento da preparação ao tomar dano ou esquivar no Oocisto e no Gato. Guarde a recarga no motor que já governa o ator (`S.nextAttack`, `hero.attackReady` ou `s.recarga`). [Transformação do ponto](../../dist/personagem-2d.js) · [Ataque e esquiva](../../dist/jogo.js)
 
 **Verificação mínima.** Compare a mesma arma antes e depois da evolução, retire uma peça por vez e acrescente uma peça de outra vaga. Experimente também uma combinação incompatível por link direto, como enviar `arma=laser` ao VSR. No treino jogável, ataque parado, andando e recuando com mira fixa. Interrompa antes da soltura, segure o botão durante a recarga e avance um quadro longo sobre a marca. Confira a origem do efeito, o número de acertos e o retorno à passada, também com movimento reduzido. [Compatibilidade entre famílias](../../tests/compatibilidade-habilidades.test.mjs) · [Origem do feixe e primeiro contato](../../test/oocisto.test.mjs) · [Marcas dos clipes](../../tests/evolucoes-visuais.test.mjs) · [Acertos e recargas do Rancho](../../tests/rancho-treino.test.mjs)
+
+## Conferir a cobertura do elenco
+
+A [revisão do elenco existente](../contexto/revisao-da-animacao.md) identifica cada opção do treino, os casos jogáveis e a bancada que encontra personagens novos pelo seletor. Antes de atribuir uma família a outra sessão, confira os IDs e a revisão de partida ali.
 
 ## Roteiro curto para a próxima IA
 

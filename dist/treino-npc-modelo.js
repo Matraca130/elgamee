@@ -1,4 +1,6 @@
 import { criarLocomocao, atualizarLocomocao } from './locomocao.js';
+import { alturaEstudoTreino, opcoesPoseEstudo, pontoEstudo, poseEstudo, tamanhoEstudoTreino, tempoGolpeEstudo } from './estudo-animacao.js';
+export { tempoGolpeEstudo } from './estudo-animacao.js';
 // O treino dirige atores que na campanha respondem à IA ou aparecem apenas como estudos.
 const defesa = (nome, modelo, acao) => ({ nome, modelo, acao, papel:'defesa' });
 const estudo = (nome, pintura, acao) => ({ nome, pintura, acao, papel:'estudo' });
@@ -25,18 +27,20 @@ const direcao = (a,b) => {
 };
 const TAU = Math.PI*2;
 
-export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='alternar'}={}) {
+export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='alternar',passada,estudoAuli=true}={}) {
   const perfil = figurasTreino[id];
   if (!perfil) throw new Error('Figura de treino desconhecida.');
   const boss = bosses[perfil.modelo];
-  const experimental = perfil.papel==='estudo' || id==='celula';
+  const estudo = perfil.papel==='estudo';
+  const modoAuli = estudo && estudoAuli;
+  const experimental = estudo || id==='celula';
   const coletor = perfil.papel==='coleta', broto = id==='broto';
+  const raioPulso = boss?.wave ?? (id==='cisto' ? 87 : 0);
+  const auxiliar = coletor && id!=='farejador';
   const nivel = [1,2,4,6][patente] ?? 1;
   const alcance = 65 + (id==='farejador' ? (companheiros.farejo?.reach ?? 30) : 12+3*nivel);
   const jogador = {x:0,y:0,lado:1,movimento:0,vetor:{x:1,y:0}};
-  const s = {tempo:0,total:0,ondas:0,escudo:!!companheiros.broto?.shield,jogador,
-    recarga:0,cargaDash:0,dash:0,passo:null,efeitos:[],alvos:[],fragmentos:[],campos:[],
-    projeteis:[],mensagem:'',avisoAte:0,soltura:-2,impacto:-2};
+  const s = {jogador,estudo:estudo?id:null};
   let largura=500,altura=310;
   const alvosIniciais = [[53,0],[126,-36],[-84,43]];
   function informar(mensagem) {s.mensagem=mensagem;s.avisoAte=s.tempo+1.7;}
@@ -56,7 +60,8 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
   function reiniciar(){
     Object.assign(jogador,{x:0,y:0,lado:1,movimento:0,vetor:{x:1,y:0},locomocao:criarLocomocao()});
     Object.assign(s,{tempo:0,total:0,ondas:0,escudo:!!companheiros.broto?.shield,recarga:0,cargaDash:0,dash:0,
-      passo:null,efeitos:[],campos:[],fragmentos:[],projeteis:[],mensagem:'',avisoAte:0,soltura:-2,impacto:-2});
+      passo:null,efeitos:[],campos:[],fragmentos:[],projeteis:[],mensagem:'',avisoAte:0,soltura:-2,tipoSoltura:null,
+      segundaSoltura:false,impacto:-2});
     s.alvos=alvosIniciais.map(([x,y],i)=>({x,y,origemX:x,origemY:y,indice:i,direcao:1,hp:60,acordar:0,impacto:-2,ultimoContato:-2,lento:false}));
     if(coletor)reporFragmentos();
   }
@@ -82,16 +87,18 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     const alvo=alvoMaisProximo(), vetor=mira??(alvo?direcao(jogador,alvo):jogador.vetor);
     jogador.vetor=vetor;
     if(Math.abs(vetor.x)>.12)jogador.lado=Math.sign(vetor.x);
-    if(coletor){reporFragmentos();s.recarga=.85;informar('Fragmentos repostos');return;}
+    if(coletor){reporFragmentos();s.recarga=.85;s.soltura=s.tempo;informar('Fragmentos repostos');return;}
     if(broto){
       if(!alvo)return;
       const v=direcao(alvo,jogador);
       s.projeteis.push({x:alvo.x,y:alvo.y,vx:v.x*125,vy:v.y*125,ate:s.tempo+2.5});
       s.recarga=.9;informar('Impacto a caminho');return;
     }
-    const preparo = boss ? .85 : .16;
-    s.passo={idade:0,preparo,vetor,tipo:boss?padraoAtual():id,segunda:id==='taquizoito-ii',liberado:false};
-    s.recarga=boss?preparo+2.65:(id==='taquizoito-ii'?.78:.57);
+    const golpe=tempoGolpeEstudo(id);
+    const preparo = boss ? .85 : golpe.preparo;
+    s.passo={idade:0,preparo,vetor,tipo:boss?padraoAtual():id,segunda:golpe.segunda,duracao:boss?preparo+.26:golpe.duracao,liberado:false};
+    s.segundaSoltura=false;
+    s.recarga=boss?preparo+2.65:golpe.recarga;
   }
   function esquivar(mira){
     if(s.cargaDash>0)return;
@@ -100,8 +107,10 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     jogador.vetor=mira??jogador.vetor;
     if(Math.abs(jogador.vetor.x)>.12)jogador.lado=Math.sign(jogador.vetor.x);
   }
-  function atacarAlvos(passo){
+  function atacarAlvos(passo,reduzido,segundo=false){
     s.soltura=s.tempo;
+    s.tipoSoltura=passo.tipo;
+    s.segundaSoltura=segundo;
     const campo=passo.tipo==='campo';
     if(id==='patrulha'){
       // O avanço manual leva a patrulha até o alvo. O dano ocorre no contato físico.
@@ -111,14 +120,18 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
       s.campos.push({x:jogador.x,y:jogador.y,r:boss.wave,inicio:s.tempo,ate:s.tempo+boss.pressure.duration,fator:boss.pressure.speedFactor});
       informar('Campo dourado · alvos no círculo andam mais devagar');
     }else{
-      const radial=!!boss||id==='cisto';
-      const raio=boss?.wave??(id==='cisto'?87:id==='celula'?52:68);
+      const radial=raioPulso>0;
+      const raio=raioPulso||(id==='celula'?52:68);
       const dano=boss?(boss.rank===1?14:19):id==='cisto'?14:11;
-      s.efeitos.push({tipo:radial?'onda':'estocada',x:jogador.x,y:jogador.y,r:raio,vetor:passo.vetor,
-        inicio:s.tempo,duracao:radial ? .36 : .22,violeta:perfil.modelo==='lungs'});
+      const origem=estudo ? pontoEstudo(perfil.pintura,tamanhoEstudoTreino,
+        poseEstudo(perfil.pintura,jogador.x,jogador.y+alturaEstudoTreino,tamanhoEstudoTreino,
+          opcoesPoseEstudo(s,modoAuli,reduzido))) : jogador;
+      s.efeitos.push({tipo:radial?'onda':'estocada',x:origem.x,y:origem.y,r:raio,vetor:passo.vetor,
+        estudo,auli:modoAuli,segundo,ondaDefesa:Boolean(boss),
+        inicio:s.tempo,duracao:radial ? .36 : modoAuli ? .15 : .22,violeta:perfil.modelo==='lungs'});
       for(const a of s.alvos){
         if(a.hp<=0)continue;
-        const dx=a.x-jogador.x,dy=a.y-jogador.y,longe=dx*passo.vetor.x+dy*passo.vetor.y;
+        const dx=a.x-origem.x,dy=a.y-origem.y-(estudo&&!radial?4:0),longe=dx*passo.vetor.x+dy*passo.vetor.y;
         const dentro=radial?Math.hypot(dx,dy)<raio+12:
           longe>=-9&&longe<=raio+12&&Math.abs(dx*passo.vetor.y-dy*passo.vetor.x)<23;
         if(dentro)marcar(a,dano);
@@ -126,7 +139,7 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     }
     if(boss)s.ondas++;
   }
-  function avancar(dt,{movimento={x:0,y:0},mira=null,usarAcao=false}={}){
+  function avancar(dt,{movimento={x:0,y:0},mira=null,usarAcao=false,reduzido=false}={}){
     s.tempo+=dt;s.recarga=Math.max(0,s.recarga-dt);s.cargaDash=Math.max(0,s.cargaDash-dt);
     jogador.movimento=Math.min(1,Math.hypot(movimento.x,movimento.y));
     if(usarAcao)usar(mira);
@@ -136,21 +149,22 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
     if(veloz){
       const t=Math.min(dt,s.dash);jogador.x+=jogador.vetor.x*365*t;jogador.y+=jogador.vetor.y*365*t;
       s.dash=Math.max(0,s.dash-dt);
-    }else if(!s.passo){
+    }else if(!s.passo||estudo){
       jogador.x+=movimento.x*velocidade*dt;jogador.y+=movimento.y*velocidade*dt;
-      if(jogador.movimento>.02)jogador.vetor=mira??movimento;
-      if(Math.abs((mira??movimento).x)>.1)jogador.lado=Math.sign((mira??movimento).x);
+      const vetor=s.passo?.vetor??mira??movimento;
+      if(jogador.movimento>.02)jogador.vetor=vetor;
+      if(Math.abs(vetor.x)>.1)jogador.lado=Math.sign(vetor.x);
     }
     confinar(jogador,20);
     atualizarLocomocao(jogador.locomocao,jogador.x-origemX,jogador.y-origemY,dt,{
-      comprimento:boss?46:37, velocidade, mira:s.passo?.vetor??mira, suspenso:veloz
+      comprimento:passada??(boss?46:37), velocidade, mira:s.passo?.vetor??mira??(veloz?jogador.vetor:null), suspenso:veloz, reduzido
     });
     const passo=s.passo;
     if(passo){
       passo.idade+=dt;
-      if(!passo.liberado&&passo.idade>=passo.preparo){passo.liberado=true;atacarAlvos(passo);}
-      if(passo.segunda&&passo.idade>=passo.preparo+.18){passo.segunda=false;atacarAlvos(passo);}
-      if(passo.idade>=passo.preparo+(id==='taquizoito-ii'?.36:.26))s.passo=null;
+      if(!passo.liberado&&passo.idade>=passo.preparo){passo.liberado=true;atacarAlvos(passo,reduzido);}
+      if(passo.segunda!==null&&passo.idade>=passo.segunda){passo.segunda=null;atacarAlvos(passo,reduzido,true);}
+      if(passo.idade>=passo.duracao)s.passo=null;
     }
     s.campos=s.campos.filter(c=>c.ate>s.tempo);
     for(const a of s.alvos){
@@ -183,12 +197,19 @@ export function criarTreinoNpc(id,{bosses={},companheiros={},patente=0,padrao='a
       s.fragmentos=s.fragmentos.filter(o=>{
         o.t+=dt*3;const d=distancia(jogador,o);
         if(d<20){s.total++;return false;}
-        if(d<=alcance){const passo=Math.min(1,(78+(1-d/alcance)*185)*dt/d);o.x+=(jogador.x-o.x)*passo;o.y+=(jogador.y-o.y)*passo;}
+        if(d<=alcance){
+          if(auxiliar&&d>65&&!o.auxilio){
+            o.auxilio=true;
+            if(s.tempo-s.soltura>.15)s.soltura=s.tempo;
+          }
+          const passo=Math.min(1,(78+(1-d/alcance)*185)*dt/d);
+          o.x+=(jogador.x-o.x)*passo;o.y+=(jogador.y-o.y)*passo;
+        }
         return true;
       });
     }
     s.efeitos=s.efeitos.filter(e=>s.tempo<e.inicio+e.duracao);
   }
   reiniciar();
-  return {s,perfil,boss,alcance,coletor,broto,experimental,reiniciar,dimensionar,padraoAtual,usar,esquivar,avancar};
+  return {s,perfil,boss,alcance,raioPulso,coletor,broto,experimental,modoAuli,reiniciar,dimensionar,padraoAtual,usar,esquivar,avancar};
 }

@@ -1,0 +1,34 @@
+ATLAS VIRAL   /   Mapa com ChatGPT
+
+Windows
+Se você baixou Atlas-Windows.bat no site oficial, dê dois cliques nele. O instalador confere o ZIP, extrai os arquivos e cria o atalho Atlas Viral na área de trabalho. Nas próximas vezes, abra o atalho. Se o Windows não permitir criar o atalho, abra o mesmo arquivo baixado.
+Se escolheu o ZIP, extraia a pasta inteira e abra Atlas-Windows.cmd. O arquivo Atlas-Mac.command é exclusivo do Mac.
+
+Mac
+Extraia o ZIP inteiro e abra Atlas-Mac.command com dois cliques.
+
+Seu plano
+Deixe a janela do Atlas aberta enquanto estuda. O Atlas prepara o Node.js se necessário. Para autorizar pela primeira vez, confirme a conta no navegador e leia o aviso do plano. Se precisar, escolha Continuar con ChatGPT no painel. Em Hablar con IA, confira ChatGPT listo e o modelo. No mapa aberto pelo atalho, a resposta chega no próprio painel.
+Para trazer seus mapas, escolha Sincronizar com o site e confirme a conta. Essa permissão é independente da conversa. O instalador comum não inclui as anotações do navegador.
+Se preferir trabalhar no site oficial, mantenha o Atlas aberto no mesmo perfil do navegador. Em Hablar con IA, selecione ChatGPT directo · En el mapa e Conectar en esta pestaña. Confirme o modelo e volte ao mapa. A revisão usa a conexão da aba. No modo de cópia manual, Enter copia a mensagem e você decide se quer abrir o ChatGPT.
+
+Atualizações automáticas
+O Atlas busca a publicação oficial ao abrir, ao recuperar a conexão, ao voltar à aba após um intervalo e a cada dez minutos. Se encontrar um mapa novo durante a abertura, aguarda até dez segundos adicionais pelo pacote verificado. Se estiver sem internet ou se o download falhar, a última versão disponível continua funcionando.
+Em Salvamento e cópias, compare o código da edição do mapa no computador, no site oficial e no GitHub Pages. Se o download terminar durante o estudo, o Atlas avisa que a nova edição está pronta. Para usar a atualização enquanto estuda, clique de novo no atalho Atlas Viral ou use Atualizar nesta aba quando disponível. Deixe o terminal aberto.
+Se houver uma nova edição, volte à aba do mapa. O Atlas espera você concluir a digitação ou a resposta do tutor, salva e recarrega essa aba na mesma ficha, com a seleção, o zoom e o histórico de desfazer. Se não conseguir guardar o trabalho, mantém a aba aberta e avisa. Sem uma aba do mapa aberta, o atalho abre uma nova. O Atlas confere a assinatura digital da publicação e o conteúdo dos módulos antes de ativá-los. Se a nova versão não conseguir iniciar o servidor, o Atlas tenta a anterior. Seus mapas e autorizações ficam separados.
+Em Salvamento e cópias, confira o estado do mapa e do iniciador ou clique em Verificar agora. Se estiver usando o iniciador antigo, conclua a edição, confira o salvamento e encerre com Ctrl+C uma última vez. Reabra pelo mesmo atalho. Mantenha a pasta inteira e use o mesmo perfil de navegador. A instalação anterior à atualização automática do iniciador precisa do novo instalador ou do ZIP uma vez. Em caso de mudança incompatível do próprio atalho, o painel oferece o download manual.
+
+Usar o mapa
+• Em Hablar con IA, fale ou escreva uma pergunta. O ditado depende do navegador e do acesso ao microfone.
+• Revisar sessão examina textos e conexões alterados nesta aba, inclusive em outras fichas. A edição de computador envia os itens e seus caminhos ao ChatGPT. Os PDFs não são enviados automaticamente. Revisar ficha inteira examina o conteúdo da ficha atual. A IA pode errar. Confira as explicações e aprove apenas as alterações que quiser.
+• A sugestão em vermelho só é aplicada quando você clica em OK. Manter original descarta a proposta. Nova sessão limpa apenas a lista de itens para revisão.
+• Quando terminar, feche o mapa e pressione Ctrl+C na janela do iniciador. Na próxima vez, abra o mesmo atalho.
+
+Seus dados
+Guarde o ZIP com seus mapas e a pasta extraída em privado. Em um perfil vazio, o arquivo mis-mapas.json inicializa os mapas e leva o registro da revisão para a nova aba. Se já existem mapas neste perfil, o Atlas preserva esses dados. Você pode importar ou exportar arquivos por Salvamento e cópias. Os PDFs são conectados em cada aparelho.
+
+Após autorizar a sincronização, as alterações são enviadas nos dois sentidos. Se ficar sem internet, reabra o Atlas com conexão para enviá-las. Para desconectar o dispositivo, use Salvamento e cópias. O acesso à sincronização vence em 90 dias. Sair da conta do chat mantém a sincronização dos mapas.
+
+O servidor funciona em 127.0.0.1 na porta 47831. As autorizações ficam na pasta privada .atlas-viral/plan do seu usuário. Não compartilhe essa pasta. As contas de ChatGPT deste computador compartilham os mapas do mesmo perfil do navegador. O site não recebe as credenciais do plano de ChatGPT.
+
+As perguntas usam o texto, o contexto escolhido e a troca anterior do painel quando aplicável. A revisão de uma sessão grande pode precisar de várias consultas. Valem os limites e ajustes de créditos da conta disponíveis em https://chatgpt.com/settings/usage. O Atlas não configura cobrança separada por chave de API.

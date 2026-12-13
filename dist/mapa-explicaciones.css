@@ -1,0 +1,36 @@
+#mi-explicacion{
+ position:fixed;z-index:42;width:min(328px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;
+ border:1px solid #526589;border-radius:16px;padding:10px 12px 12px;color:#edf2ff;
+ background:linear-gradient(145deg,#1a2540,#10172a 80%);box-shadow:0 14px 35px #02061485,inset 0 1px #dceaff0d;
+}
+#mi-explicacion .me-cab,#mi-explicacion .me-pie{display:flex;align-items:center;gap:6px}
+#mi-explicacion .me-cab{margin-bottom:7px;color:#e5eaff;font-size:.9rem}
+#mi-explicacion .me-cab i{color:#81e6db;display:inline-flex}
+#mi-explicacion :is(strong,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#mi-explicacion small{font-size:.75rem;color:#a2dfd7}
+#mi-explicacion small.me-alerta{color:#ffbb8c}
+#mi-explicacion button{min-width:28px;min-height:30px;font-size:.8rem;gap:4px;padding:5px 8px}
+#mi-explicacion .me-cab button{padding:3px}
+#mi-explicacion svg{width:16px;height:16px}
+#mi-explicacion textarea{
+ display:block;color:#f1f5ff;background:#0c1324;border:1px solid #334362;border-radius:10px;width:100%;
+ font-size:.94rem;line-height:1.45;resize:vertical;min-height:64px;height:min(108px,27dvh);max-height:46dvh;
+ padding:9px 10px;user-select:text;caret-color:#92f2dd;touch-action:auto;margin:0 0 10px;
+}
+#mi-explicacion textarea::placeholder{color:#9ba9c4}
+#mi-explicacion textarea:focus{outline:0;border-color:#91acdd;box-shadow:0 0 0 2px #a2bbff14}
+#mi-explicacion .me-revisar{color:#dacfff;white-space:nowrap;background:#382f59}
+#mi-explicacion .me-listo{color:#091d28;background:#91e5d8;padding-inline:12px}
+#mi-explicacion .me-pie button:hover:enabled{filter:brightness(1.13)}
+#marcas-explicacion{position:absolute;top:0;left:0;pointer-events:none}
+#marcas-explicacion button{
+ position:absolute;transform:translate(-50%,-50%) scale(var(--me-escala,1));pointer-events:auto;
+ color:#a2fff0;background:#102e3d;border:1px solid #5cbeb6;box-shadow:0 1px 6px #030d1e88;min-width:0;min-height:0;
+ width:23px;height:23px;padding:0;border-radius:50%;
+}
+#marcas-explicacion button svg{width:14px;height:14px}
+#marcas-explicacion button:hover{color:white;background:#235c67;border-color:#bdfff8}
+#recall #elegir-explicacion,#recall #revisar-explicaciones{width:100%;margin:10px 0 0;padding:8px 10px;border:1px solid #9085dc70;border-radius:9px;font-size:.875rem}
+#recall #revisar-explicaciones{color:var(--lav);background:#8676ee18}
+#recall #elegir-explicacion{text-overflow:ellipsis}
+@media(max-width:450px){#mi-explicacion textarea{font-size:1rem}}

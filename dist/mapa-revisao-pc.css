@@ -1,0 +1,8 @@
+body.pc-revisao{display:grid;place-items:center;overflow:auto;padding:18px;background:#101420;color:#eff2fc}
+.pc-revisao section{width:min(100%,395px);padding:22px;border:1px solid #454262;border-radius:18px;background:#1c2033;overflow-wrap:anywhere}
+.pc-revisao small{font-size:.9rem;color:#c0cbe4}
+.pc-revisao h1{display:block;max-width:none;margin:8px 0 14px;color:#f1efff;font-size:1.35rem;white-space:normal}
+.pc-revisao strong{display:inline-block;padding:4px 10px;border-radius:8px;background:#153c38;color:#a5f3d7;font-size:.95rem}
+.pc-revisao strong:empty{display:none}
+.pc-revisao p{font-size:1rem;line-height:1.5;color:#dee5fa}
+.pc-revisao button{width:100%;min-height:42px;margin-top:4px;font-size:1rem}

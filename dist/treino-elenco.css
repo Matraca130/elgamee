@@ -16,3 +16,6 @@ button{border:1px solid #837567;background:#342b35;border-radius:6px;color:#fff4
 #usar{background:#24645b;border-color:#54998b}button[disabled]{opacity:.65}button:focus-visible{outline:2px solid #ffdc93;outline-offset:1px}
 @media(max-width:430px){header,footer{padding-inline:.4rem}header>div{gap:.15rem .45rem}button{padding-inline:.43rem}.acoes{gap:.22rem}}
 @media(pointer:coarse){button{min-height:40px}}
+
+html[data-tela-cheia-ativa] main{height:var(--altura-tela-cheia)}
+header .treino-ferramentas{align-items:center;flex-wrap:nowrap}

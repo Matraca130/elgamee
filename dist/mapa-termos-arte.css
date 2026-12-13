@@ -1,0 +1,198 @@
+svg.mt-art{display:block;width:100%;height:100%;pointer-events:none}
+/* Os grupos espelhados/rotacionados pelo SVG preservam a origem (0, 0). */
+.mt-art :where(g[class]){transform-box:view-box;transform-origin:60px 48px}
+.mt-art .mt-art-respirar{transform-origin:60px 38px;animation:mt-art-respirar 1.58s cubic-bezier(.38,.03,.35,1) both}
+.mt-art .mt-art-fluxo{animation:mt-art-fluxo 1.16s cubic-bezier(.3,.08,.33,1) both}
+.mt-art .mt-art-casca{transform-origin:31px 48px;animation:mt-art-casca 1.28s cubic-bezier(.23,.65,.31,1) both}
+.mt-art .mt-art-nascer{transform-origin:49px 59px;animation:mt-art-nascer 1.44s cubic-bezier(.22,.62,.24,1) both}
+.mt-art .mt-art-onda{animation:mt-art-onda 1.62s ease-in-out both}
+.mt-art .mt-art-tracao{animation:mt-art-tracao 1.21s cubic-bezier(.3,.04,.27,1) backwards}
+.mt-art .mt-art-girar{animation:mt-art-girar 1.46s cubic-bezier(.2,.58,.3,1) both}
+.mt-art .mt-art-encaixar{animation:mt-art-encaixar 1.18s cubic-bezier(.25,.08,.26,1) both}
+.mt-art .mt-art-pulso{transform-box:fill-box;transform-origin:center;animation:mt-art-pulso 1.04s cubic-bezier(.35,0,.3,1) both}
+.mt-art .mt-art-planar{animation:mt-art-planar 1.62s ease-in-out both}
+.mt-art .mt-art-apoiar{animation:mt-art-apoiar 1.62s ease-in-out both}
+.mt-art .mt-art-pousar{animation:mt-art-pousar 1.62s ease-in-out both}
+.mt-art .mt-art-bater{transform-origin:51px 43px;animation:mt-art-bater 1.62s ease-in-out both}
+.mt-art .mt-art-abdomen{transform-origin:54px 43px;animation:mt-art-abdomen 1.62s ease-in-out both}
+.mt-art .mt-art-corrente{animation:mt-art-corrente 1.31s cubic-bezier(.32,.1,.29,1) both}
+.mt-art .mt-art-inclinar{animation:mt-art-inclinar 1.48s cubic-bezier(.37,0,.34,1) both}
+.mt-art .mt-art-lente{animation:mt-art-lente 1.48s cubic-bezier(.37,0,.34,1) both}
+
+@keyframes mt-art-respirar{
+ 0%,100%{transform:scale(1)}
+ 44%{transform:scale(1.08,1.11)}
+ 87%{transform:scale(.99,.98)}
+}
+@keyframes mt-art-fluxo{
+ 0%{stroke-dashoffset:0;opacity:0}
+ 14%{opacity:1}
+ 90%,100%{stroke-dashoffset:-99;opacity:1}
+}
+@keyframes mt-art-casca{
+ 0%,18%{transform:translate(3px,3px) rotate(18deg)}
+ 29%{transform:translate(3px,4px) rotate(21deg)}
+ 71%{transform:translate(-1px,-1px) rotate(-3deg)}
+ 100%{transform:none}
+}
+@keyframes mt-art-nascer{
+ 0%,28%{transform:scale(.1);opacity:0}
+ 36%{opacity:1}
+ 73%{transform:scale(1.04) rotate(-3deg)}
+ 100%{transform:none;opacity:1}
+}
+@keyframes mt-art-onda{
+ 0%,100%{d:path("M15 61C24 4 50 20 55 50S88 93 104 32")}
+ 28%{d:path("M15 61C32 25 43 7 60 46S81 78 104 32")}
+ 69%{d:path("M15 61C14 22 42 5 52 42S98 109 104 32")}
+}
+@keyframes mt-art-tracao{
+ from{stroke-dashoffset:var(--mt-inicio)}
+}
+.mt-art .mt-art-sair{animation:mt-art-sair 1.38s cubic-bezier(.3,.06,.24,1) backwards}
+.mt-art .mt-art-hexacanto{animation:mt-art-hexacanto 1.24s cubic-bezier(.3,.06,.24,1) backwards}
+@keyframes mt-art-sair{from{transform:translate(-27px,8px) rotate(-50deg) scale(.48);opacity:.34}}
+@keyframes mt-art-hexacanto{from{transform:scale(.45);opacity:.28}}
+@keyframes mt-art-girar{
+ 0%{transform:rotate(-42deg) scale(.9)}
+ 73%{transform:rotate(4deg) scale(1.02)}
+ 100%{transform:none}
+}
+@keyframes mt-art-encaixar{
+ 0%,17%{transform:translate(-12px,-7px) rotate(-5deg)}
+ 72%{transform:translate(1px,1px)}
+ 100%{transform:none}
+}
+@keyframes mt-art-pulso{
+ 0%,100%{transform:scale(1)}
+ 29%{transform:scale(.86)}
+ 62%{transform:scale(1.09);opacity:.84}
+}
+/* No pouso, o apoio é fixado. O tórax cede sem arrastar os pés. */
+@keyframes mt-art-planar{
+ 0%{transform:translate(7px,-7px)}
+ 17%{transform:translate(5px,-9px)}
+ 36%{transform:translate(1px,-5px)}
+ 54%{transform:none}
+ 64%{transform:translateY(3px)}
+ 78%{transform:translateY(-.8px)}
+ 100%{transform:none}
+}
+@keyframes mt-art-apoiar{
+ 0%{d:path("M55 35L41 33L32 54M59 37L74 42L71 56M63 35L100 40L114 59")}
+ 17%{d:path("M53 33L37 30L27 55M57 35L67 40L62 56M61 33L97 37L113 59")}
+ 36%{d:path("M49 37L30 33L14 65M53 39L61 47L51 69M57 37L94 42L111 66")}
+ 54%{d:path("M48 42L29 42L12 71M52 44L59 52L48 74M56 42L91 48L108 74")}
+ 64%{d:path("M48 45L26 43L12 71M52 47L61 56L48 74M56 45L94 49L108 74")}
+ 78%{d:path("M48 41L29 41L12 71M52 43L59 51L48 74M56 41L90 47L108 74")}
+ 100%{d:path("M48 42L29 42L12 71M52 44L59 52L48 74M56 42L91 48L108 74")}
+}
+@keyframes mt-art-pousar{
+ 0%{d:path("M56 38L44 44L38 65M58 38L68 54L63 69M64 37L84 46L93 68")}
+ 17%{d:path("M54 36L40 43L35 64M56 36L66 52L59 68M62 35L84 42L88 67")}
+ 36%{d:path("M50 40L32 48L24 74M52 40L55 60L44 76M58 39L77 53L70 77")}
+ 54%{d:path("M49 45L31 54L21 81M51 45L52 67L37 83M57 44L72 59L66 85")}
+ 64%{d:path("M49 48L28 56L21 81M51 48L55 69L37 83M57 47L74 61L66 85")}
+ 78%{d:path("M49 44L31 53L21 81M51 44L52 66L37 83M57 43L72 58L66 85")}
+ 100%{d:path("M49 45L31 54L21 81M51 45L52 67L37 83M57 44L72 59L66 85")}
+}
+@keyframes mt-art-bater{
+ 0%,15%,30%,45%{transform:rotate(-10deg)}
+ 7.5%,22.5%,37.5%,52.5%{transform:rotate(15deg)}
+ 61%{transform:rotate(-12deg)}
+ 71%{transform:rotate(7deg)}
+ 81%{transform:rotate(-3deg)}
+ 100%{transform:none}
+}
+@keyframes mt-art-abdomen{
+ 0%{transform:rotate(-12deg)}
+ 22%{transform:rotate(-5deg)}
+ 50%{transform:rotate(-10deg)}
+ 69%{transform:rotate(5deg)}
+ 84%{transform:rotate(-1deg)}
+ 100%{transform:none}
+}
+@keyframes mt-art-corrente{
+ 0%{transform:translate(-8px,8px)}
+ 66%{transform:translate(3px,-2px)}
+ 100%{transform:none}
+}
+@keyframes mt-art-inclinar{
+ 0%,100%{transform:none}
+ 34%{transform:rotate(-9deg) scale(.95)}
+ 71%{transform:rotate(5deg)}
+}
+@keyframes mt-art-lente{
+ 0%,100%{transform:none}
+ 27%{transform:translateX(-4px);opacity:.7}
+ 69%{transform:translateX(5px)}
+}
+@supports not (d:path("M0 0L1 1")){.mt-art .mt-art-planar{animation:none}}
+.mt-estatico .mt-art *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.mt-art *{animation:none!important}}
+
+.mt-art-pulmoes .mt-art-respirar{animation:mt-art-expandir 1.84s ease-in-out both}
+.mt-art-pulmoes .mt-art-fluxo{animation:mt-art-ar .4s linear both}
+.mt-art-pulmoes .mt-art-fluxo[data-dur="370"]{animation-duration:370ms}
+.mt-art-pulmoes .mt-art-fluxo[data-dur="208"]{animation-duration:208ms}
+.mt-art-pulmoes .mt-art-fluxo[data-dur="343"]{animation-duration:343ms}
+.mt-art-pulmoes .mt-art-fluxo[data-dur="273"]{animation-duration:273ms}
+.mt-art-pulmoes .mt-art-fluxo[data-dur="270"]{animation-duration:270ms}
+.mt-art .mt-art-alveolo{transform-box:fill-box;transform-origin:center;animation:mt-art-alveolo .52s ease-out both;opacity:0}
+@keyframes mt-art-ar{
+ 0%{stroke-dashoffset:24} 100%{stroke-dashoffset:-103}
+}
+@keyframes mt-art-alveolo{
+ 0%{opacity:0;transform:scale(.6)} 18%{opacity:.95;transform:scale(1)} 100%{opacity:0;transform:scale(1.65)}
+}
+@keyframes mt-art-expandir{
+ 0%,18%{transform:none} 56%{transform:scale(1.077,1.126)} 100%{transform:none}
+}
+.mt-art .mt-art-tampa{transform-origin:31px 48px;animation:mt-art-tampa 1.14s cubic-bezier(.32,.02,.3,1) both}
+@keyframes mt-art-tampa{
+ 0%,16%{transform:rotate(22deg)} 28%{transform:rotate(20deg)} 34%{transform:rotate(21deg)}
+ 70%{transform:rotate(-1.6deg)} 100%{transform:none}
+}
+.mt-art .mt-art-broto{animation:mt-art-broto .79s .32s cubic-bezier(.4,.08,.36,1) both}
+@keyframes mt-art-broto{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}
+.mt-art .mt-art-revelar{transform-box:fill-box;transform-origin:center;animation:mt-art-revelar .34s ease-out both}
+@keyframes mt-art-revelar{0%{opacity:0;transform:scale(.1)}65%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:none}}
+.mt-art .mt-art-distante{transform-origin:89px 35px;animation:mt-art-distante 1.40s cubic-bezier(.2,.28,.31,1) both}
+.mt-art .mt-art-meio{transform-origin:30px 49px;animation:mt-art-meio 1.49s .06s cubic-bezier(.25,.11,.35,1) both}
+.mt-art .mt-art-perto{transform-origin:61px 61px;animation:mt-art-perto 1.72s cubic-bezier(.23,.24,.31,1) both}
+.mt-art .mt-art-plasma{animation:mt-art-plasma 1.66s ease-out both}
+@keyframes mt-art-distante{
+ 0%{transform:translate(-37px,1px) rotate(-53deg) scale(.77)}
+ 55%{transform:translate(-15px,-4px) rotate(-24deg) scale(.93)}
+ 100%{transform:none}
+}
+@keyframes mt-art-meio{0%{transform:translate(-10px,19px) rotate(-21deg) scale(.81)}100%{transform:none}}
+@keyframes mt-art-perto{
+ 0%{transform:translate(-24px,8px) rotate(-19deg) scale(.63)}
+ 45%{transform:translate(-12px,5px) rotate(-13deg) scale(.89)}
+ 100%{transform:none}
+}
+@keyframes mt-art-plasma{0%{transform:translate(-22px,3px);opacity:0} 45%{opacity:1}100%{transform:none}}
+.mt-art .mt-art-objetiva{animation:mt-art-objetiva 1.12s cubic-bezier(.22,.19,.38,1) both}
+.mt-art .mt-art-ajuste{transform-origin:70px 28px;animation:mt-art-ajuste 1.12s cubic-bezier(.22,.19,.38,1) both}
+.mt-art .mt-art-feixe{transform-origin:38px 57px;animation:mt-art-feixe 1.12s cubic-bezier(.22,.19,.38,1) both}
+.mt-art .mt-art-amostra{transform-origin:39px 54px;animation:mt-art-amostra .50s .76s ease-out both}
+@keyframes mt-art-objetiva{
+ 0%,8%{transform:translate(2.5px,-4.1px)} 66%{transform:translate(-.8px,1.32px)} 100%{transform:none}
+}
+@keyframes mt-art-ajuste{0%,8%{transform:rotate(-92deg)}66%{transform:rotate(12deg)}100%{transform:none}}
+@keyframes mt-art-feixe{
+ 0%,8%{transform:scale(1.43,1.35);opacity:.18} 66%{transform:scale(.9,.91);opacity:.63} 100%{transform:none;opacity:.87}
+}
+@keyframes mt-art-amostra{
+ 0%{transform:scale(1.76,.43);opacity:.11} 100%{transform:none;opacity:1}
+}
+
+.mt-art .mt-art-ligar{transform-origin:34px 26px;animation:mt-art-ligar .76s cubic-bezier(.36,.04,.36,1) both}
+.mt-art .mt-art-contato{transform-origin:center;transform-box:fill-box;opacity:0;animation:mt-art-contato .39s ease-out both}
+@keyframes mt-art-ligar{
+ 0%,12%{transform:translate(-12px,-9px) rotate(-22deg) scale(.86)}
+ 72%{transform:translate(.5px,.4px) rotate(1deg)}
+ 100%{transform:none}
+}
+@keyframes mt-art-contato{0%{opacity:0;transform:scale(.3)}18%{opacity:.93;transform:scale(.65)}100%{opacity:0;transform:scale(1.5)}}

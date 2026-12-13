@@ -1,0 +1,63 @@
+#selection .group-open{background:#173c3e;color:#93f0d9;gap:4px;font-size:.8rem;padding-inline:8px}
+#selection .group-open:hover{background:#235357}
+#board .node.group-target{outline:3px solid #91efcf;outline-offset:5px;box-shadow:0 0 24px #56e6b854}
+/* Mesmos cliques e retângulo de Várias, com destinos no próprio mapa. */
+#multi-bar{flex-wrap:wrap;justify-content:center;z-index:5}
+#multi-bar [data-do=agrupar],#multi-bar #g-usar,#multi-bar #g-voltar{color:#a0f6e4;background:#18403f}
+#multi-bar.g-ativo{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+ grid-template-areas:"conta dica limpar sair" "acoes acoes acoes acoes";
+ gap:5px;width:min(587px,calc(100% - 20px));padding:7px 10px 10px;
+ border-color:#3a766e;box-shadow:0 10px 40px #040b1dae,0 0 0 3px #58ffe008
+}
+#multi-bar.g-ativo :is([data-do=delete],[data-do=agrupar]){display:none}
+#multi-bar.g-ativo output{grid-area:conta;text-align:left;padding:0 5px;font-size:.96rem}
+#g-acoes{display:contents}
+#g-ajuda{grid-area:dica;color:#c1c9dc;font-size:.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#multi-bar.g-ativo [data-do=select]{grid-area:sair}
+#multi-bar.g-ativo :is(#g-limpar,[data-do=select]){min-height:33px;min-width:30px;padding:5px 7px}
+#multi-bar #g-limpar{grid-area:limpar;color:#c4c9df;font-size:.875rem}
+#g-botoes{grid-area:acoes;display:flex;gap:6px}
+#multi-bar #g-botoes button{flex:1;gap:5px;padding:7px 9px;font-size:.9rem;border-radius:9px}
+#multi-bar #g-botoes button svg{width:17px;height:17px}
+#multi-bar :is(#g-novo,#g-mover){background:#91efda;color:#10282d;font-weight:700}
+#multi-bar #g-trecho{background:#253752;color:#c4dafa}
+#multi-bar #g-faixa{flex:1.4;background:#393258;color:#e9e3ff}
+#multi-bar :is(#g-novo,#g-mover,#g-usar,#g-voltar,#g-faixa,#g-trecho,[data-do=agrupar]):hover:enabled{filter:brightness(1.16)}
+#board.g-ativo .node.multi-elegida:not(.borrar-pendiente){
+ outline:2.5px solid #83f9d9;outline-offset:3px;
+ background:color-mix(in srgb,#20584f 83%,#1c2334);
+ box-shadow:0 0 15px #39fac426
+}
+#board.g-ativo .node.g-proxima{outline:2px dashed #c6baff;outline-offset:3px;background:#322d4c}
+#board.g-escolhendo,#board.g-escolhendo .node,#board.g-escolhendo .node .title-text{cursor:pointer}
+#board.g-escolhendo .node:hover{outline:2px dashed #ffdd99;outline-offset:4px}
+#board.g-escolhendo .node.g-destino:is(.leaf,.center,.branch){
+ outline:3px solid #ffdc8d;outline-offset:4px;background:#573f27;box-shadow:0 0 18px #ffcf6d4c
+}
+
+#board.g-ativo~#notice{bottom:max(145px,calc(env(safe-area-inset-bottom) + 127px))}
+@container map (max-width:1030px){
+ #board.multi~#mini,#board.multi~.zoom{visibility:hidden}
+}
+#multi-bar.g-ativo:has(#g-previa:not([hidden])){max-height:calc(100% - 66px);overflow:auto;overscroll-behavior:contain}
+.shelf.tools .g-abrir{gap:4px;background:#173c3e;color:#93f0d9}
+#board.g-ativo .node.g-ancora{outline-color:#cfbdff;box-shadow:0 0 0 6px #ad88fb45}
+@container map (max-width:1240px){.shelf.tools .g-abrir span{display:none}}
+@container map (max-width:1120px){.shelf.tools [data-do=multi] span{display:none}}
+@container map (max-width:590px){
+ #multi-bar.g-ativo{grid-template-areas:"conta conta limpar sair" "dica dica dica dica" "acoes acoes acoes acoes";gap:3px;padding:4px 6px 7px}
+ #g-ajuda{padding:0 5px 4px}
+ #g-botoes{gap:4px;flex-wrap:wrap}
+ #multi-bar #g-botoes:has(#g-faixa:not([hidden])) button:not([hidden]){flex:1 1 46%}
+ #multi-bar #g-botoes button{padding:6px 4px;font-size:.875rem;white-space:normal;line-height:1.14;min-height:42px}
+ #multi-bar #g-botoes button i{display:none}
+}
+@container map (max-width:490px){
+ #multi-bar:not(.g-ativo) output{flex-basis:100%;padding-top:3px}
+}
+
+@media (prefers-reduced-motion:no-preference){
+ #board .node.g-recebido{animation:g-realce 1.3s ease-out}
+ @keyframes g-realce{0%,30%{box-shadow:0 0 0 3px #8fffe2,0 0 24px #7fffe27d}}
+}

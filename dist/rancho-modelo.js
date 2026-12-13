@@ -1,3 +1,5 @@
+import { apoioSenhora, comprimentoPassoRancho, pinturasRancho, pontoPulsoRancho } from './rancho-animacao.js';
+import { maoNaSoltura } from './rancho-mao.js';
 import { CLIPS } from './rancho-quadros.js';
 import { criarLocomocao, atualizarLocomocao } from './locomocao.js';
 
@@ -30,8 +32,9 @@ const duration = clip => CLIPS[clip].count / CLIPS[clip].fps;
 const PULSE_SPEED = 580;
 const PULSE_LIFE = .47;
 const GUARD_RANGE = 316;
-const TRAP_RADIUS = 65;
+export const TRAP_RADIUS = 65;
 const TRAP_REARM = 2.15;
+export { apoioSenhora };
 const targetable = trap => trap.phase === 'armed' || (trap.phase === 'spring' && !trap.struck);
 
 export function closestAttackTarget(run) {
@@ -47,9 +50,9 @@ export function newRun(quizCorrect, random = Math.random) {
     time: 0, phase: 'play', quizCorrect, random, choices: [], rewards: new Set(),
     houses: HOUSE_POINTS.map(point => ({ ...point, visited: false })),
     traps: TRAP_POINTS.map(point => ({ ...point, age: 0, phase: 'armed', struck: false })),
-    guard: { x: 250, y: 735, side: 1, age: 0, action: 'idle', next: .5, aim: null, released: false },
+    guard: { x: 250, y: 735, side: 1, locomocao: criarLocomocao(), age: 0, action: 'idle', next: .5, aim: null, released: false },
     hero: {
-      x: 598, y: 572, hp: 100, maxHp: 100, radius: 13, side: 1, dx: 1, dy: 0,
+      x: 598, y: 572, forma: pinturasRancho.chagasico, hp: 100, maxHp: 100, radius: 13, side: 1, dx: 1, dy: 0,
       moving: false, locomocao: criarLocomocao(), dash: 0, dashReady: 0, attack: null, attackReady: 0,
       safeUntil: 0, hitTime: -5
     },
@@ -61,6 +64,7 @@ export function newTrainingRun(actor, traits = []) {
   const run = newRun(false);
   const opponent = actor === 'senhora' || actor === 'armadilha';
   run.training = { actor, opponent, hits: 0 };
+  if (Object.hasOwn(pinturasRancho,actor)) run.hero.forma = pinturasRancho[actor];
   run.hero.x = 585;
   run.hero.y = 456;
   run.traps = [
@@ -175,8 +179,9 @@ function moveHero(run, input, dt) {
     moveAxis(p, 'y', strength * p.dy * speed * dt, HEIGHT);
   }
   atualizarLocomocao(p.locomocao,p.x-origemX,p.y-origemY,dt,{
-    comprimento:run.training?.actor === 'senhora' ? 70 : 59, velocidade:262,
-    mira:p.attack ? {x:p.attack.dx, y:p.attack.dy} : null, suspenso:dashed
+    comprimento:comprimentoPassoRancho(p.forma), velocidade:262,
+    mira:dashed ? {x:p.dx,y:p.dy} : p.attack ? {x:p.attack.dx,y:p.attack.dy} : input.mira,
+    suspenso:dashed, reduzido:input.reduzido
   });
   p.dash = p.dash > dt + 1e-9 ? p.dash - dt : 0;
 }
@@ -203,9 +208,12 @@ export function lampBeam(run, index) {
     : { x: house.lampX, y: house.lampY, angle: 1.51 + Math.sin(run.time * 1.56) * .58, reach: 170, width: .20 };
 }
 
-function updateGuard(run, dt) {
+function updateGuard(run, dt, reduzido) {
   const guard = run.guard;
   guard.age += dt;
+  if (guard.aim) atualizarLocomocao(guard.locomocao,0,0,dt,{
+    mira:{x:guard.aim.x-guard.x,y:guard.aim.y-guard.y},reduzido
+  });
   if (guard.action === 'idle') {
     if (run.time < guard.next || distance(guard, run.hero) > GUARD_RANGE) return;
     const hero = run.hero;
@@ -221,7 +229,7 @@ function updateGuard(run, dt) {
   }
   if (!guard.released && guard.age >= CLIPS.ladyAttack.event / CLIPS.ladyAttack.fps) {
     guard.released = true;
-    throwSandal(run, guard, guard.aim, false);
+    throwSandal(run, guard, guard.aim, false, reduzido);
   }
   if (guard.age >= duration('ladyAttack')) {
     guard.action = 'idle';
@@ -230,8 +238,12 @@ function updateGuard(run, dt) {
   }
 }
 
-function throwSandal(run, actor, to, fromPlayer) {
-  const from = { x: actor.x + actor.side * 30, y: actor.y - 8 };
+function throwSandal(run, actor, to, fromPlayer, reduzido) {
+  const l=actor.locomocao;
+  const [x,y]=maoNaSoltura[l.setorVisual];
+  const apoio=apoioSenhora(l,reduzido);
+  // O projétil desenha-se a z=33 na saída. Sua posição no chão aponta para a mão pintada.
+  const from = { x:actor.x+x+apoio.inclinacao*y, y:actor.y+y+apoio.y+33 };
   run.projectiles.push({ kind: 'sandal', ...from, from, to, fromPlayer, z: 33, age: 0,
     ttl: clamp(distance(from, to) / 405, .27, .72) });
 }
@@ -244,7 +256,7 @@ function disarm(run, trap) {
   run.notices.push(run.training ? 'Alvo atingido.' : 'Armadilha desarmada.');
 }
 
-function updateAttack(run, dt) {
+function updateAttack(run, dt, reduzido) {
   const p = run.hero;
   const attack = p.attack;
   if (!attack) return;
@@ -253,15 +265,18 @@ function updateAttack(run, dt) {
   const clip = actor === 'senhora' ? 'ladyAttack' : actor === 'armadilha' ? 'trapHit' : 'playerAttack';
   if (!attack.released && attack.age >= CLIPS[clip].event / CLIPS[clip].fps) {
     attack.released = true;
-    if (clip === 'ladyAttack') throwSandal(run, p, attack.to, true);
+    if (clip === 'ladyAttack') throwSandal(run, p, attack.to, true, reduzido);
     else if (clip === 'trapHit') {
       run.effects.push({ type: 'impact', x: p.x, y: p.y, age: 0, ttl: .38 });
       for (const trap of run.traps) {
         if (targetable(trap) && distance(p, trap) <= TRAP_RADIUS) disarm(run, trap);
       }
     } else {
+      const x = p.x + attack.dx * 15;
+      const y = p.y + attack.dy * 15;
+      const ponto = pontoPulsoRancho(p,reduzido);
       run.projectiles.push({
-        kind: 'pulse', x: p.x + attack.dx * 15, y: p.y + attack.dy * 15, age: 0,
+        kind: 'pulse', x, y, age: 0, cor: ponto.cor, saidaX: ponto.x - x, saidaY: ponto.y - (y - 13),
         dx: attack.dx, dy: attack.dy, ttl: PULSE_LIFE
       });
     }
@@ -291,6 +306,7 @@ function updateTraps(run, dt) {
     if (trap.phase === 'spent' && trap.age > TRAP_REARM && (run.training || distance(run.hero, trap) > 67)) {
       trap.phase = 'armed';
       trap.age = 0;
+      trap.rearming = true;
     }
   }
 }
@@ -335,8 +351,8 @@ export function stepRun(run, input, dt) {
   if (run.phase !== 'play') return;
   run.time += dt;
   moveHero(run, input, dt);
-  updateAttack(run, dt);
-  if (!run.training?.opponent) updateGuard(run, dt);
+  updateAttack(run, dt, input.reduzido);
+  if (!run.training?.opponent) updateGuard(run, dt, input.reduzido);
   updateTraps(run, dt);
   updateProjectiles(run, dt);
   run.effects = run.effects.filter(effect => (effect.age += dt) < effect.ttl);

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Verificação do rosto do Gato</title>
+<style>body{margin:20px;background:#231d19;color:white;font:16px system-ui} canvas{background:#875032;width:100%;max-width:770px;height:auto;display:block}</style>
+<h1>Rosto do Gato final</h1><p id="resultado">Carregando arte…</p>
+<canvas id="painel" width="770" height="360"></canvas>
+<script type="module">
+import { desenharPassadaGato, passadaGatoPronta } from '../dist/gato-passada.js';
+const panel=document.querySelector('canvas').getContext('2d');
+const result=document.querySelector('#resultado');
+const canvas=document.createElement('canvas');
+canvas.width=160; canvas.height=90;
+const g=canvas.getContext('2d',{willReadFrequently:true});
+const ready=new Image();ready.src='../dist/olhos-do-elenco.webp?v=4';
+await Promise.all([passadaGatoPronta,ready.decode()]);
+await new Promise(r=>requestAnimationFrame(r));
+const frames=[ [4,[100]], [5,[77,95]], [6,[71,91]], [7,[67,86]], [8,[60]] ];
+let checks=0; const failures=[];
+function frame(loc,laser) {
+g.clearRect(0,0,160,90);g.save();g.translate(80,48);
+desenharPassadaGato(g,true,loc,{}, {laser});g.restore();
+return g.getImageData(0,0,160,90);
+}
+for (const [sector,expected] of frames) for(const lado of [-1,1]) for(let f=0;f<8;f++) {
+const rad=sector*Math.PI/12;
+const loc={lado,olharX:Math.cos(rad),olharY:Math.sin(rad),vista:'frente',setorVisual:sector,faseAssinada:f/8,acao:'move'};
+const without=frame(loc,false);const withLaser=frame(loc,true);
+for(const eye of expected) {
+const u=Math.round(80+(eye-80)*.45*lado);let changed=0;
+for(let y=44;y<=55;y++) for(let x=u-4;x<=u+4;x++) {
+const q=4*(y*160+x);
+const [r,bg,b,a]=withLaser.data.subarray(q,q+4);
+if(a>170 && r>92 && r-bg>27 && b>bg+7 && without.data[q+1]-bg>13)changed++;
+}
+if(changed<2) failures.push([sector,lado,f,eye,changed].join('/'));
+checks++;
+}
+if(lado===1&&f===4){
+  const x=12+(sector-4)*152;
+  panel.font='17px system-ui';panel.fillStyle='#fff';panel.fillText(sector*15+'°',x+34,34);
+  g.putImageData(without,0,0);panel.drawImage(canvas,32,23,96,58,x,50,144,87);
+  g.putImageData(withLaser,0,0);panel.drawImage(canvas,32,23,96,58,x,157,144,87);
+  panel.fillText('com laser',x+24,266);
+}
+}
+result.textContent=failures.length?`FALHA: ${failures.length}/${checks}. ${failures.slice(0,16).join(', ')}`:`APROVADO: ${checks} amostras da cor das íris renderizadas, com as duas direções e oito fases.`;
+</script></html>
