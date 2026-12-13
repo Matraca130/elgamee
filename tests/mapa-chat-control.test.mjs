@@ -64,3 +64,18 @@ test('el texto de la IA no dispara órdenes ni permite saltar la lista de autori
  assert.equal(propuesta(p,id,text,'','nota').note,text);
  assert.deepEqual(p.nodes.map(n=>n.title),['Huevo','Fértil']);
 });
+
+test('una consulta de estudio no crea ramas literales, una lista revisada conserva las notas',()=>{
+ const p=page('Trypanosoma cruzi'),id=rootOf(p).id;
+ for(const pregunta of ['la morfo de trypa','Creá las ramas la morfo de trypa','Creá una rama de la morfología de trypa','Haz una rama con la morfo de trypa','Crie ramos da morfologia do parasita','Proponé ramas sobre la morfo de trypa']){
+  assert.equal(propuesta(p,id,pregunta,''),null,pregunta);
+ }
+ assert.deepEqual(propuesta(p,id,'Creá una rama llamada la morfo de trypa','').titles,['la morfo de trypa']);
+ const plan=propuesta(p,id,'','- **A** — una nota\n- B — otra — con guion','lista');
+ assert.equal(p.nodes.length,1);
+ assert.ok(Object.isFrozen(plan.notas));
+ assert.match(plan.items[1],/otra — con guion/);
+ autorizacion(p,plan).confirmar(p,copia=>{
+  assert.deepEqual(copia.nodes.slice(1).map(n=>[n.title,n.note]),[['A','una nota'],['B','otra — con guion']]);
+ });
+});

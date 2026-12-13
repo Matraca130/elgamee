@@ -1,4 +1,4 @@
-import {guiaPDF} from './mapa-guia-pdf.js?v=pdf-curso-1';
+import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
 import {laminasDeNodo,camposLaminas} from './mapa-laminas-nodo.js';
@@ -1689,6 +1689,7 @@ function chat(request){
  memory.stop();
  const n=selected()||root(),p=page();
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
+  pdf:memory.scopeDocs().length?(q,ramo)=>fragmentosChat(memory.scopeDocs(),memory.temaPDF(),q,ramo):null,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
   page:p,selectedId:n.id,current:page,notify,setup:request?.setup,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{

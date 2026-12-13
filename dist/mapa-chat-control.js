@@ -1,20 +1,26 @@
 import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos} from './mapa-chat-ramas.js?v=dictado-1';
 
 // La respuesta se trata como texto. Solo un pedido explícito puede convertir su lista en títulos.
-export function titulosDeLista(texto) {
+function entradasDeLista(texto) {
  const lineas=texto.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  const marca=/^(?:[-*•]|\d{1,2}[.)])\s+/;
  const lista=lineas.filter(s=>marca.test(s));
  if(!lista.length||lista.length>20)return [];
- const titulos=lista.map(s=>s.replace(marca,'').split(/\s+—\s+/)[0].replace(/^\*\*(.+?)\*\*$/,'$1').trim());
- return titulos.every(s=>s.length&&s.length<=120)?titulos:[];
+ const entradas=lista.map(s=>{
+  const [nombre,...nota]=s.replace(marca,'').split(/\s+—\s+/);
+  return {titulo:nombre.replace(/^\*\*(.+?)\*\*$/,'$1').trim(),nota:nota.join(' — ').trim()};
+ });
+ return entradas.every(e=>e.titulo.length&&e.titulo.length<=120)?entradas:[];
+}
+export function titulosDeLista(texto){
+ return entradasDeLista(texto).map(e=>e.titulo);
 }
 
 export function propuesta(page,id,texto,respuesta,modo) {
  if(modo==='nota')return proponerNota(page,id,texto);
  if(modo==='lista'||/^(?:cre[aá]|creame|creáme|crear|cria|crie|arm[aá])\s+(?:las?\s+|os\s+)?ram[ao]s\s+(?:con eso|com isso|con (?:esa|la|tu) respuesta|(?:de|con) (?:esa|la) lista|de eso|a partir de (?:esta|la) respuesta)[.!]?$/iu.test(texto)){
-  const titulos=titulosDeLista(respuesta);
-  return titulos.length?proponerTitulos(page,id,titulos):{error:'Necesito una lista de títulos. Podés decir «Creá las ramas A y B».'};
+  const entradas=entradasDeLista(respuesta);
+  return entradas.length?proponerTitulos(page,id,entradas.map(e=>e.titulo),entradas.map(e=>e.nota)):{error:'Necesito una lista de títulos. Podés decir «Creá las ramas A y B».'};
  }
  return proponerRamas(page,id,texto);
 }

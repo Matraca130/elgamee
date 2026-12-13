@@ -4,7 +4,7 @@ import {setImmediate as turno} from 'node:timers/promises';
 import {abrirChat} from '../dist/mapa-chat.js';
 import {page} from '../dist/mapa-modelo.js';
 
-function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false,fetch,textoPropio}={}){
+function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false,pdf,fetch,textoPropio}={}){
  const campos={},eventos={};
  const dialog={
   setAttribute(){},showModal(){this.open=true},remove(){},
@@ -30,7 +30,7 @@ function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false
   Object.defineProperty(globalThis,k,{configurable:true,value:v});
   t.after(()=>old?Object.defineProperty(globalThis,k,old):delete globalThis[k]);
  }
- abrirChat({pageId:'prueba',page:page('Ensayo'),title:'Ensayo',all:'Ensayo — Una nota.',
+ abrirChat({pageId:'prueba',page:page('Ensayo'),title:'Ensayo',pdf,all:'Ensayo — Una nota.',
   explicaciones:textoPropio!==undefined,review:consulta?undefined:textoPropio??'Mi explicación y un fragmento de los apuntes.'});
  t.after(()=>dialog.onclose());
  return Object.assign(campos,{eventos});
@@ -225,4 +225,33 @@ test('en Windows el sitio usa el plan local, nunca abre un chat externo por un f
  ui.send.onclick();
  await turno();
  assert.match(ui.copiado,/Mi explicación/);
+});
+
+test('Proponer ramas conserva la consulta y usa el plan del PC sin activar una creación literal',async t=>{
+ const ui=revisar(t,{windows:true,esSitio:true,consulta:true,fetch:async()=>Response.json({thread:null})});
+ ui.question.value='la morfo de trypa';
+ ui.create.onclick();
+ assert.equal(ui.question.value,'Proponé ramas sobre la morfo de trypa');
+ ui.send.onclick();
+ await turno();
+ assert.ok(ui.plan.hidden);
+ assert.match(ui.popup,/consultaPC=1/);
+ assert.equal(ui.question.value,'Proponé ramas sobre la morfo de trypa');
+});
+
+test('los fragmentos se previsualizan por pregunta, quedan fuera de la copia externa y se quitan al cambiar alcance',async t=>{
+ const ui=revisar(t,{windows:true,esSitio:true,consulta:true,pdf:q=>'Página PDF 4 '+q,fetch:async()=>Response.json({thread:null})});
+ ui.question.value='Morfo';
+ ui.question.oninput();
+ assert.equal(ui.pdfBox.hidden,false);
+ ui.attach.onclick();
+ assert.equal(ui.pdfText.textContent,'Página PDF 4 Morfo');
+ assert.doesNotMatch(ui.message.value,/Página PDF/);
+ ui.question.value='Más';
+ ui.question.oninput();
+ assert.equal(ui.pdfText.textContent,'');
+ ui.attach.onclick();
+ ui.scope.value='none';ui.scope.onchange();
+ assert.equal(ui.pdfBox.hidden,true);
+ assert.equal(ui.pdfText.textContent,'');
 });
