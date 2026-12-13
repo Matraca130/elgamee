@@ -6,9 +6,9 @@ import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=rutas-2';
+import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=parciales-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=rutas-2';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=parciales-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -391,12 +391,19 @@ export function consultaTutor(p,no,turno,acao){
  const linhas=caminhoTutor(p,no);
  const irmaos=p.nodes.filter(n=>n.parent===no.id||!turno.foco?.eje&&!turno.foco?.detalle&&n.parent&&n.parent===no.parent&&n!==no).slice(-8);
  const v=turno.vacunas;
- const pergunta=instrucoesTutor(acao,v,turno.reformular);
+ let pergunta=instrucoesTutor(acao,v,turno.reformular);
+ if(turno.parciales){
+  // Corregir la consigna completa y los complementos del mismo intento.
+  // El siguiente enunciado siempre viene del banco.
+  pergunta=pergunta.replace(/Cerrá NODOS con una pregunta.*$/,'No agregues preguntas a NODOS.');
+  pergunta+=' Es una ronda de repaso. Tomá la consigna completa, incluidos todos sus incisos. No inventes partes de una consigna incompleta. No sugieras otra pregunta.';
+  if(acao==='resposta')pergunta+=' Considerá juntos los intentos del alumno en dialogo para esta consigna. Si todavía no intentó responder, o dejó incisos sin abordar, empezá la primera línea exactamente con «Falta responder» y nombrá solo lo que falta sin dar la respuesta. Si abordó todo, corregí aunque haya errores y no uses ese encabezado.';
+ }
  const dados={tema:curto(turno.tema?nombreTema(turno.tema):p.nodes[0].title,150),
   camino:linhas.slice(-8).map(n=>curto(n.title,120)),ultimo:curto(no.title,120),nota:curto(no.note,550),
   cercanos:irmaos.map(n=>curto(n.title,120)),pistaParaRevisar:turno.pendente,intercambioAnterior:turno.anterior,
   sesion:turno.micro,
-  preguntaEnElMapa:curto(turno.perguntaVisivel,360),consigna:curto(turno.pergunta,850),
+  preguntaEnElMapa:curto(turno.perguntaVisivel,turno.parciales?850:360),consigna:curto(turno.pergunta,850),
   origen:turno.q?origemTutor(turno.q):undefined,solucion:curto(turno.q?.respuesta||turno.lacuna?.palavra,520),
   extracto:curto(turno.fonte?.snippet,1460),estadoPDF:turno.fonte?undefined:turno.estadoPDF,fuente:turno.fonte&&{titulo:curto(turno.fonte.titulo,160),pagina:turno.fonte.pagina,ocr:turno.fonte.trechoOCR},
   dialogo:(turno.revisarPDF?turno.falas.slice(0,turno.falas.findLastIndex(f=>f.de==='Vos')+1):turno.falas).slice(-6).map(f=>[f.de,curto(f.texto,650)]),mapa:turno.panorama};
