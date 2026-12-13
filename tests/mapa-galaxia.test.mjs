@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {nebulosa,estrellas,dimensiones,perspectiva} from '../dist/mapa-galaxia.js';
+import {estrellas,dimensiones,perspectiva} from '../dist/mapa-galaxia.js';
 
-test('La nebulosa deja libre el centro y la densidad del cielo tiene un máximo',()=>{
- for(const u of [.36,.5,.64])for(const v of [.36,.5,.64])assert.equal(nebulosa(u,v),0);
- assert.ok(nebulosa(.08,.07)>.12);
+test('La densidad del cielo tiene un máximo y cada semilla cambia el campo estelar',()=>{
+ assert.notDeepEqual(estrellas(300,400,1),estrellas(300,400,2));
  assert.deepEqual(estrellas(300,400),estrellas(300,400));
  assert.equal(estrellas(8000,4200).length,960);
  for(const [w,h] of [[360,720],[1363,936],[3840,2160],[7680,4320]]){
@@ -36,7 +35,7 @@ test('El cielo oscuro no crea constelaciones por palabra, estelas ni pulsos en e
  assert.match(css,/#board\{background:#02040c\}/);
  assert.match(css,/\.fx-universo #stars i\{display:none\}/);
  assert.doesNotMatch(codigo,/constelaciones|paso-estelar|centro\.animate|pointermove/);
- const actualizar=codigo.split('function actualizar({id,nodes})')[1];
+ const actualizar=codigo.split('function actualizar({id,nodes}')[1];
  assert.match(actualizar,/nodes\.map\(\(\{id,parent\}\)/);
  assert.doesNotMatch(actualizar,/title|note|color|fillRect|createElement/);
 });
@@ -60,7 +59,7 @@ test('El mapa usa las capas galácticas sin sustituir el control de movimientos 
 test('Los planetas reciben el gesto y el crecimiento del disco no aplica zoom al núcleo',()=>{
  const js=readFileSync(new URL('../dist/mapa-galaxia.js',import.meta.url),'utf8');
  const css=readFileSync(new URL('../dist/mapa-galaxia.css',import.meta.url),'utf8');
- assert.match(js,/paralaje\(board,\{sol,planetas,vista:observador\(\)\}\)/);
+ assert.match(js,/paralaje\(board,\{sol,planetas,vecino,vista:observador\(\)\}\)/);
  assert.match(css,/--frente-disco:calc\(100% \* var\(--radio\)\)/);
  assert.match(css,/mask-image:var\(--velo\)/);
  assert.match(css,/transition:--frente-disco/);

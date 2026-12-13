@@ -2,7 +2,7 @@
 
 Revisado em 12 de dezembro de 2026.
 
-- **[Galáxias do mapa](../../dist/mapa-mental.html)**. Os braços se estendem pelas bordas quando um ramo cresce. O núcleo conserva o tamanho. Com dez tópicos no mesmo ramo, incluindo o título, nasce outra galáxia. Os próximos tópicos expandem o anel dela. Cada galáxia tem sua própria forma. Passe o mouse sobre ela para girá-la. Aproxime-se do planeta com anéis para ver a luz, as sombras e a lua de outros ângulos. [Movimento e desempenho](../decisoes/mapa-galaxia.md#movimento-e-desempenho).
+- **[Galáxias do mapa](../../dist/mapa-mental.html)**. Ao abrir uma página, o mapa sorteia quatro galáxias, dois planetas com luas, um sistema planetário e uma nebulosa. O cenário permanece estável durante a edição. Os braços crescem pelas bordas. Com dez tópicos no mesmo ramo, contando o título, o Big Bang revela uma nova galáxia. Há quatro animações, uma por setor. [Movimento e desempenho](../decisoes/mapa-galaxia.md#movimento-e-desempenho).
 
 - **[Atalhos do mapa](../../dist/mapa-mental.html)**. Pare o mouse sobre uma palavra, uma etapa ou uma das palavras marcadas. O menu oferece ações para a seleção atual e permite entrar em ciclos e subciclos. [Como usar](../decisoes/mapa-mental.md#ações-junto-da-palavra).
 

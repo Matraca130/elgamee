@@ -17,13 +17,14 @@ function simular(t){
  const doc={createElement(tipo){
   assert.equal(tipo,'canvas');
   const ctx={
-   save(){},restore(){},rotate(){},translate(){},fillRect(){},
-   createRadialGradient(){return {addColorStop(){}}},
-   cantidad:0,
-   clearRect(){this.cantidad=0},
+   save(){},restore(){},rotate(){},scale(){},translate(){},fillRect(){},
+   createRadialGradient(){return {addColorStop:(t,color)=>this.colores.push(color)}},
+   cantidad:0,colores:[],trazos:[],
+   clearRect(){this.cantidad=0;this.trazos.length=0},
    drawImage(tela,...args){
     assert.ok(args.every(Number.isFinite));
     assert.ok(this.globalAlpha>=0&&this.globalAlpha<=1);
+    this.trazos.push(args.slice(-4));
     this.cantidad++;
    }
   };
@@ -42,6 +43,38 @@ function simular(t){
  return {cielo,cola,telas,capas,doc,avanzar};
 }
 const origen={x:330,y:480},destino={x:3630,y:480};
+
+test('Los cuatro Big Bang cambian la geometría de la onda y de la estela con el mismo presupuesto',t=>{
+ const {cielo,cola,capas,telas,avanzar}=simular(t);
+ const paletas=new Set(),formas=new Set(),estelas=new Set();
+ let finales=0;
+ for(let variante=0;variante<4;variante++){
+  const cancelar=bigBang(cielo,origen,destino,()=>finales++,variante);
+  assert.equal(capas.size,2);
+  const [onda,chorro]=capas;
+  paletas.add(telas.at(-2).ctx.colores.join());
+  avanzar(0);avanzar(160);
+  assert.ok(onda.ctx.cantidad>50);
+  assert.equal(chorro.ctx.cantidad,0);
+  avanzar(635);
+  // Comparar las proporciones y posiciones de los dos frentes sin contar el polvo aleatorio.
+  formas.add(JSON.stringify(onda.ctx.trazos.filter(([x,y,w,h])=>w>110||h>110)));
+  estelas.add(JSON.stringify(chorro.ctx.trazos));
+  assert.ok(onda.ctx.cantidad+chorro.ctx.cantidad<250);
+  assert.equal(telas.length,4*(variante+1));
+  avanzar(1100);
+  assert.ok(onda.hidden);
+  assert.equal(chorro.style.transform,'translate(3504px,354px)');
+  assert.ok(chorro.ctx.cantidad>0);
+  avanzar(1500);cancelar();
+  assert.equal(cola.size,0);
+  assert.equal(capas.size,0);
+  assert.equal(finales,variante+1);
+ }
+ assert.equal(paletas.size,4);
+ assert.equal(formas.size,4);
+ assert.equal(estelas.size,4);
+});
 
 test('El frente nace en la galaxia y la materia sigue una curva hasta el otro núcleo en dos capas locales',t=>{
  const {cielo,cola,capas,telas,avanzar}=simular(t);
