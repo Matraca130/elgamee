@@ -7,6 +7,7 @@ import {leerTamano} from './mapa-tamano.js?v=essencial-1';
 import {normalizarPuntos} from './mapa-puntos-libres-modelo.js';
 import {normalizarExplicaciones} from './mapa-explicaciones-modelo.js?v=dictado-1';
 import {personajesEstudio} from './personajes-estudio.js';
+const ejesValidos=new Set('morfologia clinica patogenia ciclo diagnostico epidemiologia prevencion tratamiento transmision hospedadores habitat agentes genoma'.split(' '));
 const fichasValidas=new Set(personajesEstudio.map(f=>f.id));
 
 export const colors = ['#b49aff','#53dcca','#ff879f','#ffb767','#78afff','#d8e66f','#f49bea','#83e29b'];
@@ -188,6 +189,7 @@ export function copyBranch(from,id,to,parent){
   const ent=makeNode(to,fork.get(n.parent)||parent,n.title,n.note,{color:n.color,icon:n.icon,image:n.image,...routeFields(n.route),...camposTexto(n),...camposLaminas(n)});
   // A marca pertence à ligação com o pai, não à palavra isolada.
   if(n.agrupado===true&&fork.has(n.parent))ent.agrupado=true;
+  if(ejesValidos.has(n.ejeEstudio))ent.ejeEstudio=n.ejeEstudio;
   if(n.errorInicial)ent.errorInicial={...n.errorInicial};
   if(n.pulse)ent.pulse=true;
   fork.set(n.id,ent);
@@ -238,7 +240,7 @@ export function copyPage(src,name,mode){
  }
  const out=src?.libre?mapaLibre(name):page(name);
  if(mode==='template')for(const n of src.nodes.filter(n=>n.parent===rootOf(src).id)){
-  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(n.pulse?{pulse:true}:{}),...routeFields(n.route),...camposTexto(n)});
+  makeNode(out,rootOf(out),n.title,'',{color:n.color,icon:n.icon,side:n.side,...(ejesValidos.has(n.ejeEstudio)?{ejeEstudio:n.ejeEstudio}:{}),...(n.pulse?{pulse:true}:{}),...routeFields(n.route),...camposTexto(n)});
  }
  return out;
 }
@@ -330,7 +332,7 @@ export function readBook(data){
    if(depth.get(n.id)>150||!str(n.title,120).trim())bad();
    const errorInicial=leerErrorInicial(n.errorInicial);
    const safe=v=>Number.isFinite(v)?clamp(v,-1e6,1e6):0;
-   return {id:n.id,title:n.title,...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
+   return {id:n.id,title:n.title,...(i&&ejesValidos.has(n.ejeEstudio)?{ejeEstudio:n.ejeEstudio}:{}),...(n.completo===true?{completo:true}:{}),image:validImage(n.image),forgot:n.forgot===true,memorySide:n.memorySide===1?1:0,note:str(n.note,16000),parent:n.parent,icon:['scope','host','flow','cycle','note','book','tree','spark'].includes(n.icon)?n.icon:undefined,
     color:Number.isInteger(n.color)&&colors[n.color]?n.color:0,side:i?(n.side===-1?-1:1):0,collapsed:!!n.collapsed,dx:safe(n.dx),dy:safe(n.dy),...(n.pulse===true?{pulse:true}:{}),...(errorInicial?{errorInicial}:{}),...(i?routeFields(n.route):{}),
     ...(i&&n.agrupado===true?{agrupado:true}:{}),...camposTexto(n),...camposLaminas(n)};
   });

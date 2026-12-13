@@ -8,54 +8,55 @@ main #pages .tiny-shelf #tutor-toggle[aria-pressed=true]{
 main #pages .tiny-shelf #tutor-toggle:hover{border-color:#a5ebdf}
 #tutor-toggle svg{width:18px;height:18px}
 #tutor-fio{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;display:none;fill:#81e8d9}
-#tutor-fio path{fill:none;stroke:#7cdaca;stroke-width:1.65;stroke-linecap:round;stroke-dasharray:2.5 5}
+#tutor-fio path{fill:none;stroke:#82e9d9;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2.5 4}
+#board.tu-apontando .node,#board.tu-apontando .node .title-text{cursor:crosshair}
+#board.tu-apontando .node:hover{outline:2px dashed #79e5d0;outline-offset:4px}
 #tutor-mapa{
- position:absolute;z-index:2;width:min(342px,100% - 16px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
- border-radius:19px;border:1px solid #4c938e;background:linear-gradient(155deg,#193039,#141e30 38%,#16192c 93%);
- padding:7px 14px 9px;box-shadow:0 14px 36px #0307107d,0 0 22px #63c4e00c;color:#e6edf7;
- line-height:1.4;text-align:left;overflow-wrap:anywhere;user-select:text;cursor:auto
+ position:absolute;z-index:3;width:min(226px,100% - 14px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ box-sizing:border-box;border:1px solid #5ebca8;border-radius:18px;background:linear-gradient(115deg,#16333e,#101d30 87%);
+ box-shadow:0 3px 13px #04091388,0 0 16px #70dbc914;color:#effefa;
+ text-align:left;overflow-wrap:anywhere;line-height:1.35;cursor:auto;isolation:isolate
 }
-#tutor-mapa :is(.tu-topo,.tu-refs,.tu-acoes,.tu-responder,.tu-status){display:flex;align-items:center;justify-content:space-between;gap:4px}
-#tutor-mapa button{min-width:0;min-height:33px;gap:5px;padding:4px 6px;color:#d2d7f3;font-size:.875rem;flex:none}
-#tutor-mapa button:hover:enabled,#tutor-mapa button:focus-visible{background:#374267;color:#fff}
-#tutor-mapa button:disabled{opacity:.67}
-#tutor-mapa svg{width:16px;height:16px}
-#tutor-mapa .tu-topo{margin-inline:-5px}
-#tutor-mapa .tu-recolher{gap:7px;color:#91f0da}
-#tutor-mapa .tu-recolher strong{font-size:1rem;letter-spacing:-.015em}
-#tutor-mapa .tu-recolher span{font-size:.8125rem;font-weight:450;color:#bdcddc;border-left:1px solid #698298;padding-left:8px}
-#tutor-mapa .tu-fechar{width:33px}
-#tutor-mapa.tu-mini{width:fit-content;padding:3px 10px;border-radius:20px}
-#tutor-mapa .tu-refs{border-bottom:1px solid #8499c52e;padding-bottom:4px;margin:0 -4px 10px}
-#tutor-mapa .tu-tema{display:block;flex:0 1 auto;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ced9ff}
-#tutor-mapa .tu-tema::after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg);margin-left:9px}
-#tutor-mapa .tu-pdf{color:#a7e4de;font-size:.8125rem}
-#tutor-mapa .tu-leitura,#tutor-mapa .tu-fonte{max-height:clamp(112px,26dvh,300px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
-#tutor-mapa .tu-motivo{font-size:.8125rem;color:#98e2d6;font-weight:550;margin:0 0 4px}
-#tutor-mapa p{font-size:1rem;margin:0;color:#f0f5ff;line-height:1.42;white-space:pre-line}
-#tutor-mapa .tu-origem{display:block;text-align:left;color:#c5bcff;min-height:26px;font-size:.8125rem;padding:4px 0;text-decoration:underline;text-decoration-color:#938ad17d;text-underline-offset:3px}
-#tutor-mapa .tu-conversa p{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#253047}
-#tutor-mapa .tu-conversa b{display:block;font-size:.8125rem;color:#9ae8d7;margin-bottom:2px}
-#tutor-mapa .tu-fonte{margin-top:8px;padding:10px;background:#0e1728;border-radius:9px;color:#bacddf}
-#tutor-mapa .tu-fonte strong{font-size:.8125rem}
-#tutor-mapa .tu-fonte p{margin:6px 0}
-#tutor-mapa .tu-fonte a{font-size:.875rem;color:#a4f4e5;text-decoration:underline}
-#tutor-mapa .tu-responder{min-height:42px;background:#0e1525;border:1px solid #42536d;border-radius:11px;padding:3px;margin:11px 0 4px}
-#tutor-mapa .tu-responder:focus-within{border-color:#78e6d5}
-#tutor-mapa input{border:0;outline:none;background:none;width:0;min-width:0;flex:1;padding:3px 6px;font-size:1rem;color:#fff}
-#tutor-mapa input::placeholder{color:#a5b3cb}
-#tutor-mapa .tu-responder button{color:#132937;background:#91e9da;font-weight:700;min-width:63px}
-#tutor-mapa .tu-fixar{color:#a8eadf}
-#tutor-mapa .tu-acoes{flex-wrap:wrap}
-#tutor-mapa .tu-status{margin-top:4px;padding-top:5px;color:#afc0d8;font-size:.8125rem;border-top:1px solid #8499c52e}
-#tutor-mapa .tu-status button{color:#c7bdfe;min-height:28px;font-size:.8125rem}
+#tutor-mapa[hidden],#tutor-mapa [hidden]{display:none!important}
+#tutor-mapa button{font-size:13px;color:#d4eee9;line-height:1.3;min-width:0;min-height:30px;padding:3px 5px;border-radius:10px;gap:3px;touch-action:manipulation;white-space:normal}
+#tutor-mapa svg{width:15px;height:15px;flex:none}
+#tutor-mapa button:hover:enabled,#tutor-mapa button:focus-visible{background:#9cfbe017;color:#fff}
+#tutor-mapa .tu-linha{display:flex;align-items:center;padding:2px 4px 2px 2px}
+#tutor-mapa .tu-resumo{flex:1;padding:6px 2px 6px 7px;justify-content:flex-start;text-align:left;gap:7px;color:#f1fffd;font-size:13.5px;font-weight:540;min-height:32px}
+#tutor-mapa .tu-resumo span{display:block;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#tutor-mapa .tu-resumo svg{color:#93f9de}
+#tutor-mapa .tu-mini{color:#a9c5c9;width:22px;min-height:26px;flex:none;padding:0}
+#tutor-mapa .tu-mini svg{width:13px;height:13px}
+#tutor-mapa.tu-retorno{border-color:#9a97db;background:linear-gradient(120deg,#2d294b,#141c34)}
+#tutor-mapa.tu-retorno .tu-resumo svg{color:#d8c0ff}
+#tutor-mapa.tu-escolha{border-color:#f1ce85}
+#tutor-mapa.tu-escolha .tu-resumo svg{color:#f1ce85}
+#tutor-mapa.tu-sinal{width:32px;height:32px;overflow:hidden;border-radius:50%}
+#tutor-mapa.tu-sinal .tu-linha,#tutor-mapa.tu-sinal .tu-resumo{width:100%;height:100%;justify-content:center;min-height:0;padding:0}
+#tutor-mapa.tu-sinal :is(.tu-mini,.tu-resumo span,#tu-acoes,#tu-opcoes,.tu-fonte){display:none}
+#tutor-mapa #tu-acoes,#tutor-mapa .tu-atalhos,#tutor-mapa .tu-status{display:flex;align-items:center;justify-content:space-between;gap:1px}
+#tutor-mapa #tu-acoes{margin:0 5px;padding:2px 0 4px;border-top:1px solid #95d2cc29}
+#tutor-mapa #tu-acoes button{padding-inline:4px;font-size:12.5px}
+#tutor-mapa #tu-acoes .tu-novo{background:#84e6cf;color:#0e2733;font-weight:670;gap:1px}
+#tutor-mapa .tu-mais{width:25px}
+#tutor-mapa.tu-escolha #tu-acoes button:not(.tu-apontar){display:none}
+#tutor-mapa.tu-escolha #tu-acoes .tu-apontar{width:100%}
+#tutor-mapa #tu-opcoes{padding:4px 6px 6px;border-top:1px solid #95d2cc29}
+#tutor-mapa #tu-opcoes>button{width:100%;display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-align:left}
+#tutor-mapa .tu-pdf svg{vertical-align:middle;margin-right:5px}
+#tutor-mapa #tu-opcoes .tu-origem,#tutor-mapa .tu-ia{color:#d3c4ff}
+#tutor-mapa .tu-status{border-top:1px solid #95d2cc29;margin-top:3px;padding:3px 0 0 5px;font-size:12px;color:#abcac9;flex-wrap:wrap}
+#tutor-mapa .tu-tema{font-weight:550;color:#92eadb}
+#tutor-mapa .tu-tema::after{content:' ⌄'}
+#tutor-mapa .tu-fonte{max-height:min(145px,24dvh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#0d1529;padding:9px 12px;font-size:13px;user-select:text}
+#tutor-mapa .tu-fonte p{margin:4px 0;white-space:pre-line}
+#tutor-mapa .tu-fonte a{color:#a4f4e5;text-decoration:underline}
 @container map (max-width:760px){
  main #pages .tiny-shelf #tutor-toggle{padding:5px;margin-inline:0}
- #tutor-mapa{padding:5px 10px;width:min(320px,100% - 16px)}
- #tutor-mapa .tu-leitura{max-height:20dvh}
 }
-@media (pointer:coarse){#tutor-mapa button{min-height:40px}}
-@media (prefers-reduced-motion:no-preference){
- #tutor-mapa:not([hidden]){animation:tutor-aparecer .18s ease-out}
- @keyframes tutor-aparecer{from{opacity:.2;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(pointer:coarse){#tutor-mapa button{min-height:39px}#tutor-mapa .tu-mini{width:29px;min-height:36px}#tutor-mapa .tu-mais{width:34px}}
+@media(prefers-reduced-motion:no-preference){
+ #tutor-mapa:not([hidden]) .tu-resumo svg{animation:tu-estrela .25s ease-out}
+ #tutor-mapa.tu-pensando .tu-resumo svg{animation:tu-estrela .7s ease-in-out infinite alternate}
+ @keyframes tu-estrela{from{opacity:.45;transform:scale(.8)}to{opacity:1;transform:none}}
 }

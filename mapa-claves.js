@@ -2,12 +2,14 @@ import {find,rootOf} from './mapa-modelo.js';
 import {esCiclo} from './mapa-ciclo-plantillas.js';
 import {agregarEtapas} from './mapa-ciclo-modelo.js';
 import {agregarPalabras} from './mapa-palabras.js';
+import {aplicarEstructura,eje,planEstructura} from './mapa-estructura.js';
+import {categoriaConcepto,categoriaTitulo,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 // Al comparar rótulos, conservar signos que distinguen conceptos (ARN+, ARN−).
 const clave=s=>normal(s.replace(/\+/g,' positivo ').replace(/[−-](?=\s|$)/g,' negativo '));
 const contiene=(s,t)=>t&&(' '+s+' ').includes(' '+t+' ');
-// Vocabulario para reconocer los rótulos del mapa. Solo se insertan palabras escritas.
+// El vocabulario detecta términos escritos. Las secciones se resuelven aparte.
 const grupos=[
  ['huevo|huevos|ovo|ovos','corticado|corticados|descorticado|descorticados|decorticado|decorticados|embrionado|embrionados|embrionado infectante|no embrionado|fértil|fértiles|infértil|infértiles|fecundado|no fecundado|cáscara|casca'],
  ['morfología|morfologia|estructura|formas','huevo|huevos|ovo|ovos|larva|larvas|adulto|adultos|quiste|quistes|cisto|trofozoíto|ooquiste|cápside|capsídeo|envoltura|envelope|forma|tamaño|cubierta|cutícula|escólex|flagelo'],
@@ -45,17 +47,23 @@ function grupoDe(k){
  return grupos.find(g=>g.words.some(t=>contiene(k,t)));
 }
 
-function destino(p,k,frases,originales){
+function destino(p,item,frases,originales){
+ const {k}=item;
  const frase=frases.find(s=>contiene(s,k))||'';
  const grupo=grupoDe(k);
  let mejor=rootOf(p),max=0;
  for(const n of p.nodes.slice(1)){
   const t=normal(n.title);
   if(!t)continue;
-  let puntos=0;
-  if(grupo?.labels.has(t))puntos=grupo===grupos[0]?120:70;
+  let puntos=grupo?.labels.has(t)?(grupo===grupos[0]?120:70):0;
+  if(n===item.padre)puntos=72;
   if(grupo===grupos[0]&&grupos[1].labels.has(t))puntos=35;
-  if(t.length>=3&&contiene(k,t))puntos+=85;
+  // Un proceso puede mencionar una forma sin pertenecer a su rama.
+  // Los signos de ARN+ y ARN− tampoco convierten uno en padre del otro.
+  if(t.length>=3&&(!item.padre||k!==t)&&contiene(k,t)){
+   const categoria=item.padre&&categoriaConcepto(t);
+   if(!categoria||categoria===item.eje)puntos+=85;
+  }
   if(n.note&&contiene(normal(n.note),k))puntos+=75;
   // Las menciones explícitas en la misma oración sirven para ramas propias.
   if(originales.has(n)&&t.length>=3&&contiene(frase,t)&&frase.indexOf(t)<frase.indexOf(k)){
@@ -67,7 +75,54 @@ function destino(p,k,frases,originales){
  return mejor;
 }
 
-export function organizarClaves(p,texto,contexto='',destinoId=null){
+// El libro aporta las secciones, nunca palabras de la explicación de otra
+// página. La lista de altas sigue contando solo los términos del estudiante.
+function prepararSecciones(p,nuevas,paginas,perfil){
+ const ejes=new Map(),pedidas=new Map(),faltan=new Map(),agregadas=[];
+ function registrar(n){
+  const c=eje(n)||(n.parent===rootOf(p).id&&n.ciclo?'ciclo':'');
+  if(!c)return;
+  const ramas=ejes.get(c)||[];
+  ramas.push(n);ejes.set(c,ramas);
+ }
+ p.nodes.slice(1).forEach(registrar);
+ for(const item of nuevas){
+  const titulo=categoriaTitulo(item.titulo);
+  const grupo=grupoDe(item.k);
+  const sugerida=grupo===grupos[0]?'morfologia':grupo&&categoriaTitulo([...grupo.labels][0]);
+  item.eje=titulo||categoriaConcepto(item.titulo)||sugerida;
+  if(titulo){
+   item.cabecera=true;
+   if(!pedidas.has(titulo))pedidas.set(titulo,item.titulo);
+  }
+  if(item.eje&&!ejes.has(item.eje))faltan.set(item.eje,etiquetaCategoria(item.eje,'es',perfil.grupo));
+ }
+ const base=!perfil.base.some(c=>ejes.has(c));
+ const entradas=[...faltan].map(([c,nombre])=>({titulo:pedidas.get(c)||nombre}));
+ if(entradas.length||base&&nuevas.some(n=>!n.cabecera)){
+  const plan=planEstructura(p,null,entradas,{paginas,base});
+  if(plan?.error)return {error:plan.error};
+  if(plan){
+   const inicio=p.nodes.length;
+   aplicarEstructura(p,plan.estructura);
+   for(const n of p.nodes.slice(inicio)){
+    registrar(n);
+    if(pedidas.has(eje(n)))agregadas.push(n);
+   }
+  }
+ }
+ for(const item of nuevas){
+  if(item.cabecera||!item.eje)continue;
+  const ramas=ejes.get(item.eje)||[];
+  const principales=ramas.filter(n=>n.parent===rootOf(p).id);
+  const opciones=principales.length?principales:ramas;
+  if(opciones.length>1)return {error:'Hay varias ramas para «'+item.titulo+'». Elegí el destino en el mapa.'};
+  item.padre=opciones[0];
+ }
+ return {agregadas};
+}
+
+export function organizarClaves(p,texto,contexto='',destinoId=null,paginas){
  const entradas=texto.split(/[,;\r\n]+/).map(s=>s.trim().replace(/\s+/g,' ')).filter(Boolean);
  const error=mensaje=>({error:mensaje,added:[],duplicates:0});
  if(entradas.some(t=>t.length>120))return error('Usá hasta 120 caracteres por palabra o frase.');
@@ -91,7 +146,6 @@ export function organizarClaves(p,texto,contexto='',destinoId=null){
   return {added:r.added,duplicates:entradas.length-r.added.length};
  }
  const frases=contexto.split(/[.!?;\n]+/).map(normal).reverse();
- const originales=new Set(p.nodes);
  const vistas=new Set(p.nodes.map(n=>clave(n.title)));
  const nuevas=[];
  for(const titulo of entradas){
@@ -99,19 +153,40 @@ export function organizarClaves(p,texto,contexto='',destinoId=null){
   if(!id||vistas.has(id))continue;
   vistas.add(id);nuevas.push({titulo,k:normal(titulo)});
  }
+ if(!nuevas.length)return {added:[],duplicates:entradas.length};
+ const perfil=paginas&&perfilTema(p);
+ const automatico=!!perfil?.grupo;
+ // Probar el lote completo antes de expandir una rama o guardar cabeceras.
+ const mapa=automatico?{...p,nodes:p.nodes.map(n=>({...n}))}:p;
+ const originales=new Set(mapa.nodes);
+ const secciones=automatico?prepararSecciones(mapa,nuevas,paginas,perfil):{agregadas:[]};
+ if(secciones.error)return error(secciones.error);
  // Resolver los términos padre primero, incluso si aparecen al final del lote.
  const orden=k=>grupos[0].labels.has(k)?1:grupos.some(g=>g.labels.has(k))?0:2;
  nuevas.sort((a,b)=>orden(a.k)-orden(b.k));
- const added=[];
- for(const {titulo,k} of nuevas){
-  let padre=destino(p,k,frases,originales);
-  let depth=0;
-  for(let n=padre;n.parent;n=find(p,n.parent))depth++;
-  if(depth>=150)padre=rootOf(p);
-  const [child]=agregarPalabras(p,padre,titulo).added;
-  if(!child)continue;
-  for(let n=padre;n;n=find(p,n.parent))if(n.collapsed)n.collapsed=false;
-  added.push(child);
+ const added=secciones.agregadas;
+ for(const item of nuevas){
+  if(item.cabecera)continue;
+  const {titulo,k}=item;
+  let padre=destino(mapa,item,frases,originales);
+  if(automatico&&padre===rootOf(mapa)&&!['por organizar','a organizar'].includes(k)){
+   padre=mapa.nodes.find(n=>n.parent===padre.id&&/^(?:por|a) organizar$/.test(normal(n.title)))||
+    agregarPalabras(mapa,padre,'Por organizar').added[0];
+  }
+  if(!automatico){
+   let depth=0;
+   for(let n=padre;n.parent;n=find(p,n.parent))depth++;
+   if(depth>=150)padre=rootOf(p);
+  }
+  const r=agregarPalabras(mapa,padre,titulo);
+  if(r.error)return error(r.error);
+  if(!r.added.length)continue;
+  for(let n=padre;n;n=find(mapa,n.parent))if(n.collapsed)n.collapsed=false;
+  added.push(r.added[0]);
+ }
+ if(automatico&&added.length){
+  p.nodes.forEach((n,i)=>{if(mapa.nodes[i].collapsed===false)n.collapsed=false});
+  p.nodes.push(...mapa.nodes.slice(p.nodes.length));
  }
  return {added,duplicates:entradas.length-added.length};
 }
