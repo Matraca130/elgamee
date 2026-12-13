@@ -4,7 +4,7 @@ Revisado em 13 de dezembro de 2026.
 
 - **[Relações durante a escrita](../decisoes/mapa-mental.md#relações-durante-a-escrita)**. Ative **Tutor** e **Modo proactivo**. Faça uma pausa ao comparar duas ideias em um nó. Confira as setas, use **Corregir** e toque em **Aceptar** para guardar a seleção. A revisão por prova continua independente.
 
-- **[Repaso desde cero](../decisoes/mapa-mental.md#repaso-desde-cero)**. Em **Tutor**, toque em **Repasar desde cero** para responder a todas as consignas de parcial associadas ao tema. **Posponer** conserva a pergunta para o fim. **Pausar** e **Retomar** preservam a ordem neste navegador.
+- **[Repaso desde cero](../decisoes/mapa-mental.md#repaso-desde-cero)**. Em **Tutor → Repasar desde cero**, o contador só avança quando a correção confirma que você acertou todos os itens. Sem IA, avalie sua tentativa. O Tutor guarda o que faltou e quantas vezes você tentou, retoma as questões pendentes e segue em **Práctica continua** após todos os acertos. Uma ideia livre ou um nó orienta a próxima pergunta sem pontuar. Confira a seta na prévia, clique para confirmar e use Ctrl+Z se quiser desfazer. **Pausar** e **Retomar** preservam a ordem neste navegador.
 
 - **[Pedidos de nós e gestos](../decisoes/mapa-mental.md#tutor-no-mapa)**. Em **Responder**, peça “Hacé los nodos A y B” e escolha os títulos direto no mapa. Um clique chama o Tutor, outro no título abre a edição. O [arraste](../decisoes/mapa-mental.md#gestos-e-fluidez) reutiliza cálculos de ramos imóveis.
 

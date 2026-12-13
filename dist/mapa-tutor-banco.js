@@ -23,30 +23,48 @@ async function reconstruir(){
  return documentos=indexarPreguntas(filas,[]);
 }
 
-// Una sola copia de cada consigna pública para poder abrir otro tema sin red.
-// No guardamos el texto de búsqueda, mapas, intentos ni datos de la sesión.
-const copias=new WeakMap();
-function guardar(local,banco){
+// La práctica que sigue al parcial también debe estar disponible sin red.
+// Solo copiamos las consignas públicas, nunca búsquedas, mapas o intentos.
+// Comprimir una vez por edición deja más espacio al progreso del estudiante.
+const copias=new WeakMap(),lecturas=new WeakMap();
+async function empaquetar(banco){
+ const filas=banco.map(({id,temas,pregunta,refs,origenes,parcial,practica,afines,respuesta,opciones,correcta,tipo,oral,fuente})=>
+  ({id,temas,pregunta,refs,origenes,parcial,practica,afines,respuesta,opciones,correcta,tipo,oral,fuente}));
+ const texto=JSON.stringify(filas);
+ if(typeof CompressionStream==='function'&&typeof DecompressionStream==='function')try{
+  const flujo=new Blob([texto]).stream().pipeThrough(new CompressionStream('gzip'));
+  const bytes=new Uint8Array(await new Response(flujo).arrayBuffer());
+  let cadena='';
+  for(let i=0;i<bytes.length;i+=8192)cadena+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return 'gz:'+btoa(cadena);
+ }catch{}
+ return texto;
+}
+async function guardar(local,banco){
  if(!local)return false;
  try{
-  let datos=copias.get(banco);
-  if(!datos){
-   const cubiertos=new Set(banco.filter(q=>q.parcial).flatMap(q=>q.temas));
-   const filas=banco.filter(q=>q.parcial||q.temas.some(t=>!cubiertos.has(t)))
-    .map(({id,temas,pregunta,refs,origenes,parcial,practica,afines,respuesta,opciones,correcta})=>
-     ({id,temas,pregunta,refs,origenes,parcial,practica,afines,respuesta,opciones,correcta}));
-   datos=JSON.stringify(filas);
-   copias.set(banco,datos);
-  }
+  if(!copias.has(banco))copias.set(banco,empaquetar(banco));
+  const datos=await copias.get(banco);
   if(local.getItem(clave)!==datos)local.setItem(clave,datos);
   return true;
  }catch{return false}
 }
 
 const textos=v=>Array.isArray(v)&&v.every(s=>typeof s==='string');
-function recuperar(local){
+async function recuperar(local){
  try{
-  const filas=JSON.parse(local?.getItem(clave));
+  const datos=local?.getItem(clave);
+  if(!datos)return;
+  const anterior=lecturas.get(local);
+  if(anterior?.datos===datos)return anterior.filas;
+  let texto=datos;
+  // La primera edición del repaso guardaba los parciales en JSON sin comprimir.
+  if(datos.startsWith('gz:')){
+   const bytes=Uint8Array.from(atob(datos.slice(3)),c=>c.charCodeAt(0));
+   const flujo=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+   texto=await new Response(flujo).text();
+  }
+  const filas=JSON.parse(texto);
   if(!Array.isArray(filas)||!filas.length)return;
   const ids=new Set();
   for(const q of filas){
@@ -57,6 +75,7 @@ function recuperar(local){
     !q.origenes.every(k=>Object.hasOwn(fuentes,k)&&typeof q.refs?.[k]==='string'))return;
    ids.add(q.id);
   }
+  lecturas.set(local,{datos,filas});
   return filas;
  }catch{}
 }
@@ -76,7 +95,7 @@ export async function bancoTutor(id,{cargar=cargarPreguntas,rearmar=reconstruir,
   const lista=filas.map(q=>({...q,incompleta:/\[incompleta\]/i.test(q.pregunta),afin:q.afines.includes(tema)}));
   const historicas=lista.filter(q=>q.parcial),practica=lista.filter(q=>!q.parcial);
   const preguntas=historicas.length?historicas:practica;
-  return {tema,preguntas,historicas,practica,fuente,guardado:fuente==='local'||guardar(almacen,banco)};
+  return {tema,preguntas,historicas,practica,fuente,guardado:fuente==='local'||await guardar(almacen,banco)};
  }
  return vacio;
 }

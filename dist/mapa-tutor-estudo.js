@@ -1,4 +1,5 @@
 // O contexto é uma leitura da página. A associação não muda a ficha, o livro ou o progresso.
+import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=continuo-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {entradas} from './mapa-curso-indice.js';
 import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-preguntas-indice.js';
@@ -6,9 +7,9 @@ import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=relaciones-1';
+import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=continuo-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=relaciones-1';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=continuo-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -391,15 +392,9 @@ export function consultaTutor(p,no,turno,acao){
  const linhas=caminhoTutor(p,no);
  const irmaos=p.nodes.filter(n=>n.parent===no.id||!turno.foco?.eje&&!turno.foco?.detalle&&n.parent&&n.parent===no.parent&&n!==no).slice(-8);
  const v=turno.vacunas;
- let pergunta=instrucoesTutor(acao,v,turno.reformular);
- if(turno.parciales){
-  // Corregir la consigna completa y los complementos del mismo intento.
-  // El siguiente enunciado siempre viene del banco.
-  pergunta=pergunta.replace(/Cerrá NODOS con una pregunta.*$/,'No agregues preguntas a NODOS.');
-  pergunta+=' Es una ronda de repaso. Tomá la consigna completa, incluidos todos sus incisos. No inventes partes de una consigna incompleta. No sugieras otra pregunta.';
-  if(acao==='resposta')pergunta+=' Considerá juntos los intentos del alumno en dialogo para esta consigna. Si todavía no intentó responder, o dejó incisos sin abordar, empezá la primera línea exactamente con «Falta responder» y nombrá solo lo que falta sin dar la respuesta. Si abordó todo, corregí aunque haya errores y no uses ese encabezado.';
- }
- const dados={tema:curto(turno.tema?nombreTema(turno.tema):p.nodes[0].title,150),
+ const repaso=turno.parciales?(turno.contextoRepaso||{modo:acao==='resposta'?'evaluar':'ayuda'}):undefined;
+ const pergunta=instruccionesRepaso(acao,repaso?.modo)||instrucoesTutor(acao,v,turno.reformular);
+ const dados={repaso,tema:curto(turno.tema?nombreTema(turno.tema):p.nodes[0].title,150),
   camino:linhas.slice(-8).map(n=>curto(n.title,120)),ultimo:curto(no.title,120),nota:curto(no.note,550),
   cercanos:irmaos.map(n=>curto(n.title,120)),pistaParaRevisar:turno.pendente,intercambioAnterior:turno.anterior,
   sesion:turno.micro,
@@ -407,6 +402,7 @@ export function consultaTutor(p,no,turno,acao){
   origen:turno.q?origemTutor(turno.q):undefined,solucion:curto(turno.q?.respuesta||turno.lacuna?.palavra,520),
   extracto:curto(turno.fonte?.snippet,1460),estadoPDF:turno.fonte?undefined:turno.estadoPDF,fuente:turno.fonte&&{titulo:curto(turno.fonte.titulo,160),pagina:turno.fonte.pagina,ocr:turno.fonte.trechoOCR},
   dialogo:(turno.revisarPDF?turno.falas.slice(0,turno.falas.findLastIndex(f=>f.de==='Vos')+1):turno.falas).slice(-6).map(f=>[f.de,curto(f.texto,650)]),mapa:turno.panorama};
+ if(repaso?.practica)delete dados.solucion;
  if(!v&&!turno.pedidoFoco&&!turno.pedidoVacunal){
   if(turno.pasoAnterior)dados.pasoAnterior=turno.pasoAnterior;
   if(turno.otrasPreguntas?.length)dados.preguntasDelMapa=turno.otrasPreguntas.slice(-6).map(r=>curto(r.pergunta,120));
@@ -465,8 +461,21 @@ export function consultaTutor(p,no,turno,acao){
   const rutas=rutasDelFoco(p,no,dados,Math.min(1400,15980-contexto.length));
   if(rutas.length)contexto=JSON.stringify({...dados,rutas});
  }
- if(contexto.length>16000)contexto=JSON.stringify({tema:dados.tema,foco:dados.foco,ultimo:dados.ultimo,nota:dados.nota,puntoDePartida:dados.puntoDePartida,reformular:dados.reformular,yaPreguntado:dados.yaPreguntado?.slice(-3),objetivoNuevo:dados.objetivoNuevo,consigna:dados.consigna,preguntaEnElMapa:dados.preguntaEnElMapa,calendario:dados.calendario,extracto:dados.extracto,fuente:dados.fuente,estadoPDF:dados.estadoPDF,dialogo:dados.dialogo.slice(-1)});
- if(contexto.length>16000)contexto=JSON.stringify({tema:dados.tema,preguntaEnElMapa:dados.preguntaEnElMapa,extracto:dados.extracto,fuente:dados.fuente,dialogo:dados.dialogo.slice(-1)});
+ if(contexto.length>16000)contexto=JSON.stringify({repaso,tema:dados.tema,foco:dados.foco,ultimo:dados.ultimo,nota:dados.nota,puntoDePartida:dados.puntoDePartida,reformular:dados.reformular,yaPreguntado:dados.yaPreguntado?.slice(-3),objetivoNuevo:dados.objetivoNuevo,consigna:dados.consigna,preguntaEnElMapa:dados.preguntaEnElMapa,calendario:dados.calendario,extracto:dados.extracto,fuente:dados.fuente,estadoPDF:dados.estadoPDF,dialogo:dados.dialogo.slice(-1)});
+ if(contexto.length>16000)contexto=JSON.stringify({repaso,tema:dados.tema,preguntaEnElMapa:dados.preguntaEnElMapa,extracto:dados.extracto,fuente:dados.fuente,dialogo:dados.dialogo.slice(-1)});
+ if(contexto.length>16000){
+  // También respetar el límite tras escapar comillas y caracteres de control.
+  const ultimo=dados.dialogo.at(-1);
+  const minimo={repaso,tema:dados.tema,preguntaEnElMapa:dados.preguntaEnElMapa||dados.consigna,
+   dialogo:ultimo?[[curto(ultimo[0],30),ultimo[1]]]:[]};
+  contexto=JSON.stringify(minimo);
+  if(contexto.length>16000){
+   const {modo,practica,punto,siguiente}=repaso;
+   minimo.repaso={modo,practica,punto,siguiente};
+   contexto=JSON.stringify(minimo);
+   if(contexto.length>16000)contexto=JSON.stringify({...minimo,repaso:{modo:curto(modo,10),practica:!!practica}});
+  }
+ }
 
  return {pergunta,contexto};
 }
