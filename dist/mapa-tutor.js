@@ -1,10 +1,10 @@
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
-import {pediuReformular,reformulacionValida,siguienteTurno,preguntaBancoNueva,repetida,variarPergunta} from './mapa-tutor-rotacao.js?v=rotacao-1';
-import {previaProativa} from './mapa-tutor-visual.js?v=rotacao-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=rotacao-1';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=rotacao-1';
+import {pediuReformular,reformulacionValida,siguienteTurno,preguntaBancoNueva,repetida,variarPergunta} from './mapa-tutor-rotacao.js?v=rotacao-2';
+import {previaProativa} from './mapa-tutor-visual.js?v=rotacao-2';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=rotacao-2';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=rotacao-2';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=rotacao-1';
+import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=rotacao-2';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -17,10 +17,10 @@ import {observarNos} from './mapa-tutor-presenca.js?v=gestos-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=proactivo-1';
 import {querEditarMapa} from './mapa-tutor-pedido.js';
 import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js';
-import {microSessao} from './mapa-tutor-sessao.js?v=rotacao-1';
+import {microSessao} from './mapa-tutor-sessao.js?v=rotacao-2';
 import {previaNodos,titulosNovos} from './mapa-tutor-previa.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rotacao-1';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rotacao-2';
 
 function errorDelTutor(e){
  if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
