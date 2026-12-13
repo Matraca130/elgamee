@@ -1,3 +1,4 @@
+import {guiaPDF} from './mapa-guia-pdf.js';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
 import {laminasDeNodo,camposLaminas} from './mapa-laminas-nodo.js';
@@ -2722,6 +2723,16 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
  },
  fit:()=>{if(!alterandoTela)requestAnimationFrame(()=>render(true))},
  choose:localizarPalabra,review:text=>chat(text)});
+guiaPDF({nodes,page,notify,docs:memory.scopeDocs,fontes:()=>memory.toggle(true,'refs'),
+ bloqueado:()=>draft||tool!=='select'||ocupado(),
+ editar(n,r,nome){
+  if(!r){editNode(n);return}
+  editNode(null,n);
+  $('#title').value=nome.slice(0,120);
+  $('#note').value=r.snippet+'\n\n'+r.title+' · pág. '+r.page;
+  $('#title').focus();
+ }
+});
 function localizarPalabra(n){
   if(!n)return;
   termos.rever(n);
