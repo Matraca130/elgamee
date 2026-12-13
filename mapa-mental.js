@@ -2,8 +2,8 @@ import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
-import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=nodos-1';
-import {tutorMapa} from './mapa-tutor.js?v=nodos-1';
+import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=rutas-1';
+import {tutorMapa} from './mapa-tutor.js?v=rutas-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
@@ -75,13 +75,13 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
 import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
-import {memoria} from './mapa-memoria.js?v=nodos-1';
+import {memoria} from './mapa-memoria.js?v=rutas-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=dictado-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=nodos-1';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=rutas-1';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
@@ -89,7 +89,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=dictado-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=nodos-1');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=rutas-1');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();
