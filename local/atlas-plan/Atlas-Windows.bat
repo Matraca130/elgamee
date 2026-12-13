@@ -1,5 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+rem Usar os modulos do Windows PowerShell mesmo se o processo pai for PowerShell 7.
+set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 title Atlas Viral - ChatGPT en el mapa
 cd /d "%SystemRoot%\System32" || goto :error
 if not defined LOCALAPPDATA goto :error

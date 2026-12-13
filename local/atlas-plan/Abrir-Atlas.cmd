@@ -1,5 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+rem Usar os modulos do Windows PowerShell mesmo se o processo pai for PowerShell 7.
+set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 set "NODE_OPTIONS="
 set "NODE_PATH="
 set "ATLAS_NODE="
