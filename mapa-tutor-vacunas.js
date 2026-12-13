@@ -2,6 +2,7 @@
 // No se copia el apunte ni se trata la fecha de un parcial como calendario actual.
 import {normalizar} from './mapa-preguntas-indice.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
+import {mesesEn,mesDeNodo,ventanaMeses} from './mapa-vacunas-meses.js';
 import {seccionVacunas} from './mapa-tutor-documentos.js';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 
@@ -46,7 +47,15 @@ const grupos=[
 // de la vacuna conserva el esquema completo y las excepciones.
 const resumen={
  rn:['Dosis única antes del alta de la maternidad.','Dosis neonatal dentro de las primeras 12 horas de vida.'],
+ '2m':Array(4).fill('Primera dosis.'),
+ '3m':['Primera dosis.'],
+ '4m':Array(4).fill('Segunda dosis.'),
+ '5m':['Segunda dosis.'],
+ '6m':['Tercera dosis.','Tercera dosis.','Inicio de la vacunación antigripal anual. Si no recibió dos dosis previas en total, corresponden dos dosis separadas por al menos 4 semanas.'],
  '12m':['Primera dosis.','Dosis única del esquema infantil habitual.','Refuerzo del esquema iniciado a los 2 y 4 meses.'],
+ '15m':['Refuerzo.','Primera dosis.','Segunda dosis entre los 15 y 18 meses para nacidos desde el 01/07/2024.','Refuerzo entre los 15 y 18 meses.'],
+ '15-18m':['Refuerzo dentro de esta ventana.','Segunda dosis dentro de esta ventana para nacidos desde el 01/07/2024.'],
+ '18m':['Primera dosis para residentes de zonas de riesgo.','Refuerzo entre los 15 y 18 meses, si aún está pendiente.','Segunda dosis entre los 15 y 18 meses para nacidos desde el 01/07/2024, si aún está pendiente.'],
  embarazo:['Una dosis en cada embarazo desde la semana 20.','Una dosis en cualquier trimestre.','Una dosis entre 32 semanas y 36 semanas y 6 días en la campaña estacional.'],
  '5a':['Refuerzo.','Refuerzo.','Segunda dosis.','Segunda dosis para la cohorte que cumple 5 años en 2026.'],
  '11a':['Una dosis.','Una dosis.','Una dosis en el esquema habitual.','Refuerzo para residentes de zonas de riesgo vacunados a los 18 meses.'],
@@ -54,6 +63,26 @@ const resumen={
  salud:['Una dosis anual. El resumen cubre solo la pregunta sobre vacunación anual.'],
  puerperio:['Hasta 10 días después del parto si no se aplicó durante el embarazo.']
 };
+const porGrupo=new Map(grupos.map(g=>[g.id,g]));
+function etapaDe(texto,padre){
+ const ventana=ventanaMeses(texto);
+ if(ventana)return ventana.join('-')==='15-18'?{grupo:porGrupo.get('15-18m')}:{sinResumen:true};
+ const meses=mesesEn(texto);
+ const mes=mesDeNodo(texto,padre);
+ if(!meses.length&&mes)meses.push(mes);
+ if(meses.length){
+  const etapas=meses.map(m=>porGrupo.get(m+'m'));
+  if(etapas.some(g=>!g))return {sinResumen:true};
+  return {grupo:etapas[0],etapas};
+ }
+ const grupo=grupos.find(g=>g.re.test(normalizar(texto)));
+ if(grupo)return {grupo};
+}
+function visitaMensual(g){
+ const mes=Number(g.id.slice(0,-1));
+ const calendario=g.ids.map((id,i)=>({nombre:fichas.get(id).nombre,esquema:mes+' meses · '+resumen[g.id][i]}));
+ return {mes,calendario};
+}
 const especiales={
  'salud':['¿Qué vacuna anual se indica al personal de salud?','¿Cada cuánto recibe la antigripal el personal de salud?'],
  'puerperio':['¿Cuándo se indica la antigripal en el puerperio?','¿Hasta cuándo se aplica la antigripal si se omitió en el embarazo?'],
@@ -134,20 +163,27 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
  const refiereAlTema=/\b(?:este|esta|ese|esa|desse|dessa|deste|desta|dele|dela|disso|isso|para ele|para ela|para el virus|contra el virus)\b/.test(titulos[0])||
   /^(?:tem|tiene|hay|existen?|ha) (?:algumas? |algunas? )?vac[ui]nas?$/.test(titulos[0]);
  if(pedido&&!refiereAlTema&&(/\b(?:vacunas|vacinas|vacunacion|vacinacao|calendario)\b/.test(titulos[0])||
-    grupos.some(g=>g.re.test(titulos[0]))))titulos.length=1;
+    etapaDe(pedido)))titulos.length=1;
  const s=titulos.join(' ');
+ // El título más cercano manda. No tomar otras edades de las notas de una
+ // ficha ni de un encabezado común si ya se eligió uno de sus meses.
+ let etapa;
+ for(let i=0;i<titulos.length&&!etapa;i++){
+  const pos=camino.length-1-i;
+  etapa=etapaDe(camino[pos].title,camino[pos-1]?.title);
+ }
+ const {grupo,etapas,sinResumen}=etapa||{};
  // Una nota de prevención puede especificar la vacuna sin un título nuevo.
  const nota=normalizar(camino.at(-1)?.note||'');
- if(nota&&esVacuna.test(nota))titulos.splice(1,0,nota);
+ if(!etapa&&nota&&esVacuna.test(nota))titulos.splice(1,0,nota);
  const extra=titulos.map(t=>extras.find(([re])=>re.test(t))).find(Boolean);
- const grupo=titulos.map(t=>grupos.find(g=>g.re.test(t))).find(Boolean);
 
  const objetivo=titulos.find(t=>ajeno.test(t)||porNombre(t).length);
  const fuera=objetivo?.match(ajeno)?.[0];
  const foco=objetivo&&!fuera?porNombre(objetivo):[];
  const duda=pedido&&pedidoVacunas(pedido,true)==='explicar';
  const sinFicha=duda&&!grupo&&!objetivo&&(refiereAlTema||/\bcontra\b/.test(titulos[0])||/\b(?:vacuna|vacina)\b/.test(titulos[0])&&!esVacuna.test(titulos.at(-1)));
- let opciones,ref,lista=foco,asunto,visita,general=false;
+ let opciones,ref,lista=foco,asunto,visita,visitas,general=false;
  if(extra){
   const [,tema,id,...consignas]=extra;
   asunto=tema;ref=id;opciones=consignas;
@@ -166,6 +202,14 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
   lista=[ficha];asunto=ficha.nombre;
   opciones=preguntasFicha(ficha,s,grupo);
   if(ficha.id==='vsr')ref='doc-cdba8222ef5c';
+ }else if(sinResumen){
+  asunto='Edad fuera del resumen de visitas del calendario';
+  opciones=['¿Qué indica el calendario para la edad consultada?'];
+ }else if(etapas?.length>1){
+  visitas=etapas.map(visitaMensual);
+  const edades=visitas.map(v=>v.mes);
+  asunto='a los '+edades.slice(0,-1).join(', ')+' y '+edades.at(-1)+' meses';
+  opciones=['¿Qué vacunas corresponden '+asunto+'?','¿Qué dosis corresponden '+asunto+'?'];
  }else if(duda&&!grupo){
   // El recién nacido es el primer ejercicio, no el alcance de una duda general.
   asunto='Calendario argentino de vacunación';
@@ -174,13 +218,15 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
  }else{
   const g=grupo||grupos[vez%grupos.length];
   asunto=g.edad;ref=g.ref;lista=g.ids.map(id=>fichas.get(id));visita=resumen[g.id];
+  if(/^\d+m$/.test(g.id))visitas=[visitaMensual(g)];
   opciones=especiales[g.id]||['¿Qué vacunas corresponden '+g.edad+'?',
    ...lista.map(v=>'¿Qué dosis de '+v.nombre+' corresponde '+g.edad+'?').filter(s=>s.length<=82)];
  }
  const pregunta=opciones[(grupo||foco.length||extra||fuera?vez:0)%opciones.length];
  const q=ref&&!usadas.has(ref)?banco.find(x=>x.id===ref&&x.temas.includes('vacunas')):undefined;
- const vacunas={asunto,calendario:lista.map(({nombre,esquema},i)=>({nombre,esquema:visita?.[i]||esquema})),
-  enlace:lista.length===1&&!visita?lista[0].fuente:enlaceCalendario,extra:extra?.[1],fuera:!!(fuera||sinFicha)&&!lista.length,general,
+ const vacunas={asunto,...(visitas?{visitas}:{}),
+  calendario:visitas?visitas.flatMap(v=>v.calendario):lista.map(({nombre,esquema},i)=>({nombre,esquema:visita?.[i]||esquema})),
+  enlace:lista.length===1&&!visita?lista[0].fuente:enlaceCalendario,extra:extra?.[1],fuera:!!(fuera||sinFicha||sinResumen)&&!lista.length&&!visitas,general,
   // Variantes breves de la misma consigna. Nunca se admite cambiar de tema.
   variantes:[...new Set([pregunta,pregunta.replace('¿Qué vacunas corresponden ','¿Qué vacunas se indican ').replace('¿Cuándo se aplica ','¿En qué momento se aplica ').replace('¿Qué previene ','¿Contra qué protege ')])]};
  return {vacunas,q,pergunta:pregunta,total:0,motivo:'Vacunación · Argentina 2026'};
@@ -234,7 +280,11 @@ export function pedidoVacunas(texto,activo){
  if(/\b(?:esta bien|esta correcto|es correcto|esta certo|ta certo|acertei|acerte|corregime|mi respuesta|minha resposta)\b/.test(s))return;
  const mencionado=focoVacunal({title:texto});
  if(mencionado&&!duda&&/^(?:ahora|agora|solo|so|somente|apenas)\b/.test(s))return 'inicio';
+ // Un tema escrito sin interrogación abre la práctica. Un intento con
+ // nombres de vacunas o sólo edades sigue respondiendo a la pregunta.
+ if(!duda&&/^(?:las |as )?vac[ui]nas? (?:de |dos |a los |aos )?.*\bmeses$/.test(s)&&
+    !porNombre(s).length&&mesesEn(texto).length)return 'inicio';
  if(activo&&/^(?:y |e )?(?:bcg|srp|dtpa?|ipv|hepatitis [ab]|hepatite [ab])$/.test(s))return;
- if((mencionado||activo&&(porNombre(s).length||grupos.some(g=>g.re.test(s))||extras.some(([re])=>re.test(s))))&&(practica||duda))return practica?'inicio':'explicar';
+ if((mencionado||activo&&(porNombre(s).length||etapaDe(texto)||extras.some(([re])=>re.test(s))))&&(practica||duda))return practica?'inicio':'explicar';
  if(!activo&&/^(?:vacunas?|vacinas?|vacunacion(?:es)?|vacinacao|vacinacoes|inmunoprofilaxis|imunoprofilaxia)$/.test(s))return 'inicio';
 }

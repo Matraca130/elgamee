@@ -1,6 +1,7 @@
 import {accionesDeEstructura,planEstructura} from './mapa-estructura.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
+import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=nodos-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 
 // Apenas instruções literais escritas pelo aluno. O resultado usa a mesma
@@ -15,6 +16,25 @@ const complemento=/^(?:sobre|acerca|con|com|que|explicando|resumiendo|resumindo|
 export function comandoTutor(p,idFoco,pedido){
  const atual=p.nodes.find(n=>n.id===idFoco);
  if(!atual||typeof pedido!=='string'||/[\uE000\r\n]/u.test(pedido))return null;
+ const alta=pedidoNodos(pedido);
+ if(alta){
+  // «Hacé los nodos» retoma la charla. «Sobre el ciclo» pide contenido,
+  // no es un nombre. Las comillas permiten escribir un título literal.
+  if(alta.sinTitulos||alta.anterior||/"\s*"|“\s*”|«\s*»|'\s*'/u.test(alta.pedido))return null;
+  const abierto=alta.pedido.replace(/"[^"]*"|“[^”]*”|«[^»]*»|'[^']*'/gu,'_');
+  if(/[?"“”«»'¿;!]|\.\s|(?:, *| (?:e|y) )(?:despu[eé]s|depois|conect\w*|borr\w*|marc\w*|elimin\w*|cre\w*|cri\w*|expli\w*|apag\w*)\b/iu.test(abierto)||
+   / (?:sobre|para|seg[uú]n|con base|com base|a partir de|a respeito|del pdf|do pdf|que|explicando|resumiendo|resumindo)\b/iu.test(abierto)||
+   /chamad[ao] .+ no /iu.test(abierto)||
+   /^(?:de |del |da |do |con |com |los |las |principales\b|principais\b|necesarios\b|que\b|relacionados?\b|basad[oa]s?\b)/iu.test(alta.parte||''))return null;
+  const plan=proponerRamas(p,idFoco,alta.pedido,{literal:true});
+  if(!plan||plan.type==='delete'||plan.estructura?.recorrido)return null;
+  if(plan.error)return plan;
+  if(plan.estructura)return accionesDeEstructura(plan.estructura);
+  const altas=plan.titles.map(titulo=>({op:'criar',pai:plan.parentId,titulo}));
+  if(plan.parentId!==p.nodes[0].id||/ (?:debajo de|bajo|dentro de|abaixo de|debaixo de|sob|en|em) /iu.test(abierto))return altas;
+  try{return ubicarAltas(p,altas)}
+  catch(e){return {error:e.message}}
+ }
  // Os separadores de uma lista ou uma preposição podem fazer parte do título.
  const aspas=[];
  const s=pedido.normalize('NFC').trim()
@@ -40,21 +60,7 @@ export function comandoTutor(p,idFoco,pedido){
   if(candidatos.length>1)erro={error:'Hay más de un nodo con ese nombre. Seleccioná el que querés y escribí “este nodo”.'};
   return candidatos.length===1?candidatos[0]:null;
  }
- let m=s.match(/^(?:cri[ae]r?|cre[aá]r?|adicion[ae]r?|agreg[aá]r?) (?:(?:uma?|una?|os?|as?|los|las?|el) )?(?:n[oó]s?|nodos?|ram[oa]s?|subram[oa]s?) (?:((?:chamad|llamad)[oa]s?) )?(.+)$/iu);
- if(m){
-  const destino=m[2].match(/^(.+?) (?:debajo de|bajo|dentro de|abaixo de|debaixo de|sob) (.+)$/iu);
-  const padre=destino?resolver(destino[2]):atual;
-  if(!padre)return erro;
-  const nomes=(destino?.[1]||m[2]).split(separar);
-  if(!nomes.every(v=>citacao.test(v))&&(!m[1]||nomes.length!==1))return null;
-  const titulos=nomes.map(literal);
-  if(!titulos.every(Boolean))return null;
-  const altas=titulos.map(titulo=>({op:'criar',pai:padre.id,titulo}));
-  if(destino||padre.parent)return altas;
-  try{return ubicarAltas(p,altas)}
-  catch(e){return {error:e.message}}
- }
- m=s.match(/^(?:renome(?:ie|ia|ar)|renombr[aá]r?|mud[ae] o nome de|cambi[aá] el nombre de) (.+?) (?:para|pra|a|por) (.+)$/iu);
+ let m=s.match(/^(?:renome(?:ie|ia|ar)|renombr[aá]r?|mud[ae] o nome de|cambi[aá] el nombre de) (.+?) (?:para|pra|a|por) (.+)$/iu);
  if(m){
   const id=resolver(m[1])?.id,titulo=literal(m[2]);
   return id&&titulo?[{op:'renomear',id,titulo}]:erro;

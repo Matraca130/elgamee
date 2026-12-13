@@ -1,5 +1,5 @@
 import {clave} from './mapa-reagrupar-modelo.js?v=grupos-1';
-import {caminhoTutor} from './mapa-tutor-estudo.js?v=percurso-1';
+import {caminhoTutor} from './mapa-tutor-estudo.js?v=nodos-1';
 import {assinaturaEdicaoTutor,cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // O tutor sugere palavras. O Atlas escolhe o destino pelo ID da conversa.
@@ -34,13 +34,6 @@ export function seleccionNodos(page,acciones){
  });
  const activos=acciones.map(()=>true);
  let plan=todas,cerrada=false;
- function actualizar(){
-  if(cerrada)return;
-  cancelarEdicaoTutor(plan);plan=null;
-  if(assinaturaEdicaoTutor(page())!==firma)return;
-  const elegidas=acciones.filter((_,i)=>activos[i]);
-  if(elegidas.length)plan=proporEdicaoTutor(pagina,elegidas);
- }
  function alternar(i){
   if(cerrada||!Object.hasOwn(activos,i))return;
   if(activos[i]){
@@ -49,7 +42,9 @@ export function seleccionNodos(page,acciones){
     if(padres[j]!=null&&!activos[padres[j]])activos[j]=false;
    }
   }else for(let j=i;j!=null;j=padres[j])activos[j]=true;
-  actualizar();
+  // El toque sólo cambia la selección. No copiar ni reimportar el mapa
+  // en cada pulsación. El plan anterior ya no se puede confirmar.
+  cancelarEdicaoTutor(plan);plan=null;
  }
  function cancelar(){
   cerrada=true;cancelarEdicaoTutor(plan);plan=null;
@@ -57,7 +52,8 @@ export function seleccionNodos(page,acciones){
  return {alternar,cancelar,lados:todas.lados,
   marcada:i=>activos[i],cantidad:()=>activos.filter(Boolean).length,
   confirmar(){
-   if(cerrada||!plan||plan.error||assinaturaEdicaoTutor(page())!==firma)return;
-   return plan;
+   if(cerrada||!activos.some(Boolean)||assinaturaEdicaoTutor(page())!==firma)return;
+   plan??=proporEdicaoTutor(pagina,acciones.filter((_,i)=>activos[i]));
+   if(!plan.error)return plan;
   }};
 }

@@ -1,7 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=percurso-1';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=nodos-1';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=percurso-1';
-import {projetarNos} from './mapa-tutor-projecao.js?v=percurso-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=nodos-1';
+import {projetarNos} from './mapa-tutor-projecao.js?v=nodos-1';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
 // botón Agregar puede entregar un plan al historial del mapa.
@@ -22,13 +22,18 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   incorporar.onclick=omitir.onclick=null;
   motivo.textContent=notas.textContent='';
  }
+ function destacar(){
+  if(!atual)return;
+  atual.explicita=true;
+  atual.enfocar=true;
+ }
  function mostrar(pedido,explicita){
   limpar();
   const pagina=page(),s=explicita||sugerirEstudio(pagina,pedido,paginas());
   if(!s)return;
   const seleccion=seleccionNodos(page,s.acoes);
   if(!seleccion)return;
-  const modelo=atual={seleccion,acoes:s.acoes,elementos:[]};
+  const modelo=atual={seleccion,acoes:s.acoes,elementos:[],explicita:!!explicita};
   function actualizar(){
    const cantidad=seleccion.cantidad();
    incorporar.textContent=cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
@@ -41,7 +46,8 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    notas.textContent=s.acoes.filter((a,i)=>a.nota&&seleccion.marcada(i)).map(a=>a.titulo+' · '+a.nota).join('\n\n');
    detalle.hidden=!notas.textContent;
   }
-  bloco.querySelector('.tu-rotulo').textContent=s.acoes.length===1?
+  bloco.querySelector('.tu-rotulo').textContent=explicita?
+   (s.acoes.length===1?'Vista previa · 1 nodo':'Vista previa · Tocá para elegir'):s.acoes.length===1?
    (pedido.proximaPregunta===''&&!pedido.vacunas?'Respuesta sugerida':'Nodo sugerido'):'Borradores · Tocá para elegir';
   incorporar.title=s.titulo;
   incorporar.onclick=()=>{
@@ -55,7 +61,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    aceitar(pedido,plano,seleccion.cantidad());
   };
   omitir.onclick=()=>{if(atual===modelo)descartar(pedido)};
-  motivo.textContent=s.motivo;motivo.hidden=!pedido.vacunas||!!explicita;
+  motivo.textContent=s.motivo;motivo.hidden=!!explicita||!pedido.vacunas;
   detalle.open=false;
   const linhas=svg('svg');linhas.setAttribute('aria-hidden','true');camada.append(linhas);
   const existentes=new Map(pagina.nodes.map(n=>[n.id,n])),titulos=new Map(),niveis=new Map();
@@ -101,10 +107,16 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   }
   actualizar();
   bloco.hidden=false;arvore.hidden=false;
+  if(explicita)destacar();
   return true;
  }
  function posicionar(espaco){
   if(!atual||bloco.hidden||!espaco){camada.hidden=true;return}
+  if(atual.enfocar){
+   atual.enfocar=false;
+   incorporar.focus({preventScroll:true});
+   incorporar.scrollIntoView?.({block:'nearest'});
+  }
   const resultado=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
   arvore.hidden=!!resultado;
   if(!resultado){camada.hidden=true;return}
@@ -126,5 +138,5 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    camada.hidden=true;arvore.hidden=false;
   }
  }
- return {mostrar,limpar,posicionar,activa:()=>!!atual,lado:()=>atual?.seleccion.lados?.[0]};
+ return {mostrar,limpar,posicionar,destacar,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion.lados?.[0]};
 }

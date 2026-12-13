@@ -1,12 +1,15 @@
+import {pedidoNodos} from './mapa-chat-ramas.js?v=nodos-1';
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js';
-import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=nodos-1';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=nodos-1';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=nodos-1';
+import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js?v=nodos-1';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
 // plano local fica vinculado à lista exibida, nunca ao texto livre da IA.
-export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,aplicar,fechar,visualizar}){
+export function editarComTutor({turno,page,paginas,inicial='',conectar,disponivel,falha,aplicar,fechar,visualizar,interpretar}){
  const d=document.createElement('dialog');
  d.id='tu-edicao';d.lang='es-AR';d.setAttribute('aria-labelledby','tu-titulo-edicao');
  d.innerHTML=`
@@ -102,7 +105,9 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
   if(!pedido||job||encerrado||form.hidden)return;
   precisaIA=false;ligar.hidden=true;
   const p=structuredClone(page()),consultar=disponivel().consultar;
-  let operacoes=comandoTutor(p,turno.no.id,pedido),msg='Comando local',parcial=false,previa;
+  const respuesta=!interpretar&&pideNodosRespuesta(pedido)?nodosDeRespuesta(p,turno,paginas?.()):null;
+  if(respuesta?.error){avisar(respuesta.error,true);return}
+  let operacoes=interpretar?interpretar(p,turno,pedido):respuesta?.acoes||comandoTutor(p,turno.no.id,pedido),msg=respuesta?.titulo||'Comando local',parcial=false,previa;
   if(operacoes?.error){avisar(operacoes.error,true);return}
   if(!operacoes&&!consultar){precisaIA=true;conexao();return}
   job=new AbortController();
@@ -160,7 +165,8 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
  form.onsubmit=e=>{e.preventDefault();return revisar()};
  document.body.append(d);campo.value=inicial;
  d.showModal();
- // O atalho em Responder só inicia automaticamente uma interpretação local.
- if(inicial&&comandoTutor(page(),turno.no.id,inicial))revisar();
+ // El alumno ya envió su pedido de nodos. Si hace falta generarlos,
+ // usar la conexión que autorizó para el tutor, sin repetir el envío.
+ if(inicial&&(pedidoNodos(inicial)||comandoTutor(page(),turno.no.id,inicial)))revisar();
  return {desligar,conexao,encerrado:()=>encerrado};
 }

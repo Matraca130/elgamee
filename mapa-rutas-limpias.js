@@ -85,6 +85,19 @@ function interfiere(p,q,origen,localizar=false){
 // geometría de partida para que volver al mismo punto dé la misma vista.
 // Sin plan anterior (también al soltar), resolver todo desde cero.
 const originales=new WeakMap();
+// Cada geometría conserva sus puntos sólo mientras no se mueva. Las
+// comparaciones de curvas fijas sirven para todos los cuadros del gesto.
+const interferencias=new WeakMap();
+function cruceEstable(p,q){
+ const mismoOrigen=p.a===q.a;
+ let pares=interferencias.get(p.puntos);
+ if(!pares)interferencias.set(p.puntos,pares=new WeakMap());
+ const previo=pares.get(q.puntos);
+ if(previo?.mismoOrigen===mismoOrigen)return previo.cruza;
+ const cruza=interfiere(p.puntos,q.puntos,mismoOrigen);
+ pares.set(q.puntos,{mismoOrigen,cruza});
+ return cruza;
+}
 const mismaCaja=(a,b)=>a&&b&&igual(a,b)&&a.l===b.l&&a.r===b.r&&a.t===b.t&&a.b===b.b;
 export function planDeRutas(cajas,anterior=null){
  const trazos=[],libres=[];
@@ -165,17 +178,17 @@ export function planDeRutas(cajas,anterior=null){
     const q=orden[j],w=q.limites;
     if(w.t>z.b)break;
     if(z.r<w.l||z.l>w.r)continue;
-    if(p.choques!==undefined&&interfiere(p.puntos,q.puntos,p.a===q.a))p.choques++;
-    if(q.choques!==undefined&&interfiere(q.puntos,p.puntos,q.a===p.a))q.choques++;
+    if(p.choques!==undefined&&cruceEstable(p,q))p.choques++;
+    if(q.choques!==undefined&&cruceEstable(q,p))q.choques++;
    }
   }
  }
  function resolver(){
   // Primero la diagonal que corta varias ramas. El orden visual no depende
   // de qué palabra se haya creado antes.
-  if(inicio)barrer();
+  if(grande)barrer();
   for(const linea of libres){
-   if(!inicio)linea.choques=cruces(linea,linea.puntos);
+   if(!grande)linea.choques=cruces(linea,linea.puntos);
    linea.tapa=!(inicio&&revisadas.has(linea))&&!!obstaculo(linea,2);
   }
   if(inicio)revisadas.clear();
