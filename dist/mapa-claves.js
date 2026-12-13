@@ -2,7 +2,8 @@ import {find,rootOf} from './mapa-modelo.js';
 import {esCiclo} from './mapa-ciclo-plantillas.js';
 import {agregarEtapas} from './mapa-ciclo-modelo.js';
 import {agregarPalabras} from './mapa-palabras.js';
-import {aplicarEstructura,eje,planEstructura} from './mapa-estructura.js';
+import {esCabeceraFamilia,familiaMapa,ramaFamilia,ramasMencionadas,tituloRama} from './mapa-familias.js?v=orden-4';
+import {aplicarEstructura,eje,planEstructura} from './mapa-estructura.js?v=orden-4';
 import {categoriaConcepto,categoriaTitulo,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -100,7 +101,7 @@ function prepararSecciones(p,nuevas,paginas,perfil){
  const base=!perfil.base.some(c=>ejes.has(c));
  const entradas=[...faltan].map(([c,nombre])=>({titulo:pedidas.get(c)||nombre}));
  if(entradas.length||base&&nuevas.some(n=>!n.cabecera)){
-  const plan=planEstructura(p,null,entradas,{paginas,base});
+  const plan=planEstructura(p,null,entradas,{paginas,base,individual:true});
   if(plan?.error)return {error:plan.error};
   if(plan){
    const inicio=p.nodes.length;
@@ -120,6 +121,62 @@ function prepararSecciones(p,nuevas,paginas,perfil){
   item.padre=opciones[0];
  }
  return {agregadas};
+}
+
+// VIH también funciona como tema individual cuando no se distinguen tipos.
+function familiaDeClaves(p,texto){
+ const familia=familiaMapa(p);
+ if(familia==='vih'&&!ramasMencionadas(familia,texto).length&&
+    !p.nodes.slice(1).some(n=>esCabeceraFamilia(familia,n.title)))return '';
+ return familia;
+}
+
+// En un dictado comparativo cada palabra hereda su propia oración. Si
+// dos agentes comparten el término, hace falta indicar la rama o la ruta.
+function contextoFamilia(familia,contexto){
+ // Conservar abreviaturas de especie sin unir «Hepatitis B. Hepatitis C».
+ const texto=contexto.replace(/\b(\p{L})\.\s+(\p{L}+)/gu,(s,a,b)=>ramasMencionadas(familia,'de '+s).length?a+' '+b:s);
+ const frases=texto.split(/[.!?;\n]+/).filter(Boolean).map(s=>({
+  texto:clave(s),rama:ramaFamilia(familia,s),varias:ramasMencionadas(familia,s).length>1
+ }));
+ const general=ramaFamilia(familia,contexto);
+ const ambiguo=!general&&ramasMencionadas(familia,contexto).length>1;
+ return titulo=>{
+  const k=clave(titulo),ids=new Set();
+  for(const f of frases){
+   if(!contiene(f.texto,k))continue;
+   if(f.varias)return null;
+   if(f.rama)ids.add(f.rama);
+  }
+  return ids.size>1?null:ids.size?[...ids][0]:ambiguo?null:general;
+ };
+}
+
+function clavesFamilia(p,familia,entradas,contexto){
+ const ubicar=contextoFamilia(familia,contexto),rutas=[];
+ let rama='';
+ for(const texto of entradas){
+  const titulo=texto.replace(/\s*›\s*/gu,' > ');
+  const cabecera=rama&&/^(?:descripcion general|descricao geral|caracteristicas generales|caracteristicas gerais)$/.test(normal(titulo))
+   ?'':esCabeceraFamilia(familia,titulo);
+  if(cabecera)rama=cabecera;
+  let id='';
+  if(!cabecera&&!/ > /.test(titulo)&&!ramasMencionadas(familia,titulo).length){
+   id=rama||ubicar(titulo);
+   if(id===null)return {error:'Elegí la rama de «'+titulo+'» o escribí su ruta completa.',added:[],duplicates:0};
+  }
+  rutas.push({titulo:id?tituloRama(familia,id)+' > '+titulo:titulo});
+ }
+ // Si ya se resolvieron varias ramas, no propagar el eje de una oración a las demás.
+ const pregunta=ramasMencionadas(familia,contexto).length>1?'':contexto;
+ const plan=planEstructura(p,null,rutas,{auto:true,lista:true,pregunta});
+ if(plan.repetidas)return {added:[],duplicates:entradas.length};
+ if(plan.error)return {error:plan.error,added:[],duplicates:0};
+ // Los encabezados implícitos no cuentan como palabras del estudiante.
+ const inicio=p.nodes.length;
+ aplicarEstructura(p,plan.estructura);
+ const added=plan.estructura.solicitados.map(id=>p.nodes[inicio+Number(id.slice(1))]);
+ return {added,duplicates:Math.max(0,entradas.length-added.length)};
 }
 
 export function organizarClaves(p,texto,contexto='',destinoId=null,paginas){
@@ -145,6 +202,8 @@ export function organizarClaves(p,texto,contexto='',destinoId=null,paginas){
   if(r.added.length)for(let n=padre;n;n=find(p,n.parent))if(n.collapsed)n.collapsed=false;
   return {added:r.added,duplicates:entradas.length-r.added.length};
  }
+ const familia=familiaDeClaves(p,texto+' '+contexto);
+ if(entradas.length&&familia)return clavesFamilia(p,familia,entradas,contexto);
  const frases=contexto.split(/[.!?;\n]+/).map(normal).reverse();
  const vistas=new Set(p.nodes.map(n=>clave(n.title)));
  const nuevas=[];
@@ -195,13 +254,24 @@ export function organizarClaves(p,texto,contexto='',destinoId=null,paginas){
 // esta página, sin consultar documentos conectados, otras fichas ni el portapapeles.
 export function sugerirClaves(p,explicacion=p.explanation||'',destinoId=null){
  const elegido=destinoId&&find(p,destinoId);
- const usadas=new Set(p.nodes.filter(n=>!elegido||n===elegido||n.parent===elegido.id).map(n=>clave(n.title)));
+ const familia=!elegido&&familiaDeClaves(p,explicacion);
+ const ubicar=familia&&contextoFamilia(familia,explicacion);
+ const actual=familia&&(ramaFamilia(familia,explicacion)||familia);
+ const porNodo=new Map(),usadas=new Set();
+ for(const n of p.nodes){
+  if(elegido&&n!==elegido&&n.parent!==elegido.id)continue;
+  const rama=familia&&(porNodo.get(n.parent)||n.parent&&esCabeceraFamilia(familia,n.title));
+  if(rama)porNodo.set(n.id,rama);
+  usadas.add((rama||familia||'')+'|'+clave(n.title));
+ }
  const nombres=new Set(p.nodes.map(n=>normal(n.title)));
  const hayHuevo=[...grupos[0].labels].some(t=>nombres.has(t));
  const sugerencias=[];
  function incluir(texto){
-  const id=clave(texto);
-  if(!id||usadas.has(id)||sugerencias.length>=10)return;
+  const rama=ubicar&&ubicar(texto);
+  if(rama===null)return;
+  const id=(rama||familia||'')+'|'+clave(texto);
+  if(usadas.has(id)||sugerencias.length>=10)return;
   usadas.add(id);sugerencias.push(texto);
  }
  for(const palabra of extraerClaves(explicacion))incluir(palabra);
@@ -210,6 +280,8 @@ export function sugerirClaves(p,explicacion=p.explanation||'',destinoId=null){
  for(const n of p.nodes){
   if(!limite||sugerencias.length>=10)break;
   if(!n.note)continue;
+  // El botón envía el dictado activo, no el contexto privado de otra nota.
+  if(familia&&(porNodo.get(n.id)||familia)!==actual)continue;
   const fragmento=n.note.slice(0,limite);
   limite-=fragmento.length;
   for(const palabra of extraerClaves(fragmento))incluir(palabra);

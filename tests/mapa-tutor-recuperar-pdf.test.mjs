@@ -22,6 +22,16 @@ test('una pregunta precisa pesa más que el nombre del PDF y se combinan apuntes
  assert.deepEqual(h.complementos.map(x=>x.id),['a']);
 });
 
+test('conserva una página cuando el diagnóstico está antes de la ventana corta de búsqueda',async()=>{
+ const pagina='Diagnóstico serológico. '+('texto de relleno '.repeat(23))+
+  'En el estudio, VCA y EBNA son marcadores del ejemplo. '+('texto final '.repeat(50));
+ const h=await buscar('Herpes',['Diagnóstico'],[{id:'a',title:'Herpes',pages:[pagina]}],
+  '¿Qué indican VCA y EBNA?');
+ assert.equal(h.pagina,1);
+ assert.match(h.snippet,/Diagnóstico serológico/);
+ assert.match(h.snippet,/VCA y EBNA/);
+});
+
 test('la sigla de la última intervención recupera una página que el índice general no detecta',async()=>{
  const docs=[{id:'a',title:'Dengue',ocr:true,pages:[
   'Diagnóstico de dengue. Pruebas e interpretación.',

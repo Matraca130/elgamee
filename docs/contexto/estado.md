@@ -2,6 +2,12 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Prévia automática na conversa e no Tutor](../decisoes/mapa-mental.md#prévia-automática-na-conversa-e-no-tutor)**. Em **Hablar con IA**, converse sobre dois temas com **Prevención** selecionada. Peça «Desarrollá el mapa con todo lo que hablamos». Confira os destinos de cada tema, a ausência de elogios nos títulos e a preservação de notas anteriores. Descarte a proposta e confirme que a resposta continua disponível. Abra Herpes no Tutor proativo e confira a sugestão inicial sem pedir a prévia.
+
+- **[PDF automático nas conversas](../decisoes/mapa-mental.md#pdf-como-fonte-do-tutor)**. Em Herpes, pergunte sobre VCA e EBNA em **Hablar con IA**: o chat busca a fonte antes de enviar e mostra os fragmentos. O Tutor amplia o contexto antes de filtrar a página e confere a citação. Sem PDF vinculado, a pergunta fica disponível e não é respondida com conteúdo inventado.
+
+- **[Organização adaptativa do Tutor](../decisoes/mapa-mental.md#organização-adaptativa)**. Em Herpes, confira as generalidades e as oito ramos principais. Alterne entre dois vírus com o subtítulo Latencia e confira a sugestão de destino e a guia do PDF. Em um mapa livre, teste a terceira obra de uma lista que já usa Autor e Época. A prévia preserva as notas até a confirmação.
+
 - **[Tutor por voz e texto](../decisoes/mapa-mental.md#pdf-como-fonte-do-tutor)**. Ative **Tutor** e abra **Hablar con IA**. Confira a transcrição antes do envio. Em **Ver cita**, compare o trecho com a página vinculada. Sem respaldo, confirme que a tentativa permanece pendente e não gera uma ficha de erro.
 
 - **[Próxima pergunta no centro](../decisoes/mapa-mental.md#perguntas-do-tutor)**. Com as perguntas automáticas ligadas, volte ao centro de Chagas depois de estudar ciclo, morfologia e diagnóstico. Confira se a consigna seguinte aborda um ponto pendente, como a resposta imune. Um clique imediato após a permanência não deve avançar duas vezes.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mapaLibre,rootOf,find,makeNode,readBook,uid,copyPage,copyBranch} from '../dist/mapa-modelo.js';
 import {propuesta,autorizacion} from '../dist/mapa-chat-control.js';
-import {estructuraGuardada} from '../dist/mapa-estructura.js';
+import {estructuraGuardada,tituloDeRespuesta} from '../dist/mapa-estructura.js';
 import {fichaNueva} from '../dist/mapa-estudio.js';
 import {snapshot,mergeBooks} from '../dist/mapa-sync.js';
 import {ramaCiclo} from '../dist/mapa-ciclo-plantillas.js';
@@ -103,9 +103,9 @@ test('Las pistas de la consulta y las notas se conservan y el contenido incierto
  p=aplicar(p,lista(p,'- Duda X\n- Duda Y'));
  assert.equal(padre(p,'Duda X').id,padre(p,'Duda Y').id);
  assert.equal(padre(p,'Duda X').title,'A organizar');
- for(const s of ['Una nota','Otra nota'])p=aplicar(p,propuesta(p,null,s,'','nota',{pregunta:'clínica',auto:true}));
- assert.equal(padre(p,'Respuesta de la IA 2').title,'Aspectos clínicos');
- assert.equal(get(p,'Respuesta de la IA 2').note,'Otra nota');
+ for(const s of ['Fiebre: una nota','Dolor: otra nota'])p=aplicar(p,propuesta(p,null,s,'','nota',{pregunta:'clínica',auto:true}));
+ assert.equal(padre(p,'Dolor').title,'Aspectos clínicos');
+ assert.equal(get(p,'Dolor').note,'Dolor: otra nota');
 });
 
 test('El ciclo se graba solo por pedido expreso, con su rama, recorrido, notas y sin tocar los otros temas',()=>{
@@ -175,4 +175,73 @@ test('Un dictado general deja los términos desconocidos juntos y permite un nom
  assert.equal(padre(p,'A').id,padre(p,'B').id);
  p=aplicar(p,propuesta(p,null,'Crie o ramo chamado Notas próprias','','',{auto:true}));
  assert.equal(padre(p,'Notas próprias').id,rootOf(p).id);
+});
+
+
+test('Guardar respuesta separa el agente de la categoría aunque se elija Diagnóstico en el esquema anterior',()=>{
+ const nota='VCA IgM, VCA IgG y EBNA';
+ for(const anterior of [false,true]){
+  let p=mapaLibre('herpes');
+  const dx=anterior?makeNode(p,rootOf(p),'Diagnóstico'):null;
+  const antes=structuredClone(p);
+  const guardar=()=>propuesta(p,dx?.id,nota,'','nota',{pregunta:'¿Cómo interpreto los marcadores?',auto:true});
+  const plan=guardar();
+  assert.deepEqual(p,antes);
+  assert.deepEqual(plan.estructura.altas.map(n=>n.title),['Epstein-Barr','Diagnóstico','Serología']);
+  assert.equal(plan.note,nota);
+  p=aplicar(p,plan);
+  const serologia=get(p,'Serología');
+  assert.equal(serologia.note,nota);
+  assert.equal(find(p,find(p,serologia.parent).parent).title,'Epstein-Barr');
+  assert.ok(guardar().error);
+  assert.ok(!p.nodes.some(n=>/Respuesta de la IA|Por organizar/.test(n.title)));
+ }
+});
+
+test('un nombre breve conserva el detalle completo y sigue las ramas de una página libre',()=>{
+ let p=mapaLibre('Mis lecturas');
+ for(const titulo of ['Obra A','Obra B'])makeNode(p,makeNode(p,rootOf(p),titulo),'Autor');
+ makeNode(p,rootOf(p),'Obra C');
+ const nota='**Ada** — explicación que quiero conservar.';
+ p=aplicar(p,propuesta(p,null,nota,'','nota',{pregunta:'Autor de Obra C',auto:true}));
+ assert.equal(get(p,'Ada').note,nota);
+ assert.equal(padre(p,'Ada').title,'Autor');
+ assert.equal(find(p,padre(p,'Ada').parent).title,'Obra C');
+ assert.equal(tituloDeRespuesta('La Luna es un satélite.'),'Luna');
+ assert.equal(tituloDeRespuesta('Es una palabra del capítulo.','¿Qué significa órbita?'),'Órbita');
+ assert.equal(tituloDeRespuesta('No me acuerdo.','¿Qué significa órbita?'),'');
+ assert.equal(tituloDeRespuesta('EBV · VCA y EBNA','','Diagnóstico'),'Serología');
+ assert.equal(tituloDeRespuesta('VCA IgM, VCA IgG y EBNA','¿Qué indica VCA IgM?'),'VCA IgM');
+});
+
+test('una nota no mezcla agentes ni duplica la rama seleccionada',()=>{
+ let p=mapaLibre('Herpes');
+ const v=makeNode(p,rootOf(p),'VEB');
+ const dx=makeNode(p,v,'Diagnóstico');
+ const pedido=texto=>propuesta(p,dx.id,texto,'','nota',{auto:true});
+ assert.ok(pedido('CMV y EBNA').error);
+ assert.ok(pedido('No puedo verificar esa información.').error);
+ p=aplicar(p,pedido('EBNA: detalle del PDF.'));
+ assert.equal(padre(p,'EBNA').id,dx.id);
+ assert.deepEqual(ramas(p),['VEB']);
+});
+
+
+test('la ficha de un integrante y la página colectiva no se prestan plantillas ni ante un destino manual',()=>{
+ const familia=mapaLibre('Herpes'),ficha=fichaNueva('influenza-a'),paginas=[familia,ficha];
+ assert.deepEqual(estructuraGuardada(familia,paginas).base,estructuraGuardada(familia).base);
+ const dirigido=propuesta(familia,null,'crear una rama lesiones en clínica','',undefined,{paginas});
+ assert.deepEqual(dirigido.estructura.altas.map(n=>n.title),['Herpes general','Clínica','lesiones']);
+ const explicitado=aplicar(familia,propuesta(familia,null,'Crear una rama Personal en la raíz','',undefined,{paginas}));
+ assert.deepEqual(ramas(explicitado),['Personal']);
+ const virus=makeNode(explicitado,rootOf(explicitado),'CMV');
+ const dirigida=aplicar(explicitado,propuesta(explicitado,virus.id,'Crear una rama lesiones en clínica','',undefined,{paginas}));
+ assert.equal(padre(dirigida,'Clínica').id,virus.id);
+ assert.equal(padre(dirigida,'lesiones').title,'Clínica');
+ const manual=aplicar(dirigida,propuesta(dirigida,null,'Crear una rama Propia en clínica','',undefined,{paginas}));
+ assert.equal(padre(manual,'Propia').id,get(dirigida,'Clínica').id);
+ const guardada=propuesta(familia,null,'VCA IgG y EBNA','','nota',{paginas,auto:true});
+ assert.deepEqual(guardada.estructura.altas.map(n=>n.title),['Epstein-Barr','Diagnóstico','Serología']);
+ for(const titulo of ['Clínica','Morfología','Prevención','Genoma y proteínas'])makeNode(familia,rootOf(familia),titulo);
+ assert.deepEqual(estructuraGuardada(ficha,paginas).base,estructuraGuardada(ficha).base);
 });

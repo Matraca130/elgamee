@@ -2,11 +2,14 @@ import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
-import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=rutas-2';
+import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=orden-4';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=pdf-voz-1';
-import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
-import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
+import {tutorMapa} from './mapa-tutor.js?v=orden-4';
+import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=orden-4';
+import {temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=orden-4';
+import {aplicarEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
+import {inicioDeMapa,listaDeRamas,crearConEsquema,sugerenciaDeBarra,revisionDeMapa} from './mapa-tutor-esquema.js?v=orden-4';
+import {familiaMapa} from './mapa-familias.js?v=orden-4';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
 import {laminasDeNodo,camposLaminas} from './mapa-laminas-nodo.js';
@@ -30,7 +33,7 @@ import {abrirRevisao} from './mapa-revisar-painel.js?v=gpt-1';
 import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=flechas-rapidas-1';
 import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
-import {organizarClaves} from './mapa-claves.js?v=continuidad-1';
+import {organizarClaves} from './mapa-claves.js?v=orden-4';
 import {painelComputador,painelSite,solicitarMapa,observarEdicao} from './mapa-vivo.js';
 import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=ramos-2';
 import {tamanoVisible,alternarEsencial,cambiarTamano,controlesTamano} from './mapa-tamano.js?v=acoes-1';
@@ -82,7 +85,7 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=rutas-2';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=orden-4';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
@@ -90,7 +93,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=pdf-voz-1');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=orden-4');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();
@@ -500,10 +503,38 @@ const barra=barraMapa({
  paginas:()=>book.pages,actual:()=>book.current,retrato,
  crear:id=>elegirFicha(id,false)
 });
+const botonEsquema=$('#map-esquema');
+function mostrarOrganizacion(){
+ const accion=sugerenciaDeBarra(page());
+ botonEsquema.hidden=!accion;
+ if(!accion)return;
+ botonEsquema.querySelector('span').textContent=accion;
+ botonEsquema.setAttribute('aria-label',accion);
+ botonEsquema.title=accion+' · Ver propuesta';
+}
+botonEsquema.onclick=()=>{
+ titles.finish(true);flushTitle();
+ const p=page(),revision=revisionDeMapa(p);
+ if(!revision?.plan){notify(revision?.error||'El mapa ya está organizado.');mostrarOrganizacion();return}
+ const {plan,titulo}=revision;
+ const filas=[...plan.items];
+ if(p.personaje&&filas.at(-1)?.startsWith('El progreso'))filas.unshift(filas.pop());
+ const items=filas.map(item=>'<li>'+escape(item)+'</li>').join('');
+ modal(titulo,'<div class="revision-esquema"><p>Revisá los cambios de «'+escape(root().title)+'». Se conservan tus notas y podés deshacer el conjunto con Ctrl+Z.</p>'+
+  '<ol tabindex="0">'+items+'</ol></div>',()=>{
+   if(p!==page()){notify('Cambió la página. Revisá la propuesta de nuevo.');return}
+   try{
+    commit(()=>{aplicarEdicaoTutor(p,plan);chosen=null});
+    notify('Organización aplicada. Ctrl+Z para deshacer.');
+   }catch(e){notify(e.message)}
+  },'Aplicar organización',false,'es-AR');
+ box.addEventListener('close',()=>cancelarEdicaoTutor(plan),{once:true});
+};
 function renderTabs(){
  timer.refresh();
  fichas.actualizar();
  document.title=root().title+' · Mapa mental · Atlas Viral';
+ mostrarOrganizacion();
  barra.update(retrato(page()),root().title);
  $('[data-do=undo]').disabled=!historyStack.length;
  $('[data-do=redo]').disabled=!future.length;
@@ -632,7 +663,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
    '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="'+abrirCiclo+'" title="'+abrirCiclo+'">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
   const numero=orden?'<span class="bc-orden" aria-hidden="true">'+orden+'</span>':'';
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
-  const accesos=isBase?botonRepaso(p)+(p.personaje&&!p.libre?botonPreguntas(p.personaje):''):'';
+  const accesos=isBase?botonRepaso(p)+(p.personaje&&!p.libre?botonPreguntas(familiaMapa(p)||p.personaje):''):'';
   const content=isBase?`<div class="halo">${retrato(p)}${accesos}</div>${title}`:
     numero+(isTopic?`<div class="label">${control}${title}${ciclo}</div>`:title+ciclo);
   const loss=accionOlvido(missed.has(n.id))+' · '+label;
@@ -1226,7 +1257,7 @@ function editNode(node=null,parent=selected()||root(),preset='',point=null){
  const automatica=corAutomatica(efeitos.colorMode,isBranch);
  const label=isRoot?'Editar página':node?'Editar tópico':isBranch?'Novo tópico':'Novo subtópico';
  const extra=preset?'Resposta do ChatGPT':'';
- const guesses=!page().libre&&isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
+ const guesses=!page().libre&&!familiaMapa(page())&&isBranch&&!node&&!preset?['Morfologia','Ciclo biológico','Transmissão','Hospedeiros'].filter(t=>!page().nodes.some(n=>n.parent===parent.id&&n.title===t)):[];
  modal(label,
   (node?'':`<div class="origin">Em ${escape(parent.title)}</div>`)+titleInput(node?.title||extra)+
   (guesses.length?`<div id="quick">${guesses.map(t=>`<button type="button">${t}</button>`).join('')}</div>`:'')+
@@ -1286,22 +1317,42 @@ function abrirPaginaNueva(p,origen){
  navegacion.registrar(origen);
 }
 function nuevoMapaLibre(origen){
- let creado=false;
+ let creado=false,inicio;
  titles.finish(true);
  modal('Mapa libre',`<div lang="es" id="nuevo-libre">
   <label for="title">Tema central</label>
   <input id="title" required maxlength="120" pattern=".*\\S.*" autocomplete="off"
    data-titulo-libre placeholder="Ej. Historia del arte" aria-describedby="libre-detalle">
-  <div id="libre-pdf" class="rec-msg" aria-live="polite"></div><p id="libre-detalle">Empezá con un solo tema y agregá tus propias ramas. Sin iniciar sesión, el mapa se guarda en este navegador.</p>
+  <div id="libre-pdf" class="rec-msg" aria-live="polite"></div>
+  <section id="inicio-esquema" hidden>
+   <label><input type="checkbox" id="con-esquema" checked> Incluir la estructura sugerida</label>
+   <ul aria-live="polite"></ul>
+  </section>
+  <p id="libre-detalle">Podés personalizar cada rama. Sin iniciar sesión, el mapa se guarda en este navegador.</p>
  </div>`,()=>{
   const title=$('#title').value.trim();
   if(!title)return false;
-  abrirPaginaNueva(mapaLibre(title),origen);
+  const incluir=inicio&&inicio.p.nodes[0].title===title&&$('#con-esquema').checked;
+  let nueva;
+  try{nueva=incluir?crearConEsquema(inicio):mapaLibre(title)}
+  catch(e){$('#libre-pdf').textContent=e.message;return false}
+  abrirPaginaNueva(nueva,origen);
   creado=true;
-  if(!$('#saved').dataset.falhaLocal)notify('Doble clic en el fondo para agregar tu primera rama.');
- },'Crear mapa');
+  if(!incluir&&!$('#saved').dataset.falhaLocal)notify('Doble clic en el fondo para agregar tu primera rama.');
+ },'Crear mapa',false,'es-AR');
+ const mostrarInicio=()=>{
+  const usar=inicio&&$('#con-esquema').checked;
+  $('#inicio-esquema ul').hidden=!usar;
+  $('#box button[type="submit"]').textContent=usar?'Crear con '+inicio.acciones.length+' nodos':'Crear mapa';
+ };
+ $('#con-esquema').onchange=mostrarInicio;
  $('#title').addEventListener('input',e=>{
-  $('#libre-pdf').textContent=memory.prever(e.target.value.trim());
+  const titulo=e.target.value.trim();
+  $('#libre-pdf').textContent=memory.prever(titulo);
+  inicio=inicioDeMapa(titulo);
+  $('#inicio-esquema').hidden=!inicio;
+  $('#inicio-esquema ul').innerHTML=inicio?listaDeRamas(inicio.p,inicio.acciones).map(t=>'<li>'+escape(t)+'</li>').join(''):'';
+  mostrarInicio();
  });
  if(origen)box.addEventListener('close',()=>{
   if(!creado&&!box.open)fichas.abrir('mapas',origen);
@@ -1768,7 +1819,14 @@ function chat(request){
  memory.stop();
  const n=selected()||root(),p=page();
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
-  pdf:memory.scopeDocs().length?(q,ramo)=>fragmentosChat(memory.scopeDocs(),memory.temaPDF(),q,ramo):null,
+  fontesProntas:memory.fontesProntas,
+  pdf:(q,ramo,anterior='')=>{
+   const tema=temaTutor(p,ramo?n:p.nodes[0]);
+   const titulo=tema?tituloPDF(tema):p.nodes[0].title;
+   const fontes=memory.fontesTutor(titulo);
+   return {conectado:memory.conectado(),vinculado:!!fontes.length,
+    texto:fragmentosChat(fontes,titulo,[anterior.slice(0,350),q].filter(Boolean).join(' '),ramo)};
+  },
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
   conectarAba:(pergunta,vigente)=>conectarAba({painel:'chat',revisar:request?.text?{text:request.text,explicaciones:request.explicaciones,
    pending:request.pending,truncated:request.truncated,pergunta}:undefined},vigente),

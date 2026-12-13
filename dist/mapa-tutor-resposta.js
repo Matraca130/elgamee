@@ -58,25 +58,28 @@ export function separarRetorno(texto,acao,final=false){
  const lineas=(marca<0?s:s.slice(0,marca)).split(/\r?\n/);
  // En streaming la siguiente línea podría ser un marcador aún incompleto.
  // Al cerrar, conservar la explicación en prosa que sigue a la confirmación.
+ const agrupada=lineas.some(s=>/^\s*(?:[-*•–]|\d{1,2}[.)])\s+/u.test(s));
  let corpo=lineas[0].trim();
  if(final&&['resposta','explicar'].includes(acao)){
   for(const linea of lineas.slice(1)){
    if(/^\s*(?:[{\[<\x60]|[A-Z_ÁÉÍÓÚÑ]+\s*=|NODOS\b|REPASO\b|EVALUACI[OÓ]N\b)/u.test(linea))break;
-   if(linea.trim())corpo+=' '+linea.trim();
+   if(linea.trim())corpo+=agrupada?'\n'+linea.trimEnd():' '+linea.trim();
   }
  }
+ if(agrupada)corpo=corpo.replace(/ +> +/gu,' › ');
  const fala=acao==='inicio'?corpo.replace(/\?.*$/u,'?'):corpo;
  const resultado={fala:fala.slice(0,1200),titulos:[]};
  if(!fala||!['resposta','explicar'].includes(acao)||marca<0||s.length>3000)return resultado;
  const metadados=s.slice(marca).trim().match(/^NODOS\s*[:=]\s*(\[[\s\S]*\])$/i);
  if(!metadados)return resultado;
  try{
-  const lista=JSON.parse(metadados[1]);
-  if(!Array.isArray(lista)||lista.length>6||lista.some(t=>typeof t!=='string'))return resultado;
+  const datos=JSON.parse(metadados[1]);
+  if(!Array.isArray(datos)||datos.length>11||datos.some(t=>typeof t!=='string'))return resultado;
+  const lista=datos.map(t=>t.replace(/ +> +/gu,' › '));
   const rutas=lista.filter(t=>t.includes('›')),planos=lista.filter(t=>!t.includes('›'));
   if(planos.length>3||planos.some(t=>t.length>80||/[\r\n<>]/.test(t)))return resultado;
   if(rutas.length){
-   if(rutas.length>5||!rutas.every(rutaValida))return resultado;
+   if(rutas.length>10||!rutas.every(rutaValida))return resultado;
    resultado.rutas=rutas;
   }
   resultado.titulos=planos;

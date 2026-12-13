@@ -1,10 +1,12 @@
+import {esCharla} from './mapa-estructura-adaptativa.js?v=orden-4';
+import {seccionesMapa} from './mapa-tutor-familias.js?v=orden-4';
 import {flechasDelMapa} from './mapa-predecir.js?v=subciclos-1';
 
 // No pedirle al alumno que explique el rótulo de una pregunta fijada.
 // Sus hijos pueden contener conceptos y sí forman parte del recorrido.
 function contenido(n){
  const titulo=n.title?.trim();
- if(!titulo||!/[\p{L}\p{N}]/u.test(titulo)||/^¿.*\?$/u.test(titulo))return false;
+ if(!titulo||esCharla(titulo)||!/[\p{L}\p{N}]/u.test(titulo)||/^¿.*\?$/u.test(titulo))return false;
  return !!(n.note?.trim()||n.image)||
   !/^(?:grupo\s+\d+|palavra[- ]chave|palabra clave|sin título|sem título|nuevo nodo|novo nó)$/iu.test(titulo);
 }
@@ -76,13 +78,18 @@ export function percursoTutor(p,no,respondidos=new Set(),{roteiro=[],visivel,apl
   for(let n=actual;n;n=porId.get(n.parent))distancia.set(n.id,distancia.size);
   const olvidos=new Set(p.olvidos?.map(o=>o.topic));
   const orden=new Map(roteiro.map((item,i)=>[item.id,{i,motivo:item.motivo}]));
+  const secciones=!roteiro.length&&seccionesMapa(p);
   let mejor=Infinity,prioridad=Infinity;
   for(const n of nodos){
    const pasos=distancia.get(n.id)??distancia.get(n.parent)??0;
    distancia.set(n.id,pasos);
    if(!pendientes.has(n.id)||pasos>mejor)continue;
    const item=orden.get(n.id),olvido=olvidos.has(n.id);
-   const lugar=item?.i??roteiro.length+(olvido?0:n.pulse?1:n.completo?3:2);
+   // El recorrido normal agota primero la rama cercana. Al pasar a
+   // otra, entrar por su título antes de sus detalles. Una prioridad
+   // explícita o una flecha del mapa conserva la precedencia.
+   const ordenRama=secciones?secciones.orden(n.id)*8+(secciones.porId.get(n.id)?.id===n.id?0:4):0;
+   const lugar=item?.i??roteiro.length+ordenRama+(olvido?0:n.pulse?1:n.completo?3:2);
    if(pasos===mejor&&lugar>=prioridad)continue;
    mejor=pasos;prioridad=lugar;
    const motivo=item?.motivo||(olvido?'Marcado en Olvidos':n.pulse?'Marcado como esencial':

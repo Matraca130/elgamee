@@ -141,6 +141,12 @@ dialog.map-chat {
 .map-chat .mc-plan ul{line-height:1.55;padding-left:21px;margin:12px 0 18px}
 .map-chat .mc-plan li+li{margin-top:5px}
 .map-chat .mc-plan li::marker{color:var(--accent)}
+.map-chat:has(.mc-plan:not([hidden])) .mc-result .mc-reply{max-height:26dvh;overflow:auto}
+.map-chat .mc-plan ul:has(.mc-nodo){padding:0 8px 0 3px;max-height:32dvh;overflow:auto;overscroll-behavior:contain}
+.map-chat .mc-nodo{list-style:none;margin-inline-start:calc(var(--nivel)*min(1rem,3vw));border-inline-start:2px solid #796ba6;padding-inline-start:.65rem;color:#e1dcff}
+.map-chat .mc-grupo{font-weight:650;color:#d1c2ff}
+.map-chat .mc-existente{border-color:#65cbb6;color:#9ce7d7}
+.map-chat .mc-nodo+li:not(.mc-nodo){list-style:none;font-size:.9rem;color:#c6bfdd}
 .map-chat .mc-plan .mc-row{flex-wrap:wrap}
 .map-chat .mc-plan .mc-primary{flex:1}
 .map-chat .mc-plan .mc-border{width:auto;border-color:#77748d}

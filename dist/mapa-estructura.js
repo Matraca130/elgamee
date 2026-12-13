@@ -1,3 +1,6 @@
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
+import {familiaMapa,esCabeceraFamilia,ramasMencionadas} from './mapa-familias.js?v=orden-4';
+import {ambitoDeRuta,completarLibre,esCharla,planFamilia,rutaAprendida} from './mapa-estructura-adaptativa.js?v=orden-4';
 import {find,makeNode,rootOf} from './mapa-modelo.js?v=dictado-1';
 import {categoriaConcepto,categoriaTitulo,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 import {eje,indiceRamas} from './mapa-estructura-destino.js';
@@ -12,7 +15,45 @@ const una=(lista,titulo)=>{
 };
 const limpiar=t=>t.trim().replace(/^\*\*(.+?)\*\*$/,'$1').trim();
 const camino=t=>t.split(/\s+>\s+/u).map(limpiar);
-const generales=['morfologia','patogenia','clinica','ciclo'];
+
+
+// La respuesta entera se conserva en la nota. El título sólo identifica
+// el concepto, sin copiar una pregunta, una orden ni una frase truncada.
+const marcasVCA=s=>[...new Set(Array.from(String(s||'').matchAll(/\b(?:EBNA(?:-?\d)?|VCA(?:[ -]Ig[GM])?)\b/giu),m=>
+ m[0].toUpperCase().replace(/[ -]IG/,' Ig')))];
+export function tituloDeRespuesta(texto,pregunta='',padre=''){
+ const nota=contenidoEstudio(texto).replace(/\*\*|__|\x60/g,'');
+ const linea=nota.split(/\r?\n/u).find(s=>s.trim()&&!/[¿?]/u.test(s))?.trim()
+  .replace(/^(?:[-•*#]+|\d+[.)])\s*/u,'').replace(/^(?:correcto|exacto|muy bien|respuesta|resposta|sí)[.,:!]\s*/iu,'')||'';
+ if(!linea||esCharla(linea)||/^(?:no puedo|no pude|no encontre|no tengo|no hay datos|sin respaldo|falta (?:el|la) (?:pdf|fuente))\b/.test(clave(linea)))return '';
+ const nombre=s=>{
+  const t=(s||'').replace(/^[\s«“"]+|[\s»”.!"]+$/gu,'').replace(/\s+/gu,' ');
+  if(!t||t.length>60||t.split(' ').length>8||!/[\p{L}\d]/u.test(t)||/[¿?<>›{}\p{C}]/u.test(t)||
+   clave(t)===clave(padre)||categoriaTitulo(t)||esCharla(t)||
+   /^(?:respuesta de la ia|resposta da ia|mas informacion|por organizar|a organizar|clave de repaso|segu[nm] (?:el |o )?pdf|no puedo|no hay|no tengo|no encontre|no pude|que |como |cual |quien |donde |explica|decime|dime |agreg|crea|borra|elimina)/.test(clave(t)))return '';
+  return t.charAt(0).toUpperCase()+t.slice(1);
+ };
+ const marcas=marcasVCA(nota);
+ const ambas=/\bigm\b/iu.test(nota)&&/\bigg\b/iu.test(nota);
+ if(marcas.length){
+  const pedidas=marcasVCA(pregunta);
+  if(pedidas.length===1&&marcas.includes(pedidas[0])&&nombre(pedidas[0]))return pedidas[0];
+  if(marcas.length>1||ambas)
+   return nombre('Serología')||nombre(marcas.join(' y '));
+  if(nombre(marcas[0]))return marcas[0];
+ }
+ if(ambas)return nombre('Serología')||nombre('IgM e IgG');
+ const frase=linea.split(/[.!;](?=\s|$)/u)[0];
+ const orden=frase.match(/^(?:borr[aá]|elimin[aá]|quit[aá]|apag[aá]) (?:la rama |el nodo )?(.+)$/iu);
+ if(orden)return nombre('Apunte sobre '+orden[1]);
+ const via=frase.match(/\b(?:se transmite por|se transmite via|se diagnostica (?:por|con|mediante)|se identifica (?:por|con|mediante)|se localiza en) (.+)$/iu)?.[1];
+ const encabezado=frase.split(/\s*[:—·]\s*|\s+>\s+/u);
+ const sujeto=frase.match(/^(?:(?:el|la|los|las|o|a|os|as) )?(.{2,60}?) (?:no |não )?(?:es|son|se|tienen?|presentan?|indican?|permiten?|producen?|aparecen?|incluyen?|são|é|tem|possui|apresenta|contém)\s/iu)?.[1];
+ const foco=String(pregunta).trim().match(/^¿?(?:qu[eé] (?:es|son|indica|significa)|cu[aá]l es|o que [eé]|quais s[aã]o|defin[ií]|explic[aá](?:me)?|describ[ií]|detall[aá])\s+(?:(?:el|la|los|las|o|a|os|as|un|una|um|uma) )?([^?]+)\??$/iu)?.[1];
+ const corto=frase.replace(/^(?:es|son|é|são)\s+(?:(?:el|la|un|una|um|uma) )?/iu,'');
+ const sigla=frase.match(/\b[A-Z]{2,8}(?:-\d+)?\b/gu)?.find(s=>!/^(?:IA|PDF|CITA|NODOS)$/.test(s));
+ return nombre(encabezado.length>1?encabezado[0]:'')||nombre(via)||nombre(sujeto)||nombre(foco)||nombre(corto)||nombre(sigla);
+}
 
 // Los encabezados guardados en el libro son la plantilla. Sólo se heredan
 // categorías y su orden. No se copian títulos libres, identificadores ni notas.
@@ -20,8 +61,9 @@ export function estructuraGuardada(p,paginas=[]){
  const perfil=perfilTema(p);
  const {grupo,tema,base}=perfil;
  let modelo=[],prioridad=0;
- if(grupo)for(const otra of paginas){
-  if(otra.id===p.id)continue;
+ // La plantilla de una ficha no es la de un conjunto, ni a la inversa.
+ if(grupo&&!familiaMapa(p))for(const otra of paginas){
+  if(otra.id===p.id||familiaMapa(otra))continue;
   const origen=perfilTema(otra);
   if(origen.grupo!==grupo)continue;
   const categorias=[...new Set(otra.nodes.filter(n=>n.parent===rootOf(otra).id).map(eje).filter(Boolean))];
@@ -44,11 +86,11 @@ export function planEstructura(p,seleccion,entradas,opciones={}){
  catch(e){return {error:e.message}}
 }
 
-function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base=false,ciclo,destino='',lista=false,nota='',literal=false,tutor=false,auto=false,contexto={},rutasTutor=false}){
+function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base=false,ciclo,destino='',desde,lista=false,nota='',literal=false,tutor=false,auto=false,contexto={},rutasTutor=false,individual=false}){
  const raiz=rootOf(p),actual=seleccion==null?raiz:find(p,seleccion);
  if(!actual)return {error:'El tema seleccionado ya no existe. Elegí otro.'};
  const centro=actual===raiz;
- if(!centro&&!ciclo&&!base&&!lista&&!tutor)return null;
+ if(!centro&&!ciclo&&!base&&!lista&&!tutor&&!nota)return null;
  const {grupo}=perfilTema(p);
  const etiqueta=c=>etiquetaCategoria(c,idioma,grupo);
  const nodos=new Map(),hijos=new Map(),niveles=new Map(),categorias=new Map();
@@ -102,7 +144,40 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   }
   return false;
  }
- const indice=entradas.length&&!destino&&!literal?indiceRamas(p):null;
+ const conjunto=familiaMapa(p);
+ const familia=!individual&&(!literal||destino)&&!ciclo&&conjunto;
+ const indice=(familia||entradas.length&&!destino&&!literal)?indiceRamas(p):null;
+ if(familia){
+  let inicio=actual;
+  if(destino){
+   // Si el encabezado solicitado todavía no existe, crearlo dentro
+   // del integrante seleccionado o de la rama compartida.
+   if(desde)inicio=indice.camino(nodos.get(desde)).slice(1).find(n=>esCabeceraFamilia(familia,n.title))||actual;
+   entradas=entradas.map(e=>({...e,titulo:etiqueta(destino)+' › '+e.titulo}));
+   lista=true;
+  }
+  if(nota){
+   if(ramasMencionadas(familia,nota).length>1)
+    throw Error('La respuesta menciona varios agentes. Separá los datos de cada rama antes de guardar la nota.');
+   const pista=marcasVCA(nota).length||/\bse diagnostica\b/iu.test(nota)?'diagnostico':/\bse transmite\b/iu.test(nota)?'transmision':'';
+   const categoria=eje(actual)||contexto.eje||pista||categoriaConcepto(pregunta)||categoriaConcepto(nota);
+   contexto={...contexto,eje:categoria};
+   // Un agente mencionado como sujeto no debe absorber la nota en su encabezado.
+   if(esCabeceraFamilia(familia,entradas[0].titulo))
+    entradas=[{titulo:etiqueta(categoria)||'Descripción general',nota}];
+  }
+  const resultado=planFamilia({tema:familia,p,actual:inicio,entradas,base,contexto,pregunta,idioma,etiqueta,agregar,hijosDe,indice,altas,lista,tutor});
+  omitidas=resultado.omitidas;
+  elegida=nodos.get(resultado.solicitados[0]);
+  return concluir(resultado.solicitados);
+ }
+ if((tutor||nota)&&!grupo&&!rutasTutor&&entradas.length&&!destino&&!literal){
+  const aprendidas=entradas.map(e=>rutaAprendida(p,actual,contexto.pregunta||pregunta,e.titulo));
+  if(aprendidas.every(Boolean)){
+   entradas=entradas.map((e,i)=>({...e,titulo:aprendidas[i]}));
+   rutasTutor=lista=true;
+  }
+ }
  const temaPedido=categoriaConcepto(pregunta);
  const rutas=entradas.map(({titulo,nota=''})=>{
   const partes=rutasTutor?titulo.split('›').map(limpiar):lista?camino(titulo):[titulo];
@@ -110,7 +185,7 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   if(partes.length>1&&clave(partes[0])===clave(raiz.title))partes.shift();
   const cab=categoriaTitulo(partes[0]);
   const sugerida=cab||categoriaConcepto(partes[0])||temaPedido||categoriaConcepto(nota);
-  const buscar=indice&&!rutasTutor&&(tutor||!cab&&partes.length===1);
+  const buscar=indice&&(!rutasTutor||partes.length===1)&&(tutor||!cab&&partes.length===1);
   const ubicacion=buscar?indice.destino(actual,{titulo:partes[0],nota,
    categoria:tutor?contexto.eje||categoriaTitulo(pregunta):'',detalle:contexto.detalle,
    pregunta:contexto.pregunta||pregunta}):{};
@@ -125,10 +200,16 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   if(!centro&&!tutor&&!rutas.some(r=>r.partes.length>1||r.ubicacion.padre&&r.ubicacion.padre!==actual||r.cab&&r.cab===eje(actual)))return null;
   if(centro&&!tutor&&!usaRama&&(!reconocible||literal||!rutas.some(r=>r.sugerida||r.partes.length>1)&&!auto))return null;
  }
- const preparar=base||centro&&p.nodes.length===1&&(auto||lista||ciclo||destino||tutor||rutas.some(r=>r.sugerida));
+ // Un turno agrega únicamente la ruta necesaria. La vista general de la
+ // página ya ofrece, por separado, las secciones de la estructura completa.
+ // Un destino literal o un ciclo pueden omitir planFamilia. Esa elección
+ // no convierte una página colectiva en una ficha de un solo integrante.
+ const preparar=!nota&&(!conjunto||individual)&&
+  (base||!tutor&&centro&&p.nodes.length===1&&(auto||lista||ciclo||destino||rutas.some(r=>r.sugerida)));
  if(preparar){
   const {base:plantilla}=estructuraGuardada(p,paginas);
-  for(const c of plantilla.length?plantilla:base?generales:[]){
+  if(base&&!plantilla.length)completarLibre(raiz,hijosDe,agregar,idioma);
+  for(const c of plantilla){
    if(categorias.has(c))continue;
    const titulo=tutor||destino?undefined:rutas.find(r=>r.cab===c&&r.partes.length===1);
    cabecera(c,titulo?.partes[0],titulo?.nota);
@@ -145,12 +226,20 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   recorrido=Object.freeze({ancla:ancla.id,plan});
   items.push('Ciclo en «'+ruta(ancla)+'»',...plan.items);
  }
+ // Una misma etiqueta puede tener valores distintos en dos columnas
+ // de una comparación. Distinguir esos destinos antes de acortar rutas.
+ const destinosPorHoja=new Map();
+ if(rutasTutor)for(const {partes} of rutas){
+  const hoja=clave(partes.at(-1));
+  if(!destinosPorHoja.has(hoja))destinosPorHoja.set(hoja,new Set());
+  destinosPorHoja.get(hoja).add(partes.slice(0,-1).map(clave).join(' › '));
+ }
  for(const {partes,nota:detalle,cab,sugerida,ubicacion} of rutas){
   let padre=actual;
   if(ubicacion.duplicado&&!nota){
    omitidas++;continue;
   }
-  if(rutasTutor){
+  if(rutasTutor&&partes.length>1){
    // Los títulos son pistas, nunca identificadores. Reutilizar también las
    // cabeceras renombradas y los grupos omitidos en una ruta abreviada.
    const rama=indice.camino(actual);
@@ -161,10 +250,12 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
    }
    const tema=partes[0];
    const indicado=contexto.padre&&nodos.get(contexto.padre);
-   const dentro=indicado&&indice.camino(indicado).includes(actual)?indicado:null;
-   const directo=partes.length>1&&(hijo(actual,tema)||indice.exacto(actual,tema,dentro));
+   const ambito=ambitoDeRuta(indice,actual,partes,contexto.pregunta);
+   const dentro=ambito||(indicado&&indice.camino(indicado).includes(actual)?indicado:null);
+   const origen=ambito||actual;
+   const directo=partes.length>1&&(hijo(origen,tema)||indice.exacto(origen,tema,dentro));
    const c=categoriaTitulo(tema);
-   const mismo=directo||c&&indice.cabecera(actual,c,dentro);
+   const mismo=directo||c&&indice.cabecera(origen,c,dentro);
    if(mismo?.error)throw Error(mismo.error);
    if(mismo){
     padre=mismo;partes.shift();
@@ -172,18 +263,19 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
     // No clonar otra sección fuera del alcance seleccionado.
     if(!centro&&rama.slice(0,-1).some(n=>hijo(n,tema)))throw Error('Elegí la rama de «'+tema+'» para continuar.');
     if(dentro)padre=dentro;
-    else if(centro&&!c&&sugerida)padre=cabecera(sugerida);
+    else if(centro&&c&&grupo){padre=cabecera(c,tema);partes.shift()}
+    else if(centro&&!c&&sugerida&&grupo)padre=cabecera(sugerida);
    }
    if(!partes.length){omitidas++;continue}
    // Un nivel sugerido nuevo no justifica duplicar un dato ya anotado.
-   if(!altas.includes(padre)&&existeDebajo(padre,partes.at(-1))&&
+   if(destinosPorHoja.get(clave(partes.at(-1))).size===1&&!altas.includes(padre)&&existeDebajo(padre,partes.at(-1))&&
       !partes.slice(0,-1).some(t=>indice.exacto(padre,t))){omitidas++;continue}
   }else if(ubicacion.padre){
    padre=ubicacion.padre;
   }else if(centro){
    if(tutor){
     const categoria=ubicacion.categoria||sugerida;
-    if(categoria)padre=cabecera(categoria);
+    if(categoria&&(grupo||categorias.has(categoria)))padre=cabecera(categoria);
     else if(grupo||p.nodes.length>1){
      const repaso=indice.buscar(raiz,n=>n.parent&&/^(?:repaso|revis[aã]o)$/.test(clave(n.title)));
      if(repaso?.error)throw Error(repaso.error);
@@ -204,7 +296,7 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
     const previo=partes.length>1?una([...nodos.values()].filter(n=>clave(n.title)===clave(partes[0])),partes[0]):null;
     if(previo){padre=previo;partes.shift()}
     else if(sugerida)padre=cabecera(sugerida);
-    else if(lista||nota||auto){
+    else if(!nota&&(lista||auto)){
      const nombre=/^pt/i.test(idioma)?'A organizar':'Por organizar';
      padre=una(hijosDe(raiz).filter(n=>/^(?:por|a) organizar$/.test(clave(n.title))),nombre)||agregar(raiz,nombre);
     }
@@ -220,11 +312,8 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
    }
    if(!partes.length){omitidas++;continue}
   }
-  if(nota){
-   const base='Respuesta de la IA';
-   let nombre=base;
-   for(let i=2;hijo(padre,nombre);i++)nombre=base+' '+i;
-   partes[0]=nombre;
+  if(nota&&hijosDe(padre).some(h=>h.note?.trim()===nota)){
+   omitidas++;continue;
   }else if((lista||tutor)&&partes.length===1&&(clave(padre.title)===clave(partes[0])||tutor&&existeDebajo(padre,partes[0]))){
    omitidas++;continue;
   }
@@ -245,10 +334,12 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
    }
   }
  }
- if(!altas.length&&!recorrido)return {error:base?'La estructura ya está completa.':'Estas ramas ya están en el mapa.'};
+ return concluir();
+ function concluir(solicitados){
+ if(!altas.length&&!recorrido)return {repetidas:true,error:base?'La estructura ya está completa.':'Estas ramas ya están en el mapa.'};
  if(omitidas)items.push('Ya en el mapa · '+omitidas+'. Se conservan las notas originales.');
  if(p.personaje&&altas.some(n=>n.parent===raiz.id))items.push('Las ramas principales nuevas contarán como temas pendientes en la ficha.');
- const estructura=Object.freeze({altas:Object.freeze(altas),seleccion:elegida?.id,recorrido});
+ const estructura=Object.freeze({altas:Object.freeze(altas),seleccion:elegida?.id,recorrido,...(solicitados?{solicitados}:{})});
  const nuevos=altas.length;
  const destinoReal=elegida?nodos.get(elegida.parent):actual;
  return {type:'create',parentId:actual.id,titles:entradas.map(e=>e.titulo),ids:[],items,note:nota,
@@ -256,6 +347,7 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   notas:Object.freeze(entradas.map(e=>e.nota||'')),estructura,
   summary:recorrido?'Voy a organizar el ciclo en «'+raiz.title+'».':
    'Voy a agregar '+nuevos+(nuevos===1?' rama':' ramas')+' en «'+raiz.title+'».'};
+ }
 }
 
 // Solo referencias locales. Un borrador pendiente nunca es un ID real.

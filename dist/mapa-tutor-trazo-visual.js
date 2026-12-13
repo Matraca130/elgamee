@@ -1,5 +1,5 @@
 import {icon} from './mapa-icones.js';
-import {posicaoTutor} from './mapa-tutor-nos.js?v=pdf-voz-1';
+import {posicaoTutor} from './mapa-tutor-nos.js?v=orden-4';
 import {proyectarRelacion,columnasRelacion} from './mapa-tutor-flechas.js';
 
 export function dibujarRelacion({board,caixa,page,vista}){
