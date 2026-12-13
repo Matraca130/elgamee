@@ -6,7 +6,7 @@ import {leitorPDF} from './mapa-leitor.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {rootOf} from './mapa-modelo.js';
 import {olvidos} from './mapa-olvidos.js?v=termos-1';
-import {caderno} from './mapa-caderno.js?v=termos-1';
+import {caderno} from './mapa-caderno.js?v=termos-1-errores-1';
 const $=s=>document.querySelector(s);
 const memory=$('#recall'),speech=$('#speech'),msg=$('#rev-status'),source=$('#source-choice');
 const label=(tag,text,cls='')=>{const el=document.createElement(tag);el.textContent=text;el.className=cls;return el};
@@ -41,7 +41,7 @@ function validate(raw){
 }
 export function memoria(options){
  const {page,selected,mark,save,notify,review,fit,escape,rememberWord}=options;
- const lists=caderno(options),missed=olvidos(options);
+ const lists=caderno(options),missed=olvidos(options),errores=panelErrores(options);
  function show(to){
   if(to!=='explain')stop();
   lists.setSection(to);draw();
@@ -80,6 +80,7 @@ export function memoria(options){
   const p=page(),n=target();
   sincronizar();lists.draw();missed.draw();
   if(memory.hidden)return;
+  if(!$('#errores').hidden)errores.draw();
   if(active!==p.id){
    stop();$('#check-words').hidden=true;active=p.id;speech.value=p.explanation||'';msg.textContent='';term.value='';$('#quotes').replaceChildren();
    status.textContent='';
@@ -351,4 +352,92 @@ export function memoria(options){
   rapida.fijar(n.id);
  }
  return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,fontesTutor,fontesProntas,conectado,temaPDF,prever,abrirPagina:leitor.abrirPagina};
+}
+
+function boton(clase,texto,accion){
+ const el=label('button',texto,clase);
+ el.type='button';el.onclick=accion;return el;
+}
+
+function panelErrores({page,commit,choose,notify}){
+ const pendientes=$('#errores-lista'),historial=$('#errores-historial');
+ const filas=new Map();
+ let mapa;
+ function crear(id){
+  const actual=()=>page().erroresTutor?.find(e=>e.id===id);
+  const fila=document.createElement('li'),cabecera=label('div','','error-meta');
+  const estado=document.createElement('strong'),veces=document.createElement('small');
+  fila.dataset.errorTutor=id;fila.tabIndex=-1;
+  const pregunta=label('p','','error-pregunta'),detalle=document.createElement('details');
+  const intento=document.createElement('p'),falta=document.createElement('p'),correccion=document.createElement('p');
+  const punto=label('strong','Qué revisar'),titulo=label('strong','Corrección');
+  detalle.append(label('summary','Ver respuesta y corrección'),label('strong','Tu respuesta'),intento,punto,falta,titulo,correccion);
+  const acciones=label('div','','error-acciones');
+  const nodo=boton('error-nodo','Ver en el mapa',()=>{
+   const topic=actual()?.topic,tema=page().nodes.find(n=>n.id===topic);
+   if(tema)choose(tema);
+  });
+  const marcar=boton('error-repasar','',()=>{
+   const e=actual();
+   if(e)commit(()=>{e.repasado=!e.repasado},false);
+   marcar.focus({preventScroll:true});
+  });
+  const quitar=boton('error-quitar','',()=>{
+   const p=page();
+   if(!actual())return;
+   const proxima=fila.nextElementSibling||fila.previousElementSibling;
+   commit(()=>{
+    p.erroresTutor=p.erroresTutor.filter(e=>e.id!==id);
+    if(!p.erroresTutor.length)delete p.erroresTutor;
+   },false);
+   (proxima?.querySelector('summary')||$('#rec-nav [data-section="errores"]')).focus({preventScroll:true});
+   notify('Quitaste el registro de Memoria. Podés deshacer el cambio.');
+  });
+  quitar.innerHTML=icon('trash');
+  quitar.title='Quitar de Errores';quitar.setAttribute('aria-label',quitar.title);
+  cabecera.append(estado,veces,quitar);
+  acciones.append(marcar,nodo);
+  fila.append(cabecera,pregunta,detalle,acciones);
+  function actualizar(e,tema){
+   const incompleta=e.estado==='incompleta';
+   estado.className=incompleta?'incompleta':'incorrecta';
+   estado.textContent=incompleta?'Incompleto':'Incorrecto';
+   veces.textContent=e.veces>1?e.veces+' veces':'';
+   pregunta.textContent=e.pregunta;
+   intento.textContent=e.intento;
+   punto.hidden=falta.hidden=!e.falta||e.falta===e.correccion;
+   falta.textContent=e.falta||'';
+   titulo.hidden=correccion.hidden=!e.correccion;
+   correccion.textContent=e.correccion||'';
+   marcar.textContent=e.repasado?'Marcar pendiente':'Ya lo repasé';
+   nodo.hidden=!tema;
+   nodo.title=tema?'Ver en el mapa · '+tema.title:'';
+  }
+  return {fila,actualizar};
+ }
+ function draw(){
+  const p=page(),errores=p.erroresTutor||[];
+  if(mapa!==p.id){
+   mapa=p.id;filas.clear();pendientes.replaceChildren();historial.replaceChildren();
+   $('#rec-scroll').scrollTop=0;
+  }
+  const ids=new Set(errores.map(e=>e.id));
+  for(const [id,{fila}] of filas)if(!ids.has(id)){fila.remove();filas.delete(id)}
+  const nodos=new Map(p.nodes.map(n=>[n.id,n]));
+  let nuevos=0,vistos=0;
+  for(const e of errores){
+   if(!filas.has(e.id))filas.set(e.id,crear(e.id));
+   const {fila,actualizar}=filas.get(e.id);
+   actualizar(e,nodos.get(e.topic));
+   // Reutilizar el detalle abierto y el foco al seleccionar o mover el mapa.
+   const lista=e.repasado?historial:pendientes;
+   const posicion=lista.children[e.repasado?vistos++:nuevos++];
+   if(posicion!==fila)lista.insertBefore(fila,posicion||null);
+  }
+  $('#errores-repasados').hidden=!vistos;
+  const vacio=$('#errores-vacio');
+  vacio.hidden=!!nuevos;
+  vacio.textContent=vistos?'Ya repasaste todos los errores de este mapa.':'Acá vas a encontrar las respuestas incorrectas o incompletas que detecte el Tutor en este mapa.';
+ }
+ return {draw};
 }

@@ -1,6 +1,6 @@
 // O contexto é uma leitura da página. A associação não muda a ficha, o livro ou o progresso.
 import {orientarParcial,pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=temas-2';
-import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=temas-2';
+import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=errores-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {entradas} from './mapa-curso-indice.js';
 import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-preguntas-indice.js';
@@ -8,9 +8,9 @@ import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=temas-2
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=temas-2';
+import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=errores-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=temas-2';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=errores-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -555,7 +555,7 @@ export function instrucoesTutor(acao,vacunas,reformular=false){
   inicio:reformular?'Reformulá la pregunta visible con tus propias palabras. Basate en puntoDePartida y en lo que escribió en el nodo. Conservá el concepto, el objetivo actual, las condiciones y la respuesta esperada. No copies el enunciado ni las formulaciones anteriores, no agregues otro ejercicio y no des la respuesta. Una pregunta de hasta 100 caracteres.':
    'Leé la consigna de puntoDePartida. Escribí una pregunta propia y breve, sin copiarla. Conservá su idea central, las condiciones y el foco del nodo. Partí de su idea sin citarla. Pedí una consecuencia, contraste o justificación concreta que todavía no dio. Usá ultimo, nota, cercanos y ultimoIntento para detectar qué falta. Si hay yaPreguntado, pedí un dato distinto siguiendo objetivoNuevo. No reformules preguntas anteriores ni vuelvas a pedir lo que ya contestó. Mantené el concepto y cambiá la tarea. Nombrá el concepto en la pregunta y respetá el objetivo según el PDF o el inciso elegido. Si no hay evidencia, pedí que recuerde ese punto sin introducir datos. No reveles la respuesta. Máximo 100 caracteres.',
   pista:'Dale una pista nueva y concreta para la pregunta pendiente, sin resolverla ni repetir pistas anteriores. Una frase de hasta 120 caracteres.',
-  resposta:'Evaluá el último intento. Confirmá lo acertado o corregí un error y explicá el detalle que falta. Si planteó una duda, contestala. Hasta dos frases, sin preguntas.',
+  resposta:'Evaluá el último intento. Confirmá aciertos, corregí el error y explicá el detalle que falta. Respondé dudas. Hasta dos frases sin preguntas.',
   explicar:'Dale la respuesta directa a la duda o, si no recuerda, a la consigna pendiente. Hasta dos frases, sin evaluar ni preguntar.'
  };
  const instrucciones=[
@@ -572,5 +572,8 @@ export function instrucoesTutor(acao,vacunas,reformular=false){
   'Según dialogo, camino y rutas, desde ultimo reutilizá los títulos exactos de la rama más específica. Separá datos. Hojas textuales de tu respuesta o del intento confirmado. Sin IDs ni duplicados. Hasta 5 rutas de 260 caracteres, de 2 a 5 títulos de hasta 80, o 2 títulos sueltos si van en ultimo. Omití si no hay sustento.',
   'Cerrá NODOS con una pregunta nueva de hasta 80 caracteres. Vinculá su idea con siguienteParcial o siguienteNodo si encaja. Pedí un dato distinto del foco sin resolverlo.'
  ].join(' '));
+ if(acao==='resposta')instrucciones.push(
+  'Última línea obligatoria EVALUACION={"estado":"duda","falta":""}. Usá incorrecta por error conceptual confirmado, incompleta si solo omite lo pedido, correcta por acierto y duda para consultas o sin evidencia. En falta resumí solo el error u omisión en hasta 120 caracteres.'
+ );
  return [...(vacunas?[]:base),...instrucciones].join(' ');
 }

@@ -3,7 +3,8 @@ import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=rutas-2';
-import {tutorMapa} from './mapa-tutor.js?v=temas-2';
+import {registrarErrorTutor} from './mapa-tutor-errores.js';
+import {tutorMapa} from './mapa-tutor.js?v=errores-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
@@ -23,7 +24,7 @@ import {navegacionMapa} from './mapa-volver.js';
 import {tecladoRaton} from './mapa-teclado.js?v=continuidad-1';
 import {atajosDelMapa} from './mapa-atajos.js?v=acoes-1';
 import {entradaGrupo,incluirNoGrupo,confirmarEntrada} from './mapa-grupo-soltar.js?v=entrar-1';
-import {controleAbas} from './mapa-abas.js?v=dictado-1';
+import {controleAbas} from './mapa-abas.js?v=errores-1';
 import {limpiarPares} from './mapa-pares.js';
 import {abrirRevisao} from './mapa-revisar-painel.js?v=gpt-1';
 import {criarSessao,aplicarSugestao} from './mapa-revisao-sessao.js?v=flechas-rapidas-1';
@@ -54,11 +55,11 @@ import {editorCiclo} from './mapa-ciclo.js?v=dictado-1';
 import {esCiclo,esCicloCelular} from './mapa-ciclo-plantillas.js?v=ramas-1';
 import {tempoDeEstudo} from './mapa-tempo.js?v=tempo-final-3';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
-import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=dictado-1';
-import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=dictado-1';
+import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=errores-1';
+import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,copiasDaFicha,resumoVersao} from './mapa-versoes.js?v=errores-1';
 import {temaEnlace} from './mapa-curso-indice.js';
 import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=cursada-1';
-import {createMapSync} from './mapa-sync.js?v=dictado-1';
+import {createMapSync} from './mapa-sync.js?v=errores-1';
 import {retomada} from './mapa-retomar.js?v=dictado-1';
 import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=preguntas-1';
 import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=preguntas-1';
@@ -75,21 +76,21 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
 import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
-import {memoria} from './mapa-memoria.js?v=rutas-2';
+import {memoria} from './mapa-memoria.js?v=errores-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
-import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=dictado-1';
+import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=rutas-2';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-3';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=dictado-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=temas-2');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=errores-1');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();
@@ -379,6 +380,11 @@ function registrarCambio(change,correcao){
  const before=JSON.stringify(book),oldPage=page(),oldChosen=chosen;
  change();
  limpiarPares(page());
+ // Las ediciones por lote también pueden quitar el nodo de una corrección.
+ if(page().erroresTutor?.length){
+  const ids=new Set(page().nodes.map(n=>n.id));
+  for(const e of page().erroresTutor)if(e.topic&&!ids.has(e.topic))e.topic=null;
+ }
  if(oldPage!==page()){
   termos.limpar();
   if(book.pages.includes(oldPage))navegacion.guardarFicha(oldPage.id,oldChosen,autoFit?null:view,board);
@@ -2848,6 +2854,18 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
   choose(n.id);subtema(n);
  },
  docs:memory.fontesTutor,fontesProntas:memory.fontesProntas,abrirPagina:memory.abrirPagina,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
+ guardarError(dato){
+  let ficha;
+  registrarCambio(()=>{ficha=registrarErrorTutor(page(),dato)});
+  if(ficha)memory.draw();
+  return ficha;
+ },
+ abrirErrores(id){
+  memory.toggle(true,'errores');
+  const fila=document.querySelector('#errores [data-error-tutor="'+id+'"]');
+  fila?.scrollIntoView({block:'nearest'});
+  fila?.querySelector('summary')?.focus({preventScroll:true});
+ },
  configurar:configurarIA,confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
  planejar:(pai,titulo,nota,eixo,contexto)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages,contexto),
  editar(plano,relacion=false){

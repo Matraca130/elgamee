@@ -95,6 +95,8 @@ A [edição local com o plano do ChatGPT](docs/decisoes/mapa-mental.md#edição-
 
 Antes de criar ou apagar ramos pelo assistente, mostre uma lista simples do que vai mudar e peça autorização explícita. Uma resposta recebida ou ditada não autoriza alterações. Mantenha [a confirmação e o desfazer](docs/decisoes/mapa-mental.md#autorização-das-mudanças) ao evoluir a conversa.
 
+Em [Memória → Errores](docs/decisoes/mapa-mental.md#erros-do-tutor-na-memória), guarde automaticamente os erros e as omissões confirmados pelo Tutor, com a tentativa e a correção. Distinga **Incorrecto** e **Incompleto**. Preserve a ficha mesmo que o aluno descarte a proposta de nós ou desligue o Tutor. Não registre a conversa inteira, rascunhos ou pedidos de ajuda.
+
 Mantenha **Memória** e **Olvidos** independentes. A bandeira dourada e a tecla M guardam pontos de estudo. O sinal de interrogação coral marca uma dificuldade de recordação. Uma ação jamais altera a outra lista ou o progresso da ficha. Preserve a distinção nas revisões, cópias de segurança e sincronização. Consulte [Memória e Olvidos](docs/decisoes/mapa-mental.md#olvidos).
 
 ## Continuidade do projeto

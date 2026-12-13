@@ -261,6 +261,14 @@ Ao inserir uma palavra, o mapa avalia as saídas livres da linha. Preserva a bif
 
 A explicação escrita ou ditada em português ou espanhol acompanha o mapa na sincronização por conta. O ditado depende do serviço de voz do navegador. **Revisar tudo** identifica termos que não reconheceu na tentativa sem atribuir nota. A preparação da mensagem reúne tópicos, notas, conexões, marcações, explicação e até doze trechos relacionados com o nome do PDF e a página física. A pesquisa aceita sinônimos em português e espanhol. O pedido exige que a IA sinalize quando não houver evidência. Em mensagens extensas, o painel indica se houve corte e aguarda envio manual.
 
+### Erros do Tutor na Memória
+
+Em 13 de dezembro de 2026, o aluno pediu para poder rever os erros depois que a conversa terminar. **Memória → Errores** guarda o enunciado, a tentativa, o ponto a revisar e a correção de cada resposta avaliada como **Incorrecto** ou **Incompleto**. Uma ideia livre com erro conceitual identificado tem registro próprio, sem atribuí-lo à questão do parcial. Pedidos de ajuda, rascunhos, respostas sem veredicto válido e reconsultas do PDF não somam tentativas. A confirmação dos nós continua separada.
+
+Abra **Ver respuesta y corrección** depois de tentar responder de memória. **Ya lo repasé** move a ficha para **Repasados** e **Marcar pendiente** a devolve à fila. Uma repetição da mesma pergunta, tentativa e classificação no mesmo nó atualiza a correção e a contagem. Uma tentativa diferente fica em outra ficha. **Ver en el mapa** localiza o nó enquanto ele existir. A lixeira permite remover uma ficha e desfazer.
+
+A lista opcional `erroresTutor` pertence à página, participa do salvamento, da sincronização e das cópias de segurança e fica fora do histórico temporário do diálogo. A cópia para um novo mapa começa sem os erros. Apagar um ramo retira apenas o vínculo. As bandeiras, os **Olvidos**, o progresso de estudo e as questões de prova têm controles independentes. Confira o fluxo nos testes `mapa-tutor-dialogo`, `mapa-tutor-parciales-flujo`, `mapa-tutor-errores` e `mapa-tutor-instrucciones-errores`.
+
 ### Olvidos
 
 O estudante distingue os pontos que quer memorizar das dificuldades que percebe ao explicar. Uma palavra pode estar nas duas listas, em uma só ou em nenhuma. A bandeira dourada guarda um ponto de estudo em **Memória**. A interrogação coral marca um esquecimento em **Olvidos**. Marcar ou resolver um esquecimento preserva a bandeira, as notas, o ditado e o avanço dos temas. Limpar a lista de Memória preserva os esquecimentos.

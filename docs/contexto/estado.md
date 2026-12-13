@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Erros do Tutor](../decisoes/mapa-mental.md#erros-do-tutor-na-memória)**. Após uma resposta incorreta ou incompleta, toque em **Ver en Memoria**. Confira a pergunta e abra a correção. Marque **Ya lo repasé**, recarregue e confira a ficha em **Memória → Errores → Repasados**. O aluno pode reabrir o ponto sem mexer em Olvidos ou nas bandeiras.
+
 - **[Referências na conversa do Tutor](../decisoes/mapa-mental.md#foco-do-tutor)**. Em Diagnóstico de Dengue, escreva “Al principio, pediría NS1”. Confira se a pergunta aborda a interpretação ao longo dos dias e se a página indicada trata do conceito. No repaso, uma cópia da tentativa não dá crédito nem cria nós. Testes em `mapa-tutor-aporte` e `mapa-tutor-parciales-flujo`.
 
 - **[Tutor orientado pelos parciais](../decisoes/mapa-mental.md#perguntas-do-tutor)**. No mapa, escolha um ramo para praticar o que já caiu. No repaso de VIH, mencione o algoritmo em menores de 18 meses. Confira a próxima consigna e a fonte depois de uma eventual repregunta. **Idea libre** permite mudar o assunto sem perder a pergunta pendente.
