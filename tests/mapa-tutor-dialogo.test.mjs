@@ -30,6 +30,7 @@ class Elemento extends EventTarget{
  after(fio,caixa){this.caixa=caixa}
  setAttribute(k,v){this[k]=v}
  removeAttribute(k){delete this[k]}
+ replaceChildren(...els){this.hijos=els}
  append(...els){this.hijos.push(...els)}
  showModal(){this.open=true}
  close(){this.open=false;this.onclose?.()}
@@ -48,6 +49,7 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  doc.body=new Elemento();
  doc.createElement=doc.createElementNS=()=>new Elemento();
  doc.querySelector('#map-title-editor').hidden=true;
+ doc.querySelector('#tu-proativo').checked=doc.querySelector('#tu-auto').checked=true;
  const p=mapaLibre('Astronomía'),rama=makeNode(p,p.nodes[0],'Tierra'),otra=makeNode(p,rama,'Geografía');
  const antes=structuredClone(p),pedidos=[];
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
@@ -83,7 +85,9 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  liberar();await esperar(()=>texto()==='Es la Luna.');
  assert.match(pedidos[1].pregunta,/NODOS=/);
  assert.equal(el('sugerir').hidden,false);
- assert.equal(el('sugerir').querySelector('span').textContent,'Agregar 2 nodos');
+ assert.equal(el('sugerir').querySelector('span').textContent,'Elegir algunos');
+ assert.equal(el('idea').hidden,false);
+ assert.equal(el('idea').querySelector('.tu-incorporar').textContent,'+ Agregar los 2 nodos');
  assert.equal(pedidos.length,2);
  el('sugerir').onclick();
  const dialogo=()=>doc.body.hijos.at(-1);

@@ -17,7 +17,9 @@ class Elemento extends EventTarget{
  }
  setAttribute(k,v){this[k]=v}
  removeAttribute(k){delete this[k]}
- after(fio,caixa){this.caixa=caixa}
+ after(fio,caixa){this.caixa=caixa;this.anexo=fio}
+ append(item){(this.children??=[]).push(item)}
+ replaceChildren(...items){this.children=items}
  focus(){}
 }
 
@@ -32,6 +34,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  doc.createElement=doc.createElementNS=()=>new Elemento();
  const obter=s=>doc.querySelector(s);
  obter('#map-title-editor').hidden=true;
+ obter('#tu-proativo').checked=obter('#tu-auto').checked=true;
  const p=mapaLibre('Tripa'),n=makeNode(p,p.nodes[0],'Lisossomos');
  const antes=structuredClone(p);
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
@@ -48,7 +51,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   pedidos.push(JSON.parse(opcoes.body));
   const numero=pedidos.length;
   if(JSON.parse(pedidos.at(-1).contexto).calendario){
-   const texto='¿Cómo se replica el virus?';
+   const texto=numero>7?'La respuesta a tu pregunta.':'¿Cómo se replica el virus?';
    return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
   }
   if(numero===4){
@@ -62,7 +65,11 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   for(let i=0;i<200&&!ok();i++)await pausa(10);
   assert.ok(ok());
  };
- const tutor=tutorMapa({board,page:()=>p,selecionado:()=>n,vista:()=>({graph:{map:new Map()}}),
+ const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
+ let aplicados=0;
+ const tutor=tutorMapa({board,page:()=>p,editar(plano){
+  aplicarEdicaoTutor(p,plano);aplicados++;tutor.atualizar();
+ },selecionado:()=>n,vista:()=>({graph:{map:new Map()}}),
   docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){}});
  const caixa=board.caixa,el=k=>caixa.querySelector('.tu-'+k);
  const texto=()=>el('resumo').querySelector('span').textContent;
@@ -71,6 +78,12 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   el('tentativa').onsubmit({preventDefault(){}});
  };
  tutor.ligar(true);
+ assert.equal(obter('#tu-menu').hidden,false);
+ assert.equal(obter('#tu-ajustes')['aria-expanded'],'true');
+ obter('#tu-plegar').onclick();
+ assert.equal(obter('#tu-abrir').hidden,false);
+ obter('#tu-abrir').onclick();
+ assert.equal(obter('#tu-menu').hidden,false);
  await esperar(()=>texto()?.includes('lisosomas'));
  assert.equal(pedidos.length,0,'abrir um link não ativa envios');
  tutor.ligar(false);
@@ -170,10 +183,46 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  await esperar(()=>pedidos.length===6&&el('status').querySelector('span').textContent==='ChatGPT conectado');
  assert.match(texto(),/recién nacido/);
  assert.equal(el('calendario').hidden,false);
+ const ideia=el('idea'),revisar=ideia.querySelector('.tu-incorporar'),proativo=obter('#tu-proativo');
+ assert.equal(ideia.hidden,false);
+ assert.match(ideia.querySelector('p').textContent,/repasar|recordar|comparar/);
+ assert.match(revisar.textContent,/Agregar/);
+ proativo.checked=false;proativo.onchange();
+ assert.equal(ideia.hidden,true);
+ proativo.checked=true;proativo.onchange();
+ assert.equal(ideia.hidden,false);
+ assert.equal(pedidos.length,6);
+ assert.deepEqual(p,antes);
+ const anterior=revisar.onclick;
  el('outra').onclick();
  await esperar(()=>pedidos.length===7&&el('status').querySelector('span').textContent==='ChatGPT conectado');
  assert.match(texto(),/12 meses/);
  assert.equal(JSON.parse(pedidos.at(-1).contexto).calendario.año,2026);
+ assert.equal(ideia.hidden,true);
+ anterior();
+ assert.deepEqual(p,antes);
  obter('#tutor-toggle').onclick();
  assert.deepEqual(p,antes);
+
+ const auto=obter('#tu-auto');
+ auto.checked=false;auto.onchange();
+ obter('#tutor-toggle').onclick();
+ await esperar(()=>!tutor.ocupacao()&&el('responder').textContent==='Consultar');
+ assert.equal(pedidos.length,7,'no hay pregunta automática al entrar');
+ proativo.checked=false;proativo.onchange();
+ responder('Quais as vacinas do recém-nascido?');
+ await esperar(()=>texto()==='La respuesta a tu pregunta.');
+ assert.equal(ideia.hidden,true);
+ proativo.checked=true;proativo.onchange();
+ assert.equal(ideia.hidden,false);
+ assert.deepEqual(p,antes);
+ const adicionar=caixa.anexo.children.at(-1).onclick;
+ adicionar();adicionar();
+ assert.equal(aplicados,1);
+ assert.deepEqual(p.nodes.slice(-3).map(n=>n.title),['Recién nacido','BCG','Hepatitis B']);
+ assert.equal(texto(),'La respuesta a tu pregunta.');
+ assert.equal(ideia.hidden,true);
+ assert.equal(pedidos.length,8);
+ obter('#tu-desligar').onclick();
+ assert.equal(obter('#tu-menu').hidden,true);
 });

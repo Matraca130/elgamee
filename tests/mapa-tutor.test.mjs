@@ -225,6 +225,7 @@ test('a pergunta e as opções do tutor respeitam o nó, a seleção e o zoom em
   {
    alvo:{left:787,right:947,top:149,bottom:204},
    area:{left:7,right:1204,top:66,bottom:385,controles:[
+    {left:967,right:1199,top:66,bottom:336},
     {left:168,right:1040,top:329,bottom:399},{left:1053,right:1205,top:328,bottom:399}]}
   },
   {

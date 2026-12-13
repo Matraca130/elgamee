@@ -246,7 +246,9 @@ export function proporEdicaoTutor(p,operacoes){
    if(a.hechos!==b.hechos||a.total!==b.total)
     items.push('El progreso de la ficha pasa de '+a.hechos+'/'+a.total+' a '+b.hechos+'/'+b.total+' temas completados.');
   }
-  const plano=Object.freeze({summary,items:Object.freeze(items),destrutivo});
+  // A mesma orientação usada por makeNode guia a prévia sem expor a cópia.
+  const lados=operacoes.every(o=>o.op==='criar')?Object.freeze(copia.nodes.slice(p.nodes.length).map(n=>n.side)):undefined;
+  const plano=Object.freeze({summary,items:Object.freeze(items),destrutivo,lados});
   pendentes.set(plano,{assinatura:assinaturaEdicaoTutor(p),copia,foco});
   return plano;
  }catch(e){

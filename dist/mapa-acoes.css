@@ -102,9 +102,9 @@ body[data-luz=claro] #node-options{--perigo:#b42448}
 main .ma-menu .ma-grupo button:is(:hover,:focus-visible),
 main #selection #node-options .ma-grupo button:is(:hover,:focus-visible),
 main #node-options>.danger:is(:hover,:focus-visible){background:var(--ma-realce)}
-body:has(.map-flyout:not([hidden]),#popup:not([hidden]),#tu-menu:not([hidden])) #ba-botao,
+body:has(.map-flyout:not([hidden]),#popup:not([hidden])) #ba-botao,
 body:has(.ma-menu:not([hidden])) :is(#ba-botao,#gv-resumo,#guia-pdf,#atajos-nodo),
-body:has(.ma-menu:not([hidden]),.map-flyout:not([hidden]),#tela-painel:not([hidden]),#popup:not([hidden])) :is(#tutor-mapa,#tutor-fio,#tu-chamar){visibility:hidden!important}
+body:has(.ma-menu:not([hidden]),.map-flyout:not([hidden]),#tela-painel:not([hidden]),#popup:not([hidden])) :is(#tutor-mapa,#tutor-fio,#tu-chamar,#tu-menu,#tu-abrir,#tu-proyeccion){visibility:hidden!important}
 #board:has(.node.selected.gv-foco) #gv-resumo{display:none}
 #ba-botao{width:44px;height:44px;box-shadow:0 0 0 3px #b59afa12,0 4px 14px #0004}
 #ba-botao .ba-pontos{width:20px;height:20px}
