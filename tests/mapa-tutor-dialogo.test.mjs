@@ -2,6 +2,9 @@ import {registrarErrorTutor} from '../dist/mapa-tutor-errores.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
+import {cargarPreguntas,filtrarPreguntas} from '../dist/mapa-preguntas-indice.js';
+import {registroParciales} from '../dist/mapa-tutor-parciales.js';
+import {memoriaMapa} from '../dist/mapa-tutor-memoria.js';
 import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
 import {intencaoTutor,separarRetorno} from '../dist/mapa-tutor-resposta.js';
 
@@ -39,7 +42,7 @@ class Elemento extends EventTarget{
  focus(){}
 }
 
-test('uma única consulta traz a correção e os títulos. A prévia e a volta ao ramo não disparam outra consulta',{timeout:9000},async t=>{
+function entorno(t){
  const doc=new Elemento(),board=new Elemento();
  const globais={document:doc,window:Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'}}),
   requestAnimationFrame:()=>1,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
@@ -51,6 +54,11 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  doc.createElement=doc.createElementNS=()=>new Elemento();
  doc.querySelector('#map-title-editor').hidden=true;
  doc.querySelector('#tu-proativo').checked=doc.querySelector('#tu-auto').checked=true;
+ return {doc,board};
+}
+
+test('uma única consulta traz a correção e os títulos. A prévia e a volta ao ramo não disparam outra consulta',{timeout:9000},async t=>{
+ const {doc,board}=entorno(t);
  const p=mapaLibre('Astronomía'),rama=makeNode(p,p.nodes[0],'Tierra'),otra=makeNode(p,rama,'Geografía');
  const antes=structuredClone(p),pedidos=[];
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
@@ -183,5 +191,110 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  assert.equal(idea.hidden,false);
  assert.ok(tutor.ocupacao());
  assert.equal(aplicados,2);
+ tutor.ligar(false,true);
+});
+
+async function centro(t){
+ const {doc,board}=entorno(t);
+ const {tutorMapa}=await import('../dist/mapa-tutor.js');
+ const p=mapaLibre('Chagas'),raiz=p.nodes[0];
+ makeNode(p,raiz,'Es un organismo protozoario');
+ const datos=new Map();
+ const local={getItem:k=>datos.get(k),setItem:(k,v)=>datos.set(k,v),removeItem:k=>datos.delete(k)};
+ globalThis.localStorage=window.localStorage=local;
+ doc.querySelector('#tu-hover').checked=true;
+ t.after(()=>{delete globalThis.localStorage});
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:10000});
+ t.mock.method(performance,'now',()=>Date.now());
+ const avanzar=async ms=>{t.mock.timers.tick(ms);await pausa(0)};
+ const nodo=Object.assign(new Elemento(),{isConnected:true,dataset:{id:raiz.id},
+  closest:s=>s.startsWith('.node')?nodo:null,
+  getBoundingClientRect:()=>({left:100,right:200,top:120,bottom:160})});
+ board.contains=e=>e===nodo;
+ board.getBoundingClientRect=()=>({left:0,right:340,top:0,bottom:420,width:340,height:420});
+ const boton=doc.querySelector('#tu-chamar');
+ Object.assign(boton,{dataset:{},offsetWidth:32,contains:e=>e===boton,style:{setProperty(){}}});
+ function emitir(tipo){
+  const e=Object.assign(new Event(tipo),{pointerType:'mouse',pointerId:1,clientX:150,clientY:140});
+  Object.defineProperty(e,'target',{value:nodo});
+  board.dispatchEvent(e);
+  return e;
+ }
+ const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>raiz,vista:()=>({graph:{map:new Map([[raiz.id,{el:nodo}]])}}),
+  docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){}});
+ const texto=()=>board.caixa.querySelector('.tu-resumo').querySelector('span').textContent;
+ function clic(){
+  emitir('pointerdown');
+  if(!tutor.consumiu(emitir('pointerup')))tutor.focar(raiz.id);
+ }
+ return {p,raiz,tutor,local,emitir,clic,texto,avanzar};
+}
+
+test('volver al centro busca el parcial pendiente una sola vez por gesto, sin responder por el alumno',async t=>{
+ const {p,raiz,tutor,local,emitir,clic,texto,avanzar}=await centro(t);
+ const antes=structuredClone(p);
+ const preguntas=filtrarPreguntas(await cargarPreguntas(),{tema:'chagas',origen:'parcial'});
+ const formas=preguntas.find(q=>q.pregunta.startsWith('¿Qué formas de Trypanosoma cruzi'));
+ const inmune=preguntas.find(q=>q.pregunta.includes('cuatro hipótesis inmunitarias'));
+ const repaso=registroParciales(local),ronda=repaso.abrir(p.id,{tema:'chagas',preguntas});
+ for(const q of preguntas)if(q!==inmune){
+  ronda.priorizar(q.id);
+  assert.ok(ronda.contestar(q.id));
+ }
+ ronda.pausar();
+ const progreso=repaso.leer(p.id,'chagas');
+ assert.deepEqual(progreso.cola,[inmune.id]);
+
+ // Se reabre la pregunta que estaba a la vista al guardar, en «Mapa completo».
+ tutor.ligar(true,false,{no:raiz.id,q:formas.id,vez:0,usadas:[formas.id],hover:true,geral:true,ordem:'todos',
+  conversa:{pergunta:formas.pregunta,perguntaVisivel:formas.pregunta,exibido:formas.pregunta,rotulo:'Pregunta',falas:[]}});
+ await avanzar(0);
+ assert.equal(texto(),formas.pregunta);
+ emitir('pointerover');
+ await avanzar(999);
+ assert.equal(texto(),formas.pregunta);
+ await avanzar(1);
+ assert.equal(tutor.capturar()?.q,inmune.id);
+ assert.match(texto(),/inmun/i);
+ const segunda=texto();
+ clic();
+ await avanzar(250);
+ assert.equal(texto(),segunda,'el clic que sigue al hover no salta otra pregunta');
+ emitir('pointerout');
+ await avanzar(1200);
+ clic();
+ await avanzar(250);
+ assert.match(texto(),/\S/);
+ assert.ok(![formas.pregunta,segunda].includes(texto()),'un clic independiente debe avanzar');
+ assert.deepEqual(repaso.leer(p.id,'chagas'),progreso);
+ assert.equal(memoriaMapa(local,null).respondidos(p).size,0);
+ assert.deepEqual(p,antes);
+ tutor.ligar(false,true);
+});
+
+test('la pregunta que tarda en llegar no reemplaza la que se pidió después en el centro',async t=>{
+ const {tutor,emitir,texto,avanzar}=await centro(t);
+ await cargarPreguntas();
+ let soltar,primera;
+ const espera=new Promise(resolve=>soltar=resolve);
+ t.mock.method(globalThis,'fetch',async(url,opt)=>{
+  if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
+  if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
+  if(!primera){primera=opt.signal;await espera}
+  const respuesta=opt.signal===primera?'¿Cuál era la pregunta anterior?':texto();
+  return new Response(JSON.stringify({texto:respuesta})+'\n');
+ });
+ tutor.ligar(true,true);
+ await avanzar(100);
+ const inicial=texto();
+ assert.ok(inicial&&primera&&!primera.aborted);
+ emitir('pointerover');
+ await avanzar(1000);
+ assert.equal(primera.aborted,true);
+ const nueva=texto();
+ assert.ok(nueva&&nueva!==inicial);
+ soltar();
+ await avanzar(10);
+ assert.equal(texto(),nueva);
  tutor.ligar(false,true);
 });

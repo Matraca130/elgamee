@@ -1,5 +1,5 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=temas-2';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=centro-1';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
 
 // El ID del parcial no identifica lo que hay que recordar. En un mismo

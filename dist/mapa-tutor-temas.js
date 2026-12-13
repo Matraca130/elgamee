@@ -1,8 +1,8 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaConcepto,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {comparteConcepto,pesoParcial} from './mapa-tutor-orientar.js?v=temas-2';
-import {repeticionReciente} from './mapa-tutor-variar.js?v=temas-2';
+import {comparteConcepto,pesoParcial} from './mapa-tutor-orientar.js?v=centro-1';
+import {repeticionReciente} from './mapa-tutor-variar.js?v=centro-1';
 
 // Un pedido de opciones no es una tentativa ni una orden de cambiar de tema.
 export function pedidoTemas(texto){
