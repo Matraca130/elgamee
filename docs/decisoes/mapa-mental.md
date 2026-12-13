@@ -595,7 +595,7 @@ Tocar em qualquer nó claro ou em **+ Agregar** confirma a proposta inteira. O �
 - A edição por IA inclui o pedido, a troca anterior de edição, o contexto de estudo do nó e uma representação da página com títulos, ligações, sequências e marcas de essencial e Memória. A consulta usa referências temporárias. Em páginas grandes, o recorte favorece o nó atual e sua vizinhança. Comandos reconhecidos localmente dispensam essa consulta.
 - **Responder** abre uma linha para uma tentativa ou dúvida, sem gravar nada no mapa. O texto do ChatGPT aparece aos poucos junto à palavra. **No me acuerdo** pede uma explicação direta da pergunta em andamento. Pedidos escritos em português ou espanhol também acionam essa etapa. **Pista** orienta em duas etapas antes de oferecer a explicação.
 - Nos três pontos do Tutor, **Pista** dá uma orientação e **+ Nodo** abre a escrita no próprio ramo. Enter grava a palavra como nó comum. Esc cancela o rascunho. **Señalar** usa o próximo nó tocado como resposta.
-- Em **…**, reveja a pergunta, abra a questão completa ou o PDF, corrija o assunto ou escolha **Otra**. Para manter uma intervenção, use **Fijar en el mapa**, confira a prévia e confirme **Agregar nodo**. É possível desfazer.
+- Em **…**, reveja a pergunta, abra a questão completa ou o PDF, corrija o assunto ou escolha **Reformular con ChatGPT** com o plano conectado. Para manter uma intervenção, use **Fijar en el mapa**, confira a prévia e confirme **Agregar nodo**. É possível desfazer.
 - A seta ao lado de **Tutor** abre ou recolhe o painel. Ative **Mapa completo** para percorrer o mapa. Escolha pontos importantes, questões de parcial, lacunas e esquecimentos ou todos em ordem. As setas no balão percorrem um ponto por vez, com o motivo da escolha. Em ramos recolhidos, a indicação fica no antecessor visível.
 
 Em fichas e mapas livres, a associação usa o título e o caminho, sem alterar o ID nem o progresso. “Tripa” encontra o tema de Chagas. A tripanossomíase africana fica fora dessa associação. Conecte os PDFs em **Memória**. A busca usa o capítulo relacionado e mantém a página original quando encontra um trecho. A pergunta do parcial continua acessível mesmo se a pergunta gerada for mais curta. A explicação da IA pode conter erros e não constitui gabarito oficial.
@@ -609,6 +609,16 @@ A prática de recuperação, as pistas em etapas e o feedback após a tentativa 
 Em qualquer tema, a iniciativa parte do ramo selecionado, da pergunta escrita pelo aluno ou de um pedido de prática em espanhol ou português. Experimente **Preguntame solo sobre el diagnóstico de dengue** e depois **Ahora solo NS1**. O Tutor procura o ramo existente. Se não houver um destino inequívoco, mantém o recorte na conversa e não oferece inserir conceitos em outro ramo.
 
 O Tutor compara o trecho da questão com o conceito específico, inclusive siglas curtas. O balão mostra um ponto de cada vez. O original continua disponível em **…**. Ao encontrar uma questão com vários pontos, pode priorizar um deles que ainda não aparece naquele ramo. A ausência no mapa não conta como erro. A busca do PDF exige menção ao conceito sinalizado. Sem trecho compatível, a prática continua sem atribuir uma página ao PDF.
+
+### Perguntas do tutor
+
+O tutor lê o inciso pertinente da questão original, o caminho até o nó, a nota e o trecho disponível do PDF. O ChatGPT conectado pode escrever a própria pergunta em espanhol usando esses dados. No menu **…**, a referência do parcial permite conferir o original. Nas perguntas derivadas, **Base** indica a fonte da primeira questão.
+
+- **Otra** fica no balão e pede outro dado relacionado. O aluno também pode escrever “outra pergunta” ou “dame otra pregunta”. O tutor considera a última tentativa, os conceitos que já estão na ramificação e até 16 perguntas recentes na sessão do nó. Compara texto e objetivo para reduzir repetições entre questões de provas distintas.
+- **… → Reformular con ChatGPT** ou “pergunta de outro jeito” pede outra redação mantendo o que se espera como resposta. O controle aparece com o plano disponível. No calendário, depende das variantes permitidas para aquela pergunta.
+- **No me acuerdo** conserva a pergunta visível para a explicação. Quando as opções se esgotam, **Repasar** permite recomeçar de propósito.
+
+As verificações locais reconhecem equivalências frequentes, como “qué función cumple” e “qué papel tiene”. Se o plano repetir um ponto ao avançar, o mapa mantém a alternativa local disponível. Sem conexão, é possível praticar com o banco, o PDF e o mapa. As respostas e correções do plano dependem do ChatGPT conectado.
 
 Depois da resposta ou correção, **Seguir** pede outra pergunta sobre o mesmo ponto. **Otra** e “seguí” também avançam. A troca de foco descarta a conversa anterior da consulta e conserva as preferências de estudo disponíveis. O pedido fica na sessão temporária. A validação da pergunta do plano é textual e pode recusar uma paráfrase. Nesse caso, o balão conserva a pergunta local.
 

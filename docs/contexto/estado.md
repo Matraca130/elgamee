@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Perguntas do tutor](../decisoes/mapa-mental.md#perguntas-do-tutor)**. No balão, **Otra** pede um dado novo sobre o assunto em estudo. Com o plano conectado, **… → Reformular con ChatGPT** muda a redação e mantém o que a questão pede. **No me acuerdo** explica a pergunta visível.
+
 - **[Foco do Tutor](../decisoes/mapa-mental.md#foco-do-tutor)**. Selecione um conceito ou peça “Preguntame solo sobre el diagnóstico de dengue”. O Tutor procura um ponto do ramo no material e no banco. Depois da correção, **Seguir** mantém o mesmo recorte.
 
 - **[Estudo na mesma aba](../decisoes/mapa-mental.md#estudo-na-mesma-aba)**. Abra o mapa na pausa, leia o texto dos PDFs vinculados e revise com a conexão ativa do ChatGPT. O modo manual copia ao pressionar Enter. Abrir o ChatGPT requer um clique separado.

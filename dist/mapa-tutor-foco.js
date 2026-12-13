@@ -37,19 +37,26 @@ const orientaciones={
  epidemiologia:'distribución o población expuesta',hospedadores:'papel de un hospedador',
  habitat:'sitio donde se encuentra',agentes:'agente transmitido',tratamiento:'objetivo de la intervención'
 };
+// Reconocer el cambio escrito por el estudiante, sin completar el
+// recorrido ni tomar como correcta la relación que propone.
+function cambioDeForma(detalle){
+ const m=detalle.match(/^(?:se )?(?:transforma|transformacion|transformación|transformação|passa|pasa|cambia) de ([\p{L}\d-]{2,25}) (?:a|en|para|em) ([\p{L}\d-]{2,25})$/iu);
+ return m?m[1]+' a '+m[2]:'';
+}
 export function focoDelCamino(camino,esTema){
  const ultimo=camino.at(-1);
  const eje=[...camino].slice(1).reverse().map(n=>categoriaTitulo(n.title)||n.ejeEstudio).find(Boolean)||'';
  const detalle=camino.length>1&&!categoriaTitulo(ultimo.title)&&!ultimo.ejeEstudio&&!esTema?ultimo.title.trim().slice(0,120):'';
- const categoria=eje||categoriaConcepto(detalle);
+ const cambio=(!eje||eje==='ciclo')&&cambioDeForma(detalle);
+ const categoria=eje||(cambio?'ciclo':categoriaConcepto(detalle));
  const etiqueta=etiquetaCategoria(categoria);
- return {eje,detalle,etiqueta,orientacion:orientaciones[categoria],clave:clave(detalle)};
+ return {eje:cambio?'ciclo':eje,detalle,etiqueta,...(cambio?{cambio}:{}),orientacion:orientaciones[categoria],clave:clave(detalle)};
 }
 export function menciona(foco,texto){
  if(!foco.clave)return false;
  if(foco.clave==='neuraminidasa'&&!/\bNA\b/u.test(texto)&&!/neuraminidas[ae]/i.test(texto))return false;
  const s=clave(texto);
- if(incluye(s,foco.clave))return true;
+ if(incluye(s,foco.clave)||foco.cambio&&incluye(s,clave(foco.cambio)))return true;
  const palabras=foco.clave.split(' ').filter(t=>t.length>=3&&!/^(los|las|del|dos|das|una|con|por|para|como)$/.test(t));
  return palabras.length>1&&palabras.every(t=>incluye(s,t));
 }
@@ -108,6 +115,7 @@ export function preguntaEnFoco(t){
  if(t.paso?.pendiente)return t.paso.pregunta;
  if(unSoloPunto(s)&&!explicitamenteAjeno(f,primerEje(s),s)&&/^¿[^¿?]{9,79}\?$/.test(s)&&!/\b(?:esto|este|esta|ese|esa|anterior|caso|paciente|estos|esas)\b/i.test(s))return s;
  const vez=t.vez||0;
+ if(f.cambio)return '¿En qué parte del ciclo ubicarías el paso de '+f.cambio+'?';
  if(f.detalle){
   const k=f.detalle.length>36?f.detalle.slice(0,35)+'…':f.detalle;
   const eje=f.eje||categoriaConcepto(k);
