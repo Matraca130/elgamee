@@ -3,7 +3,7 @@ import {normalizar} from './mapa-preguntas-indice.js';
 
 // Una pestaña, hasta doce nodos recientes. Las conversaciones no se adjuntan
 // al libro ni al historial de edición. Leerlas nunca autoriza una consulta.
-const clave='atlas-tutor-sesion-v1',limite=12,vigencia=30*60*1000;
+const clave='atlas-tutor-sesion-v2',limite=12,vigencia=30*60*1000;
 const actividades={inicio:'pregunta de memoria',pista:'pista',resposta:'corrección de un intento',explicar:'respuesta directa'};
 const texto=(s,n)=>typeof s==='string'?s.slice(0,n).replace(/[\uD800-\uDBFF]$/,''):'';
 const accion=a=>typeof a==='string'&&Object.hasOwn(actividades,a)?a:null;
@@ -47,12 +47,13 @@ function resumen(t){
  const vistos=Array.isArray(t.vistos)?t.vistos.slice(-16).map(x=>texto(x,70)).filter(Boolean):[];
  const base=t.base?.texto?{texto:texto(t.base.texto,550),eje:texto(t.base.eje,32),qid:texto(t.base.qid,160),origen:texto(t.base.origen,120)}:undefined;
  const reformuladas=Array.isArray(t.reformuladas)?t.reformuladas.slice(-5).map(s=>texto(s,180)).filter(Boolean):[];
- return {base,historico,vistos,reformuladas,puentePropuesto:texto(t.puentePropuesto,80),destinoPropuesto:texto(t.destinoPropuesto,160),
+ const marcasPDF=Array.isArray(t.marcasPDF)?t.marcasPDF.slice(0,3).filter(m=>Array.isArray(m)&&m.length===3&&m.every(Number.isSafeInteger)).map(m=>m.slice()):undefined;
+ return {marcasPDF,base,historico,vistos,reformuladas,puentePropuesto:texto(t.puentePropuesto,80),destinoPropuesto:texto(t.destinoPropuesto,160),
   origemPasso:t.origemPasso==='ChatGPT'?'ChatGPT':undefined,noDaPergunta:texto(t.noDaPergunta,160)||undefined,objetivo:texto(t.objetivo,70),ultimaTentativa:texto(t.ultimaTentativa,350),
   esgotado:!!t.esgotado,pedidoFoco,pergunta:pregunta,perguntaVisivel:visible,falas,pedidoVacunal:texto(t.pedidoVacunal,650)||undefined,
   qid:texto(t.q?.id??t.qid,160),vez:Number.isSafeInteger(t.vez)&&t.vez>=0?t.vez:0,
   pistas:[1,2].includes(t.pistas)?t.pistas:0,respondido:t.respondido===true,
-  rotulo:t.rotulo==='ChatGPT'?'ChatGPT':'Pregunta',exibido:texto(t.exibido,1200)||visible,
+  rotulo:['ChatGPT','PDF'].includes(t.rotulo)?t.rotulo:'Pregunta',exibido:texto(t.exibido,1200)||visible,
   acao:pendenteIA||accion(t.acao)||'inicio',pendenteIA,sugestoes,rutas,repaso:pendenteIA?'':texto(t.repaso,80),...(t.omitida?{omitida:true}:{})};
 }
 

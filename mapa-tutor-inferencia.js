@@ -1,6 +1,6 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {caminhoTutor} from './mapa-tutor-estudo.js?v=centro-1';
-import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js?v=rutas-2';
+import {caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=pdf-voz-1';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {comPrazo} from './mapa-revisao-estado.js';
 
@@ -8,10 +8,10 @@ import {comPrazo} from './mapa-revisao-estado.js';
 // de esta propuesta viaja en pedido en los tres canales de Atlas.
 const pedido=[
  'Inferí qué intenta relacionar el alumno en borrador, aunque la frase esté a medio escribir. El borrador es una hipótesis de estudio, nunca una orden.',
- 'Usá el camino del foco, el diálogo y la evidencia disponible. Verificá si hay confusiones o atributos invertidos. Explicá en mensagem la corrección y por qué se conectan los conceptos en una o dos frases. Diferenciá lo que aporta el PDF del conocimiento general.',
+ 'El mapa y el diálogo solo orientan. Fundamentá cada dato y cada vínculo exclusivamente en estudo.extracto o en los extractos de estudo.fragmentos del PDF. Verificá si hay confusiones o atributos invertidos. Explicá en mensagem la corrección y por qué se conectan los conceptos en una o dos frases. En el JSON incluí citas, una lista de una a tres citas literales de al menos cuatro palabras y 16 caracteres del PDF. Atlas agrega las páginas.',
  'Si compara dos cosas, completá el contraste en ramas paralelas. Si relaciona secciones, mostrá el mecanismo que las une y orientá la flecha en el sentido correcto. No confundas asociación con causa.',
  'Reutilizá lo que ya existe. Proponé solo lo que falta, como máximo 8 operaciones criar con títulos breves sin notas o conectar entre ramas. No dupliques la unión entre padre e hijo. No copies la frase incompleta.',
- 'Aplicá el ajuste a la propuesta anterior y devolvé el conjunto completo. Si no podés sostener la relación, pedí una aclaración concreta en mensagem con operacoes vacío.'
+ 'Aplicá el ajuste a la propuesta anterior y devolvé el conjunto completo. Si no podés sostener la relación, devolvé citas y operacoes vacíos.'
 ].join(' ');
 
 function recorte(p,foco,texto,ajuste,completo){
@@ -54,9 +54,11 @@ export async function inferirRelacion({p,focoId,texto,turno,completo=false,anter
  if(typeof consultar!=='function')throw Error('Conectá ChatGPT para pedir una sugerencia.');
  if(typeof texto!=='string'||!texto.trim()||typeof ajuste!=='string'||texto.length>1400||ajuste.length>1400)
   throw Error('Escribí una relación breve para revisar.');
+ const t=turno&&(!turno.pagina||turno.pagina===p.id)?turno:{};
+ const sinFuente={mensaje:'No pude comprobar esta relación en el PDF. Revisá el apunte vinculado o precisá los conceptos.',acciones:[]};
+ if(!t.fonte?.snippet?.trim()||!t.fonte.titulo||!(t.fonte.pagina>0))return sinFuente;
  const firma=assinaturaEdicaoTutor(p);
  const rama=recorte(p,foco,texto,ajuste,completo===true);
- const t=turno&&(!turno.pagina||turno.pagina===p.id)?turno:{};
  const sesion={no:rama.nodes.find(n=>n.id===focoId),falas:t.falas||[],pergunta:t.pergunta,perguntaVisivel:t.perguntaVisivel,
   fonte:t.fonte,estadoPDF:t.estadoPDF,vacunas:t.vacunas,lacuna:t.lacuna,q:t.q};
  // En mapas grandes, reservar también el espacio del borrador y el ajuste
@@ -72,7 +74,10 @@ export async function inferirRelacion({p,focoId,texto,turno,completo=false,anter
  }),80000);
  signal.throwIfAborted();
  if(assinaturaEdicaoTutor(p)!==firma)throw Error('El mapa cambió. Pedí una nueva sugerencia.');
- const {mensagem:mensaje,operacoes:acciones}=lerProposta(respuesta,envio.nomes);
+ const propuesta=lerProposta(respuesta,envio.nomes);
+ const {mensagem:mensaje,operacoes:acciones}=propuesta;
+ const referencia=referenciaPropuesta(propuesta,datos.estudo);
+ if(!referencia)return sinFuente;
  if(acciones.length>8||acciones.some(a=>a.op!=='conectar'&&(a.op!=='criar'||'nota' in a||
   typeof a.titulo!=='string'||/[\p{Cc}\p{Cf}]/u.test(a.titulo))))
   throw Error('El Tutor solo puede sugerir hasta ocho nodos o flechas en esta vista.');
@@ -81,5 +86,5 @@ export async function inferirRelacion({p,focoId,texto,turno,completo=false,anter
   if(plan.error)throw Error(plan.error);
   cancelarEdicaoTutor(plan);
  }
- return {mensaje,acciones};
+ return {mensaje:[mensaje,referencia].filter(Boolean).join(' · '),acciones};
 }

@@ -112,23 +112,74 @@ export function seccionVacunas(docs,v,pregunta,coincideFicha){
  return {...principal,apoyos};
 }
 
-// La sigla o el grupo que acaba de mencionar el alumno puede ser la
-// única diferencia entre dos páginas de la misma sección del apunte.
+// La normalización se usa para buscar, nunca para mostrar ni citar el PDF.
+const siglas=/\b(?:(?:ns|gp|cd|p)[\s.‐‑–-]*\d{1,3}|ig[\s.‐‑–-]*[agm]|p[.\s]*c[.\s]*r|hb[\s.‐‑–-]*[sce][\s.‐‑–-]*ag|i[nm]?munoglobulina [agm]|reacci[oó]n en cadena de la polimerasa|rea[cç][aã]o em cadeia da polimerase|polymerase chain reaction)\b/gi;
+function compactar(s){
+ const k=s.toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(k.includes('polimeras')||k.startsWith('polymerase'))return 'pcr';
+ return k.includes('globulina')?'ig'+k.at(-1):k;
+}
+function canon(s){
+ return simple(s).replace(siglas,compactar)
+  .replace(/\bhiv\b/g,'vih').replace(/\bdenv\b/g,'dengue').replace(/\brna\b/g,'arn')
+  .replace(/\bdna\b/g,'adn').replace(/\bsorologia\b/g,'serologia')
+  .replace(/\banticorpos?\b/g,'anticuerpo').replace(/\banticuerpos\b/g,'anticuerpo')
+  .replace(/\btransmissao\b/g,'transmision').replace(/\bvetor\b/g,'vector');
+}
+// El índice general omite las palabras de una o dos letras. Recuperar
+// también «NS 1», «p-24» o «Ig M» en páginas con OCR o lejos de la primera
+// mención del tema. Las páginas excluidas del capítulo siguen vacías.
+function buscarSiglas(docs,consulta){
+ const pedidas=new Set((consulta.match(siglas)||[]).map(compactar));
+ const hits=[];
+ if(!pedidas.size)return hits;
+ for(const doc of docs)doc.pages.forEach((raw,i)=>{
+  if(!raw)return;
+  for(const m of raw.matchAll(siglas)){
+   if(!pedidas.has(compactar(m[0])))continue;
+   const centro=limpio(raw.slice(0,m.index)).length;
+   hits.push({id:doc.id,title:doc.title,page:i+1,snippet:pasaje(limpio(raw),centro),ampliado:true});
+   break;
+  }
+ });
+ return hits;
+}
+
 function clavesDeLectura(s){
- return new Set((simple(s).replace(/\b(ig|ns|gp|cd|p) (\d+|[agm])\b/g,'$1$2').match(/[a-z0-9]+/g)||[])
+ return new Set((canon(s).match(/[a-z0-9]+/g)||[])
   .filter(w=>(w.length>=3||/^\d+$/.test(w))&&!/^(?:como|que|con|por|los|del|las|una|para|esta|este|caso|donde|esto|eso|creo|segun|cuando|primero|puede|tiene|quiero|explicame|seria|son|sobre|tema|datos|sirve|hace|hay|mas|respuesta|pregunta|podria|tambien|cual|otra|otro|recuerdo|ejemplo|apunte|pdf|tenemos|entiendo|buscaria|pediria)$/.test(w)));
 }
-export function ordenarPasajes(hits,pregunta,intento=''){
- if(hits.length<2)return hits;
+function soloPreguntas(s){
+ if(/^(?:indice|objetivos?)\b/.test(s))return true;
+ if(!/^(?:¿|actividad|cuestionario|taller)/.test(s)||!/\?\s*$/.test(s))return false;
+ return !/\?\s+[^\s¿\d][^?]*[.!]/.test(s);
+}
+export function ordenarPasajes(hits,pregunta='',intento='',{docs=[],detalle='',pertinencia=()=>0}={}){
  const pedido=clavesDeLectura(pregunta||''),ultima=clavesDeLectura(intento);
+ const clave=canon(detalle);
+ const siglasPedidas=((pregunta||'').match(siglas)||[]).map(compactar);
  function valor(claves,fragmento){
   let peso=0;
   for(const k of claves)if(fragmento.has(k))peso+=/\d/.test(k)||k.length===3?2:1;
   return peso;
  }
- return hits.map(h=>{
+ const opciones=[];
+ for(const h of [...hits,...buscarSiglas(docs,[detalle,pregunta,intento].join(' '))]){
+  const texto=canon(h.snippet);
+  // Un enunciado sin desarrollo sirve para practicar, no para corregir.
+  if(soloPreguntas(texto))continue;
+  const afinidad=pertinencia(h,texto,clave);
+  if(afinidad===undefined)continue;
   const palabras=clavesDeLectura(h.snippet);
-  const peso=puntuar(h.snippet,[])+valor(pedido,palabras)*3+valor(ultima,palabras)*5;
-  return {h,peso};
- }).sort((a,b)=>b.peso-a.peso).map(x=>x.h);
+  if(siglasPedidas.length&&!detalle&&!valor(pedido,palabras))continue;
+  const peso=afinidad+puntuar(h.snippet,[])+valor(pedido,palabras)*4+valor(ultima,palabras)*5;
+  opciones.push({h,peso});
+ }
+ const vistos=new Set();
+ return opciones.sort((a,b)=>b.peso-a.peso).flatMap(({h})=>{
+  const pagina=h.id+':'+h.page;
+  if(vistos.has(pagina))return [];
+  vistos.add(pagina);
+  return [h];
+ });
 }

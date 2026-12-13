@@ -39,9 +39,8 @@ function enlaceExplicito(p,foco,texto){
  return {mensaje:'Encontré los dos conceptos en tu mapa.',acciones:[{op:'conectar',de:a.id,para:b.id}]};
 }
 
-// Uncinarias adultas. CDC DPDx, Hookworm y caso 185. Ver también PMC9428191.
-// https://www.cdc.gov/dpdx/monthlyCaseStudies/2006/case185.html
-// https://www.cdc.gov/dpdx/hookworm/index.html
+// La comparación local solo está disponible si la explicación está escrita
+// en el propio PDF. Otras redacciones requieren una consulta documentada.
 const tema=/\b(?:uncinarias?|uncinariasis|ancilostom(?:iase|iasis)|anquilostom(?:iase|iasis)|necator|n americanus|(?:anc[yi]lostoma|anquilostoma|a) duodenale)\b/;
 const rasgo=/\b(?:dientes?|dentes?|placas?|laminas?|capsula (?:bucal|oral)|boca)\b/;
 const anemia=/^anemia(?: ferropenica| ferropriva| por (?:falta|deficiencia|deficit) de hierro)?$/;
@@ -49,7 +48,15 @@ const especies=[
  ['Necator americanus',/^(?:(?:necator|n) americanus|necator)$/, 'placas cortantes',/^(?:placas|laminas)(?: (?:cortantes|de corte))?$/],
  ['Ancylostoma duodenale',/^(?:(?:anc[yi]lostoma|anquilostoma)(?: duodenale)?|a duodenale)$/, 'dos pares de dientes',/^(?:(?:dos|dois|2) pares de )?(?:dientes|dentes)$/]
 ];
-function uncinarias(p,foco,s,indice,camino){
+function pasajeComparacion(fonte,clinica){
+ const morfologia=/(?:^|[.!;]\s+)(Necator americanus (?:tiene|presenta|posee) placas cortantes\. (?:Los dos pares de dientes son de Ancylostoma duodenale|Ancylostoma duodenale (?:tiene|presenta|posee) dos pares de dientes)\.)( Al fijarse al intestino, ambos pueden causar pérdida crónica de sangre y anemia ferropénica\.)?/iu;
+ for(const doc of [fonte,...(fonte?.complementos||[])]){
+  if(!doc?.titulo||!Number.isInteger(doc.pagina)||doc.pagina<1)continue;
+  const match=doc.snippet?.replace(/\s+/g,' ').trim().match(morfologia);
+  if(match&&(!clinica||match[2]))return match[1]+(clinica?match[2]:'')+' · '+doc.titulo+' · p. '+doc.pagina;
+ }
+}
+function uncinarias(p,foco,s,indice,camino,fonte){
  const base=camino.find(n=>tema.test(normalizar(n.title))&&normalizar(n.title).split(' ').length<=5)||p.nodes[0];
  const buscar=(n,patron)=>n&&indice.buscar(n,h=>patron.test(normalizar(h.title)),foco);
  const morfo=indice.cabecera(base,'morfologia',foco);
@@ -95,23 +102,30 @@ function uncinarias(p,foco,s,indice,camino){
   for(const de of rasgos)if(de.startsWith('$')||para.startsWith('$')||!impedimentoFlecha(p,de,para))acciones.push({op:'conectar',de,para});
  }
  if(!acciones.length)return null;
- const mensaje='Necator americanus tiene placas cortantes. Los dos pares de dientes son de Ancylostoma duodenale.'+
-  (destino?' Al fijarse al intestino, ambos pueden causar pérdida crónica de sangre y anemia ferropénica.':'');
- return {mensaje,acciones};
+ const mensaje=pasajeComparacion(fonte,!!destino);
+ return mensaje?{mensaje,acciones}:null;
 }
 
-export function relacionLocal(p,focoId,texto){
+// Detectar la intención no alcanza para mostrar una corrección.
+export function comparacionLocal(p,focoId,texto){
+ const s=normalizar(texto),morfo=/\bmorfo(?:logia)?\b/.test(s);
+ if(!rasgo.test(s)&&!morfo)return false;
+ if(tema.test(s))return true;
+ const foco=p.nodes.find(n=>n.id===focoId);
+ if(!foco)return false;
+ const camino=indiceRamas(p).camino(foco).map(n=>normalizar(n.title));
+ return camino.some(t=>tema.test(t))&&(contraste.test(s)||duda.test(s)||
+  morfo&&vinculo.test(s)&&camino.some(t=>anemia.test(t)));
+}
+
+export function relacionLocal(p,focoId,texto,fonte){
  if(!indicioRelacion(texto))return null;
  const foco=p?.nodes?.find(n=>n.id===focoId);
  if(!foco)return null;
- const s=normalizar(texto),morfo=/\bmorfo(?:logia)?\b/.test(s);
- if(rasgo.test(s)||morfo){
-  const indice=indiceRamas(p),camino=indice.camino(foco);
-  const contexto=camino.map(n=>normalizar(n.title));
-  const mencionaTema=tema.test(s),esDelTema=mencionaTema||contexto.some(t=>tema.test(t));
-  const desdeAnemia=morfo&&vinculo.test(s)&&contexto.some(t=>anemia.test(t));
-  if(esDelTema&&(mencionaTema||contraste.test(s)||duda.test(s)||desdeAnemia))
-   return uncinarias(p,foco,s,indice,camino);
+ const s=normalizar(texto);
+ if(fonte&&comparacionLocal(p,focoId,texto)){
+  const indice=indiceRamas(p);
+  return uncinarias(p,foco,s,indice,indice.camino(foco),fonte);
  }
  return vinculo.test(s)?enlaceExplicito(p,foco,texto):null;
 }
