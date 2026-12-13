@@ -42,7 +42,7 @@ function resumen(t){
   qid:texto(t.q?.id??t.qid,160),vez:Number.isSafeInteger(t.vez)&&t.vez>=0?t.vez:0,
   pistas:[1,2].includes(t.pistas)?t.pistas:0,respondido:t.respondido===true,
   rotulo:t.rotulo==='ChatGPT'?'ChatGPT':'Pregunta',exibido:texto(t.exibido,1200)||visible,
-  acao:pendenteIA||accion(t.acao)||'inicio',pendenteIA,sugestoes};
+  acao:pendenteIA||accion(t.acao)||'inicio',pendenteIA,sugestoes,...(t.omitida?{omitida:true}:{})};
 }
 
 // Conservamos señales de estudio explícitas, no instrucciones arbitrarias

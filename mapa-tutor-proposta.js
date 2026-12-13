@@ -6,7 +6,7 @@ import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './map
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
 // plano local fica vinculado à lista exibida, nunca ao texto livre da IA.
-export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,aplicar,fechar}){
+export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,aplicar,fechar,visualizar}){
  const d=document.createElement('dialog');
  d.id='tu-edicao';d.lang='es-AR';d.setAttribute('aria-labelledby','tu-titulo-edicao');
  d.innerHTML=`
@@ -130,6 +130,12 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
    if(assinaturaEdicaoTutor(page())!==assinaturaEdicaoTutor(p))throw Error('El mapa cambió. Pedí una nueva vista previa.');
    const plano=proporEdicaoTutor(p,operacoes);
    if(plano.error)throw Error(plano.error);
+   // Las propuestas exclusivamente aditivas pueden revisarse directamente
+   // sobre el mapa. Todo lo demás conserva la lista y la confirmación.
+   if(visualizar&&operacoes.every(o=>o.op==='criar')&&visualizar(operacoes,msg)){
+    cancelarEdicaoTutor(plano);
+    desligar();return;
+   }
    proposta=plano;
    anterior={pedido,mensagem:msg,previa};
    lista.replaceChildren(...plano.items.map(item=>{
@@ -156,5 +162,5 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
  d.showModal();
  // O atalho em Responder só inicia automaticamente uma interpretação local.
  if(inicial&&comandoTutor(page(),turno.no.id,inicial))revisar();
- return {desligar,conexao};
+ return {desligar,conexao,encerrado:()=>encerrado};
 }

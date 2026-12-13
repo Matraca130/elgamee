@@ -68,15 +68,42 @@ main #pages .tiny-shelf #tu-ajustes{
 }
 main #pages .tiny-shelf #tu-ajustes[aria-expanded=true]{background:#29534f}
 main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{display:none!important}
-#tu-menu{
- position:absolute;z-index:22;box-sizing:border-box;width:min(245px,100% - 12px);
- background:#101d30fa;border:1px solid #40635f;box-shadow:0 8px 30px #03071388;
- border-radius:16px;padding:12px;color:#e8fffb;font-size:13px;max-height:calc(100% - 80px);overflow:auto
+#tu-menu,#tu-abrir{
+ position:absolute;z-index:5;top:56px;right:12px;box-sizing:border-box;
+ background:linear-gradient(135deg,#182d3aef,#121c30f7 58%);border:1px solid #406574;
+ box-shadow:0 6px 24px #02061657;border-radius:17px;color:#edfffb;
+ font-size:13px;line-height:1.3;overscroll-behavior:contain;scrollbar-width:thin
 }
-#tu-menu label{display:flex;align-items:center;gap:9px;padding:5px 0;line-height:1.4;cursor:pointer;color:inherit}
-#tu-menu input[type=checkbox]{accent-color:#82ecd6;width:17px;height:17px;margin:0}
-#tu-menu select,#tu-menu button{width:100%;font-size:13px;background:#1c3442;color:#c3fff2;border:1px solid #395d6c;padding:7px;border-radius:9px}
-#tu-menu p{line-height:1.4;color:#abc2d1;font-size:12px;margin:8px 1px}
+#tu-menu{width:min(253px,100% - 24px);padding:6px 13px 8px;overflow:auto;max-height:calc(100% - 135px)}
+#tu-menu [hidden],#tu-abrir[hidden]{display:none!important}
+#tu-abrir{padding:6px 11px;gap:6px;color:#aefdec;min-height:36px}
+#tu-abrir svg,#tu-menu svg{width:17px;height:17px}
+#tu-menu .tu-cabecera{display:flex;align-items:center;gap:7px;color:#a7f6e2;font-size:15px}
+#tu-menu strong{flex:1;font-weight:640}
+#tu-menu button{font-size:13px;padding:7px;border-radius:10px;min-height:34px;color:#c1d2e3;width:100%}
+#tu-menu #tu-plegar{width:34px;margin-right:-5px}
+#tu-menu #tu-conexao{border:1px solid #3a666b;background:#1a3945;color:#b2f9ea;margin-top:7px}
+#tu-menu button:hover,#tu-abrir:hover{color:white;background-color:#2b4454}
+#tu-menu label{display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #a8e2e518;padding:9px 0;line-height:1.32;cursor:pointer;color:inherit;font-weight:590;letter-spacing:0;margin:0}
+#tu-menu small{display:block;color:#b0c1d6;font-size:11.8px;font-weight:430;margin-top:2px}
+#tu-menu input[type=checkbox]{
+ -webkit-appearance:none;appearance:none;display:grid;align-items:center;cursor:pointer;flex:none;
+ box-sizing:border-box;width:34px;height:20px;border:1px solid #7290a5;padding:2px;
+ border-radius:20px;background:#2a3853;color:#d4e2fa;margin:0
+}
+#tu-menu input[type=checkbox]::before{content:'';width:14px;height:14px;border-radius:50%;background:currentColor}
+#tu-menu input:checked{background:#8decd8;color:#113545;border-color:#8decd8}
+#tu-menu input:checked::before{transform:translateX(14px)}
+#tu-menu select{width:100%;font-size:13px;background:#122638;color:#eafefc;border:1px solid #395d6c;padding:7px;border-radius:9px}
+#tu-menu #tu-prioridad label{padding:0 0 4px;border:0;color:#a4ebde}
+@media(prefers-reduced-motion:no-preference){
+ #tu-menu input::before{transition:transform .15s}
+ #tu-menu{animation:tu-desplegar .17s ease-out}
+ @keyframes tu-desplegar{from{opacity:.35;translate:5px 0}}
+}
+@media(forced-colors:active){#tu-menu input[type=checkbox]{appearance:auto}#tu-menu input::before{display:none}}
+@media(max-height:480px){#tu-menu{max-height:calc(100% - 72px)}}
+@container map (max-width:600px){#tu-menu,#tu-abrir{right:6px;top:50px}}
 #tu-chamar{
  position:absolute;z-index:5;width:28px;height:28px;min-width:28px;padding:5px;color:#acffed;
  background:#153b47;border-radius:50%;border:1px solid #67bba9;box-shadow:0 1px 6px #00141faa
@@ -95,17 +122,10 @@ main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{
 #tutor-mapa .tu-tentativa button{width:32px;background:#a0f2dc;color:#121d27;font-size:18px}
 #tutor-mapa .tu-resumo span{max-height:min(172px,27dvh);overflow:auto;scrollbar-width:thin;white-space:pre-line}
 #tutor-mapa.tu-sinal :is(.tu-tentativa,.tu-status,.tu-roteiro){display:none}
-#tutor-mapa .tu-sugerir{
- display:flex;align-items:center;justify-content:flex-start;gap:5px;
- max-width:calc(100% - 14px);margin:1px 7px 6px;min-height:34px;padding:5px 9px;
- border:1px solid #75ebcf55;border-radius:12px;color:#a2fae7;background:#17383f;
- font-size:.875rem;text-align:left
-}
-#tutor-mapa .tu-sugerir span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tutor-mapa.tu-sinal .tu-sugerir{display:none}
+#tutor-mapa .tu-sugerir{width:100%;color:#b8eadf;font-size:12px;margin-top:2px}
 #tutor-mapa.tu-pensando button:disabled{cursor:wait;opacity:.6}
 #tutor-mapa .tu-tentativa input{font-size:1rem}
-#tu-menu #tu-reiniciar{border-color:#596681;background:transparent;color:#e0e6ff;font-size:.875rem}
+#tu-menu #tu-reiniciar{border-color:#596681;background:transparent;color:#e0e6ff;font-size:13px}
 
 /* O anel fica no atalho. A contagem não bloqueia nem desloca as palavras. */
 #tu-chamar{width:32px;height:32px;min-height:32px;overflow:visible;box-sizing:border-box}
@@ -184,3 +204,42 @@ main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{
 #tu-edicao li::marker{color:#8fead8}
 #tu-edicao li+li{border-top:1px solid #a5fff01f}
 @media(pointer:coarse){#tu-edicao button{min-height:42px}}
+
+/* Una propuesta temporal. Los trazos dejan pasar el puntero al mapa. */
+#tu-proyeccion,#tu-proyeccion>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tu-proyeccion{z-index:2}
+#tu-proyeccion>svg{fill:none;stroke:#acf7e6;stroke-width:1.7;stroke-dasharray:4 4}
+#tu-proyeccion[hidden],#tutor-mapa.tu-sinal .tu-idea{display:none}
+#tu-proyeccion .tu-borrador,#tutor-mapa .tu-borrador{
+ display:flex;gap:4px;align-items:center;color:#eafffa;background:#264950f5;border:1px dashed #9ef2df;
+ padding:5px 7px;font-size:14px;font-weight:570;text-align:left;letter-spacing:-.01em;
+ border-radius:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation
+}
+#tu-proyeccion .tu-borrador{
+ position:absolute;pointer-events:auto;box-shadow:0 0 16px #7fffe322,0 4px 14px #07162969;justify-content:center
+}
+#tu-proyeccion button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#tu-proyeccion .tu-borrador svg,#tutor-mapa .tu-borrador svg{width:13px;height:13px;color:#9ff4dc}
+#tu-proyeccion .tu-borrador:is(:hover,:focus-visible),#tutor-mapa .tu-borrador:is(:hover,:focus-visible){background:#37606b;border-style:solid;box-shadow:0 0 17px #72eed957}
+body[data-luz=claro] #tu-proyeccion .tu-borrador{background:#e3fff8;color:#11444a;border-color:#207666}
+body[data-luz=claro] #tu-proyeccion button svg{color:#207666}
+body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
+#tutor-mapa .tu-idea{border-top:1px solid #9adecc38;margin:1px 7px 7px;padding:5px 2px 2px;text-align:left}
+#tutor-mapa .tu-idea>div:first-child{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:630;color:#a0ebdc}
+#tutor-mapa .tu-omitir{width:27px;min-height:26px;color:#b8cdd8}
+#tutor-mapa .tu-idea p{margin:0 0 7px;font-size:12.5px;color:#deebf6;line-height:1.35}
+#tutor-mapa .tu-incorporar{width:100%;color:#132333;background:#9aedda;font-weight:660;min-height:34px}
+#tutor-mapa .tu-incorporar:is(:hover,:focus-visible){background:#bcffea;color:#142738}
+#tutor-mapa .tu-arbol{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-bottom:8px;border-left:1px dashed #97e3d9a6}
+#tutor-mapa .tu-arbol small{font-size:12px;color:#c6e3ed;padding-left:6px}
+#tutor-mapa .tu-borrador{position:relative;max-width:calc(100% - 16px);font-size:12.5px}
+#tutor-mapa .tu-borrador::before{content:'';position:absolute;right:100%;width:8px;border-top:1px dashed #acdfd8}
+@media(prefers-reduced-motion:no-preference){
+ #board.fx-active:not(.fx-hidden)~#tu-proyeccion .tu-borrador{animation:tu-vista .2s ease-out}
+ @keyframes tu-vista{from{opacity:.4;transform:translateY(3px)}}
+}
+
+#tutor-mapa:is(.tu-detalle,.tu-escolha) .tu-idea{display:none}
+#tutor-mapa .tu-idea details{font-size:12px;line-height:1.4;color:#c3e6e9;margin-bottom:6px}
+#tutor-mapa .tu-idea summary{cursor:pointer;padding:3px 0;color:#a0ebdc}
+#tutor-mapa .tu-idea details div{white-space:pre-line;max-height:132px;overflow:auto;user-select:text;scrollbar-width:thin}
