@@ -2,7 +2,11 @@
 
 Revisado em 13 de dezembro de 2026.
 
-- **[Destino dos nós no Tutor](../decisoes/mapa-mental.md#estrutura-de-estudo-compartilhada)**. O Tutor procura o subtópico existente antes de criar um ramo, inclusive dentro de grupos. Confira o caminho na prévia e confirme os pontos que deseja guardar.
+- **[Pedidos de nós e gestos](../decisoes/mapa-mental.md#tutor-no-mapa)**. Em **Responder**, peça “Hacé los nodos A y B” e escolha os títulos direto no mapa. Um clique chama o Tutor, outro no título abre a edição. O [arraste](../decisoes/mapa-mental.md#gestos-e-fluidez) reutiliza cálculos de ramos imóveis.
+
+- **[Nós da resposta](../decisoes/mapa-mental.md#tutor-no-mapa)**. Depois de uma explicação, abra **… → Nodos de la respuesta** ou escreva **Agregá los nodos de tu respuesta**. Escolha os conceitos na prévia e confirme. Um novo pedido aproveita a mesma resposta e omite os pontos já incluídos.
+
+- **[Destino dos nós no Tutor](../decisoes/mapa-mental.md#estrutura-de-estudo-compartilhada)**. A conversa orienta a prévia automática em qualquer tema. Uma resposta pode completar vários subtópicos, inclusive em mapas livres. A próxima proposta leva em conta o que já foi confirmado. Confira o caminho na prévia e confirme os pontos que deseja guardar.
 
 - **[PDF no Tutor](../decisoes/mapa-mental.md#tutor-no-mapa)**. O balão mostra as páginas vinculadas à pergunta, inclusive ao retomar **Olvidos**. A primeira consulta aguarda o índice local. A seleção manual de PDF e o recorte de capítulos são preservados.
 

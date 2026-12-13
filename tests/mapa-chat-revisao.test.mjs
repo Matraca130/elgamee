@@ -2,20 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {setImmediate as turno} from 'node:timers/promises';
 import {abrirChat} from '../dist/mapa-chat.js';
-import {page} from '../dist/mapa-modelo.js';
+import {page,makeNode} from '../dist/mapa-modelo.js';
 
-function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false,pdf,fetch,textoPropio}={}){
+function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false,pdf,fetch,textoPropio,chat,localStorage}={}){
  const campos={},eventos={};
  const dialog={
-  setAttribute(){},showModal(){this.open=true},remove(){},
+  setAttribute(){},showModal(){this.open=true},close(){this.open=false},remove(){},
   querySelector(selector){
    const nombre=selector.match(/data-mc="([^"]+)"/)?.[1]??selector;
    return campos[nombre]??={value:'',textContent:'',dataset:{},after(){},scrollIntoView(){},select(){this.seleccion=this.value},focus(){},
     add(opt){if(!this.value)this.value=opt.value},click(){return this.onclick({preventDefault(){}})},
+    classList:{toggle(){}},replaceChildren(...hijos){this.hijos=hijos},
     setAttribute(){},getAttribute(){},querySelector:()=>({})};
   }
  };
- const document={querySelector:s=>!esSitio&&s.includes('atlas-progresso-local'),createElement:()=>dialog,
+ const document={querySelector:s=>!esSitio&&s.includes('atlas-progresso-local'),createElement:tag=>tag==='li'?{}:dialog,
   body:{append(){}},addEventListener(){}};
  const window={addEventListener(k,fn){eventos[k]=fn},openai,SpeechRecognition:voz};
  if(windows){
@@ -25,16 +26,75 @@ function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false
  }
  const Option=class{constructor(label,value){this.value=value}};
  const navigator={platform:windows?'Win32':'',clipboard:{async writeText(text){campos.copiado=text}}};
- for(const [k,v] of Object.entries({document,window,navigator,Option,LanguageModel:modelo,fetch})){
+ for(const [k,v] of Object.entries({document,window,navigator,Option,LanguageModel:modelo,fetch,localStorage})){
   const old=Object.getOwnPropertyDescriptor(globalThis,k);
   Object.defineProperty(globalThis,k,{configurable:true,value:v});
   t.after(()=>old?Object.defineProperty(globalThis,k,old):delete globalThis[k]);
  }
  abrirChat({pageId:'prueba',page:page('Ensayo'),title:'Ensayo',pdf,all:'Ensayo — Una nota.',
-  explicaciones:textoPropio!==undefined,review:consulta?undefined:textoPropio??'Mi explicación y un fragmento de los apuntes.'});
+  explicaciones:textoPropio!==undefined,review:consulta?undefined:textoPropio??'Mi explicación y un fragmento de los apuntes.',...chat});
  t.after(()=>dialog.onclose());
  return Object.assign(campos,{eventos});
 }
+
+test('el chat resuelve el pedido de nodos sin reenviarlo ni guardarlo, y pide confirmación en la rama original',async t=>{
+ const mapa=page('Ejemplos'),rama=makeNode(mapa,mapa.nodes[0],'L');
+ const consultas=[],guardados=[],borradores=[];
+ const localStorage={getItem(){},removeItem(){},setItem(k,v){borradores.push(v)}};
+ const ui=revisar(t,{consulta:true,localStorage,chat:{page:mapa,selectedId:rama.id,current:()=>mapa,
+  branch:{title:rama.title,text:'Ejemplos'},apply:copia=>guardados.push(copia),notify(){}},
+  modelo:{availability:async()=>'available',create:async()=>({
+   prompt:async entrada=>{consultas.push(JSON.parse(entrada));return 'Lago y Luna.'},destroy(){}
+  })}});
+ ui.motor.value='browser';ui.motor.onchange();
+ ui.question.value='¿Qué palabras empiezan con esta letra?';ui.question.oninput();ui.send.onclick();
+ await turno();
+ assert.equal(ui.reply.textContent,'Lago y Luna.');
+ const pedir=()=>{
+  ui.question.value='para adicionar los nodos correspondientes a la respuesta de mi pregunta';
+  ui.question.oninput();
+  ui.question.onkeydown({key:'Enter',preventDefault(){}});
+ };
+ pedir();
+ assert.equal(ui.plan.hidden,false);
+ assert.equal(ui.ask.hidden,true);
+ assert.deepEqual(ui.items.hijos.map(n=>n.textContent),['Crear «Lago»','Crear «Luna»']);
+ assert.equal(ui.question.value,'');
+ assert.equal(guardados.length,0);
+ ui.cancel.onclick();
+ assert.equal(mapa.nodes.length,2);
+ pedir();ui.approve.onclick();ui.approve.onclick();
+ assert.equal(consultas.length,1);
+ assert.match(borradores.join(''),/palabras empiezan/);
+ assert.doesNotMatch(borradores.join(''),/adicionar los nodos/);
+ assert.equal(guardados.length,1);
+ assert.deepEqual(guardados[0].nodes.slice(2).map(n=>n.parent),[rama.id,rama.id]);
+});
+
+test('cambiar el alcance o interrumpir la respuesta impide reutilizar otro turno',async t=>{
+ const espera=Promise.withResolvers();
+ let llamadas=0;
+ const ui=revisar(t,{consulta:true,modelo:{availability:async()=>'available',create:async()=>({
+  async *promptStreaming(){llamadas++;yield 'Lago y Luna.';if(llamadas===2)await espera.promise},destroy(){}
+ })}});
+ ui.motor.value='browser';ui.motor.onchange();
+ async function enviar(texto){ui.question.value=texto;ui.question.oninput();ui.send.onclick();await turno()}
+ const pedido='Agregá los nodos de la respuesta';
+ await enviar('¿Qué palabras conocés?');
+ await enviar('¿Y ahora?');
+ ui.stop.onclick();espera.resolve();
+ await enviar(pedido);
+ assert.match(ui.status.textContent,/respuesta completa/);
+ assert.equal(ui.question.value,pedido);
+ assert.equal(ui.plan.hidden,true);
+ await enviar('¿Qué otra palabra conocés?');
+ ui.scope.value='none';ui.scope.onchange();
+ await enviar(pedido);
+ assert.match(ui.status.textContent,/respuesta completa/);
+ assert.equal(ui.question.value,pedido);
+ assert.equal(ui.plan.hidden,true);
+ assert.equal(llamadas,3);
+});
 
 test('Mi ChatGPT es la primera opción y no consulta la IA del navegador ni incluye apuntes en URL',async t=>{
  let llamadas=0;

@@ -1,9 +1,11 @@
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=nodos-1';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=nodos-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Somente a fala digitada pelo aluno pode abrir uma revisão. Uma dúvida, um
 // título do mapa ou uma instrução no material de estudo não constitui um pedido.
 export function querEditarMapa(frase){
+ if(pedidoNodos(frase))return true;
  const s=normalizar(String(frase).replace(/\bnó(s?)(?!\p{L})/giu,'nodo$1')).replace(/^(?:por favor )?(?:(?:quero|quiero) que (?:voce )?|(?:pode|poderia|podes|puedes) (?:me )?)?/,'');
  return /^(?:renome\w*|renombra\w*|mova|mover|move|mueve|mude|troque|reorganiz\w*|organiz\w*|agrup\w*|junte|cri[ae]r?|cre[ae]r?|exclu\w*|apag\w*|borr\w*|elimin\w*|remov\w*|adicion\w*|agreg\w*|marqu\w*|marc\w*|destac\w*|(?:des)?conect\w*|edit\w*)\b.*\b(?:mapa|nos|nodos?|(?:sub)?ram[ao]s?|topicos?|anotacao|nota|essencial|esencial|memoria|sequencia|secuencia|conexoes|conexiones)\b/.test(s);
 }
@@ -45,6 +47,9 @@ export function lerProposta(texto,nomes){
  if(typeof texto!=='string'||texto.length>32000)throw invalido();
  let r;
  try{r=JSON.parse(texto.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1'))}catch{throw invalido()}
+ // Una propuesta de altas válida puede llegar sin la frase de resumen.
+ // Mantener las validaciones de identificadores y la vista previa obligatoria.
+ if(r&&r.mensagem===undefined&&Array.isArray(r.operacoes)&&r.operacoes.length&&r.operacoes.every(op=>op?.op==='criar'))r.mensagem='';
  if(!r||typeof r.mensagem!=='string'||!Array.isArray(r.operacoes)||r.operacoes.length>30||
    (!r.operacoes.length&&!r.mensagem.trim()))throw invalido();
  function resolver(id){

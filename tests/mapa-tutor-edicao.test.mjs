@@ -244,3 +244,15 @@ test('la vista previa está en español y conserva el contenido literal que escr
  agregarEtapas(p,a,[{id:c.id}]);
  assert.match(rechazar({op:'mover',id:c.id,pai:centro.id}),/retirala primero del ciclo/);
 });
+
+test('se abren todos los destinos de una propuesta, incluso los antecesores plegados',()=>{
+ const {p,centro,a,b,c}=exemplo(),otra=makeNode(p,centro,'Otra');
+ makeNode(p,otra,'Oculta');
+ for(const n of [a,b,c,otra])n.collapsed=true;
+ const plan=propor(p,[{op:'criar',pai:c.id,titulo:'Uno'},{op:'criar',pai:b.id,titulo:'Dos'}]);
+ assert.equal(a.collapsed,true);
+ aplicarEdicaoTutor(p,plan);
+ const q=reler(p);
+ for(const n of [a,b,c])assert.ok(!find(q,n.id).collapsed,n.title);
+ assert.ok(find(q,otra.id).collapsed);
+});

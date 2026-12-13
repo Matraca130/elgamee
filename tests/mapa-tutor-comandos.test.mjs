@@ -71,3 +71,20 @@ test('homônimos exigem seleção, mesmo em outros ramos do mapa',()=>{
  assert.match(pedir('Conecte “Morfologia” a Diagnóstico').error,/más de un nodo/);
  assert.deepEqual(pedir('Apague este nó'),[{op:'apagar',id:n.id}]);
 });
+
+test('pedidos naturales de nodos usan el foco o la rama nombrada, sin exigir comillas',()=>{
+ const {p,n,d,pedir}=exemplo(),antes=structuredClone(p);
+ for(const [texto,padre,titulos] of [
+  ['Hacé los nodos Forma, Color y Tamaño',n,['Forma','Color','Tamaño']],
+  ['¿Podés crear dos nodos A y B debajo de Diagnóstico?',d,['A','B']],
+  ['Creá los nodos A y B debajo del nodo Diagnóstico',d,['A','B']],
+  ['Quiero que hagas los nodos Uno y Dos',n,['Uno','Dos']],
+  ['Ahora hacé los nodos A y B',n,['A','B']],
+  ['¿Me hacés los nodos A y B?',n,['A','B']],
+  ['Puedes hacerme los nodos A y B',n,['A','B']],
+  ['Faça os nós Um e Dois',n,['Um','Dois']],
+  ['Armá los nodos “Norte y Sur” y “Este”',n,['Norte y Sur','Este']]
+ ])assert.deepEqual(pedir(texto),titulos.map(titulo=>({op:'criar',pai:padre.id,titulo})),texto);
+ for(const texto of ['Hacé los nodos','Hacé los nodos acá','Haz los nodos ahora','Haz los nodos de la respuesta','Hacé los nodos sobre el ciclo','Hacé los nodos A y borrá B'])assert.equal(pedir(texto),null,texto);
+ assert.deepEqual(p,antes);
+});

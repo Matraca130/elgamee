@@ -7,6 +7,7 @@ import {guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {alternarEsencial,leerTamano,tamanoVisible} from './mapa-tamano.js?v=essencial-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 import {limpiarPares} from './mapa-pares.js';
+import {mesDeNodo,esContenedorMeses} from './mapa-vacunas-meses.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {progreso} from './mapa-estudio.js?v=dictado-1';
 
@@ -134,6 +135,8 @@ function simular(p,operacoes){
     const novo=makeNode(p,pai,titulo,nota,{icon:'spark',...(grupo?{agrupado:true}:{})});
     const eje=!pai.parent&&categoriaTitulo(titulo);
     if(eje)novo.ejeEstudio=eje;
+    // Puede haber varias ramas plegadas en la misma propuesta.
+    for(let a=porId.get(pai.parent);a;a=porId.get(a.parent))a.collapsed=false;
     registrar(o.ref,novo);
     incluir(novo,'Crear '+caminho(novo)+(nota?' con la nota “'+nota+'”':''));
     break;
@@ -236,11 +239,32 @@ function simular(p,operacoes){
  return {items,destrutivo,foco};
 }
 
+// En una propuesta de varias ramas deben verse todas las altas aceptadas.
+// Insertar una visita faltante antes de la siguiente mantiene el orden de
+// los hermanos originales y no modifica el orden de selección de la previa.
+function mostrarAltas(p,nuevos){
+ const nodos=new Map(p.nodes.map(n=>[n.id,n]));
+ for(const n of nuevos){
+  const padre=nodos.get(n.parent);
+  for(let ancestro=padre;ancestro;ancestro=nodos.get(ancestro.parent))ancestro.collapsed=false;
+  const mes=mesDeNodo(n.title,padre.title);
+  if(!mes||!esContenedorMeses(padre.title)&&!/(?:vacun|vacin|calend[aá]rio)/iu.test(padre.title))continue;
+  const anterior=p.nodes.findIndex(h=>h.parent===n.parent&&mesDeNodo(h.title,padre.title)>mes);
+  const posicion=p.nodes.indexOf(n);
+  if(anterior>=0&&anterior<posicion){
+   p.nodes.splice(posicion,1);
+   p.nodes.splice(anterior,0,n);
+  }
+ }
+}
+
 export function proporEdicaoTutor(p,operacoes){
  try{
   if(!Array.isArray(operacoes)||!operacoes.length||operacoes.length>30)throw new AvisoTutor('Pedí entre 1 y 30 cambios por vez.');
   const copia=structuredClone(p);
   const {items,destrutivo,foco}=simular(copia,operacoes);
+  const nuevos=operacoes.every(o=>o.op==='criar')?copia.nodes.slice(p.nodes.length):null;
+  if(nuevos)mostrarAltas(copia,nuevos);
   // A árvore inteira precisa continuar legível pelo mesmo importador do Atlas.
   readBook({v:1,pages:[copia]});
   const summary=quantidade(items.length,'cambio')+' en “'+p.nodes[0].title+'”';
@@ -250,7 +274,7 @@ export function proporEdicaoTutor(p,operacoes){
     items.push('El progreso de la ficha pasa de '+a.hechos+'/'+a.total+' a '+b.hechos+'/'+b.total+' temas completados.');
   }
   // A mesma orientação usada por makeNode guia a prévia sem expor a cópia.
-  const lados=operacoes.every(o=>o.op==='criar')?Object.freeze(copia.nodes.slice(p.nodes.length).map(n=>n.side)):undefined;
+  const lados=nuevos?Object.freeze(nuevos.map(n=>n.side)):undefined;
   const plano=Object.freeze({summary,items:Object.freeze(items),destrutivo,lados});
   pendentes.set(plano,{assinatura:assinaturaEdicaoTutor(p),copia,foco});
   return plano;

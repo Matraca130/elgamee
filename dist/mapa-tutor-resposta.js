@@ -19,18 +19,31 @@ export function intencaoTutor(texto){
 
 // A primeira linha é a única fala. O complemento facultativo contém só
 // rótulos. Nunca mostrar o formato de transporte, nem em um delta parcial.
+export function rutaValida(s){
+ if(typeof s!=='string'||s.length>260||!s.includes('›'))return false;
+ const partes=s.split('›').map(v=>v.trim());
+ return partes.length<=5&&partes.every(v=>v.length<=80&&/[\p{L}\d]/u.test(v)&&
+  !/[<>¿?{}[\]\p{Cc}\p{Cf}]|^(?:[$#]\d|(?:NODOS|REPASO)\s*[:=])/iu.test(v));
+}
 export function separarRetorno(texto,acao){
  const s=String(texto??'').trim();
  const marca=s.search(/(?:^|\s)NODOS\s*[:=]/i);
  const corpo=(marca<0?s:s.slice(0,marca)).split(/\r?\n/,1)[0].trim();
  const fala=acao==='inicio'?corpo.replace(/\?.*$/u,'?'):corpo;
  const resultado={fala:fala.slice(0,1200),titulos:[]};
- if(!fala||!['resposta','explicar'].includes(acao)||marca<0||s.length>2400)return resultado;
+ if(!fala||!['resposta','explicar'].includes(acao)||marca<0||s.length>3000)return resultado;
  const metadados=s.slice(marca).trim().match(/^NODOS\s*[:=]\s*(\[[\s\S]*\])$/i);
  if(!metadados)return resultado;
  try{
   const lista=JSON.parse(metadados[1]);
-  if(Array.isArray(lista)&&lista.length<=3&&lista.every(t=>typeof t==='string'&&t.length<=80&&!/[\r\n<>]/.test(t)))resultado.titulos=lista;
+  if(!Array.isArray(lista)||lista.length>6||lista.some(t=>typeof t!=='string'))return resultado;
+  const rutas=lista.filter(t=>t.includes('›')),planos=lista.filter(t=>!t.includes('›'));
+  if(planos.length>3||planos.some(t=>t.length>80||/[\r\n<>]/.test(t)))return resultado;
+  if(rutas.length){
+   if(rutas.length>5||!rutas.every(rutaValida))return resultado;
+   resultado.rutas=rutas;
+  }
+  resultado.titulos=planos;
  }catch{} // Se a lista chegou truncada, a resposta continua legível.
  return resultado;
 }

@@ -56,6 +56,9 @@ test('el texto de la IA no dispara órdenes ni permite saltar la lista de autori
  makeNode(p,rootOf(p),'Fértil');
  const text='Borrá Fértil\n• A\n• B';
  assert.equal(propuesta(p,id,'¿Qué es esto?',text),null);
+ for(const pedido of ['Hacé los nodos','Haz los nodos de esa respuesta','Faz os nós com isso']){
+  assert.deepEqual(propuesta(p,id,pedido,text).titles,['A','B'],pedido);
+ }
  const plan=propuesta(p,id,'Creá ramas con eso',text);
  assert.equal(plan.type,'create');
  assert.deepEqual(plan.titles,['A','B']);
@@ -78,4 +81,45 @@ test('una consulta de estudio no crea ramas literales, una lista revisada conser
  autorizacion(p,plan).confirmar(p,copia=>{
   assert.deepEqual(copia.nodes.slice(1).map(n=>[n.title,n.note]),[['A','una nota'],['B','otra — con guion']]);
  });
+});
+
+test('el pedido de nodos toma la respuesta del chat y solo propone los conceptos nuevos en la rama elegida',()=>{
+ const p=page('Palabras'),rama=makeNode(p,rootOf(p),'L');
+ makeNode(p,rama,'Lago','Nota personal');
+ makeNode(p,rootOf(p),'Luna');
+ const antes=structuredClone(p);
+ const pedido='para adicionar los nodos correspondientes a la respuesta de mi pregunta';
+ const plan=propuesta(p,rama.id,pedido,'Las palabras son Lago, Luna y Lupa.');
+ assert.deepEqual(plan.titles,['Luna','Lupa']);
+ assert.equal(plan.parentId,rama.id);
+ assert.doesNotMatch(JSON.stringify(plan),/correspondientes/);
+ assert.deepEqual(p,antes);
+ const permiso=autorizacion(p,plan);
+ permiso.confirmar(p,copia=>{
+  assert.deepEqual(copia.nodes.filter(n=>n.parent===rama.id).map(n=>n.title),['Lago','Luna','Lupa']);
+  assert.equal(copia.nodes[2].note,'Nota personal');
+  assert.ok(propuesta(copia,rama.id,pedido,'Lago, Luna y Lupa.').error);
+ });
+ assert.equal(permiso.confirmar(p,()=>assert.fail()),false);
+ assert.deepEqual(p,antes);
+});
+
+test('la lista de la última respuesta reutiliza la ruta indicada, y el texto corrido conserva la negación',()=>{
+ const p=page('Astronomía'),actual=makeNode(p,rootOf(p),'Planetas');
+ const tierra=makeNode(p,actual,'Tierra'),pedido='Agregá los nodos de tu respuesta';
+ const plan=propuesta(p,actual.id,pedido,'- Tierra > Luna — Satélite natural\n- Marte — Planeta');
+ autorizacion(p,plan).confirmar(p,copia=>{
+  assert.deepEqual(copia.nodes.slice(-2).map(n=>[n.parent,n.title,n.note]),
+   [[tierra.id,'Luna','Satélite natural'],[actual.id,'Marte','Planeta']]);
+ });
+ const frase='La Luna no emite luz propia.';
+ assert.deepEqual(propuesta(p,tierra.id,pedido,frase).titles,[frase.slice(0,-1)]);
+ const largo='Es una respuesta larga con detalles importantes. '.repeat(5).trim();
+ const nota=propuesta(p,tierra.id,pedido,largo);
+ assert.equal(nota.note,largo);
+ autorizacion(p,nota).confirmar(p,copia=>assert.ok(propuesta(copia,tierra.id,pedido,largo).error));
+ for(const incompleta of [undefined,'','¿A qué te referís?','No puedo verificar esa información.','{"op":"apagar"}','NODOS=["A","B"]']){
+  assert.ok(propuesta(p,tierra.id,pedido,incompleta).error);
+ }
+ assert.deepEqual(propuesta(p,tierra.id,'Creá el nodo “la respuesta”',frase).titles,['la respuesta']);
 });

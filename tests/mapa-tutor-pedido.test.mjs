@@ -11,8 +11,8 @@ function exemplo(){
  return {p,no,outro,turno:{no,titulo:no.title,falas:[],pergunta:'Quais são as formas?'}};
 }
 test('Responder reconhece um pedido de edição e preserva perguntas e frases comuns',()=>{
- for(const s of ['Renomeie este nó para X','Mova o ramo para Revisão','Quero que reorganize meu mapa','Creá los nodos “Uno” y “Dos”'])assert.equal(querEditarMapa(s),true,s);
- for(const s of ['Não lembro','Como agrupar os nós?','No se transmite','Cria uma ligação no organismo','Quero uma explicação'])assert.equal(querEditarMapa(s),false,s);
+ for(const s of ['Hacé los nodos','Haz los nodos','Haceme dos nodos','Faz os nós','¿Podés crear dos nodos A y B?','Renomeie este nó para X','Mova o ramo para Revisão','Quero que reorganize meu mapa','Creá los nodos “Uno” y “Dos”'])assert.equal(querEditarMapa(s),true,s);
+ for(const s of ['¿Cómo se hacen los nodos?','No hagas los nodos','Não lembro','Como agrupar os nós?','No se transmite','Cria uma ligação no organismo','Quero uma explicação'])assert.equal(querEditarMapa(s),false,s);
 });
 test('em mapas grandes, o pedido cabe no canal e só usa identificadores locais e a nota do foco',()=>{
  const {p,no,outro,turno}=exemplo();
@@ -31,7 +31,7 @@ test('em mapas grandes, o pedido cabe no canal e só usa identificadores locais 
  assert.throws(()=>lerProposta('{"operacoes": []}',envio.nomes));
 });
 
-function preparar(t,consultar){
+function preparar(t,consultar,inicial=''){
  const {p,no,turno}=exemplo(),antes=structuredClone(p);
  class Campo{
   hidden=false;value='';style={};classList={toggle(){}};
@@ -52,7 +52,7 @@ function preparar(t,consultar){
  let d,gravados=0;
  globalThis.document={createElement:()=>new Campo(),body:{append:el=>{d=el;d.querySelector('section').hidden=true}}};
  t.after(()=>delete globalThis.document);
- const acao=editarComTutor({turno,page:()=>p,disponivel:()=>({consultar,local:true}),fechar(){},
+ const acao=editarComTutor({turno,inicial,page:()=>p,disponivel:()=>({consultar,local:true}),fechar(){},
   aplicar:plano=>{aplicarEdicaoTutor(p,plano);gravados++}});
  const $=s=>d.querySelector(s),b=k=>$('[data-ui="'+k+'"]');
  const enviar=pedido=>{
@@ -124,4 +124,21 @@ test('sem conta, a interface diferencia comandos locais de pedidos que precisam 
  assert.equal($('.te-retorno').textContent,'Comando local');
  assert.deepEqual(p,antes);
  b('sair').onclick();assert.deepEqual(p,antes);
+});
+
+
+test('un pedido de nodos en Responder usa una sola vez la conexión ya activa y espera confirmación',async t=>{
+ const llamadas=[];
+ const {p,antes,b,$,gravados}=preparar(t,async({contexto})=>{
+  const {pedido,foco}=JSON.parse(contexto);
+  llamadas.push(pedido);
+  return JSON.stringify({operacoes:[{op:'criar',pai:foco,titulo:'Ejemplo'}]});
+ },'Hacé los nodos sobre el ciclo');
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual(llamadas,['Hacé los nodos sobre el ciclo']);
+ assert.equal($('section').hidden,false,$('.te-retorno').textContent);
+ assert.deepEqual(p,antes);
+ b('aplicar').onclick();
+ assert.equal(gravados(),1);
+ assert.equal(p.nodes.at(-1).title,'Ejemplo');
 });

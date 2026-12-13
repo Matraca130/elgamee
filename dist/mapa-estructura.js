@@ -44,7 +44,7 @@ export function planEstructura(p,seleccion,entradas,opciones={}){
  catch(e){return {error:e.message}}
 }
 
-function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base=false,ciclo,destino='',lista=false,nota='',literal=false,tutor=false,auto=false,contexto={}}){
+function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base=false,ciclo,destino='',lista=false,nota='',literal=false,tutor=false,auto=false,contexto={},rutasTutor=false}){
  const raiz=rootOf(p),actual=seleccion==null?raiz:find(p,seleccion);
  if(!actual)return {error:'El tema seleccionado ya no existe. Elegí otro.'};
  const centro=actual===raiz;
@@ -105,12 +105,12 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
  const indice=entradas.length&&!destino&&!literal?indiceRamas(p):null;
  const temaPedido=categoriaConcepto(pregunta);
  const rutas=entradas.map(({titulo,nota=''})=>{
-  const partes=lista?camino(titulo):[titulo];
+  const partes=rutasTutor?titulo.split('›').map(limpiar):lista?camino(titulo):[titulo];
   if(partes.length>6||partes.some(t=>!t||t.length>120))throw Error('Revisá los nombres de la ruta. Usá hasta seis niveles.');
   if(partes.length>1&&clave(partes[0])===clave(raiz.title))partes.shift();
   const cab=categoriaTitulo(partes[0]);
   const sugerida=cab||categoriaConcepto(partes[0])||temaPedido||categoriaConcepto(nota);
-  const buscar=indice&&(tutor||!cab&&partes.length===1);
+  const buscar=indice&&!rutasTutor&&(tutor||!cab&&partes.length===1);
   const ubicacion=buscar?indice.destino(actual,{titulo:partes[0],nota,
    categoria:tutor?contexto.eje||categoriaTitulo(pregunta):'',detalle:contexto.detalle,
    pregunta:contexto.pregunta||pregunta}):{};
@@ -150,7 +150,35 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   if(ubicacion.duplicado&&!nota){
    omitidas++;continue;
   }
-  if(ubicacion.padre){
+  if(rutasTutor){
+   // Los títulos son pistas, nunca identificadores. Reutilizar también las
+   // cabeceras renombradas y los grupos omitidos en una ruta abreviada.
+   const rama=indice.camino(actual);
+   for(const n of rama){
+    if(partes.length<2)break;
+    const c=categoriaTitulo(partes[0]);
+    if(clave(partes[0])===clave(n.title)||c&&eje(n)===c)partes.shift();
+   }
+   const tema=partes[0];
+   const indicado=contexto.padre&&nodos.get(contexto.padre);
+   const dentro=indicado&&indice.camino(indicado).includes(actual)?indicado:null;
+   const directo=partes.length>1&&(hijo(actual,tema)||indice.exacto(actual,tema,dentro));
+   const c=categoriaTitulo(tema);
+   const mismo=directo||c&&indice.cabecera(actual,c,dentro);
+   if(mismo?.error)throw Error(mismo.error);
+   if(mismo){
+    padre=mismo;partes.shift();
+   }else if(partes.length>1){
+    // No clonar otra sección fuera del alcance seleccionado.
+    if(!centro&&rama.slice(0,-1).some(n=>hijo(n,tema)))throw Error('Elegí la rama de «'+tema+'» para continuar.');
+    if(dentro)padre=dentro;
+    else if(centro&&!c&&sugerida)padre=cabecera(sugerida);
+   }
+   if(!partes.length){omitidas++;continue}
+   // Un nivel sugerido nuevo no justifica duplicar un dato ya anotado.
+   if(!altas.includes(padre)&&existeDebajo(padre,partes.at(-1))&&
+      !partes.slice(0,-1).some(t=>indice.exacto(padre,t))){omitidas++;continue}
+  }else if(ubicacion.padre){
    padre=ubicacion.padre;
   }else if(centro){
    if(tutor){
