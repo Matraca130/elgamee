@@ -20,6 +20,12 @@ export function pistas(docs,palavra,tema,pai){
  }).sort((a,b)=>b.afinidade-a.afinidade||b.score-a.score).slice(0,5);
 }
 
+// Só trechos e referências visíveis podem ser anexados a uma pergunta.
+export function fragmentosChat(docs,tema,pergunta,ramo=''){
+ const consulta=[tema,ramo,pergunta.replace(/\bmorfo\b/giu,'morfología')].join(' ');
+ return buscar(docs,consulta,3).map(r=>r.title+' · pág. '+r.page+'\n'+r.snippet).join('\n\n');
+}
+
 export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,notify}){
  const key='atlas-guia-pdf-1';
  const botoes=[...document.querySelectorAll('[data-guia-pdf]')];

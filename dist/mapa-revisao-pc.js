@@ -49,8 +49,43 @@ function selecionarPergunta({pregunta,contexto,anterior}={}){
     typeof anterior!=='string'||anterior.length>32000)invalido();
  return {pregunta,contexto,anterior};
 }
+// A permissão pertence apenas ao par de janelas e ao canal já confirmado.
+// Nunca gravar o canal, a confirmação ou os dados do usuário no navegador.
+const inatividade=30*60*1000;
+let sessao,ocupado=false;
+export function desconectarPC(){
+ const atual=sessao;
+ if(!atual)return;
+ sessao=null;
+ clearInterval(atual.vigiar);
+ atual.pai.removeEventListener('pagehide',desconectarPC);
+ atual.canal.close();
+ if(!atual.janela.closed)atual.janela.close();
+ atual.pai.dispatchEvent(new Event('atlas-pc'));
+}
+export function modeloPC(){
+ if(sessao&&(sessao.janela.closed||Date.now()>=sessao.ate))desconectarPC();
+ return sessao?.modelo||'';
+}
+function guardarSessao(dados){
+ sessao={...dados,ate:Date.now()+inatividade,vigiar:setInterval(modeloPC,1000)};
+ dados.canal.onmessage=desconectarPC;
+ dados.pai.addEventListener('pagehide',desconectarPC,{once:true});
+ dados.pai.dispatchEvent(new Event('atlas-pc'));
+}
+function retomar(pai){
+ if(!modeloPC()||sessao.pai!==pai)return;
+ const atual=sessao;
+ sessao=null;
+ clearInterval(atual.vigiar);
+ pai.removeEventListener('pagehide',desconectarPC);
+ return atual;
+}
 export async function consultarNoPC({pregunta,contexto='',anterior='',signal,estado,parcial}){
- return usarPC({pedido:selecionarPergunta({pregunta,contexto,anterior}),signal,estado,parcial});
+ if(ocupado)throw Error('Esperá a que termine la consulta en curso.');
+ ocupado=true;
+ try{return await usarPC({pedido:selecionarPergunta({pregunta,contexto,anterior}),signal,estado,parcial})}
+ finally{ocupado=false}
 }
 export async function revisarNoPC(itens,{signal,estado,progresso}){
  return usarPC({lista:selecionar(itens),itens,signal,estado,progresso});
@@ -62,8 +97,10 @@ async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial
  const pai=window;
  if(pai.location.origin!==site||pai.top!==pai)throw Error('Abra o site oficial do Atlas para usar o iniciador.');
  const tipo=pedido?perguntaPC:inicio;
- const janela=pai.open(pc+'/mapa-mental.html?revisaoPC=1'+(pedido?'&consultaPC=1':''),'_blank','popup,width=460,height=470');
+ const anterior=pedido&&retomar(pai);
+ const janela=anterior?.janela||pai.open(pc+'/mapa-mental.html?revisaoPC=1'+(pedido?'&consultaPC=1':''),'_blank','popup,width=460,height=470');
  if(!janela)throw Error('Permita pop-ups para abrir a confirmação no Atlas do computador.');
+ let chave,manter=false;
  let canal,prazo,fechar=true,enviado=false,modelo='',recebido='';
  const espera=new AbortController();
  const cancelar=()=>espera.abort(signal.reason);
@@ -76,19 +113,11 @@ async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial
  signal.addEventListener('abort',cancelar,{once:true});
  pai.addEventListener('pagehide',()=>{encerrar(falhas.cancelada);janela.close()},{signal:espera.signal});
  try{
-  estado('Abrindo o Atlas no computador…');
+  if(!anterior)estado(pedido?'Abriendo Atlas en tu PC…':'Abrindo o Atlas no computador…');
   renovar(10000,indisponivel);
   return await new Promise((resolve,reject)=>{
    espera.signal.addEventListener('abort',()=>reject(espera.signal.reason),{once:true});
-   pai.addEventListener('message',e=>{
-    if(canal||e.origin!==pc||e.source!==janela||!texto(e.data?.nonce,64))return;
-    // O iniciador anterior entende apenas a revisão. Não lhe envie a pergunta.
-    if(pedido&&e.data.tipo===inicio)return encerrar('Feche e reabra o Atlas no computador para atualizar e usar o chat no mapa.');
-    if(e.data.tipo!==tipo)return;
-    const {port1,port2}=new MessageChannel();
-    canal=port1;
-    renovar(35000);
-    canal.onmessage=({data})=>{
+   const receber=({data})=>{
      if(espera.signal.aborted)return;
      try{
       if(data?.falha){
@@ -97,18 +126,22 @@ async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial
       }
       if(!modelo&&texto(data?.modelo,160)){
        modelo=data.modelo;
-       estado(pedido?'Confirme o envio na janela do computador':'Confirme a revisão na janela do computador',modelo);
+       estado(pedido?'Elegí cómo conectar ChatGPT en la ventana local':'Confirme a revisão na janela do computador',modelo);
        renovar(125000);
       }else if(modelo&&!enviado&&texto(data?.confirmou,64)){
+       if(pedido&&data.sesion===true)chave=data.confirmou;
        enviado=true;
        renovar(190000);
-       estado('Aguardando o ChatGPT…',modelo);
+       estado(pedido?'Esperando a ChatGPT…':'Aguardando o ChatGPT…',modelo);
        canal.postMessage(pedido?{confirmou:data.confirmou,pedido}:{confirmou:data.confirmou,itens:lista});
       }else if(enviado&&pedido){
-       if(texto(data?.resposta,limiteResposta))return resolve(data.resposta);
+       if(texto(data?.resposta,limiteResposta)){
+        manter=Boolean(chave);
+        return resolve(data.resposta);
+       }
        if(typeof data?.delta!=='string'||!data.delta||recebido.length+data.delta.length>limiteResposta)invalido();
        renovar(190000);
-       if(!recebido)estado('Recebendo resposta…',modelo);
+       if(!recebido)estado('Recibiendo respuesta…',modelo);
        recebido+=data.delta;
        parcial(recebido,modelo);
       }else if(enviado&&data?.resultados){
@@ -120,15 +153,34 @@ async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial
       }else invalido();
      }catch{encerrar(falhas.dados)}
     };
-    janela.postMessage({tipo,nonce:e.data.nonce,total:pedido?1:lista.length},pc,[port2]);
+   if(anterior){
+    canal=anterior.canal;
+    modelo=anterior.modelo;
+    canal.onmessage=receber;
+    receber({data:{confirmou:anterior.chave,sesion:true}});
+    return;
+   }
+   pai.addEventListener('message',e=>{
+    if(canal||e.origin!==pc||e.source!==janela||!texto(e.data?.nonce,64))return;
+    // O iniciador anterior entende apenas a revisão. Não lhe envie a pergunta.
+    if(pedido&&e.data.tipo===inicio)return encerrar('Feche e reabra o Atlas no computador para atualizar e usar o chat no mapa.');
+    if(e.data.tipo!==tipo)return;
+    const {port1,port2}=new MessageChannel();
+    canal=port1;
+    renovar(35000);
+    canal.onmessage=receber;
+    janela.postMessage({tipo,nonce:e.data.nonce,total:pedido?1:lista.length,sesion:Boolean(pedido)},pc,[port2]);
    },{signal:espera.signal});
   });
  }finally{
   clearInterval(vigiar);clearTimeout(prazo);
   signal.removeEventListener('abort',cancelar);
   espera.abort();
-  canal?.close();
-  if(fechar&&!janela.closed)janela.close();
+  if(manter&&!signal.aborted&&!janela.closed)guardarSessao({pai,janela,modelo,canal,chave});
+  else{
+   canal?.close();
+   if(fechar&&!janela.closed)janela.close();
+  }
  }
 }
 
@@ -149,17 +201,17 @@ export function receberNoPC(){
  const janela=window,pai=janela.opener;
  const pergunta=new URLSearchParams(janela.location.search).get('consultaPC')==='1';
  const protocolo=pergunta?perguntaPC:inicio;
- const titulo=pergunta?'Pergunta ao ChatGPT':'Revisão com ChatGPT';
+ const titulo=pergunta?'ChatGPT en el mapa':'Revisão com ChatGPT';
  const css=document.createElement('link');
  css.rel='stylesheet';css.href='./mapa-revisao-pc.css';
  document.head.append(css);
  document.title=titulo+' · Atlas Viral';
  document.body.className='pc-revisao';
  const box=document.createElement('section');
- box.innerHTML='<small>Atlas Viral · Computador</small><h1>'+titulo+'</h1><strong></strong><p role="status"></p><button class="primary" hidden>Confirmar revisão</button><button>Cancelar</button>';
+ box.innerHTML='<small>Atlas Viral · Computador</small><h1>'+titulo+'</h1><strong></strong><p role="status"></p><button class="primary" hidden>Conectar esta pestaña</button><button class="primary" hidden>Confirmar revisão</button><button>Cancelar</button>';
  document.body.replaceChildren(box);
- const [confirmar,cancelar]=box.querySelectorAll('button');
- if(pergunta)confirmar.textContent='Enviar pergunta';
+ const [conectar,confirmar,cancelar]=box.querySelectorAll('button');
+ if(pergunta)confirmar.textContent='Enviar solo esta vez';
  const status=box.querySelector('p');
  const informar=valor=>{status.textContent=valor};
  informar('Conectando ao mapa do site…');
@@ -174,6 +226,7 @@ export function receberNoPC(){
   clearTimeout(prazo);
   if(motivo)canal?.postMessage({falha:motivo});
   controle.abort();canal?.close();confirmar.hidden=true;
+  if(conectar)conectar.hidden=true;
   cancelar.textContent='Fechar';
   if(motivo)informar(falhas[motivo]);
   if(motivo==='conta'){
@@ -206,25 +259,48 @@ export function receberNoPC(){
   box.querySelector('strong').textContent=modelo;
   informar(pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
    'Enviar '+total+(total===1?' item':' itens')+' do site oficial ao ChatGPT? Só os textos e os caminhos dos tópicos serão enviados. Esta revisão usa o limite do seu plano. Cada correção ainda exige seu OK no mapa.');
+  let continua=false;
+  if(pergunta&&e.data.sesion===true&&conectar){
+   informar('Cada envío usa tu plan e incluye la pregunta, los apuntes elegidos y el último intercambio. Conectá esta pestaña para seguir sin confirmar hasta cerrar la ventana o pasar 30 minutos sin actividad.');
+   confirmar.className='';
+   conectar.hidden=false;
+   conectar.onclick=()=>{
+    if(signal.aborted||confirmar.hidden)return;
+    continua=true;
+    confirmar.onclick();
+   };
+  }
   canal.postMessage({modelo});
   prazo=setTimeout(()=>sair('cancelada'),120000);
   confirmar.hidden=false;
   confirmar.onclick=()=>{
    if(signal.aborted||confirmar.hidden)return;
    confirmar.hidden=true;
+   if(conectar)conectar.hidden=true;
+   if(continua){
+    cancelar.textContent='Desconectar';
+    pai.focus?.();
+   }
    clearTimeout(prazo);
    prazo=setTimeout(()=>sair('demora'),10000);
    informar('Recebendo os textos do mapa…');
    const confirmou=crypto.randomUUID();
-   canal.onmessage=async({data})=>{
+   let ate=Infinity;
+   const receber=async({data})=>{
     canal.onmessage=recusar;
     clearTimeout(prazo);
+    if(signal.aborted||Date.now()>=ate)return sair('cancelada');
     if(data?.confirmou!==confirmou)return sair('dados');
     try{
      if(pergunta){
-      informar('Aguardando o ChatGPT…');
+      informar('Esperando a ChatGPT…');
       await responderPergunta(plano,data.pedido,signal,canal);
-      return sair();
+      if(!continua||signal.aborted)return sair();
+      informar('Conectado. Volvé al mapa y dejá abierta esta ventana. Podés desconectarte acá o desde el mapa.');
+      ate=Date.now()+inatividade;
+      prazo=setTimeout(()=>{sair('cancelada');janela.close()},inatividade);
+      canal.onmessage=receber;
+      return;
      }
      if(!Array.isArray(data.itens)||data.itens.length!==total)return sair('dados');
      let feitos=0,ultimo=0;
@@ -240,7 +316,8 @@ export function receberNoPC(){
      informar('Confira as avaliações no mapa do site.');sair();
     }catch(erro){sair(limitePlano(erro)?'limite':erro.name==='TimeoutError'?'demora':'consulta')}
    };
-   canal.postMessage({confirmou});
+   canal.onmessage=receber;
+   canal.postMessage({confirmou,sesion:continua});
   };
  },{signal});
  pai.postMessage({tipo:protocolo,nonce},site);

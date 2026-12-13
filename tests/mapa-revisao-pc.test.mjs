@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {setImmediate as turno} from 'node:timers/promises';
-import {receberNoPC,revisarNoPC,consultarNoPC} from '../dist/mapa-revisao-pc.js';
+import {receberNoPC,revisarNoPC,consultarNoPC,modeloPC,desconectarPC} from '../dist/mapa-revisao-pc.js';
 
 const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
 const pc='http://127.0.0.1:47831';
@@ -17,8 +17,8 @@ const janela=origin=>{
  return w;
 };
 function montar(t,{conta=true,chat=false}={}){
- const pai=janela(site),filha=janela(pc),ok={hidden:true},cancelar={},p={},strong={};
- const box={querySelectorAll:()=>[ok,cancelar],querySelector:s=>s==='p'?p:strong};
+ const pai=janela(site),filha=janela(pc),ok={hidden:true},cancelar={},conectar={hidden:true},p={},strong={};
+ const box={querySelectorAll:()=>[conectar,ok,cancelar],querySelector:s=>s==='p'?p:strong};
  const controle=new AbortController(),mensagens=[],consultas=[],estados=[],contador=[];
  const doc={querySelector:()=>true,createElement:s=>s==='section'?box:{},head:{append(){}},body:{replaceChildren(){}}};
  const abriu=Promise.withResolvers();
@@ -49,7 +49,7 @@ function montar(t,{conta=true,chat=false}={}){
   const texto=JSON.stringify({resultados:[{id:'1',estado:'erro',motivo:'A soma é quatro.',trocas:[{de:'3',para:'4'}]}]});
   return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
  });
- return {pai,filha,ok,cancelar,strong,controle,mensagens,consultas,estados,contador,pedido,abriu:abriu.promise,
+ return {pai,filha,ok,cancelar,conectar,strong,controle,mensagens,consultas,estados,contador,pedido,abriu:abriu.promise,
   abrir:()=>{globalThis.window=filha;receberNoPC()}};
 }
 
@@ -58,7 +58,7 @@ test('a pergunta volta em partes ao mapa e só sai após a autorização no comp
  app.abrir();await app.abriu;
  assert.equal(app.mensagens[0].tipo,'atlas-consulta-pc-1');
  assert.doesNotMatch(JSON.stringify(app.mensagens),/2\+2|privada|anterior|cuenta|token/);
- assert.equal(app.ok.textContent,'Enviar pergunta');
+ assert.equal(app.ok.textContent,'Enviar solo esta vez');
  assert.equal(app.consultas.length,0);
  app.ok.onclick();app.ok.onclick();
  assert.equal(await resposta,'São 4.');
@@ -217,4 +217,45 @@ test('um segundo lote enviado pelo site interrompe o canal e não reutiliza a au
  await fechado;
  assert.equal(sinal.aborted,true);
  assert.deepEqual(app.consultas,['/plan/responder']);
+});
+
+test('só a aba autorizada reutiliza o canal de perguntas, sem novo pop-up',{timeout:3000},async t=>{
+ const app=montar(t,{chat:true}),resposta=app.pedido();
+ t.after(desconectarPC);
+ app.abrir();await app.abriu;
+ assert.equal(app.conectar.hidden,false);
+ assert.equal(app.consultas.length,0);
+ app.conectar.onclick();
+ assert.equal(await resposta,'São 4.');
+ assert.equal(modeloPC(),'gpt-teste');
+ globalThis.window=app.pai;
+ app.pai.open=()=>assert.fail('segunda janela');
+ const outra=consultarNoPC({pregunta:'Outra?',signal:app.controle.signal});
+ await assert.rejects(app.pedido(),/curso/);
+ assert.equal(await outra,'São 4.');
+ assert.equal(app.consultas.length,2);
+ assert.equal(app.consultas[1].contexto,'');
+ assert.equal(app.consultas[1].anterior,'');
+ assert.equal(app.consultas[1].pregunta,'Outra?');
+ assert.equal(app.mensagens.length,2);
+ desconectarPC();
+ assert.equal(modeloPC(),'');
+ assert.ok(app.filha.closed);
+});
+
+test('a sessão expira por inatividade ou ao sair do site',{timeout:3000},async t=>{
+ for(const expirar of [true,false]){
+  const app=montar(t,{chat:true}),resposta=app.pedido();
+  app.abrir();await app.abriu;app.conectar.onclick();
+  await resposta;
+  assert.equal(modeloPC(),'gpt-teste');
+  if(expirar){
+   const agora=Date.now();
+   const relogio=t.mock.method(Date,'now',()=>agora+1800001);
+   assert.equal(modeloPC(),'');
+   relogio.mock.restore();
+  }else app.pai.dispatchEvent(new Event('pagehide'));
+  assert.equal(modeloPC(),'');
+  assert.ok(app.filha.closed);
+ }
 });
