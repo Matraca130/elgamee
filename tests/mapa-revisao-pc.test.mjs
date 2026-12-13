@@ -286,3 +286,33 @@ test('o Tutor tem autorização própria, aceita várias perguntas e cancela tur
  assert.ok(a.filha.closed);
  await assert.rejects(responder({...dados,signal:new AbortController().signal}));
 });
+
+test('o ChatGPT já conectado aceita o tutor na mesma sessão, transmite a explicação e preserva o chat',{timeout:4500},async t=>{
+ const {tutorVinculadoPC}=await import('../dist/mapa-revisao-pc.js');
+ const app=montar(t,{chat:true});
+ const consulta=app.pedido();
+ app.abrir();await app.abriu;
+ app.conectar.onclick();
+ await consulta;
+ globalThis.window=app.pai;
+ app.pai.open=()=>assert.fail('segunda janela');
+ assert.equal(modeloPC(),'gpt-teste');
+ const sessao=new AbortController(),pronto=Promise.withResolvers();
+ const ativo=tutorVinculadoPC({signal:sessao.signal,pronto:pronto.resolve});
+ const responder=await pronto.promise;
+ const parciais=[];
+ const dados={acao:'explicar',contexto:JSON.stringify({dialogo:[['Você','ayudar a la entrada'],['Você','qual seria n lembro']]}),
+  signal:AbortSignal.timeout(1500),parcial:s=>parciais.push(s)};
+ assert.equal(await responder(dados),'São 4.');
+ assert.deepEqual(parciais,['São ','São 4.']);
+ const envio=app.consultas.at(-1);
+ assert.match(envio.pregunta,/respuesta directa/);
+ assert.equal(envio.contexto,dados.contexto);
+ assert.equal(envio.model,'gpt-teste');
+ sessao.abort();
+ await assert.rejects(ativo,{name:'AbortError'});
+ assert.equal(modeloPC(),'gpt-teste');
+ assert.equal(await consultarNoPC({pregunta:'Última',signal:app.controle.signal}),'São 4.');
+ assert.equal(app.consultas.at(-1).pregunta,'Última');
+ desconectarPC();
+});
