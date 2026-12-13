@@ -16,7 +16,9 @@ test('cada comando existe no mapa, sem duplicatas na interface de escolha',async
 });
 test('preserva a barra compacta e deixa os perfis independentes',()=>{
  const e=inicial(),p=atual(e);
- assert.deepEqual(p.ocultos,['list','new','effects','full']);
+ assert.deepEqual(ferramentas.map(([k])=>k).filter(k=>!p.ocultos.includes(k)),['select','multi','add','claves','tramo']);
+ for(const id of ['mini','list','new','effects','full','keywords','rapida','revisar-sessao'])assert.ok(p.ocultos.includes(id));
+ for(const id of ['backup','clock','memory','menu','atalhos','tabs','search','focus','undo'])assert.ok(!p.ocultos.includes(id));
  mostrar(p,['add'],false);e.perfis.padrao=p;
  e.ativo='criacao';assert.ok(!atual(e).ocultos.includes('add'));
  e.ativo='estudo';assert.ok(!atual(e).ocultos.includes('memory'));

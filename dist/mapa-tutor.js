@@ -1,5 +1,5 @@
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js';
+import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=compacto-1';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -7,7 +7,7 @@ import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {tutorNoPC,tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
 import {prioridadesTutor} from './mapa-tutor-prioridade.js';
-import {observarNos} from './mapa-tutor-presenca.js';
+import {observarNos} from './mapa-tutor-presenca.js?v=compacto-1';
 import {querExplicacao} from './mapa-tutor-resposta.js';
 import {comPrazo} from './mapa-revisao-estado.js';
 import {tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
@@ -24,24 +24,24 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    <span></span><button class="tu-seguinte" aria-label="Próximo ponto">›</button>
   </div>
   <div class="tu-linha">
-   <button class="tu-resumo" aria-expanded="false" aria-controls="tu-acoes">${icon('spark')}<span aria-live="polite" dir="auto"></span></button>
+   <button class="tu-resumo" aria-expanded="false" aria-controls="tu-opcoes">${icon('spark')}<span aria-live="polite" dir="auto"></span></button>
    <button class="tu-mini" aria-label="Recolher pergunta" title="Recolher pergunta">${icon('close')}</button>
   </div>
-  <div id="tu-acoes" hidden>
-   <button class="tu-novo" aria-label="Responder com um novo nó" title="Escrever uma resposta no ramo · Enter salva o nó">${icon('plus')}Nó</button>
-   <button class="tu-apontar" title="Responder apontando para um nó existente" aria-pressed="false">Apontar</button>
-   <button class="tu-pista">Pista</button>
-   <button class="tu-mais" aria-label="Mais opções do tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Outra questão, fontes, fixar e IA">${icon('more')}</button>
-  </div>
-  <div class="tu-reagir" hidden>
+  <div id="tu-acoes">
    <button class="tu-responder" title="Escrever sem criar um nó">Responder</button>
    <button class="tu-explicar" title="Pedir ao ChatGPT uma explicação direta">Não lembro</button>
+   <button class="tu-mais" aria-label="Mais opções do tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Pista, resposta no mapa, fontes e outras opções">${icon('more')}</button>
   </div>
   <form class="tu-tentativa" hidden>
    <input aria-label="Responder sem criar nó" autocomplete="off" maxlength="650" placeholder="Resposta ou dúvida…" required>
    <button type="submit" aria-label="Enviar ao ChatGPT">↑</button>
   </form>
   <div id="tu-opcoes" hidden>
+   <div class="tu-atalhos tu-alternativas">
+    <button class="tu-novo" aria-label="Responder com um novo nó" title="Escrever uma resposta no ramo · Enter salva o nó">${icon('plus')}Nó</button>
+    <button class="tu-apontar" title="Responder apontando para um nó existente" aria-pressed="false">Apontar</button>
+    <button class="tu-pista">Pista</button>
+   </div>
    <div class="tu-atalhos">
     <button class="tu-outra">${icon('cycle')}Outra</button>
     <button class="tu-fixar" aria-haspopup="dialog">${icon('plus')}Fixar no mapa</button>
@@ -66,7 +66,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  let ativo=false,anterior,turno,aguarda,pedido,timer,quadro,plano,sessao;
  let roteiro=[],indice=-1,problema='',modelo='',autorizado=false,viaDireta=false;
  let temaManual='',recolhido=false,fixando=false,versao=0,observador;
- let apontando=false,forcado=false,aberto=false,manual=false,fecho,foco,esperaNo,anteriorEl,aguardaSelecao;
+ let apontando=false,forcado=false,aberto=false,alturaBalao=112,foco,esperaNo,anteriorEl,aguardaSelecao;
  const marcacao=(alvo)=>{
   if(anteriorEl===alvo)return;
   anteriorEl?.classList.remove('tu-alvo');
@@ -76,9 +76,10 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  const usadas=new Set();
  const valido=t=>ativo&&t&&turno===t&&page().id===t.pagina&&page().nodes.some(n=>n.id===t.no.id&&n.title===t.titulo);
  const presenca=observarNos({board,botao:$('#tu-chamar'),automatico:()=>hover.checked,
-  livre:()=>ativo&&permitido()&&menu.hidden&&editor.hidden&&!apontando&&!esperaNo&&el('tentativa').hidden,
+  livre:()=>ativo&&permitido()&&menu.hidden&&editor.hidden&&!apontando&&!esperaNo&&el('tentativa').hidden&&!$('.ma-menu:not([hidden])'),
   chamar(id,agora){
    if(!ativo||!page().nodes.some(n=>n.id===id))return;
+   presenca.limpar();
    if(turno?.no.id===id){
     recolhido=false;forcado=true;posicionar();
     if(agora&&!pedido)perguntar(turno.pendenteIA||'inicio',true);
@@ -112,14 +113,14 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  function limpar(){
   clearTimeout(timer);aguarda?.abort();aguarda=null;pararPedido();
   versao++;turno=null;caixa.hidden=true;fio.style.display='none';
-  clearTimeout(fecho);clearTimeout(foco);marcacao(null);
-  esperaNo=null;aguardaSelecao=null;apontando=false;forcado=false;aberto=false;manual=false;
+  clearTimeout(foco);marcacao(null);
+  esperaNo=null;aguardaSelecao=null;apontando=false;forcado=false;aberto=false;
   board.classList.remove('tu-apontando');
   el('apontar').setAttribute('aria-pressed','false');
   el('apontar').textContent='Apontar';
   el('resumo').setAttribute('aria-expanded','false');
   el('mais').setAttribute('aria-expanded','false');
-  painel.hidden=opcoes.hidden=fonte.hidden=el('reagir').hidden=el('tentativa').hidden=el('roteiro').hidden=true;
+  painel.hidden=false;opcoes.hidden=fonte.hidden=el('tentativa').hidden=el('roteiro').hidden=true;
   campo.value='';
   caixa.classList.remove('tu-sinal','tu-escolha','tu-retorno');
   texto.textContent='';
@@ -128,7 +129,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   fonte.querySelector('a').removeAttribute('href');
  }
  function exibirMenu(sim){
-  menu.hidden=!sim;ajustes.setAttribute('aria-expanded',String(sim));
+  menu.hidden=!sim;ajustes.setAttribute('aria-expanded',String(sim));posicionar();
   if(!sim)return;
   presenca.limpar();
   const a=ajustes.getBoundingClientRect(),b=board.getBoundingClientRect();
@@ -153,27 +154,24 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   t.exibido=s;t.rotulo=rotulo;texto.scrollTop=0;
   if(rotulo==='Pergunta')t.perguntaVisivel=s;
   if(!apontando)texto.textContent=rotulo==='ChatGPT'?s:resumoNo(s);
-  el('resumo').title=rotulo+' · '+t.titulo+' · Toque para interagir';
+  el('resumo').title=rotulo+' · '+t.titulo+' · Mais opções';
   el('voltar').hidden=!t.perguntaVisivel||s===t.perguntaVisivel;
   el('inteira').hidden=texto.textContent===s&&t.pergunta===s;
   el('inteira').textContent=texto.textContent!==s?'Ler por inteiro':t.lacuna?'Ver lacuna no trecho':'Ver enunciado';
   caixa.classList.toggle('tu-retorno',rotulo!=='Pergunta');
   posicionar();
  }
- function opcoesVisiveis(sim){
-  opcoes.hidden=!sim;fonte.hidden=true;
-  el('mais').setAttribute('aria-expanded',String(sim));
-  posicionar();
- }
- function acoes(sim,fixo=false){
-  if(apontando)return;
-  clearTimeout(fecho);
-  aberto=sim;manual=fixo&&sim;
-  painel.hidden=!sim;
-  el('reagir').hidden=!sim||!el('tentativa').hidden;
-  if(!sim)el('tentativa').hidden=true;
-  if(!sim){forcado=false;opcoesVisiveis(false)}
-  el('resumo').setAttribute('aria-expanded',String(sim));
+ // A pergunta e as duas respostas ficam estáveis sob o ponteiro. Só um
+ // gesto explícito abre a escrita, as opções ou o trecho de uma fonte.
+ function mostrarPainel(qual=''){
+  aberto=!!qual;
+  const mais=qual==='opcoes';
+  painel.hidden=apontando||qual==='tentativa';
+  opcoes.hidden=!mais&&!apontando;
+  fonte.hidden=qual!=='fonte';
+  el('tentativa').hidden=qual!=='tentativa';
+  for(const nome of ['mais','resumo'])el(nome).setAttribute('aria-expanded',String(mais));
+  caixa.scrollTop=0;
   posicionar();
  }
  function apontar(sim){
@@ -184,8 +182,8 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   el('apontar').setAttribute('aria-pressed',String(sim));
   el('apontar').textContent=sim?'Cancelar':'Apontar';
   texto.textContent=sim?'Qual nó responde? Toque nele.':turno.rotulo==='ChatGPT'?turno.exibido:resumoNo(turno.exibido);
-  if(sim){pararPedido();mostrarMotor();manual=true;opcoesVisiveis(false)}
-  else acoes(false);
+  if(sim){pararPedido();mostrarMotor()}
+  mostrarPainel();
  }
  function recolher(){
   pararPedido();mostrarMotor();apontar(false);recolhido=true;forcado=false;
@@ -210,10 +208,10 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    if(!ativo||caixa.hidden||!turno)return;
    const {graph,view,frame}=vista(),w=Math.min(frame.w,board.clientWidth),h=board.clientHeight;
    const ancora=graph.map.get(turno.ancora||turno.no.id),area=board.getBoundingClientRect();
-   const topo=Math.max(7,frame.top),fim=Math.max(topo+44,h-Math.min(frame.bottom,Math.round(h*.19)));
+   const topo=Math.max(7,frame.top),fim=Math.min(h-7,Math.max(topo+44,h-frame.bottom));
    const local=r=>({left:r.left-area.left,top:r.top-area.top,right:r.right-area.left,bottom:r.bottom-area.top});
    const a=ancora?.el?.isConnected?local(ancora.el.getBoundingClientRect()):null;
-   const liberado=permitido();
+   const liberado=permitido()&&menu.hidden;
    if(!liberado&&apontando)apontar(false);
    const visivel=a&&a.left<w&&a.right>0&&a.top<fim&&a.bottom>topo&&liberado&&!board.classList.contains('dragging');
    marcacao(visivel?ancora.el:null);
@@ -222,31 +220,31 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    const outros=[];
    for(const q of graph.visible){
     const b=q.box;if(!b||q===ancora)continue;
-    outros.push({left:view.x+b.l*view.z-7,right:view.x+b.r*view.z+7,top:view.y+b.t*view.z-7,bottom:view.y+b.b*view.z+7});
+    const r={left:view.x+b.l*view.z-7,right:view.x+b.r*view.z+7,top:view.y+b.t*view.z-7,bottom:view.y+b.b*view.z+7};
+    if(r.left<w&&r.right>0&&r.top<fim&&r.bottom>topo)outros.push(r);
    }
-   for(const item of [editor,$('#selection'),$('#atajos-nodo'),$('#mini'),$('#ba-botao'),$('#pl-nuevo'),$('#guia-pdf'),$('#teclas-nodo')]){
+   const controles=[];
+   for(const item of [editor,ancora.el.querySelector('.wire-shortcut'),$('#selection'),$('#atajos-nodo'),$('#mini'),$('#ba-botao'),$('#pl-nuevo'),$('#guia-pdf'),$('#teclas-nodo'),$('.shelf.tools'),$('.shelf.zoom'),$('#aviso-cruce'),$('#pages')]){
     if(!item||item.hidden||!item.offsetHeight)continue;
-    const r=local(item.getBoundingClientRect());outros.push(r,r,r);
+    const r=local(item.getBoundingClientRect());
+    if(r.bottom>topo&&r.top<fim)controles.push(r);
    }
    const centro={left:w*.40,right:w*.60,top:frame.cy-84,bottom:frame.cy+84};
-   const limites={left:7,right:w-7,top:topo,bottom:fim,centro};
+   const limites={left:7,right:w-7,top:topo,bottom:fim,centro,controles};
    const sinal=!apontando&&(recolhido||(!editor.hidden&&(editor.value.trim()||w<670)&&!aberto&&!esperaNo));
    const alvo={left:a.left-6,right:a.right+6,top:a.top-13,bottom:a.bottom+7};
-   // Meça a versão aberta só se preciso. O botão de retorno nunca se solta
-   // da palavra, mesmo com um mapa muito cheio ou no modo de edição.
-   const media=matchMedia('(pointer:coarse)').matches;
+   // A altura rolável inclui as opções quando abertas. Não usamos a
+   // altura já limitada na rodada anterior, pois o mapa pode ter se movido.
    const base=Math.min(226,w-14);
-   const natural=caixa.classList.contains('tu-sinal')?76:caixa.offsetHeight;
-   const altura=Math.max(38,Math.min(natural+(!aberto&&!sinal?(media?86:72):0),fim-topo));
+   if(!caixa.classList.contains('tu-sinal'))alturaBalao=caixa.scrollHeight+2;
+   const altura=Math.min(alturaBalao,fim-topo);
    const pos=posicaoTutor(alvo,sinal?32:base,sinal?32:altura,limites,outros,aberto||forcado||apontando);
    const mini=!!(sinal||pos.compacto);
    caixa.classList.toggle('tu-sinal',mini);
    if(mini)el('resumo').setAttribute('aria-label','Ver pergunta sobre '+turno.titulo);
    else el('resumo').removeAttribute('aria-label');
-   caixa.style.maxHeight=(fim-topo)+'px';
-   // Desconte a reserva dos botões quando a caixa ficar acima do nó.
-   // Ao expandir, a borda junto à palavra continua ao alcance do ponteiro.
-   if(!mini&&!aberto&&pos.top+altura<=alvo.top)pos.top+=Math.max(0,altura-caixa.offsetHeight);
+   caixa.style.maxHeight=(pos.altura||fim-topo)+'px';
+   caixa.style.maxWidth=base+'px';
    caixa.style.left=pos.left+'px';caixa.style.top=pos.top+'px';
    desenharFio(a,pos.left,pos.top,caixa.offsetWidth,caixa.offsetHeight);
   });
@@ -262,7 +260,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!ativo||fixando||esperaNo||!el('tentativa').hidden)return;
   clearTimeout(foco);aguardaSelecao=null;
   if(apontando&&apontou(page().nodes.find(o=>o.id===id)))return;
-  if(!id){if(turno)acoes(false);return}
+  if(!id){if(turno){forcado=false;mostrarPainel()}return}
   if(id===turno?.no.id){recolhido=false;posicionar();return}
   const p=page().id;
   const escolher=()=>{
@@ -292,8 +290,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const t=turno;if(!valido(t))return;
   const valor=tentativa.trim().slice(0,650);
   if(!valor)return;
-  campo.value='';el('tentativa').hidden=true;
-  opcoesVisiveis(false);acoes(false);forcado=true;recolhido=false;
+  campo.value='';forcado=true;recolhido=false;mostrarPainel();
   t.falas.push({de:'Você',texto:valor});t.respondido=true;
   perguntar(explicar||querExplicacao(valor)?'explicar':'resposta',true);
  }
@@ -544,13 +541,13 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!valido(turno)||!permitido())return;
   if(apontando)apontar(false);
   const pai=turno.no;
-  pararPedido();mostrarMotor();acoes(false);esperaNo=pai.id;forcado=false;
+  pararPedido();mostrarMotor();mostrarPainel();esperaNo=pai.id;forcado=false;
   escrever(pai);
  };
  el('apontar').onclick=()=>{if(valido(turno))apontar(!apontando)};
  el('pista').onclick=()=>{
   if(!valido(turno))return;
-  acoes(true,true);opcoesVisiveis(false);
+  forcado=true;mostrarPainel();
   if(turno.pistas>=2){turno.pistas=0;responderTexto('Pode explicar?',true)}
   else{turno.pistas++;perguntar('pista',true)}
   el('pista').textContent=turno.pistas>=2?'Explicar':turno.pistas?'Pista 2':'Pista';
@@ -559,8 +556,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  el('seguinte').onclick=()=>navegar(1);
  el('responder').onclick=()=>{
   if(!valido(turno))return;
-  acoes(true,true);opcoesVisiveis(false);presenca.limpar();
-  el('reagir').hidden=true;el('tentativa').hidden=false;
+  mostrarPainel('tentativa');presenca.limpar();
   campo.focus({preventScroll:true});posicionar();
  };
  el('tentativa').onsubmit=e=>{e.preventDefault();responderTexto(campo.value)};
@@ -573,8 +569,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  el('origem').onclick=()=>{if(valido(turno))turno.q?abrirBanco(turno.tema,'',turno.q.id):agendar(turno.no.id)};
  el('tema').onclick=assunto;
  function detalhe(titulo,conteudo,link){
-  opcoesVisiveis(false);
-  fonte.hidden=false;
+  mostrarPainel('fonte');
   fonte.querySelector('strong').textContent=titulo;
   fonte.querySelector('p').textContent=conteudo;
   const a=fonte.querySelector('a');a.hidden=!link;
@@ -589,7 +584,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  };
  el('voltar').onclick=()=>{
   if(!valido(turno)||!turno.perguntaVisivel)return;
-  opcoesVisiveis(false);escreverBalao(turno,turno.perguntaVisivel);
+  mostrarPainel();escreverBalao(turno,turno.perguntaVisivel);
  };
  el('inteira').onclick=()=>{
   if(!valido(turno))return;
@@ -618,30 +613,22 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!document.hidden&&valido(turno)&&!turno.buscando&&turno.pendenteIA&&plano&&!pedido&&!recolhido&&!problema)perguntar(turno.pendenteIA);
  });
  el('fixar').onclick=guardar;
- el('mais').onclick=()=>{acoes(true,true);opcoesVisiveis(opcoes.hidden)};
- el('resumo').onclick=()=>{
+ el('mais').onclick=el('resumo').onclick=()=>{
   if(apontando){apontar(false);return}
-  if(manual){acoes(false);return}
-  forcado=true;recolhido=false;acoes(true,true);
+  const mini=caixa.classList.contains('tu-sinal');
+  forcado=true;recolhido=false;
+  mostrarPainel(!mini&&opcoes.hidden?'opcoes':'');
  };
  el('mini').onclick=recolher;
- caixa.onpointerenter=e=>{
-  clearTimeout(fecho);
-  if(e.pointerType==='mouse'&&!aberto&&!caixa.classList.contains('tu-sinal')&&editor.hidden)acoes(true);
- };
- caixa.onpointerleave=()=>{
-  if(!manual&&!apontando&&!caixa.contains(document.activeElement))fecho=setTimeout(()=>acoes(false),230);
- };
- caixa.addEventListener('focusout',e=>{
-  if(!caixa.contains(e.relatedTarget)&&!apontando&&!manual)acoes(false);
- });
  caixa.onkeydown=e=>{
   e.stopPropagation();
   if(e.key==='Escape'){
    e.preventDefault();
    if(!el('tentativa').hidden){
-    campo.value='';el('tentativa').hidden=true;acoes(true,true);el('responder').focus();
-   }else if(apontando)apontar(false);else recolher();
+    campo.value='';mostrarPainel();el('responder').focus();
+   }else if(apontando)apontar(false);
+   else if(aberto){mostrarPainel();el('mais').focus()}
+   else recolher();
   }
  };
  document.addEventListener('keydown',e=>{
@@ -649,7 +636,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    e.preventDefault();e.stopPropagation();apontar(false);board.focus({preventScroll:true});
   }
  },true);
- board.addEventListener('pointerdown',()=>{if(ativo&&turno&&!apontando){forcado=false;acoes(false)}});
+ board.addEventListener('pointerdown',()=>{if(ativo&&turno&&!apontando){forcado=false;mostrarPainel()}});
  botao.onclick=()=>ligar(!ativo,true);
  botao.onkeydown=e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation()};
  $('#source-choice').addEventListener('change',atualizarFontes);

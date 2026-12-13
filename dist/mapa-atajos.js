@@ -159,6 +159,8 @@ export function atajosDelMapa({board,barra,page,contexto,crear,seleccionar,obsta
  }
  function esperar(el){
   if(barra.contains(doc.activeElement))return;
+  // La banda de selección y el Tutor ya ofrecen acciones. Shift+F10 sigue disponible.
+  if(!board.matches?.('.multi,.tr-activo')&&(el.classList.contains('selected')||doc.querySelector?.('#tutor-toggle[aria-pressed=true],.ma-menu:not([hidden])')))return ocultar();
   clearTimeout(salida);
   if(el===origen){clearTimeout(entrada);anterior=null;return}
   if(el===anterior)return;

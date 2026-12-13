@@ -70,20 +70,41 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
  const lado=x<(area.left+area.right)/2?-1:1;
  const clamp=(v,a,b)=>Math.min(Math.max(v,a),Math.max(a,b));
  const largura=area.right-area.left,altura=area.bottom-area.top;
+ const controles=area.controles||[];
+ const limites=[alvo,...controles].sort((a,b)=>a.top-b.top);
  function avaliar(l,a,livre){
   const candidatos=[];
   function incluir(px,py,preferencia){
-   const left=clamp(px,area.left,area.right-l),top=clamp(py,area.top,area.bottom-a);
-   const inter=r=>Math.max(0,Math.min(left+l,r.right)-Math.max(left,r.left))*
-    Math.max(0,Math.min(top+a,r.bottom)-Math.max(top,r.top));
-   const ancora=inter(alvo);
-   const dist=Math.hypot(Math.max(0,alvo.left-left-l,left-alvo.right),Math.max(0,alvo.top-top-a,top-alvo.bottom));
-   if(dist>70)return;
-   const centro=inter(area.centro||{left:0,right:0,top:0,bottom:0});
-   const corta=outros.reduce((s,r)=>s+inter(r),0);
-   if(livre&&(ancora||centro||corta||l>largura||a>altura))return;
-   const custo=ancora*80+centro*16+corta*5+preferencia+Math.abs(px-left)+Math.abs(py-top);
-   candidatos.push({left,top,custo});
+   const left=clamp(px,area.left,area.right-l);
+   function testar(top,tam){
+    const dist=Math.hypot(Math.max(0,alvo.left-left-l,left-alvo.right),Math.max(0,alvo.top-top-tam,top-alvo.bottom));
+    if(dist>70)return;
+    const inter=r=>Math.max(0,Math.min(left+l,r.right)-Math.max(left,r.left))*
+     Math.max(0,Math.min(top+tam,r.bottom)-Math.max(top,r.top));
+    const ancora=inter(alvo),barra=controles.reduce((s,r)=>s+inter(r),0);
+    const centro=area.centro?inter(area.centro):0;
+    if(livre&&(ancora||barra||centro||l>largura||a>altura))return;
+    const corta=outros.reduce((s,r)=>s+inter(r),0);
+    if(livre&&corta)return;
+    const custo=centro*16+corta*5+preferencia+Math.abs(px-left)+Math.abs(py-top);
+    candidatos.push({left,top,tam,custo,ancora,barra});
+    return ancora||barra;
+   }
+   const bloqueado=testar(clamp(py,area.top,area.bottom-a),a);
+   if(!bloqueado||!forcar)return;
+   // No celular ou ao abrir as fontes, use rolagem dentro do espaço
+   // entre o nó e as barras em vez de cobrir os comandos de edição.
+   let inicio=area.top;
+   function faixa(fim){
+    const tam=Math.min(a,Math.floor(fim-inicio));
+    if(tam>=Math.min(68,a))testar(clamp(py,inicio,fim-tam),tam);
+   }
+   for(const r of limites){
+    if(r.right<=left||r.left>=left+l)continue;
+    faixa(Math.min(area.bottom,r.top-4));
+    inicio=Math.max(inicio,r.bottom+4);
+   }
+   faixa(area.bottom);
   }
   const espaco=l<=40?9:18;
   for(const dir of [lado,-lado]){
@@ -102,12 +123,12 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
     incluir(x-l/2+desloc,dir>0?alvo.bottom+espaco:alvo.top-espaco-a,25+Math.abs(desloc)/4+(dir>0?0:12));
    }
   }
-  candidatos.sort((a,b)=>a.custo-b.custo);
+  candidatos.sort((a,b)=>a.ancora-b.ancora||a.barra-b.barra||b.tam-a.tam||a.custo-b.custo);
   return candidatos[0];
  }
  const lugar=avaliar(w,h,true);
  if(lugar)return {left:lugar.left,top:lugar.top};
  const compacto=!forcar&&w>40;
  const p=compacto?avaliar(32,32,true)||avaliar(32,32,false):avaliar(w,h,false);
- return {left:p?.left??area.left,top:p?.top??area.top,compacto};
+ return {left:p?.left??area.left,top:p?.top??area.top,compacto,...(!compacto&&p?.tam<h?{altura:p.tam}:{})};
 }

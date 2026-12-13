@@ -185,6 +185,32 @@ test('balões nas duas laterais respeitam o editor e a zona central. Sem espaço
  assert.ok(sinal.compacto&&!sobrepoe(sinal,alvo,32,32));
  assert.ok(!posicaoTutor(alvo,226,90,pequena,[],true).compacto);
 });
+test('a pergunta e as opções do tutor respeitam o nó, a seleção e o zoom em telas baixas e estreitas',()=>{
+ const casos=[
+  {
+   alvo:{left:787,right:947,top:149,bottom:204},
+   area:{left:7,right:1204,top:66,bottom:385,controles:[
+    {left:168,right:1040,top:329,bottom:399},{left:1053,right:1205,top:328,bottom:399}]}
+  },
+  {
+   alvo:{left:113,right:248,top:289,bottom:352},
+   area:{left:7,right:368,top:64,bottom:614,controles:[
+    {left:8,right:251,top:531,bottom:602},{left:263,right:368,top:524,bottom:596}]}
+  }
+ ];
+ for(const {alvo,area} of casos)for(const altura of [110,310]){
+  const pos=posicaoTutor(alvo,226,altura,area,[],true);
+  const h=pos.altura||altura;
+  assert.equal(!!pos.compacto,false);
+  assert.ok(pos.top>=area.top&&pos.top+h<=area.bottom);
+  assert.ok(pos.left>=area.left&&pos.left+226<=area.right);
+  assert.ok(altura===110?h===altura:h>=110&&h<altura);
+  for(const r of [alvo,...area.controles]){
+   assert.ok(pos.left+226<=r.left||pos.left>=r.right||pos.top+h<=r.top||pos.top>=r.bottom);
+  }
+ }
+});
+
 test('o balão pode aparecer após o segundo subtópico sem cobrir a palavra apontada',()=>{
  const alvo={left:300,top:312,right:515,bottom:395};
  const area={left:7,right:1357,top:122,bottom:823,centro:{left:545,right:819,top:377,bottom:545}};

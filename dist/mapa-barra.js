@@ -35,7 +35,9 @@ export function barraMapa({paginas,actual,retrato,select,crear,rename,options,no
   '<div class="bar-action"><button type="button" data-run="'+id+'">'+icon(i)+'<span>'+label+'</span></button>'+
   '<button type="button" data-fix="'+id+'">'+pin+'</button></div>').join('');
  function layout(){
-  const visible=atalhosVisiveis(pins,pages.classList.contains('tm-livre')?pages.parentElement.clientWidth:pages.clientWidth);
+  // Reservar espacio para el Tutor, su desplegable y el nombre del mapa.
+  const width=pages.classList.contains('tm-livre')?pages.parentElement.clientWidth:pages.clientWidth;
+  const visible=atalhosVisiveis(pins,width-get('tutor-toggle').offsetWidth-get('tu-ajustes').offsetWidth);
   for(const [id,b] of buttons){
    b.hidden=!visible.includes(id);
    b.style.order=String(visible.indexOf(id));
@@ -111,7 +113,8 @@ export function barraMapa({paginas,actual,retrato,select,crear,rename,options,no
  window.addEventListener('resize',place);
  new ResizeObserver(()=>{if(opened===picker)place()}).observe(picker);
  window.addEventListener('storage',e=>{if(!preferencias&&e.key===key){pins=lerAtalhos(e.newValue);layout()}});
- new ResizeObserver(layout).observe(pages);
+ const medidas=new ResizeObserver(layout);
+ for(const el of [pages,get('tutor-toggle'),get('tu-ajustes')])medidas.observe(el);
  layout();
 
  // Em foco, os controles voltam por cima do mapa, sem mudar o zoom a cada passagem.

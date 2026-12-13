@@ -1,5 +1,5 @@
 import {icon} from './mapa-icones.js';
-import {grupos,nomes,barra,normalizar,atual,listar,mostrar,fixar,reordenar} from './mapa-tela-modelo.js';
+import {grupos,nomes,barra,normalizar,atual,listar,mostrar,fixar,reordenar} from './mapa-tela-modelo.js?v=acoes-1';
 import {iniciarMovimento} from './mapa-tela-mover.js';
 import {iniciarSyncTela} from './mapa-tela-sync.js';
 
@@ -142,6 +142,9 @@ export function iniciarTela({barra:atalhos,configurarPainel,preservar}){
    document.body.classList.toggle('tl-sem-topo',vazios.header);
    document.body.classList.toggle('tl-foco',foco);
    el('sair').hidden=!foco;
+   const mini=document.getElementById('bar-mini');
+   mini.hidden=foco;
+   mini.setAttribute('aria-pressed',String(!p.ocultos.includes('mini')));
    configurarPainel(topo.painel,dimensoes=>alterar(pref=>{pref.painel=dimensoes},false));
    atalhos.configurar(listar(topo,atalhosLista).map(([id])=>id).filter(id=>!topo.ocultos.includes(id)),foco);
    movimento.atualizar(p.posicoes,movendo);
@@ -233,6 +236,7 @@ export function iniciarTela({barra:atalhos,configurarPainel,preservar}){
   if(ativo)fechar(false);
   movimento.atualizar(perfil().posicoes,ativo);
  }
+ document.getElementById('bar-mini').onclick=()=>alterar(p=>mostrar(p,['mini'],p.ocultos.includes('mini')));
  abrir.onclick=()=>painel.hidden?exibir():fechar();
  el('sair').onclick=()=>escolher(anterior);
  el('fechar').onclick=()=>fechar();

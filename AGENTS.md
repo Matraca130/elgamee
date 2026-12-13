@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Preserve a [barra compacta do mapa](docs/decisoes/mapa-mental.md#barra-de-edição-do-mapa). Ao selecionar uma palavra, troque as ações da barra inferior. Deixe as secundárias nos três pontos e mantenha o centro livre. Respeite as escolhas de **Personalizar tela**.
+
 No [banco de perguntas por tema](docs/decisoes/mapa-mental.md#perguntas-por-tema), vincule cada consigna a todos os temas pertinentes e conserve as fontes, a identidade e a marca de estudo ao reunir repetições. Preserve variantes com exigências diferentes e identifique enunciados incompletos.
 
 Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres) sem conta e sem ficha prévia. Use o ID para abrir o mapa. A coincidência de títulos mantém os mapas e o progresso independentes. O [Tutor](docs/decisoes/mapa-mental.md#tutor-no-mapa) pode usar o título para localizar perguntas e PDFs. Mantenha as intervenções temporárias fora do livro e grave um nó apenas quando o aluno confirmar **Fixar no mapa**.
