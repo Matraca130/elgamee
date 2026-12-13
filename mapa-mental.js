@@ -150,6 +150,34 @@ const efeitos=installEffects(board,(medir,colorir)=>{
 });
 let universo=efeitos.universo?cieloDelMapa(board):null;
 const KEY='atlas-viral-mapas-1';
+const versionAtlas=document.querySelector('#atlas-version');
+async function estadoVersionAtlas(){
+ const corta=s=>typeof s==='string'&&/^[a-f0-9]{12,64}$/.test(s)?s.slice(0,12):'';
+ const actual=corta(document.querySelector('meta[name="atlas-edicao-pc"]')?.content)||corta(document.querySelector('meta[name="atlas-edicao"]')?.content);
+ if(!versionAtlas)return;
+ versionAtlas.textContent=actual?'Atlas '+actual:'Atlas · versión';
+ versionAtlas.title='Versión en uso '+(actual||'no disponible')+'. Abrí para ver actualizaciones.';
+ if(!actual)return;
+ try{
+  let vigente;
+  if(conPlan){
+   const r=await fetch('/atualizacao/estado',{method:'POST',headers:{'Content-Type':'application/json','X-Atlas':'mapa'},body:'{}',cache:'no-store',credentials:'same-origin'});
+   if(!r.ok)throw Error();
+   const info=await r.json();
+   if(info.estado==='pronta'){versionAtlas.dataset.status='pronta';versionAtlas.textContent='Atlas · actualización';versionAtlas.title='Actualización lista. Abrí para instalarla.';return}
+   if(info.estado==='atual'){versionAtlas.title='Atlas actualizado · versión '+actual;return}
+   throw Error();
+  }
+  const origen=location.origin.includes('chatgpt.site')?'': 'https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
+  const r=await fetch(origen+'/atlas/iniciador.json',{cache:'no-store',credentials:'omit'});
+  if(!r.ok)throw Error();
+  vigente=corta((await r.json())?.versao?.sha256);
+  if(!vigente)throw Error();
+  if(vigente!==actual){versionAtlas.dataset.status='pronta';versionAtlas.textContent='Atlas · actualizar';versionAtlas.title='Tu versión '+actual+'. Versión oficial '+vigente+'.';}
+  else versionAtlas.title='Atlas actualizado · versión '+actual;
+ }catch{versionAtlas.title='Versión en uso '+actual+'. No se pudo comprobar si hay una actualización.'}
+}
+void estadoVersionAtlas();
 const estatico=!conPlan&&!!document.querySelector('meta[name="atlas-progresso-local"]');
 let desconectado=false;
 function mostrarEstado(mode,message){
