@@ -1,16 +1,16 @@
 // O contexto é uma leitura da página. A associação não muda a ficha, o livro ou o progresso.
-import {orientarParcial,pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=aporte-1';
-import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=aporte-1';
+import {orientarParcial,pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=temas-1';
+import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=temas-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {entradas} from './mapa-curso-indice.js';
 import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-preguntas-indice.js';
-import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=aporte-1';
+import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=temas-1';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=aporte-1';
+import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=temas-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=aporte-1';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=temas-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};

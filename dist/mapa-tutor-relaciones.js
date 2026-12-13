@@ -89,7 +89,7 @@ function uncinarias(p,foco,s,indice,camino){
   destino=crear(clinica?.id||crear(base.id,'Clínica'),'Anemia ferropénica');
  }
  if(destino){
-  const sangrado=buscar(efecto,/^(?:fijacion intestinal y perdida de sangre|(?:perdida|perda) (?:cronica )?de (?:sangre|sangue)|sangrado|sangramento)(?: persistente| cronico| intestinal)?$/);
+  const sangrado=buscar(efecto,/^(?:fijacion intestinal y perdida de sangre|(?:perdida|perda) (?:cronica )?de (?:sangre|sangue)|(?:ambas especies provocan )?sangrado|sangramento)(?: persistente| cronico| intestinal)?(?: por los anticoagulantes)?$/);
   if(sangrado?.error)return null;
   const para=sangrado?.id||crear(destino,'Fijación intestinal y pérdida de sangre');
   for(const de of rasgos)if(de.startsWith('$')||para.startsWith('$')||!impedimentoFlecha(p,de,para))acciones.push({op:'conectar',de,para});
