@@ -408,3 +408,7 @@ body[data-luz=claro] #board.reconnecting .node.wire-invalid{outline-color:#ad274
 @media (pointer:coarse){
  #board:not(.hand,.linking,.dragging,.memo-picking) #paths .edge-target{stroke-width:23}
 }
+
+#atlas-version{font-size:.72rem;white-space:nowrap;color:#c8c3f6;border:1px solid #615b87;border-radius:14px;padding:4px 8px}
+#atlas-version[data-status="pronta"]{color:#ffe2a4;border-color:#d8aa59}
+@media(max-width:600px){#atlas-version{font-size:.65rem;padding:4px;max-width:108px;overflow:hidden;text-overflow:ellipsis}}

@@ -338,7 +338,7 @@ async function actualizarMapa(path,method,env){
  if(typeof ARCHIVO_PLAN==='undefined'||!ARCHIVO_PLAN.versao||!ARCHIVO_PLAN.web)
   return new Response(null,{status:404});
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',
-  'X-Content-Type-Options':'nosniff'};
+  'X-Content-Type-Options':'nosniff',...(path==='/atlas/iniciador.json'?{'Access-Control-Allow-Origin':'*'}:{})};
  if(path==='/atlas/iniciador.json'){
   try{
    const edicion=await firmarEdicion(env);
