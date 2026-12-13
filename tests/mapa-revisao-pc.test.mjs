@@ -259,3 +259,30 @@ test('a sessão expira por inatividade ou ao sair do site',{timeout:3000},async 
   assert.ok(app.filha.closed);
  }
 });
+
+test('o Tutor tem autorização própria, aceita várias perguntas e cancela turnos obsoletos sem fechar o chat',{timeout:4000},async t=>{
+ const {tutorNoPC}=await import('../dist/mapa-revisao-pc.js');
+ const a=montar(t,{chat:true}),pronta=Promise.withResolvers(),pedido=new AbortController();
+ a.filha.location.search='?revisaoPC=1&tutorPC=1';
+ const canal=tutorNoPC({signal:a.controle.signal,pronto:pronta.resolve,estado:()=>{}});
+ a.abrir();
+ while(a.ok.hidden)await turno();
+ assert.match(a.ok.textContent,/Ativar ChatGPT/);
+ assert.equal(a.mensagens[0].tipo,'atlas-tutor-pc-1');
+ assert.equal(a.consultas.length,0);assert.equal(a.conectar.hidden,true);
+ a.ok.onclick();
+ const responder=await pronta.promise;
+ const dados={acao:'inicio',contexto:'{"ultimo":"Tripa"}',signal:pedido.signal};
+ const primeiro=responder(dados);
+ pedido.abort();
+ await assert.rejects(primeiro,{name:'AbortError'});
+ assert.equal(await responder({...dados,signal:AbortSignal.timeout(1000)}),'São 4.');
+ assert.equal(await responder({...dados,acao:'pista',signal:AbortSignal.timeout(1000)}),'São 4.');
+ assert.match(a.consultas.at(-1).pregunta,/pista nueva/);
+ assert.equal(a.consultas.at(-1).contexto,dados.contexto);
+ assert.equal(modeloPC(),'');
+ assert.doesNotMatch(JSON.stringify(a.mensagens),/Tripa|contexto|cuenta|token/);
+ a.controle.abort();await assert.rejects(canal,{name:'AbortError'});
+ assert.ok(a.filha.closed);
+ await assert.rejects(responder({...dados,signal:new AbortController().signal}));
+});

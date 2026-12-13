@@ -20,7 +20,9 @@ test('reconhece abreviações, ditado e erros sem inventar um subtipo',()=>{
  for(const nome of ['T. cruzi','Trypanosoma cruzi','Tripanossoma cruzi','Tripa, não Souma Cruz','Chagas','Trypanossoma cruzi','Doença de Chagas','T. cruzi · cópia']){
   assert.equal(identificar(nome)?.titulo,'Trypanosoma cruzi',nome);
  }
- assert.equal(identificar('Tripa'),undefined);
+ for(const apelido of ['Tripa','Trypa','Tripanossomíase','Tripanosomiasis'])assert.equal(identificar(apelido).id,'chagas');
+ assert.equal(identificar('Tripanossomíase africana'),undefined);
+ assert.equal(vincular([{id:'outra',title:'Outro livro',pages:['A tripa.']}],'Tripa').fontes.length,0);
  assert.equal(identificar('Influenza D'),undefined);
  assert.equal(identificar('Hepatite B').titulo,'Hepatitis B');
  assert.equal(identificar('HIV').titulo,'VIH');

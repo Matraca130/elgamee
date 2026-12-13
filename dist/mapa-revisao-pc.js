@@ -1,3 +1,4 @@
+import {instrucoesTutor} from './mapa-tutor-estudo.js';
 import {prepararRevisaoPlano,prepararConsultaPlano} from './mapa-plan.js?v=gpt-1';
 import {revisarItens,limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 import {comPrazo} from './mapa-revisao-estado.js';
@@ -6,6 +7,7 @@ const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
 const pc='http://127.0.0.1:47831';
 const inicio='atlas-revisao-pc-1';
 const perguntaPC='atlas-consulta-pc-1';
+const tutorPC='atlas-tutor-pc-1';
 const limiteResposta=1000000;
 const indisponivel='Abra o Atlas pelo atalho no computador, mantenha o Terminal aberto e tente de novo no mesmo navegador.';
 const falhas={
@@ -87,18 +89,23 @@ export async function consultarNoPC({pregunta,contexto='',anterior='',signal,est
  try{return await usarPC({pedido:selecionarPergunta({pregunta,contexto,anterior}),signal,estado,parcial})}
  finally{ocupado=false}
 }
+// O canal dura só enquanto as duas janelas e o tutor estão abertos.
+// Nenhum texto sai na negociação. Cada turno tem seu próprio cancelamento.
+export function tutorNoPC({signal,estado,pronto}){
+ return usarPC({signal,estado,pronto});
+}
 export async function revisarNoPC(itens,{signal,estado,progresso}){
  return usarPC({lista:selecionar(itens),itens,signal,estado,progresso});
 }
 
 // O clique abre uma janela de primeiro nível. Não existe acesso entre origens a /plan.
-async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial=()=>{}}){
+async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial=()=>{},pronto}){
  signal.throwIfAborted();
  const pai=window;
  if(pai.location.origin!==site||pai.top!==pai)throw Error('Abra o site oficial do Atlas para usar o iniciador.');
- const tipo=pedido?perguntaPC:inicio;
+ const tipo=pronto?tutorPC:pedido?perguntaPC:inicio;
  const anterior=pedido&&retomar(pai);
- const janela=anterior?.janela||pai.open(pc+'/mapa-mental.html?revisaoPC=1'+(pedido?'&consultaPC=1':''),'_blank','popup,width=460,height=470');
+ const janela=anterior?.janela||pai.open(pc+'/mapa-mental.html?revisaoPC=1'+(pronto?'&tutorPC=1':pedido?'&consultaPC=1':''),'_blank','popup,width=460,height=470');
  if(!janela)throw Error('Permita pop-ups para abrir a confirmação no Atlas do computador.');
  let chave,manter=false;
  let canal,prazo,fechar=true,enviado=false,modelo='',recebido='';
@@ -126,11 +133,16 @@ async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial
       }
       if(!modelo&&texto(data?.modelo,160)){
        modelo=data.modelo;
-       estado(pedido?'Elegí cómo conectar ChatGPT en la ventana local':'Confirme a revisão na janela do computador',modelo);
+       estado(pronto?'Autorize o Tutor na janela do computador':pedido?'Elegí cómo conectar ChatGPT en la ventana local':'Confirme a revisão na janela do computador',modelo);
        renovar(125000);
       }else if(modelo&&!enviado&&texto(data?.confirmou,64)){
        if(pedido&&data.sesion===true)chave=data.confirmou;
        enviado=true;
+       if(pronto){
+        renovar(inatividade);
+        canal.onmessage=clienteTutor({canal,signal:espera.signal,encerrar,renovar,pronto,modelo});
+        return;
+       }
        renovar(190000);
        estado(pedido?'Esperando a ChatGPT…':'Aguardando o ChatGPT…',modelo);
        canal.postMessage(pedido?{confirmou:data.confirmou,pedido}:{confirmou:data.confirmou,itens:lista});
@@ -163,13 +175,14 @@ async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial
    pai.addEventListener('message',e=>{
     if(canal||e.origin!==pc||e.source!==janela||!texto(e.data?.nonce,64))return;
     // O iniciador anterior entende apenas a revisão. Não lhe envie a pergunta.
+    if(pronto&&e.data.tipo!==tipo)return encerrar('Reabra o Atlas do computador para atualizar o Tutor.');
     if(pedido&&e.data.tipo===inicio)return encerrar('Feche e reabra o Atlas no computador para atualizar e usar o chat no mapa.');
     if(e.data.tipo!==tipo)return;
     const {port1,port2}=new MessageChannel();
     canal=port1;
     renovar(35000);
     canal.onmessage=receber;
-    janela.postMessage({tipo,nonce:e.data.nonce,total:pedido?1:lista.length,sesion:Boolean(pedido)},pc,[port2]);
+    janela.postMessage({tipo,nonce:e.data.nonce,total:pedido||pronto?1:lista.length,sesion:Boolean(pedido)},pc,[port2]);
    },{signal:espera.signal});
   });
  }finally{
@@ -199,9 +212,11 @@ async function responderPergunta(plano,pedido,signal,canal){
 
 export function receberNoPC(){
  const janela=window,pai=janela.opener;
- const pergunta=new URLSearchParams(janela.location.search).get('consultaPC')==='1';
- const protocolo=pergunta?perguntaPC:inicio;
- const titulo=pergunta?'ChatGPT en el mapa':'Revisão com ChatGPT';
+ const params=new URLSearchParams(janela.location.search);
+ const tutor=params.get('tutorPC')==='1';
+ const pergunta=tutor||params.get('consultaPC')==='1';
+ const protocolo=tutor?tutorPC:pergunta?perguntaPC:inicio;
+ const titulo=tutor?'Tutor do mapa':pergunta?'ChatGPT en el mapa':'Revisão com ChatGPT';
  const css=document.createElement('link');
  css.rel='stylesheet';css.href='./mapa-revisao-pc.css';
  document.head.append(css);
@@ -211,7 +226,7 @@ export function receberNoPC(){
  box.innerHTML='<small>Atlas Viral · Computador</small><h1>'+titulo+'</h1><strong></strong><p role="status"></p><button class="primary" hidden>Conectar esta pestaña</button><button class="primary" hidden>Confirmar revisão</button><button>Cancelar</button>';
  document.body.replaceChildren(box);
  const [conectar,confirmar,cancelar]=box.querySelectorAll('button');
- if(pergunta)confirmar.textContent='Enviar solo esta vez';
+ if(pergunta)confirmar.textContent=tutor?'Ativar ChatGPT nesta sessão':'Enviar solo esta vez';
  const status=box.querySelector('p');
  const informar=valor=>{status.textContent=valor};
  informar('Conectando ao mapa do site…');
@@ -257,10 +272,10 @@ export function receberNoPC(){
   if(signal.aborted)return;
   const modelo=plano.modelo;
   box.querySelector('strong').textContent=modelo;
-  informar(pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
+  informar(tutor?'Enquanto o Tutor estiver ligado, o Atlas enviará automaticamente à OpenAI o tema, o ramo editado, a questão, a conversa e um trecho do PDF relacionado, se houver. Isso usa seu plano. Feche a janela ou desligue o Tutor para parar. Após 30 minutos sem atividade a conexão termina.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
    'Enviar '+total+(total===1?' item':' itens')+' do site oficial ao ChatGPT? Só os textos e os caminhos dos tópicos serão enviados. Esta revisão usa o limite do seu plano. Cada correção ainda exige seu OK no mapa.');
   let continua=false;
-  if(pergunta&&e.data.sesion===true&&conectar){
+  if(!tutor&&pergunta&&e.data.sesion===true&&conectar){
    informar('Cada envío usa tu plan e incluye la pregunta, los apuntes elegidos y el último intercambio. Conectá esta pestaña para seguir sin confirmar hasta cerrar la ventana o pasar 30 minutos sin actividad.');
    confirmar.className='';
    conectar.hidden=false;
@@ -282,6 +297,14 @@ export function receberNoPC(){
     pai.focus?.();
    }
    clearTimeout(prazo);
+   if(tutor){
+    informar('Tutor ativo. Volte ao mapa e mantenha esta janela aberta. Feche para desconectar.');
+    cancelar.textContent='Desconectar';
+    servidorTutor({canal,signal,plano,sair});
+    canal.postMessage({confirmou:crypto.randomUUID()});
+    pai.focus?.();
+    return;
+   }
    prazo=setTimeout(()=>sair('demora'),10000);
    informar('Recebendo os textos do mapa…');
    const confirmou=crypto.randomUUID();
@@ -321,4 +344,60 @@ export function receberNoPC(){
   };
  },{signal});
  pai.postMessage({tipo:protocolo,nonce},site);
+}
+
+function clienteTutor({canal,signal,encerrar,renovar,pronto,modelo}){
+ let pendente;
+ signal.addEventListener('abort',()=>pendente?.fim(signal.reason),{once:true});
+ pronto(({contexto,acao,signal:s})=>new Promise((resolve,reject)=>{
+  signal.throwIfAborted();s.throwIfAborted();
+  pendente?.cancelar();
+  const id=crypto.randomUUID();
+  const fim=(erro,texto)=>{
+   if(pendente?.id!==id)return;
+   pendente=null;s.removeEventListener('abort',cancelar);
+   if(!signal.aborted)renovar(inatividade);
+   if(erro)reject(erro);else resolve(texto);
+  };
+  const cancelar=()=>{
+   canal.postMessage({cancelar:id});
+   fim(s.reason||new DOMException('Cancelado','AbortError'));
+  };
+  pendente={id,fim,cancelar};
+  s.addEventListener('abort',cancelar,{once:true});
+  renovar(90000);canal.postMessage({id,acao,contexto});
+ }),modelo);
+ return ({data})=>{
+  if(data?.falha)return encerrar(falhas[data.falha]||falhas.consulta);
+  if(!pendente||data?.id!==pendente.id)return;
+  if(!texto(data.resposta,limiteResposta))return encerrar(falhas.dados);
+  pendente.fim(null,data.resposta);
+ };
+}
+
+// O aplicativo escolhe o modelo e as instruções. A origem pública só fornece
+// os dados da sessão e a etapa pedagógica, sem acesso à conta nem ao livro.
+function servidorTutor({canal,signal,plano,sair}){
+ let tarefa,timer;
+ const renovar=()=>{clearTimeout(timer);timer=setTimeout(()=>sair('cancelada'),inatividade)};
+ renovar();
+ signal.addEventListener('abort',()=>{clearTimeout(timer);tarefa?.controle.abort()},{once:true});
+ canal.onmessage=async({data})=>{
+  if(signal.aborted)return;
+  if(data?.cancelar){
+   if(data.cancelar===tarefa?.id){tarefa.controle.abort();tarefa=null}
+   return;
+  }
+  const {id,acao,contexto}=data||{};
+  if(tarefa||!texto(id,64)||!['inicio','pista','resposta'].includes(acao)||!texto(contexto,16000))return sair('dados');
+  renovar();
+  const controle=new AbortController();
+  tarefa={id,controle};
+  try{
+   const resposta=await comPrazo(controle.signal,s=>plano({pergunta:instrucoesTutor(acao),contexto,signal:s}),75000);
+   if(!controle.signal.aborted)canal.postMessage({id,resposta});
+  }catch(e){
+   if(!controle.signal.aborted)sair(limitePlano(e)?'limite':'consulta');
+  }finally{if(tarefa?.controle===controle)tarefa=null}
+ };
 }
