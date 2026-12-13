@@ -6,15 +6,17 @@ Em **Atalhos e opções do mapa → Efeitos → Tamanho das galáxias**, escolha
 
 ## Um céu por abertura
 
-O mapa distribui quatro galáxias pelas bordas e reserva espaço para mais quatro. O sorteio usa oito formas diferentes entre nove disponíveis. Há espirais com dois braços, uma barra ou um único braço curvo, um disco floculento, uma galáxia anular, uma irregular, uma dupla, uma lenticular e uma com bojo central cortado por poeira. A galáxia principal muda de canto e de forma a cada troca de página.
+A cada abertura o mapa distribui quatro galáxias pelas bordas e reserva espaço para quatro galáxias menores. Entre as 15 formas há discos com anel polar, braços em leque, conchas de poeira, uma espiral de quatro braços, uma roda com raios e um colar de regiões luminosas. A galáxia principal muda de canto a cada troca de página.
 
-Dois planetas diferentes aparecem em primeiro plano. Podem surgir um gigante gelado, um planeta cor de cobre, um mundo oceânico e um gigante verde com uma tempestade. Eles têm de uma a três luas. Ao fundo, um dos quatro sistemas mostra uma estrela e de quatro a seis planetas iluminados por ela. A nebulosa pode formar uma faixa de emissão, uma bolha, um véu ou pilares de gás. A parte central fica livre.
+Dois dos oito planetas aparecem em primeiro plano. Há mundos com oceanos, gelo fraturado, fendas de lava ou desertos com calotas polares, além de gigantes com tempestades e anéis. Um dos oito sistemas estelares ocupa a borda oposta. Um deles tem duas estrelas, uma âmbar e outra azul. As oito nebulosas incluem um remanescente de supernova, filamentos de poeira escura, uma ampulheta e um arco dourado. A parte central fica livre.
+
+Na mesma aba, as quatro galáxias principais e os dois planetas mudam a cada abertura. Nas quatro primeiras aberturas aparecem as 15 formas principais e os oito planetas. O mapa sorteia cada sistema estelar e cada nebulosa uma vez a cada ciclo de oito aberturas. A aba guarda apenas os índices dos sorteios. Se o navegador bloquear esse armazenamento, o histórico dura até a próxima recarga.
 
 ## Evolução por ramo
 
 Cada ramo principal ocupa um dos quatro setores do céu. O ramo mais longo do setor define até onde se estendem as regiões externas de cada galáxia. Ao confirmar tópicos, o anel se abre nas laterais e revela filamentos de gás, regiões luminosas e faixas escuras de poeira. O núcleo e as estrelas que já estavam visíveis conservam o tamanho e a posição no disco.
 
-Com dez tópicos no mesmo ramo, contando o título, o Big Bang forma uma galáxia menor. A partir do décimo primeiro, os novos tópicos alimentam o anel dessa galáxia até o limite visual. Outro ramo do mesmo setor que chega a dez também contribui para esse anel. Cada setor recebe uma animação diferente no sorteio. A onda azul, os jatos polares de âmbar, a espiral turquesa e as bolhas rosadas lançam matéria da galáxia de origem até o novo núcleo. Há uma única onda de 1,5 segundo por vez. Rascunhos, edição de texto, recolhimento, troca de cor e zoom preservam a contagem.
+Com dez tópicos no mesmo ramo, contando o título, o Big Bang forma uma galáxia menor. A partir do décimo primeiro, os novos tópicos alimentam o anel dessa galáxia até o limite visual. Outro ramo do mesmo setor que chega a dez também contribui para esse anel. Cada setor recebe uma animação diferente no sorteio. O sorteio alterna oito trajetórias de matéria até o novo núcleo. Elas incluem uma onda azul, jatos polares de âmbar, uma espiral turquesa, bolhas rosadas, uma lente violeta, uma fusão binária, filamentos esmeralda e um pulsar azul. Há uma única onda de 1,5 segundo por vez. Rascunhos, edição de texto, recolhimento, troca de cor e zoom preservam a contagem.
 
 O tamanho é calculado a partir dos vínculos do mapa. Desfazer uma criação restaura a aparência correspondente. Abrir um mapa salvo mostra as galáxias formadas sem reproduzir as explosões. A contagem só usa identificadores e relações entre nós.
 

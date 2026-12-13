@@ -43,11 +43,11 @@ function escenario(t){
 test('Cada gigante conserva el centro, modifica su luz con la cámara y mantiene su propia familia de lunas',t=>{
  const dibujar=escenario(t);
  const principal=escena=>escena.cuerpos.find(c=>c.x===96&&c.y===96);
- for(let i=0;i<4;i++){
+ for(let i=0;i<8;i++){
   const inicial=dibujar(i),lado=dibujar(i,.7,-.65),vuelta=dibujar(i);
-  assert.equal(inicial.cuerpos.length,[2,3,2,4][i]);
+  assert.equal(inicial.cuerpos.length,[2,3,2,4,3,2,4,3][i]);
   const a=principal(inicial),b=principal(lado);
-  assert.equal(a.w>a.h,i!==2,'el planeta oceánico carece de anillos');
+  assert.equal(a.w>a.h,[0,1,3,7].includes(i),'sólo los gigantes gaseosos tienen anillos');
   assert.equal(a.w,b.w);
   assert.equal(a.h,b.h);
   assert.notDeepEqual(a.pixels,b.pixels);
@@ -62,17 +62,24 @@ test('Cada gigante conserva el centro, modifica su luz con la cámara y mantiene
 test('Cada sistema tiene una corona y órbitas propias, conservadas al cambiar de cámara y de variante',t=>{
  const dibujar=escenario(t),coronas=new Set();
  const referencia=dibujar(undefined,0,0,true);
- for(let i=0;i<4;i++){
+ for(let i=0;i<8;i++){
   const inicial=dibujar(i,0,0,true),lado=dibujar(i,-.8,.63,true);
-  assert.equal(inicial.cuerpos.length,[6,5,4,5][i]);
+  assert.equal(inicial.cuerpos.length,[6,5,4,5,4,5,6,5][i]);
   assert.equal(lado.creados,inicial.creados);
-  assert.deepEqual(lado.soles,inicial.soles);
+  assert.deepEqual(lado.soles.slice(0,2),inicial.soles.slice(0,2));
+  assert.equal(inicial.soles.length,i===4?3:2);
+  if(i===4){
+   const secundaria=inicial.soles[2];
+   assert.notDeepEqual(secundaria.tonos,inicial.soles[1].tonos);
+   assert.notEqual(secundaria.x,lado.soles[2].x);
+   assert.notEqual(secundaria.y,lado.soles[2].y);
+  }
   assert.equal(inicial.soles[1].x,96);
   assert.equal(inicial.soles[1].y,96);
   coronas.add(inicial.soles[1].tonos.join());
   assert.notDeepEqual(lado.cuerpos.map(c=>c.x),inicial.cuerpos.map(c=>c.x));
  }
- assert.equal(coronas.size,4);
+ assert.equal(coronas.size,8);
  const vuelta=dibujar(0,0,0,true);
  assert.deepEqual(vuelta.cuerpos,referencia.cuerpos);
  assert.deepEqual(vuelta.soles,referencia.soles);

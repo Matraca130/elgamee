@@ -91,25 +91,62 @@ test('Las formas se distinguen por la distribución de materia incluso con la mi
  assert.ok(floculenta.centro<normal.centro*.4&&floculenta.anillo>normal.anillo*.8,'los arcos dejan un centro despejado');
 });
 
-test('El remolino, el sombrero y los arcos floculentos crecen desde el cielo inicial sin capas nuevas',()=>{
- for(const [forma,bracos,volta] of [['remolino',1,4.4],['sombrero',2,2],['floculenta',5,-3.6]]){
+const nuevas=[
+ ['polar',2,1.8],['abanico',5,1.5],['capas',4,1.9],
+ ['cuatro',4,2.85],['rueda',10,1.25],['collar',7,2.2]
+];
+
+test('Las seis galaxias tienen siluetas propias y la materia responde al sentido de giro',()=>{
+ function medir(forma,volta){
+  const celdas=new Uint16Array(12*12);
+  const ctx={
+   createRadialGradient(){return {addColorStop(){}}},
+   fillRect(x,y){
+    if(typeof this.fillStyle!=='string')return;
+    const i=Math.floor((x+150)/25),j=Math.floor((y+150)/25);
+    if(i>=0&&i<12&&j>=0&&j<12)celdas[12*j+i]++;
+   }
+  };
+  pintarDisco(ctx,{forma,volta,semente:7,bracos:2,nevoa:'#a45848',gas:'#ffbb77',centro:'#ffe2ad'});
+  return celdas;
+ }
+ // La misma semilla, paleta y curvatura aíslan la forma. Cada estrella
+ // que cambia de celda altera como máximo dos conteos de la cuadrícula.
+ const diferencia=(a,b)=>a.reduce((n,v,i)=>n+Math.abs(v-b[i]),0);
+ const anteriores=['espiral','anular','barrada','irregular','pareja','lente','remolino','sombrero','floculenta'];
+ const discos=new Map(anteriores.map(forma=>[forma,medir(forma,-3.21)]));
+ for(const [forma] of nuevas){
+  const disco=medir(forma,-3.21);
+  for(const [otra,referencia] of discos)assert.ok(diferencia(disco,referencia)>900,forma+' y '+otra);
+  assert.ok(diferencia(disco,medir(forma,3.21))>350,forma+' al girar');
+  discos.set(forma,disco);
+ }
+});
+
+test('La expansión del 52 al 92 % revela estrellas y gas sin capas nuevas',()=>{
+ for(const [forma,bracos,volta] of [['remolino',1,4.4],['sombrero',2,2],['floculenta',5,-3.6],...nuevas]){
   function renderizar(semilla){
-   const bandas=[0,0,0,0],nubes=new Set();
+   const bandas=[0,0,0,0],gas=[0,0,0,0],nubes=new Set();
+   const banda=r=>r<78?0:r<102?1:r<138?2:3;
    const ctx={
     createRadialGradient(x,y,r,u,v,radio){
      assert.ok(Number.isFinite(x+y+radio)&&radio>0);
-     return {addColorStop(t,color){if(t===0)nubes.add(color)}};
+     return {addColorStop(t,color){
+      if(t!==0)return;
+      nubes.add(color);
+      if(color==='#73e7ff')gas[banda(Math.hypot(x,y))]++;
+     }};
     },
     fillRect(x,y){
      if(typeof this.fillStyle!=='string')return;
-     const r=Math.hypot(x,y);
-     bandas[r<78?0:r<102?1:r<138?2:3]++;
+     bandas[banda(Math.hypot(x,y))]++;
     }
    };
    pintarDisco(ctx,{forma,bracos,volta,semente:semilla,nevoa:'#2959a6',gas:'#73e7ff',centro:'#fff0b3'});
    assert.equal(bandas.reduce((a,b)=>a+b),3120);
    assert.ok(bandas[0]>750&&bandas[1]>120&&bandas[2]>120,forma);
-   for(const color of ['#73e7ff','#080c1c','#fff0b3'])assert.ok(nubes.has(color),forma+' '+color);
+   assert.ok(gas[0]>90&&gas[1]>15&&gas[2]>20,forma+' sin suficiente gas');
+   for(const color of ['#fff9e9','#080c1c','#fff0b3'])assert.ok(nubes.has(color),forma+' '+color);
    return bandas;
   }
   assert.deepEqual(renderizar(511),renderizar(511));

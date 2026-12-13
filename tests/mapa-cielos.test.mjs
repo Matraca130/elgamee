@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sortearCielo} from '../dist/mapa-cielos.js';
+import {sortearCielo,abrirUniverso} from '../dist/mapa-cielos.js';
 import {cieloDelMapa} from '../dist/mapa-galaxia.js';
-import {galaxiasMapa} from '../dist/mapa-galaxias.js?v=orbes-1';
+import {galaxiasMapa} from '../dist/mapa-galaxias.js?v=cielos-2';
 
 test('Cada apertura cambia de esquina, familias y nebulosa y reserva destinos propios para las cuatro ondas',()=>{
  const formas=new Set(),nebulosas=new Set(),planetas=new Set(),soles=new Set();
@@ -17,7 +17,15 @@ test('Cada apertura cambia de esquina, familias y nebulosa y reserva destinos pr
   assert.notEqual(plan.sol.variante,anterior?.sol.variante);
   assert.notEqual(plan.gigante.variante,plan.vecino.variante);
   assert.equal(new Set(plan.discos.map(d=>d.forma)).size,8);
-  assert.deepEqual(plan.ondas.slice().sort(),[0,1,2,3]);
+  assert.equal(new Set(plan.ondas).size,4);
+  assert.ok(plan.ondas.every((n,j)=>Number.isInteger(n)&&n>=0&&n<8&&n!==anterior?.ondas[j]));
+  assert.ok(Number.isFinite(plan.sol.giro));
+  if(anterior){
+   const ultimas=anterior.discos.slice(0,4).map(d=>d.forma);
+   assert.ok(plan.discos.slice(0,4).every(d=>!ultimas.includes(d.forma)));
+   const ultimos=[anterior.gigante.variante,anterior.vecino.variante];
+   assert.ok([plan.gigante.variante,plan.vecino.variante].every(v=>!ultimos.includes(v)));
+  }
   const todos=[...plan.discos,plan.gigante,plan.sol,plan.vecino];
   for(const {x,y} of todos){
    assert.ok(x>.05&&x<.95&&y>.1&&y<.9);
@@ -32,7 +40,41 @@ test('Cada apertura cambia de esquina, familias y nebulosa y reserva destinos pr
   planetas.add(plan.gigante.variante);soles.add(plan.sol.variante);nebulosas.add(plan.nube.variante);
   anterior=plan;
  }
- assert.deepEqual([formas.size,planetas.size,soles.size,nebulosas.size],[9,4,4,4]);
+ assert.deepEqual([formas.size,planetas.size,soles.size,nebulosas.size],[15,8,8,8]);
+});
+
+test('Al recargar la pestaña se agota cada repertorio y sólo se guardan índices visuales',t=>{
+ const descriptor=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
+ t.after(()=>{
+  if(descriptor)Object.defineProperty(globalThis,'sessionStorage',descriptor);
+  else delete globalThis.sessionStorage;
+ });
+ let valor='dato ilegible';
+ const almacen={
+  getItem(clave){assert.equal(clave,'atlas-cielos-2');return valor},
+  setItem(clave,v){assert.equal(clave,'atlas-cielos-2');valor=v}
+ };
+ Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:almacen});
+ const cielos=Array.from({length:8},()=>abrirUniverso());
+ const cuatro=cielos.slice(0,4);
+ assert.equal(new Set(cuatro.flatMap(p=>p.discos.slice(0,4).map(d=>d.forma))).size,15);
+ assert.equal(new Set(cuatro.flatMap(p=>[p.gigante.variante,p.vecino.variante])).size,8);
+ assert.equal(new Set(cuatro.map(p=>p.esquina)).size,4);
+ assert.equal(new Set(cielos.map(p=>p.nube.variante)).size,8);
+ assert.equal(new Set(cielos.map(p=>p.sol.variante)).size,8);
+ assert.equal(new Set(cielos.slice(0,2).flatMap(p=>p.ondas)).size,8);
+ const historial=JSON.parse(valor);
+ assert.deepEqual(Object.keys(historial).sort(),['esquinas','galaxias','nubes','ondas','planetas','soles']);
+ for(const grupo of Object.values(historial)){
+  assert.deepEqual(Object.keys(grupo).sort(),['turno','usados']);
+  assert.ok([...grupo.turno,...grupo.usados].every(Number.isInteger));
+ }
+ valor=JSON.stringify({soles:{usados:[1,1,-1]},galaxias:{turno:[0,0],usados:['1']}});
+ assert.equal(abrirUniverso().historial.galaxias.usados.length,4);
+ almacen.getItem=almacen.setItem=()=>{throw new Error('sin almacenamiento')};
+ const plan=abrirUniverso();
+ assert.equal(plan.discos.length,8);
+ assert.notEqual(plan.nube.variante,abrirUniverso(plan).nube.variante);
 });
 
 test('Cambiar de página reutiliza los lienzos, cancela el cielo anterior y conserva la variante al mover la cámara',t=>{

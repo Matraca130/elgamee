@@ -149,6 +149,134 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro,forma}){
   }
  }
 
+ // Un disco cálido se cruza con corrientes de gas en un plano casi polar.
+ // La mitad lejana queda velada por la banda de polvo ecuatorial.
+ function polar(){
+  const oblicua=.16*volta;
+  for(let j=0;j<240;j++){
+   if(j<156){
+    const interior=j<72;
+    const a=2*Math.PI*(interior?j/72:(j-72)/84);
+    const c=Math.cos(a),s=Math.sin(a);
+    const r=(interior?62:119)+3*Math.cos(3*a+fase)+3*ruido();
+    const x=r*(c*.36+s*oblicua),y=r*s;
+    segmento(x,y,c,s,interior?7:11,(c<0?.49:.87)*(interior?1:.7),gas);
+    nube(x-c*5,y-s*4,5,'#080c1c',.55);
+   }else{
+    const x=(j-198)*3.06;
+    const y=4*Math.sin(.047*x)+ruido()*(18-.073*Math.abs(x));
+    segmento(x,y,0,1,13,.8-.004*Math.abs(x),centro);
+   }
+  }
+ }
+
+ // Las corrientes de una galaxia despojada se abren tras un frente compacto.
+ function abanico(){
+  const lado=Math.sign(volta);
+  for(let j=0;j<80;j++){
+   const a=1.31*(2*j/79-1);
+   const c=Math.cos(a),s=Math.sin(a),r=32+ruido()*7;
+   segmento(-lado*c*r,r*s,-lado*c,s,12,.68,azar()<.6?centro:gas);
+  }
+  for(let i=0;i<5;i++){
+   const altura=(i-2)*14,desvio=ruido(),largo=148-13*Math.abs(i-2)+10*ruido();
+   for(let j=0;j<32;j++){
+    const t=(j+azar())/32;
+    const x=lado*(-9+largo*t);
+    const y=altura*(1+1.36*t)+29*Math.sin(t*volta)+18*t*desvio+4*Math.sin(10*t+i);
+    const luz=(.83-.51*t)*(.82+.26*Math.sin(t*24+i));
+    segmento(x,y,0,1,9+6*t,luz,azar()<.21?'#ace3ff':gas);
+    nube(x,y-8,8,'#080c1c',.71*luz);
+   }
+  }
+ }
+
+ // Las conchas estelares alternan de lado al alejarse del centro difuso.
+ function capas(){
+  nube(0,0,143,nevoa,.54);
+  nube(0,0,88,centro,.5);
+  for(let i=0;i<6;i++){
+   const amplitud=1.21+.4*azar();
+   const inicio=(i%2?Math.PI:0)+.19*volta*Math.sin(fase+i);
+   for(let j=0;j<40;j++){
+    const t=(j+azar())/40,a=inicio+amplitud*(t*2-1);
+    const c=Math.cos(a),s=Math.sin(a);
+    const r=31+i*19+3*ruido()+3*Math.cos(a*3+fase);
+    const x=c*r,y=.87*s*r;
+    const luz=(.89-.058*i)*Math.sin(t*Math.PI)**.62;
+    segmento(x,y,c,s,7+i*.8,luz,azar()<.32?centro:gas);
+    nube(x+c*6,y+s*6,8,'#080c1c',.62*luz);
+   }
+  }
+ }
+
+ // Cuatro brazos bien separados, cada uno con una franja oscura interior.
+ function cuatro(){
+  nube(0,0,133,nevoa,.46);
+  for(let i=0;i<4;i++){
+   const inicio=fase+i*Math.PI*.5+ruido()*.094;
+   for(let j=0;j<60;j++){
+    const t=(j+azar())/60,r=13+t*121+ruido()*2;
+    const a=inicio+volta*(1.35*t-.35*t*t)+.056*Math.sin(t*21+i)+.02*ruido();
+    const c=Math.cos(a),s=Math.sin(a);
+    const luz=(.97-.53*t*t)*(.86+.16*Math.cos(t*23+i));
+    const x=c*r,y=s*r;
+    segmento(x,y,c,s,7+5*t,luz,azar()<.12?'#ff8fbb':gas);
+    nube(x-c*6,y-s*6,7,'#080c1c',.74*luz);
+   }
+  }
+ }
+
+ // La onda central deja un anillo brillante cortado por radios de gas.
+ function rueda(){
+  for(let i=0;i<10;i++){
+   const inicio=fase+i*Math.PI*.2+.14*ruido();
+   for(let j=0;j<12;j++){
+    const t=(j+azar())/12,r=11+t*120;
+    const a=inicio+volta*(.41*t*t-.24*t);
+    const c=Math.cos(a),s=Math.sin(a);
+    segmento(r*c,r*s,c,s,5+5*t,.74-.44*t,gas);
+   }
+  }
+  for(let j=0;j<120;j++){
+   const interior=j<72;
+   const a=(interior?j/72:(j-72)/48)*Math.PI*2;
+   const c=Math.cos(a),s=Math.sin(a);
+   const r=(interior?52:117)+3*ruido()+3*Math.sin(4*a+fase)+(!interior?8*Math.cos(3*a):0);
+   segmento(c*r,s*r,c,s,interior?7:12,interior?.89:.46,azar()<.21?centro:gas);
+   nube(c*(r-5),s*(r-5),6,'#080c1c',.46);
+  }
+ }
+
+ // Condensaciones compactas enlazadas por una corriente de marea más tenue.
+ function collar(){
+  for(let i=0;i<12;i++){
+   const interior=i<7;
+   const inicio=fase+Math.PI*2*(interior?i/7:(i-7)/5)+.26*ruido();
+   const radio=interior?45+ruido()*17:112+ruido()*19;
+   const color=azar()<.29?'#84d8ff':gas;
+   for(let j=0;j<16;j++){
+    const t=(j+azar())/16;
+    const a=inicio+.38*volta*t**3;
+    const c=Math.cos(a),s=Math.sin(a);
+    const r=radio+8*ruido()+13*t*t;
+    const luz=(interior?.84:.64)*(1-.78*t);
+    segmento(r*c,r*s,c,s,7+5*t,luz,color);
+    if(j%3===0)nube(c*(r-7),s*(r-7),6,'#080c1c',.34);
+   }
+   const x=radio*Math.cos(inicio),y=radio*Math.sin(inicio);
+   nube(x,y,14,color,.92);
+   nube(x,y,5,centro,.87);
+   if(i===1||i===3||i===5){
+    for(let j=0;j<16;j++){
+     const t=j/15,a=inicio+volta*.62*t;
+     const c=Math.cos(a),s=Math.sin(a),r=radio+(121-radio)*t;
+     segmento(c*r,s*r,c,s,10,.47-.15*t,gas);
+    }
+   }
+  }
+ }
+
  function espiral(){
   nube(0,0,148,nevoa,.36);
   nube(0,0,109,centro,.28);
@@ -199,6 +327,12 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro,forma}){
   }
  }
  switch(forma){
+  case 'polar':polar();break;
+  case 'abanico':abanico();break;
+  case 'capas':capas();break;
+  case 'cuatro':cuatro();break;
+  case 'rueda':rueda();break;
+  case 'collar':collar();break;
   case 'remolino':remolino();break;
   case 'sombrero':sombrero();break;
   case 'floculenta':floculenta();break;

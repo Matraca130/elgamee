@@ -1,8 +1,8 @@
-import {textura,observador,descartarPagina} from './mapa-texturas.js?v=orbes-1';
-import {generador,sortearCielo} from './mapa-cielos.js?v=orbes-1';
-import {distribuirDisco,distribuirFondo,situar} from './mapa-galaxias.js?v=orbes-1';
-import {paralaje} from './mapa-paralaje.js?v=orbes-1';
-import {evolucion} from './mapa-evolucion.js?v=orbes-1';
+import {textura,observador,descartarPagina} from './mapa-texturas.js?v=cielos-2';
+import {generador,abrirUniverso} from './mapa-cielos.js?v=cielos-2';
+import {distribuirDisco,distribuirFondo,situar} from './mapa-galaxias.js?v=cielos-2';
+import {paralaje} from './mapa-paralaje.js?v=cielos-2';
+import {evolucion} from './mapa-evolucion.js?v=cielos-2';
 
 const suave=t=>t*t*(3-2*t);
 
@@ -109,7 +109,7 @@ export function cieloDelMapa(board){
  function abrirCielo(){
   movimiento.apagar();
   if(plan)descartarPagina();
-  plan=sortearCielo(plan);
+  plan=abrirUniverso(plan);
   colocarSistema(planetas,'planetas',plan.gigante);
   colocarSistema(sol,'sistema',plan.sol);
   colocarSistema(vecino,'planetas',plan.vecino);
