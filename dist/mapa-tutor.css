@@ -95,6 +95,17 @@ main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{
 #tutor-mapa .tu-tentativa button{width:32px;background:#a0f2dc;color:#121d27;font-size:18px}
 #tutor-mapa .tu-resumo span{max-height:min(172px,27dvh);overflow:auto;scrollbar-width:thin;white-space:pre-line}
 #tutor-mapa.tu-sinal :is(.tu-tentativa,.tu-status,.tu-roteiro){display:none}
+#tutor-mapa .tu-sugerir{
+ display:flex;align-items:center;justify-content:flex-start;gap:5px;
+ max-width:calc(100% - 14px);margin:1px 7px 6px;min-height:34px;padding:5px 9px;
+ border:1px solid #75ebcf55;border-radius:12px;color:#a2fae7;background:#17383f;
+ font-size:.875rem;text-align:left
+}
+#tutor-mapa .tu-sugerir span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tutor-mapa.tu-sinal .tu-sugerir{display:none}
+#tutor-mapa.tu-pensando button:disabled{cursor:wait;opacity:.6}
+#tutor-mapa .tu-tentativa input{font-size:1rem}
+#tu-menu #tu-reiniciar{border-color:#596681;background:transparent;color:#e0e6ff;font-size:.875rem}
 
 /* O anel fica no atalho. A contagem não bloqueia nem desloca as palavras. */
 #tu-chamar{width:32px;height:32px;min-height:32px;overflow:visible;box-sizing:border-box}
