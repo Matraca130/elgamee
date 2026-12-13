@@ -227,6 +227,7 @@ export function pedidoVacunas(texto,activo){
  const practica=/\b(?:preguntame|pergunte|pergunta|perguntas|practicar|repasar|repasse|revisar|estudar|estudiar|hablar|falar|treinar|praticar)\b/.test(s);
  const duda=/[?¿]/.test(texto)||/^(?:que|cual|cuales|qual|quais|cuando|quando|como|cuantas|quantas|a que edad|explicame|me explica|tem|tiene|hay|existen?|ha|me fala|me fale|falame|hablame|contame|(?:quero|queria|quiero|quisiera|gostaria de|me gustaria) saber)\b/.test(s);
  const mencionado=focoVacunal({title:texto});
+ if(mencionado&&!duda&&/^(?:ahora|agora|solo|so|somente|apenas)\b/.test(s))return 'inicio';
  if(activo&&/^(?:y |e )?(?:bcg|srp|dtpa?|ipv|hepatitis [ab]|hepatite [ab])$/.test(s))return;
  if((mencionado||activo&&(porNombre(s).length||grupos.some(g=>g.re.test(s))||extras.some(([re])=>re.test(s))))&&(practica||duda))return practica?'inicio':'explicar';
  if(!activo&&/^(?:vacunas?|vacinas?|vacunacion(?:es)?|vacinacao|vacinacoes|inmunoprofilaxis|imunoprofilaxia)$/.test(s))return 'inicio';

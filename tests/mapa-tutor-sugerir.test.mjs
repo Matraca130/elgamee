@@ -129,3 +129,22 @@ test('al pedir práctica por edad la vista previa inicial no entrega la solució
  const respuesta=comprobar(p,{...t,respondido:true});
  assert.deepEqual(respuesta.map(n=>n.titulo),['BCG','Hepatitis B']);
 });
+
+test('la propuesta sigue la rama pedida, conserva la página y descarta destinos ambiguos',()=>{
+ const p=mapaLibre('Dengue'),otro=makeNode(p,p.nodes[0],'Morfología');
+ const pedidoFoco={tema:'dengue-1',eje:'diagnostico',detalle:'NS1'};
+ const t={no:otro,pedidoFoco,respondido:true,rotulo:'ChatGPT',exibido:'Una explicación para la prueba.'};
+ const original=structuredClone(p);
+ const primera=sugerirMapa(p,t);
+ assert.deepEqual(primera.acoes.map(a=>a.titulo),['Diagnóstico','NS1']);
+ assert.equal(primera.acoes[0].pai,p.nodes[0].id);
+ assert.equal(primera.acoes[1].nota,t.exibido);
+ assert.deepEqual(p,original);
+ const dx=makeNode(p,p.nodes[0],'Diagnóstico');
+ const segunda=sugerirMapa(p,t);
+ assert.equal(segunda.acoes.length,1);
+ assert.equal(segunda.acoes[0].pai,dx.id);
+ assert.equal(sugerirMapa(p,{...t,pedidoFoco:{...pedidoFoco,tema:'chagas'}}),null);
+ makeNode(p,p.nodes[0],'Dx');
+ assert.equal(sugerirMapa(p,t),null);
+});
