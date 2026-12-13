@@ -37,7 +37,9 @@ test('discos de dos tamaños, con tres píxeles de textura por píxel de ancho m
   assert.equal(tela.width,tela.height);
   assert.equal(texturas[i].escala,tela.width/300);
   assert.ok(texturas[i].pontos.length>3000&&texturas[i].luzes>500);
-  assert.deepEqual(style,{});
+  const angulo=(i?16:-32)*Math.PI/180;
+  const inclinacion=i?.78:.51;
+  assert.deepEqual(style,{transform:'rotate('+angulo+'rad) scaleY('+inclinacion+') scale(1)'});
  }
  assert.deepEqual(texturas,simular().texturas);
 });
@@ -46,9 +48,10 @@ test('sem Canvas 2D o mapa continua disponível sem camadas vazias',()=>{
  assert.equal(simular(false).capa.filhos.length,0);
 });
 
-test('o giro fica em pausa até o mapa e o dispositivo permitirem movimento',()=>{
+test('as galáxias distantes ficam paradas, sem oscilação ou giro contínuo',()=>{
  const css=readFileSync(new URL('../dist/mapa-galaxias.css',import.meta.url),'utf8');
  assert.match(css,/pointer-events:none/);
- assert.match(css,/animation:galaxia-girar [^;]*paused/);
- assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\s*\{\s*#board\.fx-universo\.fx-active:not\(\.fx-hidden,\.dragging,\.fx-interacting,\.fx-dense\) #galaxias canvas\{animation-play-state:running/);
+ assert.doesNotMatch(css,/animation:|@keyframes|will-change/);
+ assert.match(css,/translate:-50% -50%/);
+ assert.doesNotMatch(css,/rotate\(|scaleY\(/,'a inclinação do disco vem da moldura e não é aplicada duas vezes');
 });

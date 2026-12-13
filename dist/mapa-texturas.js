@@ -1,5 +1,9 @@
 import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=solar-2';
-import {espiral,pintarDisco} from './mapa-galaxias-espirales.js?v=solar-2';
+import {pintarDisco} from './mapa-galaxias-espirales.js?v=bracos-1';
+
+// El giro se aplica al disco completo. La inclinación queda en la moldura.
+const espiral={semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
+const hermana={semente:7,bracos:4,volta:-3.21,nevoa:'#6d47ba',gas:'#aca5ff',centro:'#ffb680'};
 
 function pintarGalaxia(ctx,disco){
  const escala=ctx.canvas.width/300;
@@ -18,8 +22,8 @@ function pintar(ctx,tipo,disco){
  switch(tipo){
   case 'sistema':return sistemaSolar(ctx,r,r,r*.87,-.32,32);
   case 'planetas':return sistemaExterior(ctx,r);
-  case 'espiral':return espiral(ctx,r,r,r*.88,-.47,412);
-  case 'hermana':return espiral(ctx,r,r,r*.85,.54,7);
+  case 'espiral':return pintarGalaxia(ctx,espiral);
+  case 'hermana':return pintarGalaxia(ctx,hermana);
   case 'disco':return pintarGalaxia(ctx,disco);
  }
 }
@@ -43,8 +47,9 @@ function liberar(){
 function recibir({data:{id,imagen}}){
  const trabajo=pendientes.get(id);
  pendientes.delete(id);
- try{trabajo?.ctx.drawImage(imagen,0,0)}
- finally{
+ try{
+  trabajo?.ctx.drawImage(imagen,0,0);
+ }finally{
   imagen.close();
   if(!pendientes.size)liberar();
  }
@@ -57,8 +62,8 @@ function siguiente(){
  const {ctx,tipo,disco}=cola.shift();
  const lado=Math.min(512,ctx.canvas.width);
  ctx.canvas.width=ctx.canvas.height=lado;
- pintar(ctx,tipo,disco);
  if(cola.length)programar();
+ pintar(ctx,tipo,disco);
 }
 function programar(){
  if(typeof requestIdleCallback==='function')requestIdleCallback(siguiente,{timeout:450});
@@ -81,7 +86,7 @@ export function textura(ctx,tipo,disco){
  pendientes.set(++id,trabajo);
  try{
   if(!tarea){
-   tarea=new Worker(new URL('./mapa-texturas.js?v=solar-2',import.meta.url),{type:'module'});
+   tarea=new Worker(new URL('./mapa-texturas.js?v=bracos-1',import.meta.url),{type:'module'});
    tarea.onmessage=recibir;
    tarea.onerror=tarea.onmessageerror=recuperar;
   }

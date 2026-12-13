@@ -39,15 +39,15 @@
 <link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
 <link rel="stylesheet" href="./mapa-puntos-libres.css?v=cosmos-1">
 <link rel="stylesheet" href="./mapa-digitar.css?v=recorrido-1">
-<link rel="stylesheet" href="./mapa-galaxias.css?v=profundidad-1">
-<link rel="stylesheet" href="./mapa-horizonte.css?v=profundidad-1">
+<link rel="stylesheet" href="./mapa-galaxias.css?v=bracos-1">
+<link rel="stylesheet" href="./mapa-horizonte.css?v=bracos-1">
 <link rel="stylesheet" href="./mapa-luminosidade.css?v=contraste-2">
-<link rel="stylesheet" href="./mapa-galaxia.css?v=solar-2">
+<link rel="stylesheet" href="./mapa-galaxia.css?v=bracos-1">
 <link rel="stylesheet" href="./mapa-galaxia-nodos.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-paineis.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-galaxia-ciclos.css?v=espacio-1">
 <link rel="stylesheet" href="./mapa-menu-seleccion.css?v=iconos-1">
-<script type="module" src="./mapa-mental.js?v=solar-2"></script>
+<script type="module" src="./mapa-mental.js?v=bracos-1"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
 </head>
 <body>
@@ -383,6 +383,14 @@
    <button type="button" data-luz="medio">Médio</button>
    <button type="button" data-luz="claro">Claro</button>
   </div>
+ </fieldset>
+ <fieldset id="fx-galaxias">
+  <legend><label for="fx-tamanho-galaxias">Tamanho das galáxias</label></legend>
+  <div>
+   <input id="fx-tamanho-galaxias" type="range" min="80" max="150" step="5" value="100">
+   <output id="fx-tamanho-valor" for="fx-tamanho-galaxias">100%</output>
+  </div>
+  <p>Passe o mouse pelos braços de uma galáxia para fazê-la girar. Quando um ramo chega a 10 palavras, incluindo o título, ocorre um Big Bang.</p>
  </fieldset>
  <fieldset><legend>Cores do mapa</legend>
   <div id="fx-modes" class="fx-choices"></div>

@@ -17,7 +17,7 @@ test('preferências antigas mantêm as cores por ramo e cada modo sobrevive à r
  for(const colorMode of modos){
   const salvo=appearance({...antigo,colorMode});
   assert.deepEqual(appearance(JSON.parse(JSON.stringify(salvo))),{
-   ...antigo,colorMode,motion:true,cosmos:true,orbit:true,universo:true,luz:'escuro',baseColor:0,sizeMode:'original',sizes:tamanhosPadrao
+   ...antigo,colorMode,motion:true,cosmos:true,orbit:true,universo:true,luz:'escuro',tamanhoGalaxias:100,baseColor:0,sizeMode:'original',sizes:tamanhosPadrao
   });
  }
 });

@@ -1,0 +1,95 @@
+import {textura} from './mapa-texturas.js?v=bracos-1';
+import {masasPorRama,nuevosEstallidos} from './mapa-ramas-galacticas.js';
+import {bigBang} from './mapa-big-bang.js';
+import {proyectarDisco} from './mapa-paralaje.js?v=bracos-1';
+
+// Las hijas nacen en huecos del cielo, incluso al alejar o mover el mapa.
+const nidos=[[.31,.135],[.51,.165],[.47,.83],[.69,.855]];
+const perfiles=[
+ ['#703b9c','#ffa2d2','#ffd8aa',2,3.1,-22],
+ ['#365799','#72e7f1','#ffe4af',3,-3.6,21],
+ ['#8d4f44','#ffb88f','#fff2dc',2,-4.2,38],
+ ['#4d47ab','#aea4ff','#ffcf9b',4,2.86,-39]
+];
+const ceros=()=>[0,0,0,0];
+
+// Domina la rama más extensa de cada sector. Diez temas sueltos nunca
+// equivalen a desarrollar una sola idea hasta el umbral.
+export function reparto(ramas){
+ const masa=ceros(),hijas=ceros();
+ for(const rama of ramas){
+  const s=rama.sector;
+  masa[s]=Math.max(masa[s],rama.masa);
+  if(rama.masa>=10)hijas[s]++;
+ }
+ return masa.map((n,i)=>({
+  escala:1+Math.min(n,10)*.023,
+  hija:hijas[i]?1+Math.min(5,hijas[i]-1)*.09:0
+ }));
+}
+
+function satelite(cielo,i){
+ const doc=cielo.ownerDocument;
+ const marco=doc.createElement('div'),tela=doc.createElement('canvas');
+ marco.className='galaxia-hija';
+ tela.width=tela.height=cielo.clientWidth<640?164:280;
+ const [x,y]=nidos[i],inclinacion=i%2?.68:.48;
+ const [nevoa,gas,centro,bracos,volta,angulo]=perfiles[i];
+ const perfil={semente:971+i*179,nevoa,gas,centro,bracos,volta};
+ marco.style.left=x*100+'%';marco.style.top=y*100+'%';
+ marco.append(tela);
+ cielo.append(marco);
+ const ctx=tela.getContext('2d');
+ proyectarDisco(marco,tela,angulo*Math.PI/180,inclinacion,1,volta>0?1:-1);
+ if(ctx)textura(ctx,'disco',perfil);
+ return marco;
+}
+
+export function evolucion(board,cielo,lejos,cercana,hermana){
+ const hijas=[];
+ const contraste=matchMedia('(prefers-contrast: more), (forced-colors: active)');
+ const activo=()=>!cielo.ownerDocument.hidden&&!contraste.matches&&
+  board.matches('.fx-universo.fx-stars.fx-cosmos.fx-active:not(.fx-hidden,.fx-dense,.dragging,.fx-interacting)');
+ let mapa,ramas,estado,cancelar,aparicion;
+ function detener(){
+  cancelar?.();cancelar=undefined;
+  aparicion?.cancel();aparicion=undefined;
+ }
+ function revisar(){
+  if(!activo())detener();
+ }
+ contraste.addEventListener('change',revisar);
+ function actualizar(id,nodos){
+  if(mapa!==id){
+   detener();mapa=id;ramas=undefined;
+  }
+  const nuevas=masasPorRama(nodos);
+  // Si se pegan varias ramas a la vez, basta una emisión.
+  const sector=nuevosEstallidos(ramas,nuevas)[0]?.sector;
+  ramas=nuevas;
+  const antes=estado;
+  estado=reparto(ramas);
+  if(antes?.some((valor,i)=>valor.hija&&!estado[i].hija))detener();
+  for(let i=0;i<4;i++){
+   const {escala,hija}=estado[i];
+   const plano=i===0||i===3?cielo:lejos;
+   if(escala!==antes?.[i].escala)plano?.style.setProperty('--masa-'+i,escala.toFixed(3));
+   if(hija&&!hijas[i])hijas[i]=satelite(cielo,i);
+   if(hijas[i]&&hija!==antes?.[i].hija){
+    hijas[i].hidden=!hija;
+    hijas[i].style.setProperty('--masa-hija',hija.toFixed(3));
+   }
+  }
+  if(sector==null||!activo())return;
+  const madre=[cercana,lejos?.children[0],lejos?.children[1],hermana][sector];
+  if(!madre)return;
+  detener();
+  const inicio={x:madre.offsetLeft,y:madre.offsetTop};
+  const fin={x:nidos[sector][0]*cielo.clientWidth,y:nidos[sector][1]*cielo.clientHeight};
+  cancelar=bigBang(cielo,inicio,fin,()=>{cancelar=undefined});
+  // La opacidad final y la escala dependen de los estilos y del control de tamaño.
+  if(!antes?.[sector].hija)aparicion=hijas[sector].animate?.(
+   [{opacity:0},{}],{delay:980,duration:790,fill:'backwards',easing:'ease-out'});
+ }
+ return {actualizar,revisar};
+}

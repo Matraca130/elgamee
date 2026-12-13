@@ -18,6 +18,15 @@ test('os formatos e paletas têm valores válidos, inclusive com uma preferênci
  }
 });
 
+test('o tamanho das galáxias aceita apenas os passos do controle e começa em 100% nos mapas antigos',()=>{
+ for(let tamanhoGalaxias=80;tamanhoGalaxias<=150;tamanhoGalaxias+=5){
+  assert.equal(appearance({tamanhoGalaxias}).tamanhoGalaxias,tamanhoGalaxias);
+ }
+ for(const tamanhoGalaxias of [undefined,null,75,81,112.5,155,'125',[120],Infinity]){
+  assert.equal(appearance({tamanhoGalaxias}).tamanhoGalaxias,100);
+ }
+});
+
 test('pausa e movimento reduzido suspendem as camadas sem apagar a seleção',()=>{
  const saved=appearance({palette:'pastel',shape:'card',orbit:false});
  const off={active:false,flow:false,orbit:false,stars:false};

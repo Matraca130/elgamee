@@ -1,0 +1,102 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {bigBang} from '../dist/mapa-big-bang.js';
+
+function simular(t){
+ const cola=new Map(),capas=new Set(),telas=[];
+ let numero=0;
+ const mocks={
+  requestAnimationFrame(f){cola.set(++numero,f);return numero},
+  cancelAnimationFrame(id){cola.delete(id)}
+ };
+ for(const [k,v] of Object.entries(mocks)){
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,k);
+  Object.defineProperty(globalThis,k,{value:v,configurable:true});
+  t.after(()=>descriptor?Object.defineProperty(globalThis,k,descriptor):delete globalThis[k]);
+ }
+ const doc={createElement(tipo){
+  assert.equal(tipo,'canvas');
+  const ctx={
+   save(){},restore(){},rotate(){},translate(){},fillRect(){},
+   createRadialGradient(){return {addColorStop(){}}},
+   cantidad:0,
+   clearRect(){this.cantidad=0},
+   drawImage(tela,...args){
+    assert.ok(args.every(Number.isFinite));
+    assert.ok(this.globalAlpha>=0&&this.globalAlpha<=1);
+    this.cantidad++;
+   }
+  };
+  const tela={style:{},ctx,getContext:()=>doc.sinCanvas?null:ctx,
+   setAttribute(k,v){this[k]=v},remove(){capas.delete(this)}};
+  telas.push(tela);
+  return tela;
+ }};
+ const cielo={ownerDocument:doc,clientWidth:4096,clientHeight:2160,append(el){capas.add(el)}};
+ function avanzar(ms){
+  assert.equal(cola.size,1);
+  const [[id,f]]=cola;
+  cola.delete(id);
+  f(ms);
+ }
+ return {cielo,cola,telas,capas,doc,avanzar};
+}
+const origen={x:330,y:480},destino={x:3630,y:480};
+
+test('El frente nace en la galaxia y la materia sigue una curva hasta el otro núcleo en dos capas locales',t=>{
+ const {cielo,cola,capas,telas,avanzar}=simular(t);
+ const cancelar=bigBang(cielo,origen,destino);
+ assert.equal(capas.size,2);
+ const [onda,chorro]=capas;
+ assert.equal(onda.style.transform,'translate(120px,270px)');
+ for(const c of capas){
+  assert.equal(c['aria-hidden'],'true');
+  assert.equal(c.style.pointerEvents,'none');
+ }
+ avanzar(0);avanzar(140);
+ assert.ok(onda.ctx.cantidad>50);
+ assert.equal(chorro.ctx.cantidad,0);
+ avanzar(635);
+ const [x,y]=chorro.style.transform.match(/-?[\d.]+/g).map(Number);
+ assert.ok(Math.abs(x+chorro.width/2-(origen.x+destino.x)/2)<.1);
+ assert.ok(y+chorro.height/2>origen.y);
+ assert.ok(chorro.ctx.cantidad>20);
+ assert.ok(onda.ctx.cantidad+chorro.ctx.cantidad<250);
+ avanzar(1100);
+ assert.ok(onda.hidden);
+ assert.equal(chorro.style.transform,'translate(3504px,354px)');
+ assert.ok(chorro.ctx.cantidad>0);
+ avanzar(1490);avanzar(1500);
+ cancelar();
+ assert.equal(capas.size,0);
+ assert.equal(cola.size,0);
+ assert.equal(telas.length,4);
+ assert.ok(telas.every(c=>c.width<=420&&c.height<=420));
+});
+
+test('Un nuevo estallido sustituye al anterior y tanto la cancelación como el final retiran todos los cuadros',t=>{
+ const {cielo,capas,cola,avanzar,doc}=simular(t);
+ const anterior=bigBang(cielo,origen,destino);
+ avanzar(100);avanzar(700);
+ const segundo=bigBang(cielo,destino,origen);
+ anterior();
+ assert.equal(capas.size,2);
+ avanzar(750);
+ segundo();segundo();
+ assert.equal(capas.size,0);
+ assert.equal(cola.size,0);
+ bigBang(cielo,origen,origen);
+ avanzar(900);avanzar(1200);
+ doc.hidden=true;avanzar(1240);
+ assert.equal(capas.size,0);
+ assert.equal(cola.size,0);
+});
+
+test('Sin lienzo, coordenadas válidas o documento visible no se programa ni se inserta nada',t=>{
+ const {cielo,doc,capas,cola}=simular(t);
+ bigBang(cielo,origen,{x:NaN,y:0})();
+ doc.hidden=true;bigBang(cielo,origen,destino)();
+ doc.hidden=false;doc.sinCanvas=true;bigBang(cielo,origen,destino)();
+ assert.equal(capas.size,0);
+ assert.equal(cola.size,0);
+});

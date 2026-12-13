@@ -78,6 +78,9 @@ function amostra(mode,baseColor){
  return '<path d="M6 15 Q9 7 15 7H62 M6 15 Q9 23 15 23H62" fill="none" stroke="#9599b7" stroke-width="1.5"/>'+
   '<circle cx="5" cy="15" r="4" fill="#f1f2ff"/>'+linha(7,1)+linha(23,4);
 }
+function tamanhoGalaxias(valor){
+ return Number.isInteger(valor)&&valor>=80&&valor<=150&&valor%5===0?valor:100;
+}
 export function appearance(raw){
  const value=raw&&typeof raw==='object'?raw:{};
  const state={palette:typeof value.palette==='string'&&Object.hasOwn(palettes,value.palette)?value.palette:'neon',shape:value.shape==='card'?'card':'pill'};
@@ -90,6 +93,7 @@ export function appearance(raw){
   if(Number.isInteger(num)&&num>=14&&num<=32)state.sizes[key]=num;
  }
  state.luz=luminosidades.includes(value.luz)?value.luz:'escuro';
+ state.tamanhoGalaxias=tamanhoGalaxias(value.tamanhoGalaxias);
  for(const key of ['motion','stars','flow','orbit','cosmos','universo'])state[key]=value[key]!==false;
  return state;
 }
@@ -137,6 +141,7 @@ export function branchLight(path,color,index,primary){
 export function installEffects(board,onStyle,onScene){
  const byId=id=>document.getElementById(id);
  const open=byId('fx-open'),panel=byId('fx-panel'),colorsBox=byId('fx-colors');
+ const galaxias=byId('fx-tamanho-galaxias'),valorGalaxias=byId('fx-tamanho-valor');
  const play=byId('fx-play'),media=matchMedia('(prefers-reduced-motion: reduce)');
  const read=()=>{
   try{return appearance(JSON.parse(localStorage.getItem(KEY)))}catch{return appearance()}
@@ -157,11 +162,19 @@ export function installEffects(board,onStyle,onScene){
   '<button type="button" data-palette="'+key+'"><span aria-hidden="true">'+
    tones.slice(0,5).map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+title+'</button>'
  ).join('');
+ function ajustarGalaxias(){
+  const valor=state.tamanhoGalaxias;
+  board.style.setProperty('--tamanho-galaxias',String(valor/100));
+  galaxias.value=String(valor);
+  galaxias.setAttribute('aria-valuetext',valor+'%');
+  valorGalaxias.value=valor+'%';
+ }
  function paint(){
   const {active,flow,orbit,stars}=activeEffects(state,media.matches);
   const style=document.body.style;
   palettes[state.palette].tones.forEach((c,i)=>style.setProperty('--map-color-'+i,c));
   document.body.dataset.luz=state.luz;
+  if(anterior?.tamanhoGalaxias!==state.tamanhoGalaxias)ajustarGalaxias();
   for(const btn of panel.querySelectorAll('[data-luz]'))btn.setAttribute('aria-pressed',String(btn.dataset.luz===state.luz));
   board.classList.toggle('fx-universo',state.universo);
   board.dataset.palette=state.palette;
@@ -234,7 +247,14 @@ export function installEffects(board,onStyle,onScene){
   byId('fx-close').focus({preventScroll:true});
  };
  byId('fx-close').onclick=()=>close(true);
+ // Durante o arraste, só o fundo e o percentual mudam. Grave ao soltar.
+ galaxias.onchange=save;
  panel.addEventListener('input',e=>{
+  if(e.target===galaxias){
+   state.tamanhoGalaxias=tamanhoGalaxias(galaxias.valueAsNumber);
+   ajustarGalaxias();
+   return;
+  }
   const key=e.target.dataset.size;
   if(!Object.hasOwn(tamanhos,key))return;
   state.sizes[key]=e.target.valueAsNumber;

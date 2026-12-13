@@ -2,7 +2,7 @@
 
 Revisado em 12 de dezembro de 2026.
 
-- **[Profundidade no mapa](../../dist/mapa-mental.html)**. Passe o mouse sobre uma galáxia ou planeta. Os objetos próximos se deslocam mais que os distantes. Em **Efeitos**, use **Pausar** para manter o céu estático. [Movimento e desempenho](../decisoes/mapa-galaxia.md#movimento-e-desempenho).
+- **[Galáxias do mapa](../../dist/mapa-mental.html)**. O fundo escuro ganhou mais contraste. Mova o mouse sobre uma galáxia para girar os braços, as estrelas e a poeira em torno do núcleo. Ajuste o tamanho das galáxias em **Efeitos**. Um ramo com 10 palavras, incluindo o título, provoca um Big Bang. [Movimento e desempenho](../decisoes/mapa-galaxia.md#movimento-e-desempenho).
 
 - **[Atalhos do mapa](../../dist/mapa-mental.html)**. Pare o mouse sobre uma palavra, uma etapa ou uma das palavras marcadas. O menu oferece ações para a seleção atual e permite entrar em ciclos e subciclos. [Como usar](../decisoes/mapa-mental.md#ações-junto-da-palavra).
 

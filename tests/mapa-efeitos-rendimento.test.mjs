@@ -16,7 +16,7 @@ function simular(t){
   };
  }
  const cosmos=elemento(),poeira=elemento();
- const board={id:'board',classList,dataset:{},querySelector:k=>({'#cosmos':cosmos,'#poeira':poeira})[k]};
+ const board={id:'board',style:elemento().style,classList,dataset:{},querySelector:k=>({'#cosmos':cosmos,'#poeira':poeira})[k]};
  const documento={hidden:false,timeline:{currentTime:700},body:{style,dataset:{}},addEventListener:ouvir,
   getElementById(id){
    if(!alvos.has(id))alvos.set(id,{classList,dataset:{},addEventListener:ouvir,setAttribute(){},querySelectorAll:()=>[]});
@@ -145,6 +145,36 @@ test('aba oculta, pausa, movimento reduzido e opção Cosmos cancelam partícula
   assert.equal(saidas.size,0);
   alterar(false);board.observar();
  }
+});
+
+test('arrastar o tamanho das galáxias só altera o fundo e salva uma vez ao soltar',t=>{
+ const {documento,board,eventos}=simular(t);
+ const controle=documento.getElementById('fx-tamanho-galaxias');
+ const valor=documento.getElementById('fx-tamanho-valor');
+ const memoria=new Map();
+ let escritas=0;
+ localStorage.getItem=k=>memoria.get(k);
+ localStorage.setItem=(k,v)=>{escritas++;memoria.set(k,v)};
+ const falhar=()=>assert.fail('não deve redesenhar os tópicos nem recriar o cenário');
+ const preferencias=installEffects(board,falhar,falhar);
+ assert.equal(controle.value,'100');
+ assert.equal(board.style['--tamanho-galaxias'],'1');
+ for(const tamanho of [80,150,115]){
+  controle.valueAsNumber=tamanho;
+  eventos.get('input')({target:controle});
+  assert.equal(preferencias.tamanhoGalaxias,tamanho);
+  assert.equal(valor.value,tamanho+'%');
+  assert.equal(board.style['--tamanho-galaxias'],String(tamanho/100));
+ }
+ assert.equal(escritas,0);
+ controle.onchange();
+ assert.equal(escritas,1);
+ assert.equal(installEffects(board).tamanhoGalaxias,115);
+ const [key]=memoria.keys();
+ memoria.set(key,JSON.stringify({tamanhoGalaxias:95}));
+ eventos.get('storage')({key});
+ assert.equal(controle.value,'95');
+ assert.equal(board.style['--tamanho-galaxias'],'0.95');
 });
 
 test('luminosidade e cenário ficam salvos mesmo em pausa e não reorganizam o mapa',t=>{

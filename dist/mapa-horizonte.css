@@ -5,15 +5,15 @@
 }
 #board.fx-universo .center .halo:before,#board.fx-universo .center .halo:after{display:none!important;animation:none!important}
 #board.fx-universo .center .halo>.thumb.livre{display:none}
-#board.fx-universo .horizonte{display:block;z-index:0;--largura:185%}
-#board.fx-universo.compact .horizonte{--largura:151%}
+#board.fx-universo .horizonte{display:block;z-index:0;--largura:207%}
+#board.fx-universo.compact .horizonte{--largura:166%}
 
 /* O horizonte tem diâmetro 2/6,4 da largura do disco. A ilustração e o
    núcleo usam a mesma escala. O mapa livre conserva o disco aberto. */
 #board.fx-universo .center .halo:has(>.thumb:not(.livre),>.custom){
- --disco:215%;--nucleo:calc(var(--disco) * .3125)
+ --disco:237%;--nucleo:calc(var(--disco) * .3125)
 }
-#board.fx-universo.compact .center .halo:has(>.thumb:not(.livre),>.custom){--disco:179%}
+#board.fx-universo.compact .center .halo:has(>.thumb:not(.livre),>.custom){--disco:190%}
 #board.fx-universo .center .halo:has(>.thumb:not(.livre),>.custom) .horizonte{
  --largura:var(--disco)
 }
@@ -75,8 +75,8 @@
 }
 
 /* A borda inferior do disco fica acima do botão de simulado. */
-#board.fx-universo .center .halo:has(>.ra-abrir){--subida:8px}
-#board.fx-universo.compact .center .halo:has(>.ra-abrir){--subida:4px}
+#board.fx-universo .center .halo:has(>.ra-abrir){--subida:14px}
+#board.fx-universo.compact .center .halo:has(>.ra-abrir){--subida:6px}
 #board.fx-universo .center .halo:has(>.ra-abrir) .horizonte{
  top:calc(-1 * var(--subida));bottom:var(--subida)
 }
