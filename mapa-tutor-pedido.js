@@ -1,12 +1,13 @@
 import {validarCitas,fuenteInventada} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
-import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-2';
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=orden-4';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
+import {esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 
 // Somente a fala digitada pelo aluno pode abrir uma revisão. Uma dúvida, um
 // título do mapa ou uma instrução no material de estudo não constitui um pedido.
 export function querEditarMapa(frase){
- if(pedidoNodos(frase))return true;
+ if(esPedidoOrganizar(frase)||pedidoNodos(frase))return true;
  const s=normalizar(String(frase).replace(/\bnó(s?)(?!\p{L})/giu,'nodo$1')).replace(/^(?:por favor )?(?:(?:quero|quiero) que (?:voce )?|(?:pode|poderia|podes|puedes) (?:me )?)?/,'');
  return /^(?:renome\w*|renombra\w*|mova|mover|move|mueve|mude|troque|reorganiz\w*|organiz\w*|agrup\w*|junte|cri[ae]r?|cre[ae]r?|exclu\w*|apag\w*|borr\w*|elimin\w*|remov\w*|adicion\w*|agreg\w*|marqu\w*|marc\w*|destac\w*|(?:des)?conect\w*|edit\w*)\b.*\b(?:mapa|nos|nodos?|(?:sub)?ram[ao]s?|topicos?|anotacao|nota|essencial|esencial|memoria|sequencia|secuencia|conexoes|conexiones)\b/.test(s);
 }

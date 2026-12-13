@@ -70,4 +70,4 @@ export function citasDelTurno(t){
  return citas;
 }
 
-export function fuenteInventada(texto){return /\bCITA\s*=|https?:\/\/|\b(?:p[aá]g(?:ina)?s?\.?|p\.)\s*\d|\b(?:según (?:mi |el )?conocimiento general|fuentes externas)\b/iu.test(texto)}
+export function fuenteInventada(texto){return /\bCITA\s*=|https?:\/\/|\b(?:p[aá]g(?:ina)?s?\.?|p\.)\s*\d|\b(?:conocimientos? generales?|fuentes externas)\b/iu.test(texto)}

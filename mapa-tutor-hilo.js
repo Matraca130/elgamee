@@ -1,7 +1,8 @@
-import {preguntaEco} from './mapa-tutor-resposta.js?v=centro-1';
+import {ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4';
+import {preguntaEco} from './mapa-tutor-resposta.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {objetivo} from './mapa-tutor-rotacao.js?v=centro-1';
-import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=centro-1';
+import {objetivo} from './mapa-tutor-rotacao.js?v=orden-4';
+import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=orden-4';
 
 const comunes=new Set(('que como para cual cuales cuando por del las los son con una uno sus este esta ese esa misma mismo esto entre '+
  'sobre seria otra otro dato hace puede podes podrias explicar explica caso tema respuesta pregunta ejemplo primer '+
@@ -50,9 +51,13 @@ export function hiloRepaso(ronda,{intercambios=[],refuerzos=[],realizadas=new Se
  }
  function elegir(texto,lista,continuo){
   const [primera]=lista,candidatas=[];
+  const grupo=!continuo&&ramaDePregunta(ronda.tema,primera);
   for(const item of lista){
    if(ronda.revision(item.id)||ronda.aplazada(item.id))break;
    if(continuo&&(!!item.temaFuente!==!!primera.temaFuente||item.parcial!==primera.parcial))break;
+   // Una coincidencia con «diagnóstico» no debe adelantarse al virus
+   // siguiente. La elección explícita de otra rama sigue disponible.
+   if(grupo&&ramaDePregunta(ronda.tema,item)!==grupo)break;
    candidatas.push(item);
   }
   return candidatas.length>1&&orientarParcial(texto,candidatas,{tema:ronda.tema})||primera;

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080c1c">
 <title>Mapa mental · Atlas Viral</title>
 <link rel="stylesheet" href="./mapa-mental.css?v=reconectar-1">
-<link rel="stylesheet" href="./mapa-chat.css?v=gpt-1">
+<link rel="stylesheet" href="./mapa-chat.css?v=orden-4">
 <link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=pdf-curso-1-errores-1">
 <link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
 <link rel="stylesheet" href="./mapa-efeitos.css?v=cosmos-1">
@@ -52,15 +52,15 @@
 <link rel="stylesheet" href="./mapa-laminas-ampliar.css?v=1">
 <link rel="stylesheet" href="./mapa-explicaciones.css?v=dictado-1">
 <link rel="stylesheet" href="./mapa-preguntas.css">
-<link rel="stylesheet" href="./mapa-tutor.css?v=pdf-voz-1">
+<link rel="stylesheet" href="./mapa-tutor.css?v=orden-4">
 <link rel="stylesheet" href="./mapa-tutor-previa.css?v=rutas-2">
 <link rel="stylesheet" href="./mapa-tutor-trazo.css?v=centro-1">
 <link rel="stylesheet" href="./mapa-acoes.css?v=2">
 <link rel="stylesheet" href="./mapa-aviso.css">
 <link rel="stylesheet" href="./mapa-leitor.css">
-<script type="module" src="./mapa-mental.js?v=paineis-version-parciales-pdf-voz-1"></script>
+<script type="module" src="./mapa-mental.js?v=paineis-version-parciales-familias-pdf-orden-4"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="d949faf8b7c1">
+<meta name="atlas-edicao" content="79f3cd7fd532">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -200,6 +200,7 @@
     <svg class="bar-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
    </button>
   </nav>
+  <button id="map-esquema" type="button" hidden lang="es" aria-haspopup="dialog"><i data-i="tree"></i><span></span></button>
   <div class="space"></div>
   <div class="tiny-shelf">
    <button type="button" id="tutor-toggle" lang="es-AR" aria-label="Tutor" title="Activar el tutor con ChatGPT" aria-pressed="false" aria-controls="tutor-mapa"><i data-i="spark"></i><span>Tutor</span></button>
@@ -225,7 +226,7 @@
    <div><button type="button" id="tu-parciales" aria-describedby="tu-materia tu-cuenta">Repasar desde cero</button>
     <button type="button" id="tu-cero" hidden>Desde cero</button></div>
   </section>
-  <label><span>Modo proactivo<small>Propone nodos y flechas al escribir.</small></span><input id="tu-proativo" type="checkbox" role="switch" checked></label>
+  <label><span>Modo proactivo<small>Muestra la vista previa de ramas, respuestas y relaciones.</small></span><input id="tu-proativo" type="checkbox" role="switch" checked></label>
   <label><span>Preguntas automáticas<small>Al entrar a un nodo.</small></span><input id="tu-auto" type="checkbox" role="switch" checked></label>
   <label><span>Mantener 1 segundo<small>Con el puntero o el dedo.</small></span><input id="tu-hover" type="checkbox" role="switch" checked></label>
   <label><span>Guiar por el mapa<small id="tu-progreso">Conecta la respuesta con el próximo nodo.</small></span><input id="tu-guia" type="checkbox" role="switch" aria-describedby="tu-progreso"></label>

@@ -1,3 +1,4 @@
+import {ordenFamilia} from './mapa-tutor-familias.js?v=orden-4';
 import {normalizar,temaValido} from './mapa-preguntas-indice.js';
 
 // Los aciertos son propios de cada recorrido. Del error se guarda el motivo
@@ -56,7 +57,10 @@ export function registroParciales(local=almacenamiento()){
  }
  function abrir(pagina,datos,reiniciar=false){
   const {tema,preguntas,practica=[],historicas=[],afines=[]}=datos;
-  const originales=new Map(preguntas.map(q=>[q.id,q]));
+  const ordenInicial=ordenFamilia(tema);
+  // La cola ya guardada mantiene intactos los reintentos y los saltos.
+  const iniciales=[...preguntas].sort((a,b)=>ordenInicial(a)-ordenInicial(b));
+  const originales=new Map(iniciales.map(q=>[q.id,q]));
   if(!originales.size)return null;
 
   const antes=reiniciar?{}:leer(pagina,tema);

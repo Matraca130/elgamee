@@ -1,10 +1,10 @@
-import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-2';
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=rutas-2';
-import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
-import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=pdf-voz-1';
-import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=pdf-voz-1';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=orden-4';
+import {accionOrganizar,esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orden-4';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=orden-4';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
@@ -20,13 +20,14 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
    <label for="tu-pedido">¿Qué querés cambiar?</label>
    <textarea id="tu-pedido" dir="auto" rows="3" maxlength="1400" required autofocus placeholder="Por ejemplo, organizá esta rama en tres grupos y destacá los conceptos principales."></textarea>
    <div class="te-amostras" aria-label="Sugerencias de edición">
+    <button type="button" data-ui="organizar" hidden></button>
     <button type="button" data-ui="criar">Crear ramas</button>
     <button type="button" data-ui="nome">Renombrar</button>
     <button type="button" data-ui="marcar"></button>
    </div>
    <p class="te-info">Atlas procesa los comandos simples en tu dispositivo. Para otros pedidos, ChatGPT recibe la estructura de esta página y el contexto del nodo. Vos revisás los cambios antes de aplicarlos.</p>
    <div class="actions"><button type="button" data-ui="cancelar">Cancelar</button>
-    <button type="submit" class="te-ok">Ver vista previa</button></div>
+    <button type="submit" class="te-ok">Enviar pedido</button></div>
   </form>
   <div class="te-retorno" role="status" aria-live="polite" hidden></div>
   <button type="button" data-ui="conectar" hidden>Conectar ChatGPT</button>
@@ -41,7 +42,7 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
  const $=s=>d.querySelector(s),botao=k=>$('[data-ui="'+k+'"]');
  const form=$('form'),campo=$('textarea'),enviar=$('[type=submit]'),painel=$('section'),lista=$('ol'),status=$('.te-retorno');
  const salvar=botao('aplicar'),ligar=botao('conectar');
- let proposta,anterior,job,encerrado=false,precisaIA=false;
+ let proposta,anterior,job,pendiente,encerrado=false,precisaIA=false;
  const desligar=()=>{
   if(encerrado)return;
   encerrado=true;job?.abort();cancelarEdicaoTutor(proposta);
@@ -63,6 +64,12 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
  botao('marcar').onclick=()=>sugestao(marcar+' este nodo como esencial');
  botao('nome').onclick=()=>sugestao('Renombrá este nodo a “Nuevo nombre”','Nuevo nombre');
  botao('criar').onclick=()=>sugestao('Creá las ramas “A” y “B”','A');
+ const organizar=botao('organizar'),comando=accionOrganizar(page());
+ organizar.hidden=!comando;
+ if(comando){
+  organizar.textContent=comando;
+  organizar.onclick=()=>{sugestao(comando);return revisar()};
+ }
  for(const k of ['fechar','sair','cancelar'])botao(k).onclick=desligar;
  d.oncancel=e=>{e.preventDefault();desligar()};
  d.onclose=desligar;
@@ -89,15 +96,22 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
   const {consultar,aguardando,local}=disponivel();
   ligar.hidden=!!consultar||aguardando;
   ligar.textContent=local?'Conectar ChatGPT':'Abrir Atlas';
-  avisar(consultar?'ChatGPT conectado. Tocá «Ver vista previa» para continuar.':msg||
+  // Retomar sólo la consulta ya enviada. No enviar texto en edición ni
+  // repetir un pedido que llegó al modelo y falló.
+  if(consultar&&pendiente&&campo.value.trim()===pendiente){
+   pendiente=null;
+   void revisar();
+   return;
+  }
+  avisar(consultar?'ChatGPT conectado.':msg||
    (aguardando?'Conectando con ChatGPT…':'Para este pedido necesitás ChatGPT. También podés usar los comandos simples de arriba.'));
  }
  ligar.onclick=()=>{conectar();conexao()};
- campo.oninput=()=>{precisaIA=false;ligar.hidden=true;if(!anterior?.mensagem||!status.textContent.endsWith(anterior.mensagem))avisar('')};
+ campo.oninput=()=>{pendiente=null;precisaIA=false;ligar.hidden=true;if(!anterior?.mensagem||!status.textContent.endsWith(anterior.mensagem))avisar('')};
  function ocupado(sim){
   campo.readOnly=enviar.disabled=sim;
   for(const b of d.querySelectorAll('.te-amostras button'))b.disabled=sim;
-  enviar.textContent=sim?'Analizando…':'Ver vista previa';
+  enviar.textContent=sim?'Analizando…':'Enviar pedido';
   form.setAttribute('aria-busy',String(sim));
  }
  async function revisar(){
@@ -109,7 +123,12 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
   if(respuesta?.error){avisar(respuesta.error,true);return}
   let operacoes=interpretar?interpretar(p,turno,pedido):respuesta?.acoes||comandoTutor(p,turno.no.id,pedido),msg=respuesta?.titulo||'Comando local',parcial=false,previa;
   if(operacoes?.error){avisar(operacoes.error,true);return}
-  if(!operacoes&&!consultar){precisaIA=true;conexao();return}
+  if(operacoes&&esPedidoOrganizar(pedido)){
+   msg='Las ramas con un destino dudoso quedan en su lugar. Se conservan tus notas.';
+   if(operacoes.length===30)msg+=' Revisá estos 30 cambios y volvé a organizar para ver si quedan más.';
+  }
+  if(!operacoes&&!consultar){pendiente=pedido;precisaIA=true;conexao();return}
+  pendiente=null;
   job=new AbortController();
   const atual=job;
   try{
@@ -179,6 +198,6 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
  d.showModal();
  // El alumno ya envió su pedido de nodos. Si hace falta generarlos,
  // usar la conexión que autorizó para el tutor, sin repetir el envío.
- if(inicial&&(pedidoNodos(inicial)||comandoTutor(page(),turno.no.id,inicial)))revisar();
+ if(inicial.trim())void revisar();
  return {desligar,conexao,encerrado:()=>encerrado};
 }

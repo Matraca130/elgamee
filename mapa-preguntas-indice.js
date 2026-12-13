@@ -66,7 +66,7 @@ for(const [,ids] of secciones)for(const id of ids){
 // Una pregunta de familia aparece en las especies. El sentido inverso sólo
 // agrega el tema de conjunto, nunca transfiere la pregunta a especies hermanas.
 const familias=['herpes','hepatitis','influenza','vih','respiratorios','arbovirus','uncinarias','cestodos','trematodos','geohelmintos','apicomplejos','ectoparasitos'];
-const miembros=new Map(familias.map(k=>[k,incluye[k].split(' ').map(clave)]));
+export const miembros=new Map(familias.map(k=>[k,incluye[k].split(' ').map(clave)]));
 function relaciones(tags){
  const temas=new Set(tags.map(clave));
  for(const k of tags)if(Object.hasOwn(incluye,k))for(const t of incluye[k].split(' '))temas.add(clave(t));

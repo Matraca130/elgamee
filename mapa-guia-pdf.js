@@ -1,4 +1,6 @@
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
+import {ampliarPasaje} from './mapa-tutor-documentos.js?v=pdf-voz-1';
+import {aliasRama,esCabeceraFamilia,familiaMapa,ramasMencionadas} from './mapa-familias.js?v=orden-4';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
 const equivalentes=new Map([
@@ -9,21 +11,102 @@ const equivalentes=new Map([
 ]);
 for(const [pt,es] of [...equivalentes])equivalentes.set(es,pt);
 const inclui=(s,k)=>k&&(' '+normal(s)+' ').includes(' '+k+' ');
-export function pistas(docs,palavra,tema,pai){
- const chave=normal(palavra);
- if(!chave)return [];
- const contexto=[...new Set([tema,pai].filter(Boolean).map(normal))].filter(x=>x&&x!==chave);
- return buscar(docs,palavra,24).filter(r=>inclui(r.snippet,chave)||inclui(r.snippet,equivalentes.get(chave))).map(r=>{
-  const d=docs.find(d=>d.id===r.id);
-  const texto=d.title+' '+d.pages[r.page-1];
-  return {...r,pdf:d.pdf,afinidade:contexto.filter(k=>inclui(texto,k)).length};
- }).sort((a,b)=>b.afinidade-a.afinidade||b.score-a.score).slice(0,5);
+const contemTermo=(s,k)=>inclui(s,k)||inclui(s,equivalentes.get(k));
+// Tentar primeiro uma janela que reúna o termo e o nome do ramo. O
+// cabeçalho também pode estar longe do trecho em uma página comprida.
+function procurar(docs,palavra,nomes,avaliar){
+ const chave=normal(palavra),consulta=[palavra,...nomes].join(' ').trim();
+ const consultas=nomes.length&&chave?[consulta,palavra]:[consulta];
+ for(const q of consultas){
+  const resultados=[];
+  for(const r of buscar(docs,q,nomes.length?48:24)){
+   if(chave&&!contemTermo(r.snippet,chave))continue;
+   const doc=docs.find(d=>d.id===r.id);
+   const afinidade=avaliar(r,doc,doc.pages[r.page-1]);
+   if(afinidade>=0)resultados.push({...r,pdf:doc.pdf,afinidade});
+  }
+  if(resultados.length)return resultados.sort((a,b)=>b.afinidade-a.afinidade||b.score-a.score).slice(0,5);
+ }
+ return [];
 }
 
-// Só trechos e referências visíveis podem ser anexados a uma pergunta.
+export function pistas(docs,palavra,tema,pai){
+ return pistasDoCaminho(docs,palavra,[tema,pai],[]);
+}
+function pistasDoCaminho(docs,palavra,titulos,distintos){
+ const chave=normal(palavra);
+ if(!chave)return [];
+ const contexto=[...new Set(titulos.filter(Boolean).map(normal))].filter(x=>x&&x!==chave);
+ return procurar(docs,palavra,distintos,(r,doc,pagina)=>{
+  const texto=' '+normal(doc.title+' '+pagina)+' ';
+  const consta=k=>texto.includes(' '+k+' ');
+  if(!distintos.every(consta))return -1;
+  return contexto.filter(consta).length+distintos.filter(k=>inclui(r.snippet,k)).length;
+ });
+}
+
+// Em qualquer matéria, dois títulos iguais podem ter o mesmo pai imediato.
+// Buscar o ancestral mais próximo que identifica o ramo escolhido.
+function distinguir(p,n,caminho,ancestrais){
+ const chave=normal(n.title),distintos=new Set();
+ for(const outro of p.nodes){
+  if(outro===n||normal(outro.title)!==chave)continue;
+  const comuns=new Set(caminho(outro).slice(1).map(normal));
+  const termo=ancestrais.find(k=>k&&!comuns.has(k));
+  if(termo)distintos.add(termo);
+ }
+ return [...distintos];
+}
+
+export function pistasDoNo(docs,p,n,central){
+ if(!docs.length)return [];
+ const raiz=p.nodes[0];
+ if(n===raiz){
+  const itens=pistas(docs,central,central);
+  return itens.length?itens:buscar(docs,central,5).map(r=>({...r,pdf:docs.find(d=>d.id===r.id)?.pdf}));
+ }
+ const porId=new Map(p.nodes.map(no=>[no.id,no]));
+ function caminho(no){
+  const termos=[];
+  for(;no?.parent&&termos.length<p.nodes.length;no=porId.get(no.parent))termos.push(no.title);
+  return termos;
+ }
+ const familia=familiaMapa(p),titulos=caminho(n);
+ // «Descripción general» dentro de VHH-3 continua falando de VHH-3.
+ const ramos=familia?titulos.map(t=>esCabeceraFamilia(familia,t)).filter(Boolean):[];
+ const id=ramos.find(k=>k!==familia)||ramos[0];
+ if(!id){
+  const ancestrais=titulos.slice(1).map(normal);
+  const distintos=distinguir(p,n,caminho,ancestrais);
+  return pistasDoCaminho(docs,n.title,[central,...ancestrais],distintos);
+ }
+ const geral=id===familia,cabecalho=esCabeceraFamilia(familia,n.title);
+ const termos=aliasRama(familia,id).map(normal);
+ if(geral)termos.push(normal(central));
+ return procurar(docs,cabecalho?'':n.title,termos,(r,doc,pagina)=>{
+  const mencoes=ramasMencionadas(familia,r.snippet);
+  if(geral){
+   // Uma descrição exclusiva de outro ramo não é uma regra da família.
+   const ids=mencoes.length?mencoes:ramasMencionadas(familia,doc.title+' '+pagina);
+   if(ids.length===1||cabecalho&&!termos.some(t=>inclui(r.snippet,t)))return -1;
+   return Number(!mencoes.length);
+  }
+  if(mencoes.length)return mencoes.includes(id)?(mencoes.length===1?3:2):-1;
+  if(cabecalho)return -1;
+  // Uma menção fora do trecho só serve em páginas sem ambiguidade.
+  const resto=ramasMencionadas(familia,pagina);
+  const contexto=resto.length?resto:ramasMencionadas(familia,doc.title);
+  return contexto.length===1&&contexto[0]===id?1:-1;
+ });
+}
+
+// Enviar el desarrollo de cada página, no solo la ventana corta del buscador.
 export function fragmentosChat(docs,tema,pergunta,ramo=''){
  const consulta=[tema,ramo,pergunta.replace(/\bmorfo\b/giu,'morfología')].join(' ');
- return buscar(docs,consulta,3).map(r=>r.title+' · pág. '+r.page+'\n'+r.snippet).join('\n\n');
+ return buscar(docs,consulta,3).map(r=>{
+  const doc=docs.find(d=>d.id===r.id);
+  return r.title+' · pág. '+r.page+'\n'+(doc?ampliarPasaje(doc,r):r.snippet);
+ }).join('\n\n');
 }
 
 export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,abrirPagina,notify}){
@@ -56,10 +139,9 @@ export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,
   if(!ativo||!el.isConnected||bloqueado()){ocultar();return}
   const p=page(),n=p.nodes.find(x=>x.id===el.dataset.id);
   if(!n)return;
-  const titulo=n.title,lista=docs(),pai=p.nodes.find(x=>x.id===n.parent);
+  const titulo=n.title,lista=docs();
   const central=tema(),raiz=n===p.nodes[0];
-  let itens=pistas(lista,raiz?central:titulo,central,pai?.title);
-  if(raiz&&!itens.length)itens=buscar(lista,central,5).map(r=>({...r,pdf:lista.find(d=>d.id===r.id)?.pdf}));
+  const itens=pistasDoNo(lista,p,n,central);
   let i=0;
   alvo=el;
   card.querySelector('strong').textContent=raiz?central:titulo;

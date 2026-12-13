@@ -1,6 +1,6 @@
 import {normalizar,nombreTema,temaSolicitado} from './mapa-preguntas-indice.js';
 import {categoriaConcepto} from './mapa-estructura-temas.js';
-import {delEje} from './mapa-tutor-foco.js?v=pdf-voz-1';
+import {delEje} from './mapa-tutor-foco.js?v=orden-4';
 
 // En «Responder», mencionar un concepto no equivale a pedir otra pregunta.
 // Una idea escrita en el mapa se puede orientar sin este prefijo.

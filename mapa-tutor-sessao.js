@@ -1,4 +1,4 @@
-import {rutaValida} from './mapa-tutor-resposta.js?v=centro-1';
+import {rutaValida} from './mapa-tutor-resposta.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Una pestaña, hasta doce nodos recientes. Las conversaciones no se adjuntan
@@ -39,7 +39,7 @@ function resumen(t){
  const pendenteIA=accion(t.pendenteIA);
  const sugestoes=!pendenteIA&&Array.isArray(t.sugestoes)?t.sugestoes
   .filter(s=>typeof s==='string'&&s.trim()&&s.length<=120).slice(0,3):[];
- const rutas=!pendenteIA&&Array.isArray(t.rutas)?t.rutas.filter(rutaValida).slice(0,5):[];
+ const rutas=!pendenteIA&&Array.isArray(t.rutas)?t.rutas.filter(rutaValida).slice(0,10):[];
  const f=t.pedidoFoco;
  const pedidoFoco=f&&typeof f.tema==='string'?{tema:texto(f.tema,100),eje:texto(f.eje,32),detalle:texto(f.detalle,120)}:undefined;
  const historico=Array.isArray(t.historico)?t.historico.slice(-16).filter(h=>typeof h?.pergunta==='string')

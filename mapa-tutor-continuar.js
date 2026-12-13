@@ -1,10 +1,10 @@
-import {preguntaEco} from './mapa-tutor-resposta.js?v=centro-1';
-import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=pdf-voz-1';
-import {practicaVacunas} from './mapa-tutor-vacunas.js?v=pdf-voz-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=pdf-voz-1';
-import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=centro-1';
-import {comparteConcepto} from './mapa-tutor-orientar.js?v=centro-1';
+import {preguntaEco} from './mapa-tutor-resposta.js?v=orden-4';
+import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=orden-4';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=orden-4';
+import {practicaVacunas} from './mapa-tutor-vacunas.js?v=orden-4';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=orden-4';
+import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=orden-4';
+import {comparteConcepto} from './mapa-tutor-orientar.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // La tarjeta y el turno al abrirla deben referirse al mismo inciso. No

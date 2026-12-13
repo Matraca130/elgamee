@@ -1,47 +1,50 @@
-import {leerRespaldo,marcasPDF,citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
-import {orientarParcial,pedidoOrientacion} from './mapa-tutor-orientar.js?v=centro-1';
-import {leerEvaluacion} from './mapa-tutor-correccion.js?v=pdf-voz-1';
-import {variaciones} from './mapa-tutor-variar.js?v=centro-1';
+import {esquemaAutomatico} from './mapa-tutor-esquema.js?v=orden-4';
+import {familiaMapa} from './mapa-familias.js?v=orden-4';
+import {esCharla} from './mapa-estructura-adaptativa.js?v=orden-4';
+import {leerRespaldo,marcasPDF,citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-auto-1';
+import {orientarParcial,pedidoOrientacion} from './mapa-tutor-orientar.js?v=orden-4';
+import {leerEvaluacion} from './mapa-tutor-correccion.js?v=orden-4';
+import {variaciones} from './mapa-tutor-variar.js?v=orden-4';
 import {pedidoRelacion,proponerRelacion} from './mapa-tutor-vinculo.js?v=centro-1';
 import {bancoTutor} from './mapa-tutor-banco.js?v=centro-1';
-import {registroParciales,textoParcial,pedidoParciales} from './mapa-tutor-parciales.js?v=centro-1';
-import {pedidoTemas,temasSugeridos,borradorTemas} from './mapa-tutor-temas.js?v=centro-1';
-import {trazoTutor} from './mapa-tutor-trazo.js?v=pdf-voz-1';
+import {registroParciales,textoParcial,pedidoParciales} from './mapa-tutor-parciales.js?v=orden-4';
+import {pedidoTemas,temasSugeridos,borradorTemas} from './mapa-tutor-temas.js?v=orden-4';
+import {trazoTutor} from './mapa-tutor-trazo.js?v=orden-4';
 import {indicioRelacion,relacionLocal,comparacionLocal} from './mapa-tutor-relaciones.js?v=pdf-voz-1';
-import {memoriaMapa} from './mapa-tutor-memoria.js?v=centro-1';
-import {preguntaCentro} from './mapa-tutor-centro.js?v=centro-1';
-import {percursoTutor} from './mapa-tutor-percurso.js?v=rutas-2';
-import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=centro-1';
+import {memoriaMapa} from './mapa-tutor-memoria.js?v=orden-4';
+import {preguntaCentro} from './mapa-tutor-centro.js?v=orden-4';
+import {percursoTutor} from './mapa-tutor-percurso.js?v=orden-4';
+import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=orden-4';
 import {categoriaTitulo,categoriaConcepto,perfilTema} from './mapa-estructura-temas.js';
-import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=centro-1';
-import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=pdf-voz-1';
+import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=orden-4';
+import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orden-4';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {previaProativa} from './mapa-tutor-visual.js?v=pdf-voz-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=pdf-voz-1';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=pdf-voz-1';
+import {previaProativa} from './mapa-tutor-visual.js?v=orden-4';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=orden-4';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=orden-4';
 import {icon} from './mapa-icones.js';
-import {voz} from './mapa-chat-control.js?v=rutas-2';
-import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=pdf-voz-1';
+import {voz} from './mapa-chat-control.js?v=orden-4';
+import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=orden-4';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
 import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
-import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
-import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=centro-1';
+import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js?v=orden-4';
+import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=orden-4';
 import {observarNos} from './mapa-tutor-presenca.js?v=rutas-2';
-import {editarComTutor} from './mapa-tutor-proposta.js?v=pdf-voz-1';
-import {querEditarMapa} from './mapa-tutor-pedido.js?v=pdf-voz-1';
-import {querExplicacao,intencaoTutor,separarRetorno,esEco,preguntaEco} from './mapa-tutor-resposta.js?v=centro-1';
-import {microSessao} from './mapa-tutor-sessao.js?v=pdf-voz-1';
-import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=rutas-2';
-import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=rutas-2';
-import {accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
-import {comandoTutor} from './mapa-tutor-comandos.js?v=rutas-2';
+import {editarComTutor} from './mapa-tutor-proposta.js?v=orden-4';
+import {querEditarMapa} from './mapa-tutor-pedido.js?v=orden-4';
+import {querExplicacao,intencaoTutor,separarRetorno,esEco,preguntaEco} from './mapa-tutor-resposta.js?v=orden-4';
+import {microSessao} from './mapa-tutor-sessao.js?v=orden-4';
+import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=orden-4';
+import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=orden-4';
+import {accionesDeEstructura} from './mapa-estructura.js?v=orden-4';
+import {comandoTutor} from './mapa-tutor-comandos.js?v=orden-4';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
-import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 
 function errorDelTutor(e){
  if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
@@ -187,7 +190,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    }
    t.no=page().nodes.find(n=>n.id===t.no.id);
    t.omitida=true;recordar(page(),t);
-   notify((total===1?'Nodo agregado.':total+' nodos agregados.')+' Ctrl+Z para deshacer.');
+   notify((total==null?'Mapa organizado.':total===1?'Nodo agregado.':total+' nodos agregados.')+' Ctrl+Z para deshacer.');
   }catch(e){notify(e.message)}
   finally{fixando=false;previa.limpar();mostrarSugestoes();posicionar()}
  }
@@ -607,6 +610,11 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
      !t.no.parent&&!t.vez||t.exibido!==t.perguntaVisivel||texto.textContent!==t.exibido)return;
   const titulo=t.exibido;
   if(!/^¿[^¿?<>\n]{3,118}\?$/.test(titulo)||!titulosNovos(page(),t.no.id,[titulo]).length)return;
+  if(familiaMapa(page())){
+   b.hidden=false;b.title='Guardar como nota en su rama';
+   b.onclick=()=>{if(valido(t)&&!b.hidden&&t.exibido===titulo)guardar()};
+   return;
+  }
   const rama=lecturaTutor(page(),t.no,t.pedidoFoco);
   if(rama.virtual||rama.no.id!==t.no.id)return;
   const contexto=contextoRama(t),indice=indiceRamas(page());
@@ -629,7 +637,24 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    propuesta?.cancelar();
   };
  }
+ // Una sola propuesta local por turno. Una respuesta, una pista o un
+ // pedido de edición tienen prioridad sobre la estructura inicial.
+ let esquemaVisto;
+ function ofrecerEsquema(t){
+  if(!proativo.checked){
+   if(previa.esquema())previa.limpar();
+   esquemaVisto=null;return;
+  }
+  if(!valido(t)||t===esquemaVisto||t.buscando!==false||t.parciales||t.omitida||t.respondido||
+     t.pistas||t.vez||t.pedidoFoco||t.pedidoVacunal||t.noDaPergunta||t.pendenteIA&&plano||
+     pedido||aberto||apontando||fixando||edicao||previa.activa()||trazo.visible())return;
+  esquemaVisto=t;
+  const p=page(),propuesta=esquemaAutomatico(p,t.no);
+  if(!propuesta||propuesta.acciones[0]?.titulo==='Conceptos clave')return;
+  if(previa.organizar(t,propuesta)){presenca.limpar();posicionar()}
+ }
  function mostrarSugestoes(){
+  ofrecerEsquema(turno);
   if(relacion)el('relacion').hidden=!!pedido||apontando||aberto;
   mostrarPregunta(turno);
   const seguir=el('continuar');
@@ -648,7 +673,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   otra.title=posponer?'Dejar esta pregunta para el final':'Otra pregunta sobre este punto';
   otra.setAttribute('aria-label',otra.title);
   el('sugerir-temas').disabled=!!pedido;
-  el('nodos').hidden=!!pedido||!respondida;
+  el('nodos').hidden=!!pedido||!respondida||previa.activa();
   if(turno)el('responder').textContent=turno.manual?'Consultar':respondida?'Preguntar':'Responder';
   seguir.hidden=!respondida&&!turno?.esgotado;
   el('reformular').hidden=!plano||!turno||turno.manual||turno.esgotado||!!turno.buscando||!!turno.respondido||
@@ -1012,7 +1037,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  }
  function opcionesTemas(no,pedido){
   const t=turno,tema=ronda?.tema||t?.tema||temaTutor(page(),no);
-  const pendientes=ronda?ronda.pendientes():bancoActual.filter(q=>q.temas.includes(tema));
+  const conjunto=familiaMapa(page())||tema;
+  const pendientes=ronda?ronda.pendientes():bancoActual.filter(q=>q.temas.includes(conjunto));
   const anterior=t?.falas?.findLast(f=>f.de==='Vos')?.texto||t?.ultimaTentativa||'';
   return temasSugeridos({p:page(),no,tema,pedido,anterior,actual:t?.q,visible:t?.perguntaVisivel,pendientes,
    practica:ronda?.datos.practica,usadas:ronda?undefined:usadas});
@@ -1043,7 +1069,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
      return;
     }
     liberarEspaco();presenca.limpar();
-    agendar(no.id,0,0,null,{direto:true,nova:true,solicitado:true,preparada:{texto,temaElegido:true,q:op.q,tema:t.tema}});
+    agendar(no.id,0,0,null,{direto:true,nova:true,solicitado:true,preparada:{texto,temaElegido:true,q:op.q,tema:op.grupo||t.tema}});
    };
   }
   trazo.cancelar();mostrarPainel('temas');
@@ -1523,7 +1549,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    mostrarSugestoes();
   }
   const propicia=acao==='explicar'||acao==='resposta';
-  sugerir(t,false);
+  if(acao!=='inicio'||!previa.esquema())sugerir(t,false);
   if(!plano&&t.parciales&&acao!=='inicio'){
    if(sessao){mostrarMotor();return}
    t.pendenteIA=null;
@@ -1628,7 +1654,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    t.marcasPDF=marcasPDF(refs,t.fonte);
    mostrarFuente(t);
    const rama=lecturaTutor(page(),t.no,t.pedidoFoco);
-   if(!rama.virtual&&rama.no.id===t.no.id){
+   if(!rama.virtual||rama.mismaPagina){
     const nuevos=titulosNovos(page(),t.no.id,titulos);
     t.rutas=rutas;
     t.sugestoes=nuevos.filter(v=>!/[¿?]/.test(v));
@@ -1767,7 +1793,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const t=turno;
   if(!valido(t)||!permitido()||edicao||fixando||apontando)return;
   const alta=pedidoNodos(inicial);
-  if(alta?.sinTitulos&&!alta.cantidad&&previa.activa()){
+  if(alta?.sinTitulos&&!alta.cantidad&&previa.activa()&&!previa.esquema()){
    liberarEspaco(true);previa.destacar();posicionar();return;
   }
   const acciones=inicial&&interpretar(page(),t,inicial);
@@ -1812,7 +1838,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const t=turno;
   if(!valido(t)||fixando)return;
   const pai=page().nodes.find(n=>n.id===t.no.id);
-  const titulo=t.exibido&&t.exibido.length<=100?t.exibido:t.pergunta.length<=100?t.pergunta:'Revisar · '+(t.eixo?.[0]||pai.title);
+  const titulo=[t.rutas?.[0]?.split('›').at(-1)?.trim(),t.sugestoes?.[0],t.exibido,t.foco?.detalle]
+   .find(s=>s&&s.length<=75&&!/[¿?]/.test(s)&&!esCharla(s)&&s!==pai.title)||
+   'Revisar · '+(t.eixo?.[0]||pai.title);
   const linhas=[t.pergunta,...t.falas.map(f=>f.de+' — '+f.texto)];
   if(t.exibido!==t.pergunta&&!t.falas.some(f=>f.texto===t.exibido))linhas.push(t.exibido);
   if(t.q)linhas.push(origemTutor(t.q));
