@@ -139,7 +139,7 @@ test('El trabajador entrega una sola imagen por disco con las mismas estrellas y
    transferToImageBitmap(){return {close(){eventos.push('liberar')}}}
   },
   Worker:class {
-   constructor(url){assert.equal(url.search,'?v=volume-1');tarea=this}
+   constructor(url){assert.equal(url.search,'?v=orbes-1');tarea=this}
    postMessage(mensaje){
     assert.deepEqual(Object.keys(mensaje).sort(),['disco','id','lado','tipo']);
     worker.onmessage({data:structuredClone(mensaje)});

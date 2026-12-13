@@ -76,7 +76,7 @@ test('Las formas se distinguen por la distribución de materia incluso con la mi
   pintarDisco(ctx,{forma,semente:7,bracos:2,volta:-3.21,nevoa:'#a45848',gas:'#ffbb77',centro:'#ffe2ad'});
   assert.equal(estrellas,3120);
   assert.ok(periferia>250,'la expansión tiene materia exterior que revelar');
-  return {centro,barra,anillo,plano,nucleos};
+  return {centro,barra,anillo,plano,periferia,nucleos};
  }
  const normal=medir('espiral'),anular=medir('anular');
  assert.ok(anular.centro<normal.centro*.2&&anular.anillo>normal.anillo*1.4);
@@ -85,4 +85,34 @@ test('Las formas se distinguen por la distribución de materia incluso con la mi
  assert.equal(medir('pareja').nucleos,2);
  assert.equal(medir('irregular').nucleos,0);
  assert.equal(normal.nucleos,1);
+ const remolino=medir('remolino'),sombrero=medir('sombrero'),floculenta=medir('floculenta');
+ assert.ok(remolino.periferia>normal.periferia*1.3,'el brazo largo termina en una cola');
+ assert.ok(sombrero.plano>normal.plano*2&&sombrero.centro>normal.centro,'el disco fino conserva el bulbo');
+ assert.ok(floculenta.centro<normal.centro*.4&&floculenta.anillo>normal.anillo*.8,'los arcos dejan un centro despejado');
+});
+
+test('El remolino, el sombrero y los arcos floculentos crecen desde el cielo inicial sin capas nuevas',()=>{
+ for(const [forma,bracos,volta] of [['remolino',1,4.4],['sombrero',2,2],['floculenta',5,-3.6]]){
+  function renderizar(semilla){
+   const bandas=[0,0,0,0],nubes=new Set();
+   const ctx={
+    createRadialGradient(x,y,r,u,v,radio){
+     assert.ok(Number.isFinite(x+y+radio)&&radio>0);
+     return {addColorStop(t,color){if(t===0)nubes.add(color)}};
+    },
+    fillRect(x,y){
+     if(typeof this.fillStyle!=='string')return;
+     const r=Math.hypot(x,y);
+     bandas[r<78?0:r<102?1:r<138?2:3]++;
+    }
+   };
+   pintarDisco(ctx,{forma,bracos,volta,semente:semilla,nevoa:'#2959a6',gas:'#73e7ff',centro:'#fff0b3'});
+   assert.equal(bandas.reduce((a,b)=>a+b),3120);
+   assert.ok(bandas[0]>750&&bandas[1]>120&&bandas[2]>120,forma);
+   for(const color of ['#73e7ff','#080c1c','#fff0b3'])assert.ok(nubes.has(color),forma+' '+color);
+   return bandas;
+  }
+  assert.deepEqual(renderizar(511),renderizar(511));
+  assert.notDeepEqual(renderizar(511),renderizar(2253));
+ }
 });

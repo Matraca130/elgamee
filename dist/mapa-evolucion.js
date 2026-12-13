@@ -1,7 +1,8 @@
-import {textura} from './mapa-texturas.js?v=volume-1';
+import {distribuirDisco} from './mapa-galaxias.js?v=orbes-1';
+import {textura} from './mapa-texturas.js?v=orbes-1';
 import {masasPorRama,nuevosEstallidos} from './mapa-ramas-galacticas.js';
-import {bigBang} from './mapa-big-bang.js';
-import {proyectarDisco} from './mapa-paralaje.js?v=volume-1';
+import {bigBang} from './mapa-big-bang.js?v=orbes-1';
+import {proyectarDisco} from './mapa-paralaje.js?v=orbes-1';
 
 // Las hijas nacen en huecos del cielo, incluso al alejar o mover el mapa.
 const nidos=[[.31,.135],[.51,.165],[.47,.83],[.69,.855]];
@@ -33,17 +34,21 @@ export function reparto(ramas){
  }));
 }
 
-function satelite(cielo,i){
+function satelite(cielo,i,perfilPagina){
  const doc=cielo.ownerDocument;
  const marco=doc.createElement('div'),tela=doc.createElement('canvas');
  marco.className='galaxia-hija';
  tela.width=tela.height=cielo.clientWidth<640?164:280;
+ marco.append(tela);
+ cielo.append(marco);
+ if(perfilPagina){
+  distribuirDisco(marco,tela,perfilPagina);
+  return marco;
+ }
  const [x,y]=nidos[i],inclinacion=i%2?.68:.48;
  const [nevoa,gas,centro,bracos,volta,angulo,forma]=perfiles[i];
  const perfil={semente:971+i*179,nevoa,gas,centro,bracos,volta,forma};
  marco.style.left=x*100+'%';marco.style.top=y*100+'%';
- marco.append(tela);
- cielo.append(marco);
  const ctx=tela.getContext('2d');
  proyectarDisco(marco,tela,angulo*Math.PI/180,inclinacion,1,volta>0?1:-1);
  if(ctx)textura(ctx,'disco',perfil);
@@ -51,7 +56,7 @@ function satelite(cielo,i){
 }
 
 export function evolucion(board,cielo,lejos,cercana,hermana){
- const hijas=[];
+ const hijas=[],perfilesActivos=[];
  const contraste=matchMedia('(prefers-contrast: more), (forced-colors: active)');
  const activo=()=>!cielo.ownerDocument.hidden&&!contraste.matches&&
   board.matches('.fx-universo.fx-stars.fx-cosmos.fx-active:not(.fx-hidden,.fx-dense,.dragging,.fx-interacting)');
@@ -64,8 +69,8 @@ export function evolucion(board,cielo,lejos,cercana,hermana){
   if(!activo())detener();
  }
  contraste.addEventListener('change',revisar);
- function actualizar(id,nodos){
-  if(mapa!==id){
+ function actualizar(id,nodos,plan,restaurar=false){
+  if(mapa!==id||restaurar){
    detener();mapa=id;ramas=undefined;
   }
   const nuevas=masasPorRama(nodos);
@@ -79,7 +84,12 @@ export function evolucion(board,cielo,lejos,cercana,hermana){
    const {radio,hija}=estado[i];
    const plano=i===0||i===3?cielo:lejos;
    if(radio!==antes?.[i].radio)plano?.style.setProperty('--radio-'+i,String(radio));
-   if(hija&&!hijas[i])hijas[i]=satelite(cielo,i);
+   if(hija){
+    const perfil=plan?.discos[4+i];
+    if(!hijas[i])hijas[i]=satelite(cielo,i,perfil);
+    else if(perfil&&perfilesActivos[i]!==perfil)distribuirDisco(hijas[i],hijas[i].firstElementChild,perfil);
+    perfilesActivos[i]=perfil;
+   }
    if(hijas[i]&&hija!==antes?.[i].hija){
     hijas[i].hidden=!hija;
     hijas[i].style.setProperty('--radio-hija',String(hija));
@@ -90,8 +100,9 @@ export function evolucion(board,cielo,lejos,cercana,hermana){
   if(!madre)return;
   detener();
   const inicio={x:madre.offsetLeft,y:madre.offsetTop};
-  const fin={x:nidos[sector][0]*cielo.clientWidth,y:nidos[sector][1]*cielo.clientHeight};
-  cancelar=bigBang(cielo,inicio,fin,()=>{cancelar=undefined});
+  const destino=plan?.discos[4+sector];
+  const fin={x:(destino?.x??nidos[sector][0])*cielo.clientWidth,y:(destino?.y??nidos[sector][1])*cielo.clientHeight};
+  cancelar=bigBang(cielo,inicio,fin,()=>{cancelar=undefined},plan?.ondas[sector]);
   // La opacidad final y el radio dependen de los estilos y del control de tamaño.
   if(!antes?.[sector].hija)aparicion=hijas[sector].animate?.(
    [{opacity:0},{}],{delay:980,duration:790,fill:'backwards',easing:'ease-out'});

@@ -1,5 +1,5 @@
-import {cieloDelMapa} from './mapa-galaxia.js?v=volume-1';
-import {universoMapa} from './mapa-horizonte.js?v=volume-1';
+import {cieloDelMapa} from './mapa-galaxia.js?v=orbes-1';
+import {universoMapa} from './mapa-horizonte.js?v=orbes-1';
 import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
@@ -105,7 +105,7 @@ const efeitos=installEffects(board,(medir,colorir)=>{
  if(colorir){
   prepararEstilos(projetarRascunho(page(),draft).nodes);
   for(const {el,n} of graph.visible)el.style.setProperty('--c',corVisivel(n));
-  if(universo)universo.actualizar(page());
+  if(efeitos.universo&&universo)universo.actualizar(page());
  }
  if(medir){
   // Fazer uma única medição por quadro ao arrastar, sem recriar o editor.
@@ -122,10 +122,10 @@ const efeitos=installEffects(board,(medir,colorir)=>{
  if(luzMudou)titles.place();
  if(cenarioMudou){
   horizonte.atualizar(graph.visible[0],efeitos.universo);
-  if(efeitos.universo&&!universo){
-   universo=cieloDelMapa(board);
+  if(efeitos.universo){
+   universo??=cieloDelMapa(board);
    universo.zoom(view.z);
-   universo.actualizar(page());
+   universo.actualizar(page(),true);
   }
  }
 });
@@ -613,7 +613,7 @@ function reflow(fit,anchorId){
  if(fit)fitAll(undefined,false);else transform();
  const esquecidos=new Set((page().olvidos||[]).filter(o=>!o.text).map(o=>o.topic));
  movimento.organizar(page().id,graph.visible,draft?.node.id,esquecidos,page().nodes,vistaAnterior);
- if(universo)universo.actualizar(page());
+ if(efeitos.universo&&universo)universo.actualizar(page());
 }
 const curve=(x,y,a,b)=>`M${x} ${y} C${x+(a-x)*.49} ${y},${x+(a-x)*.51} ${b},${a} ${b}`;
 const stroke=(d,c,w=2,o=.8,attrs='')=>`<path d="${d}" stroke="${c}" stroke-width="${w}" opacity="${o}" fill="none" ${attrs}/>`;
