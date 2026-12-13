@@ -666,7 +666,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    const visivel=t.respondido?t.pergunta:perguntaDoNo(t);
    if(!q&&!t.vacunas)t.pergunta=visivel;
    escreverBalao(t,visivel);
-   if(op.valor)memoria.guardar(p,t);
+   if(op.valor||vez>0)memoria.guardar(p,t);
   }
   mostrarMotor();carregarFonte(t,!!op.volta||!!previo);
  }
