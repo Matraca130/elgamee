@@ -1,4 +1,4 @@
-import {instrucoesTutor} from './mapa-tutor-estudo.js?v=rutas-1';
+import {instrucoesTutor} from './mapa-tutor-estudo.js?v=rutas-2';
 import {prepararRevisaoPlano,prepararConsultaPlano} from './mapa-plan.js?v=gpt-1';
 import {revisarItens,limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 import {comPrazo} from './mapa-revisao-estado.js';
