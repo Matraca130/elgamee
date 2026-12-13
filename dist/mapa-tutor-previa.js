@@ -1,5 +1,5 @@
 import {clave} from './mapa-reagrupar-modelo.js?v=grupos-1';
-import {caminhoTutor} from './mapa-tutor-estudo.js?v=fontes-3';
+import {caminhoTutor} from './mapa-tutor-estudo.js?v=percurso-1';
 import {assinaturaEdicaoTutor,cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // O tutor sugere palavras. O Atlas escolhe o destino pelo ID da conversa.

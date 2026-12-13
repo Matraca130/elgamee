@@ -240,3 +240,20 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
 #tutor-mapa .tu-idea details{font-size:12px;line-height:1.4;color:#c3e6e9;margin-bottom:6px}
 #tutor-mapa .tu-idea summary{cursor:pointer;padding:3px 0;color:#a0ebdc}
 #tutor-mapa .tu-idea details div{white-space:pre-line;max-height:132px;overflow:auto;user-select:text;scrollbar-width:thin}
+
+/* La pregunta que sigue es una acción explícita, separada de Agregar. */
+#tutor-mapa .tu-proxima{
+ display:grid;gap:3px;justify-items:start;justify-content:stretch;
+ width:calc(100% - 14px);margin:0 7px 7px;padding:7px 9px;text-align:left;
+ color:#f0f7ff;background:#1b3948;border:1px solid #548989;font-size:14px
+}
+#tutor-mapa .tu-proxima strong{
+ color:#9ff4df;font-weight:650;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap
+}
+#tutor-mapa .tu-proxima span{overflow-wrap:anywhere;line-height:1.32}
+#tutor-mapa .tu-proxima:is(:hover,:focus-visible){background:#24505c;border-color:#83e8ce}
+#tutor-mapa .tu-proxima.tu-saltar{display:flex;gap:5px;justify-content:start;padding-block:4px;background:transparent;border-color:#628d981f}
+#tutor-mapa .tu-saltar strong{flex:none}
+#tutor-mapa .tu-saltar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tutor-mapa .tu-fin{margin:0 9px 9px;color:#a2ede1;font-size:14px;text-align:center}
+#tutor-mapa.tu-sinal :is(.tu-proxima,.tu-fin){display:none}

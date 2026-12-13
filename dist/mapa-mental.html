@@ -52,12 +52,12 @@
 <link rel="stylesheet" href="./mapa-laminas-ampliar.css?v=1">
 <link rel="stylesheet" href="./mapa-explicaciones.css?v=dictado-1">
 <link rel="stylesheet" href="./mapa-preguntas.css">
-<link rel="stylesheet" href="./mapa-tutor.css?v=fontes-3">
-<link rel="stylesheet" href="./mapa-tutor-previa.css?v=fontes-3">
+<link rel="stylesheet" href="./mapa-tutor.css?v=percurso-1">
+<link rel="stylesheet" href="./mapa-tutor-previa.css?v=percurso-1">
 <link rel="stylesheet" href="./mapa-acoes.css?v=2">
 <link rel="stylesheet" href="./mapa-aviso.css">
 <link rel="stylesheet" href="./mapa-leitor.css">
-<script type="module" src="./mapa-mental.js?v=paineis-fontes-3"></script>
+<script type="module" src="./mapa-mental.js?v=paineis-percurso-1"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
 </head>
 <body>
@@ -218,6 +218,7 @@
   <label><span>Modo proactivo<small>Sugiere nodos y explica por qué.</small></span><input id="tu-proativo" type="checkbox" role="switch" checked></label>
   <label><span>Preguntas automáticas<small>Al entrar a un nodo.</small></span><input id="tu-auto" type="checkbox" role="switch" checked></label>
   <label><span>Mantener 1 segundo<small>Con el puntero o el dedo.</small></span><input id="tu-hover" type="checkbox" role="switch" checked></label>
+  <label><span>Guiar por el mapa<small id="tu-progreso">Conecta la respuesta con el próximo nodo.</small></span><input id="tu-guia" type="checkbox" role="switch" aria-describedby="tu-progreso"></label>
   <label><span>Mapa completo<small>Envía los títulos a ChatGPT.</small></span><input id="tu-geral" type="checkbox" role="switch" aria-controls="tu-prioridad"></label>
   <div id="tu-prioridad" hidden>
   <label for="tu-ordem">Prioridad</label>
@@ -229,7 +230,7 @@
   </select>
   </div>
   <button id="tu-conexao" type="button">Conectar ChatGPT</button>
-  <button id="tu-reiniciar" type="button" aria-label="Reiniciar conversación del mapa" title="Esta pestaña recuerda cada conversación durante 30 minutos de inactividad.">Reiniciar conversación</button>
+  <button id="tu-reiniciar" type="button" aria-label="Reiniciar conversación y recorrido del mapa" title="Borra la charla de esta pestaña y las marcas de preguntas y nodos de este mapa en este dispositivo.">Reiniciar recorrido y charla</button>
   <button id="tu-desligar" type="button">Desactivar tutor</button>
  </section>
  <button type="button" id="tu-chamar" lang="es-AR" title="Consultar al tutor ahora" aria-label="Consultar al tutor" hidden data-i="spark"></button>

@@ -1,6 +1,6 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=fontes-3';
-import {alternativasTutor} from './mapa-tutor-alternativas.js?v=fontes-3';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=percurso-1';
+import {alternativasTutor} from './mapa-tutor-alternativas.js?v=percurso-1';
 
 // El ID del parcial no identifica lo que hay que recordar. En un mismo
 // concepto, «qué papel cumple» y «para qué sirve» piden el mismo dato.
@@ -35,7 +35,7 @@ const intenciones=[
  ['tamaño',/\b(?:tamano|cuanto mide\w*)\b/],
  ['forma',/\bque forma\b/]
 ];
-function objetivo(s){
+export function objetivo(s){
  const texto=normalizar(s);
  return intenciones.find(([,re])=>re.test(texto))?.[0];
 }
@@ -86,16 +86,16 @@ export function reformulacionValida(t,s){
 
 // Si se agotaron las consignas compatibles, el siguiente ángulo es del
 // mapa. Nunca atribuir esa pregunta o su solución a un parcial distinto.
-export function variarPergunta(p,no,t){
+export function variarPergunta(p,no,t,yaVista=()=>false){
  const base=perguntaDoNo(t);
- if(!t.historico?.length)return base;
+ if(!t.historico?.length&&!yaVista(base))return base;
  if(t.vacunas){
-  if(!repetida(base,t.historico,false))return base;
+  if(!yaVista(base)&&!repetida(base,t.historico,false))return base;
   t.esgotado=true;
   return 'Ya vimos estas preguntas. Elegí otra vacuna o tocá «Repasar».';
  }
- if(t.q)return base;
- const otra=alternativasTutor(p,no,t).find(a=>!t.vistos?.includes(a.objetivo)&&!repetida(a.pergunta,t.historico));
+ if(t.q&&!yaVista(base))return base;
+ const otra=alternativasTutor(p,no,t).find(a=>!t.vistos?.includes(a.objetivo)&&!yaVista(a.pergunta)&&!repetida(a.pergunta,t.historico));
  if(otra){
   t.objetivo=otra.objetivo;
   return otra.pergunta;

@@ -69,6 +69,8 @@ O Tutor acompanha [um ponto por vez](docs/decisoes/mapa-mental.md#tutor-no-mapa)
 
 Ao gerar perguntas no Tutor, use a questão inicial ou seu inciso como referência e considere o nó em edição e a última tentativa. **Reformular** conserva a resposta esperada. **Otra** e **Seguir** pedem um dado diferente do mesmo assunto. Preserve os originais e evite repetir uma tarefa só porque mudaram as palavras ou o ID da questão.
 
+Após a resposta, mantenha separadas a confirmação de criar o nó e a opção de responder à próxima pergunta. O [percurso guiado](docs/decisoes/mapa-mental.md#percurso-guiado-do-tutor) acompanha as relações entre nós e o histórico de cada mapa. Só conte pontos trabalhados, sem converter avanços em acertos. Desligar o Tutor interrompe os pedidos e limpa a conversa temporária. O aluno pode reiniciar as marcas de cada mapa.
+
 No Tutor, mantenha o [foco do aluno](docs/decisoes/mapa-mental.md#foco-do-tutor) na pergunta, na busca do PDF e na continuação. Priorize uma lacuna do ramo por vez. Preserve o recorte indicado na conversa até o aluno mudar de assunto ou escolher outro nó. Em [vacinação](docs/decisoes/mapa-mental.md#vacinação-no-tutor), use o Módulo 8 da cátedra para delimitar o conteúdo e o calendário argentino datado para os esquemas. Priorize vacina, proteção, público, idade, doses e reforços. Outros assuntos do módulo entram quando solicitados. Preserve separadamente o enunciado original das provas.
 
 Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.
