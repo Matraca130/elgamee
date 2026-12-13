@@ -225,5 +225,5 @@ export function memoria(options){
   toggle(true,'rapida','#fast-words');
   rapida.fijar(n.id);
  }
- return {draw,toggle,stop,lists,missed,palabrasEn};
+ return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs};
 }

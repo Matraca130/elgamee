@@ -82,6 +82,7 @@
   <button id="time-fast" hidden></button>
  </div>
  <button data-do="rapida" id="ex-open" lang="es" aria-label="Explicación rápida" title="Explicar (E) · Palabras clave (K)" aria-keyshortcuts="E K" aria-controls="recall" aria-expanded="false"><i data-i="pen"></i><span>Explicar</span></button>
+ <button type="button" data-guia-pdf aria-pressed="false" title="Mostrar trechos do PDF ao passar o mouse"><i data-i="book"></i><span>Guia PDF</span></button>
  <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
  <button data-do="olvidos" id="miss-open" lang="es" title="Olvidos" aria-controls="recall" aria-expanded="false"><i data-i="doubt"></i><span>Olvidos</span><b hidden id="miss-count"></b></button>
  <button id="rs-abrir" data-do="revisar-sessao" title="Revisar sessão" aria-label="Revisar sessão" aria-haspopup="dialog">
@@ -370,7 +371,7 @@
   </section>
   <section class="rec-unit" id="refs" hidden>
    <div class="rec-title">PDFs de estudo</div>
-   <div class="rec-actions"><button id="connect"><i data-i="book"></i><span>Conectar PDFs</span></button><button id="bring" title="Importar índice privado" data-i="upload"></button></div>
+   <div class="rec-actions"><button type="button" data-guia-pdf aria-pressed="false">Guia PDF</button><button id="connect"><i data-i="book"></i><span>Conectar PDFs</span></button><button id="bring" title="Importar índice privado" data-i="upload"></button></div>
    <input type="file" id="json-in" accept=".json" hidden>
    <div class="rec-msg" id="doc-status" role="status"></div>
    <div id="doc-options" hidden>
