@@ -92,8 +92,8 @@ async function cache(caminho,base,iniciador){
  return conferir(m,dados.subarray(fim+1));
 }
 
-// A edição selecionada é imutável enquanto o servidor está aberto. Uma consulta
-// que demore mais que a tolerância de início prepara a próxima abertura.
+// As verificações em segundo plano só preparam um pacote. A troca explícita
+// pelo atalho é atômica e preserva os recursos das abas da edição anterior.
 export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,espera=1600,esperaPacote=10000,intervalo=600000}){
  const base=manifesto(await readFile(join(dir,'versao.json')));
  if(base.formato!==formato)erro();
@@ -151,5 +151,11 @@ export async function atualizarMapa({dir,carpeta,iniciador,fetchImpl=fetch,esper
  ativa=proxima;
  const relogio=setInterval(verificar,intervalo);
  relogio.unref();
- return {recursos:ativa.recursos,estado,verificar,fechar:()=>clearInterval(relogio)};
+ async function ativar(){
+  if(andamento)await andamento;
+  ativa=proxima;
+  return estado();
+ }
+ return {get recursos(){return ativa.recursos},get codigo(){return ativa.m.sha256},
+  estado,verificar,ativar,fechar:()=>clearInterval(relogio)};
 }

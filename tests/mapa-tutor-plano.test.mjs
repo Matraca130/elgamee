@@ -136,8 +136,18 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.equal(enviado.origen,'Parcial 2025 · 40');
  assert.equal(enviado.preguntaEnElMapa,'¿Qué función cumplen los lisosomas?');
  assert.deepEqual(enviado.dialogo.slice(-3),[['Vos','ayudar a la entrada'],['ChatGPT','Respuesta parcial.'],['Vos','qual seria n lembro']]);
+ await esperar(()=>!tutor.ocupacao());
+ const volta=JSON.parse(JSON.stringify(tutor.capturar()));
+ assert.equal(volta.no,n.id);
+ assert.equal(volta.ligado,true);
+ assert.doesNotMatch(JSON.stringify(volta),/conta-teste|modelo-do-plano/);
+ tutor.ligar(false);tutor.ligar(true,false,volta);
+ await esperar(()=>!tutor.ocupacao()&&texto()==='Explicación directa.');
+ assert.equal(confirmacoes,1);
+ assert.equal(pedidos.length,3,'voltar à edição não repete a pergunta');
  el('explicar').onclick();
  await esperar(()=>!!pendente);
+ assert.ok(tutor.ocupacao());
  for(const pedido of pedidos){
   assert.equal(pedido.tutor,true);
   assert.match(pedido.pregunta,/siempre en español/i);

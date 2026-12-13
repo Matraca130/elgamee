@@ -8,6 +8,8 @@ const post=(url,body={})=>fetch(url,{method:'POST',cache:'no-store',credentials:
 if(globalThis.document?.querySelector?.('meta[name="atlas-plan-local"]')){
  globalThis.addEventListener?.('online',()=>post('/atualizacao/verificar').catch(()=>{}));
 }
+const podeAtualizarAberto=()=>!!globalThis.document?.querySelector?.('meta[name="atlas-edicao-pc"]');
+const avisoAtalho='Atualização pronta. Clique no atalho Atlas Viral sem fechar o terminal. O mapa aguarda o fim da edição.';
 // Pergunta ao iniciador local. O navegador não baixa nem executa módulos remotos.
 export function observarEdicao(notificar){
  let aberta=Date.now(),ultima='',pendente=false;
@@ -22,7 +24,7 @@ export function observarEdicao(notificar){
    const id=String(disponivel||iniciador);
    if(ultima===id)return;
    ultima=id;
-   notificar('Atualização pronta. Ao terminar, encerre o Atlas no Terminal com Ctrl+C e abra o mesmo atalho.');
+   notificar(podeAtualizarAberto()?avisoAtalho:'Atualização pronta. Ao terminar, encerre o Atlas no Terminal com Ctrl+C e abra o mesmo atalho.');
   }catch{}finally{pendente=false}
  }
  async function voltar(){
@@ -124,7 +126,11 @@ async function painelAtualizacao(box){
    if(iniciador==='offline'&&estado==='offline')aviso.textContent='Sem conexão. O mapa e o iniciador continuam disponíveis.';
    else if(iniciador==='pronto'&&estado==='pronta')aviso.textContent='Assinatura do iniciador verificada. O mapa e o iniciador serão atualizados na próxima abertura.';
    else aviso.textContent=[mensagens[estado],inicio].filter(Boolean).join(' ');
-   if(estado==='pronta'||iniciador==='pronto')aviso.textContent+=' Ao terminar, pressione Ctrl+C no Terminal e abra novamente pelo mesmo atalho.';
+   if(estado==='pronta'||iniciador==='pronto'){
+    if(podeAtualizarAberto()&&['pronta','atual'].includes(estado)&&['atual','pronto'].includes(iniciador))
+     aviso.textContent=avisoAtalho;
+    else if(!podeAtualizarAberto())aviso.textContent+=' Ao terminar, pressione Ctrl+C no Terminal e abra novamente pelo mesmo atalho.';
+   }
    if(estado==='verificando'||iniciador==='verificando'){
     setTimeout(()=>{if(secao.isConnected&&(!dialogo||dialogo.open))void verificar()},2000);
     return;

@@ -41,22 +41,47 @@ async function body(req,limit=512000){
  }
  return Buffer.concat(parts).toString('utf8');
 }
-async function archivo(path,dir,res,recursos){
+async function archivo(path,dir,res,recursos,codigo){
  const name=path==='/'?'mapa-mental.html':path.slice(1);
  if(!recursoWeb(name))return json(res,{},404);
- const bytes=recursos?recursos.get(name):await readFile(join(dir,'web',name)).catch(()=>null);
+ let bytes=recursos?recursos.get(name):await readFile(join(dir,'web',name)).catch(()=>null);
  if(!bytes)return json(res,{},404);
  const ext=extname(name);
  // El formulario de acceso debe conservar Origin en el POST local.
- if(ext==='.html')res.setHeader('Referrer-Policy','same-origin');
+ if(ext==='.html'){
+  res.setHeader('Referrer-Policy','same-origin');
+  // Cada aba continua importando os módulos da edição em que iniciou.
+  // Os endpoints do plano e da sincronização mantêm a mesma origem.
+  if(codigo)bytes=Buffer.from(bytes.toString('utf8')
+   .replace(/((?:src|href)=["'])\.\/(?=mapa-[a-z0-9-]+\.(?:css|js)\b)/gi,'$1/edicao/'+codigo+'/')
+   .replace('</head>','<meta name="atlas-edicao-pc" content="'+codigo+'"></head>'));
+ }
  res.writeHead(200,{'Content-Type':mime[ext]+(ext==='.webp'?'':'; charset=utf-8')});
  res.end(bytes);
+}
+
+// O atalho instalado já seleciona e confere a assinatura dos cinco módulos.
+// Reutilize o mesmo verificador para preparar o próximo atendente HTTP. O
+// convite só existe neste processo, inclusive entre módulos importados de
+// pastas de versões distintas. Não é enviado ao IPC nem ao navegador.
+const selecao=Symbol.for('atlas.viral.selecionar-cliente.v1');
+const cliente=opcoes=>({opcoes,atender:criarAtendimento,atualizar:atualizarMapa});
+async function selecionarCliente(dir,carpeta){
+ const {iniciarComAtualizacao}=await import(pathToFileURL(join(dir,'atalho.mjs')).href);
+ const convite={dir,carpeta};
+ if(globalThis[selecao])throw Error('Verificação em curso.');
+ globalThis[selecao]=convite;
+ try{
+  const selecionado=await iniciarComAtualizacao({dir,carpeta,iniciar:cliente});
+  if(!selecionado?.opcoes?.iniciador||typeof selecionado.atender!=='function')throw Error('Iniciador incompatível.');
+  return selecionado;
+ }finally{delete globalThis[selecao]}
 }
 
 export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=crearSesion,vinculos=crearVinculo,verModelos=modelos,consulta=responder,
  primerInicio=process.platform==='win32'&&process.env.ATLAS_PRIMER_INICIO==='1',
  iniciador,atualizador=dir===root||iniciador?atualizarMapa:null}={}){
- let auth,enlace,edicao,origin,flash='';
+ let origin,atender,edicao,pendente;
  const entradas=new Set();
  function nuevaEntrada(){
   const path='/inicio/'+random();
@@ -65,15 +90,95 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   return origin+path;
  }
  const session='atlas_local='+random();
- let streaming=null,pareja,catalogo;
+ const abas=new Map(),pacotes=new Map();
+ function liberar(){
+  const usados=new Set([edicao?.codigo,...abas.values(),...[...pacotes.keys()].slice(-2)]);
+  for(const id of pacotes.keys())if(!usados.has(id))pacotes.delete(id);
+ }
+ const server=createServer((req,res)=>{
+  if(!atender){json(res,{},503);return}
+  atender(req,res).catch(e=>{
+   if(!res.headersSent)json(res,{error:mensaje(e)},400);
+   else res.end();
+  });
+ });
+ server.listen(port,'127.0.0.1');
+ await once(server,'listening');
+ origin='http://127.0.0.1:'+server.address().port;
+ const ctx={origin,dir,session,entradas,primerInicio,flash:'',streaming:null,pareja:null,catalogo:null,abas,pacotes,liberar};
+ function instalar(mapa,rotas){
+  const anterior=edicao;
+  atender=rotas;edicao=mapa;
+  if(mapa?.codigo)pacotes.set(mapa.codigo,mapa.recursos);
+  if(anterior&&anterior!==mapa)anterior.fechar();
+  liberar();
+ }
+ try{
+  ctx.auth=await sesiones({dir:carpeta,redirectUri:origin+'/auth/callback'});
+  ctx.enlace=await vinculos({dir:carpeta});
+  if(atualizador){
+   try{
+    edicao=await atualizador({dir,carpeta,iniciador});
+   }catch{console.warn('Atlas vai usar o mapa incluído nesta pasta. Não foi possível verificar a versão.')}
+  }
+  instalar(edicao,criarAtendimento(ctx,edicao,verModelos,consulta));
+  server.once('close',()=>edicao?.fechar());
+ }catch(e){server.close();throw e}
+
+ async function atualizar(){
+  if(!iniciador){
+   if(edicao?.ativar){
+    await edicao.verificar();
+    await edicao.ativar();
+    instalar(edicao,atender);
+   }
+   return;
+  }
+  // O outro processo pode ter instalado um cliente novo antes do aviso.
+  // Releia o cache assinado em vez de confiar em dados vindos do atalho.
+  let proximo=await selecionarCliente(dir,carpeta);
+  await proximo.opcoes.iniciador.primeira;
+  if(proximo.opcoes.iniciador.estado()==='pronto')proximo=await selecionarCliente(dir,carpeta);
+  const mapa=await proximo.atualizar(proximo.opcoes);
+  try{
+   const estado=await mapa.ativar();
+   if(!server.listening||!mapa.codigo||estado.atual<(edicao?.estado().atual||0))throw Error('Edição indisponível.');
+   if(!['atual','offline'].includes(estado.estado)||!['atual','offline'].includes(estado.iniciador))
+    throw Error('Publicação não confirmada.');
+   if(estado.estado==='offline'&&edicao){mapa.fechar();return 'offline'}
+   const rotas=proximo.atender(ctx,mapa);
+   if(typeof rotas!=='function')throw Error('Iniciador incompatível.');
+   instalar(mapa,rotas);
+  }catch(e){mapa.fechar();throw e}
+ }
+ function reabrir(abrir){
+  if(pendente)return pendente;
+  const emitir=dados=>{
+   for(const [aba] of abas)if(!aba.destroyed)aba.write('data: '+JSON.stringify(dados)+'\n\n');
+  };
+  emitir({verificando:true});
+  pendente=atualizar().then(resultado=>resultado||edicao?.estado().estado||'atual',()=> 'erro').then(estado=>{
+   if(!server.listening)return;
+   if(abas.size&&edicao?.codigo)emitir({codigo:edicao.codigo,estado,atalho:true});
+   else abrir();
+  }).finally(()=>{pendente=null});
+  return pendente;
+ }
+ return {server,origin,entrada:nuevaEntrada(),nuevaEntrada,reabrir};
+}
+
+// A troca afeta apenas requisições novas. A sessão do ChatGPT e o vínculo
+// dos mapas permanecem em memória, assim como a consulta que já começou.
+function criarAtendimento(ctx,edicao,verModelos=modelos,consulta=responder){
+ const {origin,dir,session,entradas,auth,enlace}=ctx;
  // Esta autorización efímera solo sirve para preguntas y se limita a una
  // cuenta y un modelo. Las rutas /plan y /api siguen siendo de origen local.
  async function directo(req,res,deny){
   if(req.headers.origin!==oficial||req.headers.cookie)return deny();
   res.setHeader('Access-Control-Allow-Origin',oficial);
   res.setHeader('Vary','Origin');
-  if(req.method!=='POST'||req.headers['content-type']!=='text/plain'||!pareja||pareja.hasta<=Date.now())return deny();
-  const actual=pareja;
+  if(req.method!=='POST'||req.headers['content-type']!=='text/plain'||!ctx.pareja||ctx.pareja.hasta<=Date.now())return deny();
+  const actual=ctx.pareja;
   let datos;
   try{
    const paquete=Buffer.from(await body(req,850000),'base64');
@@ -82,34 +187,16 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
    aes.setAuthTag(paquete.subarray(-16));
    datos=JSON.parse(Buffer.concat([aes.update(paquete.subarray(12,-16)),aes.final()]).toString());
   }catch{return deny()}
-  if(!datos||actual!==pareja||!Number.isSafeInteger(datos.n)||datos.n<=actual.n||actual.hasta<=Date.now())return deny();
+  if(!datos||actual!==ctx.pareja||!Number.isSafeInteger(datos.n)||datos.n<=actual.n||actual.hasta<=Date.now())return deny();
   actual.n=datos.n;
-  if(datos.fin===true){pareja=null;return json(res,{ok:true})}
+  if(datos.fin===true){ctx.pareja=null;return json(res,{ok:true})}
   const state=await auth.estado();
-  if(actual!==pareja||state.active!==actual.cuenta||!state.enabled||state.welcome)return deny();
+  if(actual!==ctx.pareja||state.active!==actual.cuenta||!state.enabled||state.welcome)return deny();
   actual.hasta=Date.now()+vigencia;
   const {pregunta,contexto,anterior,acao}=datos;
   return responderMapa(res,{pregunta,contexto,anterior,acao,tutor:datos.tutor===true,cuenta:actual.cuenta,model:actual.model},actual);
  }
 
- const server=createServer((req,res)=>handle(req,res).catch(e=>{
-  if(!res.headersSent)json(res,{error:mensaje(e)},400);
-  else res.end();
- }));
- server.listen(port,'127.0.0.1');
- await once(server,'listening');
- origin='http://127.0.0.1:'+server.address().port;
- try{
-  auth=await sesiones({dir:carpeta,redirectUri:origin+'/auth/callback'});
-  enlace=await vinculos({dir:carpeta});
-  if(atualizador){
-   try{
-    edicao=await atualizador({dir,carpeta,iniciador});
-    server.once('close',()=>edicao.fechar());
-   }catch{console.warn('Atlas vai usar o mapa incluído nesta pasta. Não foi possível verificar a versão.')}
-  }
- }
- catch(e){server.close();throw e}
  async function autorizar(res,id){
   const url=new URL(await auth.iniciar(id));
   if(url.origin!=='https://auth.openai.com'||url.username||url.password)throw Error();
@@ -130,19 +217,19 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
    res.setHeader('Set-Cookie',session+'; Path=/; HttpOnly; SameSite=Lax');
    // Solo el primer arranque del instalador inicia el consentimiento. Nunca
    // repetirlo tras cancelar, cerrar sesión o elegir una cuenta guardada.
-   if(primerInicio){
-    primerInicio=false;
+   if(ctx.primerInicio){
+    ctx.primerInicio=false;
     try{
      const estado=await auth.estado();
      if(!estado.active&&!estado.accounts.length)return await autorizar(res,'');
-    }catch(e){flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
+    }catch(e){ctx.flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
    }
    return redirect(res,'/mapa-mental.html?plan=abrir');
   }
   if(!(req.headers.cookie||'').split(/;\s*/).includes(session))return deny();
   if(path==='/auth/callback'&&req.method==='GET'){
-   try{pareja=catalogo=null;await auth.terminar(url.searchParams);streaming?.abort();flash=''}
-   catch(e){flash=mensaje(e)}
+   try{ctx.pareja=ctx.catalogo=null;await auth.terminar(url.searchParams);ctx.streaming?.abort();ctx.flash=''}
+   catch(e){ctx.flash=mensaje(e)}
    return redirect(res,'/mapa-mental.html?plan=cuenta');
   }
   if(path==='/sincronizar/volver'&&req.method==='GET'){
@@ -173,7 +260,25 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
     return json(res,content,remote.status);
    }catch{return json(res,{error:'offline'},503)}
   }
-  if(req.method==='GET')return archivo(path,dir,res,edicao?.recursos);
+  if(req.method==='GET'){
+   if(path==='/atualizacao/aberta'&&edicao?.codigo){
+    if(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin')return deny();
+    if(req.headers.origin&&req.headers.origin!==origin)return deny();
+    const id=url.searchParams.get('edicao');
+    if(!ctx.pacotes.has(id))return json(res,{},404);
+    res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
+    ctx.abas.set(res,id);
+    res.once('close',()=>{ctx.abas.delete(res);ctx.liberar()});
+    res.write('data: '+JSON.stringify({codigo:edicao.codigo})+'\n\n');
+    return;
+   }
+   const recurso=path.match(/^\/edicao\/([a-f0-9]{64})(\/.+)$/);
+   if(recurso){
+    if(!ctx.pacotes.has(recurso[1])||recurso[2].toLowerCase().endsWith('.html')||recurso[2]==='/')return json(res,{},404);
+    return archivo(recurso[2],dir,res,ctx.pacotes.get(recurso[1]));
+   }
+   return archivo(path,dir,res,edicao?.recursos,edicao?.codigo);
+  }
   if(req.method!=='POST'||req.headers.origin!==origin||
    (req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return deny();
   const type=req.headers['content-type']?.split(';')[0];
@@ -187,9 +292,9 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   if(path==='/plan/iniciar'&&type==='application/x-www-form-urlencoded'){
    try{
     const id=new URLSearchParams(await body(req)).get('cuenta')||'';
-    pareja=catalogo=null;streaming?.abort();
+    ctx.pareja=ctx.catalogo=null;ctx.streaming?.abort();
     return await autorizar(res,id);
-   }catch(e){flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
+   }catch(e){ctx.flash=mensaje(e);return redirect(res,'/mapa-mental.html?plan=cuenta')}
   }
   if(type!=='application/json'||req.headers['x-atlas']!=='mapa')return deny();
   const data=JSON.parse(await body(req));
@@ -202,7 +307,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   if(path==='/sincronizar/desconectar')return json(res,await enlace.salir());
   const state=await auth.estado();
   if(path==='/plan/estado'){
-   const aviso=flash;flash='';
+   const aviso=ctx.flash;ctx.flash='';
    return json(res,{...state,aviso});
   }
   if(path==='/plan/copia'){
@@ -210,29 +315,29 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
    return json(res,{book:file?JSON.parse(file):null});
   }
   if(!state.active||data.cuenta!==state.active)return json(res,{error:'Revisá la cuenta de ChatGPT seleccionada.'},409);
-  if(path==='/plan/salir'){pareja=catalogo=null;streaming?.abort();return json(res,await auth.salir())}
+  if(path==='/plan/salir'){ctx.pareja=ctx.catalogo=null;ctx.streaming?.abort();return json(res,await auth.salir())}
   if(path==='/plan/aceptar')return json(res,await auth.aceptar());
   if(!state.enabled||state.welcome)return json(res,{error:'Completá la autorización para usar tu plan de ChatGPT.'},403);
   if(path==='/plan/modelos'){
    // La lista no contiene credenciales. El permiso se valida en cada envío.
-   if(!data.actualizar&&catalogo?.cuenta===state.active&&catalogo.hasta>Date.now())return json(res,{models:catalogo.models});
+   if(!data.actualizar&&ctx.catalogo?.cuenta===state.active&&ctx.catalogo.hasta>Date.now())return json(res,{models:ctx.catalogo.models});
    const cancel=new AbortController();
    res.on('close',()=>cancel.abort());
    const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(180000)]);
    const token=await auth.acceso();
    const models=await verModelos({token,signal});
    if((await auth.estado()).active!==data.cuenta)return deny();
-   catalogo=models.length?{cuenta:state.active,models,hasta:Date.now()+300000}:null;
+   ctx.catalogo=models.length?{cuenta:state.active,models,hasta:Date.now()+300000}:null;
    return json(res,{models});
   }
   if(path==='/plan/conectar-site'){
-   if(catalogo?.cuenta!==state.active||!catalogo.models.some(m=>m.slug===data.model))return deny();
+   if(ctx.catalogo?.cuenta!==state.active||!ctx.catalogo.models.some(m=>m.slug===data.model))return deny();
    if(typeof data.publica!=='string'||!/^04[0-9a-f]{128}$/.test(data.publica))return deny();
    const dh=createECDH('prime256v1');
    const publica=dh.generateKeys('hex');
    let key;
    try{key=dh.computeSecret(data.publica,'hex')}catch{return deny()}
-   pareja={key,cuenta:state.active,model:data.model,n:0,hasta:Date.now()+vigencia};
+   ctx.pareja={key,cuenta:state.active,model:data.model,n:0,hasta:Date.now()+vigencia};
    return json(res,{publica});
   }
   if(path!=='/plan/responder')return json(res,{},404);
@@ -254,11 +359,11 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
     return json(res,{error:'Indicá qué querés cambiar en el mapa.'},400);
    }
   }
-  if(streaming)return json(res,{error:'Ya hay una respuesta en curso.'},409);
-  streaming=cancel;
+  if(ctx.streaming)return json(res,{error:'Ya hay una respuesta en curso.'},409);
+  ctx.streaming=cancel;
   try{
    const token=await auth.acceso();
-   if((await auth.estado()).active!==data.cuenta||(permiso&&permiso!==pareja))return json(res,{},403);
+   if((await auth.estado()).active!==data.cuenta||(permiso&&permiso!==ctx.pareja))return json(res,{},403);
    res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
    res.flushHeaders();
    const parcial=delta=>{if(!signal.aborted)res.write(JSON.stringify({delta})+'\n')};
@@ -267,9 +372,9 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   }catch(e){
    if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
    res.end(JSON.stringify({error:mensaje(e),limit:e.status===429})+'\n');
-  }finally{if(streaming===cancel)streaming=null}
+  }finally{if(ctx.streaming===cancel)ctx.streaming=null}
  }
- return {server,origin,entrada:nuevaEntrada(),nuevaEntrada};
+ return handle;
 }
 
 // El segundo iniciador solo pide abrir el mapa. Nunca recibe una URL, la
@@ -285,7 +390,7 @@ async function escuchar(dir,server,abrir){
  const ipc=watch(dir,async(_,nombre)=>{
   if(!nombre?.startsWith(prefijo)||!/^[a-f0-9]{64}$/.test(nombre.slice(prefijo.length)))return;
   try{await unlink(join(dir,nombre))}catch{return}
-  if(server.listening)try{abrir()}catch{console.error('No pude volver a abrir Atlas.')}
+  if(server.listening)try{await abrir()}catch{console.error('No pude volver a abrir Atlas.')}
  });
  ipc.on('error',()=>ipc.close());
  try{
@@ -331,6 +436,8 @@ function navegador(entrada,fallar){
 
 export async function iniciarAtlas(opcoes={}){
  const {carpeta=privado,port=47831,navegar=navegador}=opcoes;
+ const convite=globalThis[selecao];
+ if(convite&&opcoes.iniciador&&convite.dir===opcoes.dir&&convite.carpeta===carpeta)return cliente(opcoes);
  let ligado;
  try{ligado=await abrirAtlas(opcoes)}
  catch(e){
@@ -340,7 +447,7 @@ export async function iniciarAtlas(opcoes={}){
  const {entrada,server,nuevaEntrada}=ligado;
  const fallo=()=>console.error('No pude abrir el navegador predeterminado.');
  try{
-  await escuchar(carpeta,server,()=>navegar(nuevaEntrada(),fallo))
+  await escuchar(carpeta,server,()=>ligado.reabrir(()=>navegar(nuevaEntrada(),fallo)))
    .catch(()=>console.warn('Para volver a abrir Atlas, primero cerrá esta ventana.'));
   navegar(entrada,()=>{fallo();server.close()});
   console.log('Atlas se abre en tu navegador. Dejá esta ventana abierta mientras estudiás. Ctrl+C cierra Atlas.');

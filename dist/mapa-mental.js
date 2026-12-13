@@ -1,4 +1,5 @@
 import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
+import {edicaoAberta,observarAtalho,retomarAtalho} from './mapa-reabrir.js';
 import {recibirDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
 import {tutorMapa} from './mapa-tutor.js?v=gestos-1';
@@ -201,7 +202,9 @@ try{
 let lecturaPendiente;
 const abas=controleAbas({key:KEY,initial:originals,protegida:temConversaLocal});
 const retomadaMapa=retomada();
-const deepLink=new URLSearchParams(location.search).get('pagina');
+const edicaoPC=conPlan&&edicaoAberta();
+const retornoPC=edicaoPC&&!loadError&&!location.search&&!location.hash?await retomarAtalho(edicaoPC,originals):null;
+const deepLink=retornoPC?.pagina||new URLSearchParams(location.search).get('pagina');
 const anterior=page();
 const retomar=loadError?null:retomadaMapa.abrir(book,deepLink);
 if(retomar&&retomar!==anterior){
@@ -3225,6 +3228,39 @@ if(consultaInicial.get('libre')==='1'&&!draft&&!box.open){
 }else if(new URLSearchParams(location.search).has('personajes')){
  fichas.abrir(new URLSearchParams(location.search).get('personajes'));
  document.getElementById('catalogo-estudio').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
+}
+if(edicaoPC){
+ if(retornoPC&&retornoPC.pagina===page().id&&!draft){
+  const r=retornoPC;
+  historyStack.push(...r.desfazer);future.push(...r.refazer);
+  chosen=find(page(),r.escolhido)?.id||null;
+  if(chosen)rapido.escolher(page(),selected());
+  autoFit=r.ajuste;view=r.vista;
+  render(false);
+  if(r.tutor)tutor.ligar(true,false,r.tutor);
+  notify('Atlas atualizado. Você voltou ao mesmo mapa.');
+ }
+ observarAtalho({codigo:edicaoPC,notificar:notify,
+  ocupado(){
+   if(ocupado()||draft||pinch||pointers.size||lecturaPendiente||grupo.ativo()||libres.editando()||
+      correccion.origen()||memory.lists.isPicking()||tutor.ocupacao()||document.querySelector('dialog[open],.recording')||
+      document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return true;
+   if(document.fullscreenElement)return 'Atualização pronta. A troca vai acontecer ao sair da tela cheia.';
+   if(tool!=='select')return 'Atualização pronta. Volte ao modo de seleção quando terminar.';
+   if(document.querySelector('#time-panel:not([hidden]),#recall:not([hidden])'))
+    return 'Atualização pronta. A troca vai acontecer quando você fechar o painel.';
+   return false;
+  },
+  salvar(){
+   if(loadError)return false;
+   const antes=book;
+   persist(false);
+   return antes===book&&!$('#saved').dataset.falhaLocal;
+  },
+  livro:()=>localStorage.getItem(KEY),
+  capturar:()=>({pagina:book.current,escolhido:chosen,vista:{...view},ajuste:autoFit,
+   desfazer:historyStack,refazer:future,tutor:tutor.capturar()})
+ });
 }
 }
 
