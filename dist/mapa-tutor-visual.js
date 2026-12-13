@@ -1,7 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=par-1';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=fontes-3';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=par-1';
-import {projetarNos} from './mapa-tutor-projecao.js?v=par-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=fontes-3';
+import {projetarNos} from './mapa-tutor-projecao.js?v=fontes-3';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
 // botón Agregar puede entregar un plan al historial del mapa.

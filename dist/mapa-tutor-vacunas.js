@@ -2,6 +2,7 @@
 // No se copia el apunte ni se trata la fecha de un parcial como calendario actual.
 import {normalizar} from './mapa-preguntas-indice.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
+import {seccionVacunas} from './mapa-tutor-documentos.js';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 
 const esVacuna=/\b(?:vacunas?|vacinas?|vacunacion(?:es)?|vacinacao|vacinacoes|vacunales?|vacinal|imunoprofilaxia|inmunoprofilaxis|inmunizacion|imunizacao|bcg|srp|ipv|salk|dtpa?|dtp|pentavalente|quintuple|antigripal|triple viral|triplice viral|doble viral|dupla viral|triple bacteriana|doble bacteriana|doble adultos|dupla adulto|triviral|vcn20|calendario (?:nacional|argentino))\b/;
@@ -70,7 +71,7 @@ const especiales={
 const extras=[
  [/\b(?:contra ?indic\w*|falsas?|verdaderas?)\b/,'contraindicaciones','doc-e668d89deade','¿Qué diferencia una contraindicación real de una falsa?','Nombrá una falsa contraindicación para vacunar.'],
  [/\b(?:activ[ao]|ativ[ao]|pasiv[ao]|passiv[ao])\b/,'inmunización activa y pasiva','doc-c6ac0add963f','¿Qué distingue a la inmunización activa de la pasiva?','¿Qué ejemplo darías de inmunización pasiva?'],
- [/\b(?:componentes?|composi\w*|antigeno\w*)\b/,'componentes','doc-e68a960c5a41','¿Qué componentes de las vacunas describe el apunte?','¿Qué función tiene el antígeno de una vacuna?'],
+ [/\b(?:componentes?|composi\w*|antigeno\w*|inmunogenos?|imunogenos?|(?:co)?ad[yj]uvantes?|excipientes?|estabiliza\w*|preservantes?|conservantes?|liquido de suspens\w+)\b/,'componentes','doc-e68a960c5a41','¿Qué componentes de las vacunas describe el apunte?','¿Qué función tiene el antígeno de una vacuna?'],
  [/\b(?:tipos?|clasifica\w*|classifica\w*|vivas?|atenuad\w*|inactivad\w*|inativad\w*|recombinante\w*)\b/,'tipos de vacunas','doc-0b56245bb985','¿Qué distingue una vacuna atenuada de una inactivada?','Nombrá una vacuna viva atenuada.'],
  [/\b(?:vias?|administracion|administracao)\b/,'vías de administración','doc-b11cf3d712ff','¿Qué vías de administración de vacunas conocés?'],
  [/\besavi\b/,'ESAVI','doc-babf2183deb2','¿Qué significa ESAVI?'],
@@ -200,7 +201,11 @@ export function instruccionVacunas(accion){
  };
  return base+' '+(pasos[accion]||pasos.inicio);
 }
-export function trechoVacunas(docs,v){
+export function trechoVacunas(docs,v,pregunta=''){
+ if(v.extra)return seccionVacunas(docs,v,pregunta,s=>{
+  const presentes=porNombre(normalizar(s));
+  return v.calendario.some(x=>presentes.some(y=>y.nombre===x.nombre));
+ });
  const consulta=[v.asunto,v.extra,v.variantes[0],...v.calendario.map(x=>x.nombre),'vacunas calendario dosis refuerzos'].join(' ');
  const hits=buscar(docs,consulta,24);
  const lista=[];
@@ -208,15 +213,14 @@ export function trechoVacunas(docs,v){
   const s=normalizar(h.snippet);
   const modulo=h.id==='modulo-8-inmunoprofilaxis';
   const actividad=modulo&&h.page===37&&/calendario|refuerzos/.test(s);
-  const detalle=v.extra&&extras.find(x=>x[1]===v.extra)?.[0].test(s);
   const coincidencias=porNombre(s);
   const coincide=v.calendario.some(x=>coincidencias.some(y=>y.nombre===x.nombre));
   const vacunacion=esVacuna.test(s)||/\b(?:refuerzos?|dosis|doses?|calendario)\b/.test(s);
-  if(v.extra?!detalle:v.fuera?!vacunacion||!ajeno.test(s)||!s.includes(normalizar(v.asunto).split(' ').at(-1)):!vacunacion||!coincide&&!actividad&&!/calendario/.test(s))continue;
+  if(v.fuera?!vacunacion||!ajeno.test(s)||!s.includes(normalizar(v.asunto).split(' ').at(-1)):!vacunacion||!coincide&&!actividad&&!/calendario/.test(s))continue;
   if(!modulo&&!vacunacion)continue;
-  if(!v.extra&&diagnostico.test(s)&&!/(?:dosis|refuerzo|calendario)/.test(s))continue;
+  if(diagnostico.test(s)&&!/(?:dosis|refuerzo|calendario)/.test(s))continue;
   if(!coincide&&coincidencias.length&&!actividad&&v.calendario.length)continue;
-  lista.push({h,peso:(modulo?10:0)+(actividad&&!v.extra?7:0)+(coincide?12:0)+(detalle?20:0)+h.score/1000});
+  lista.push({h,peso:(modulo?10:0)+(actividad?7:0)+(coincide?12:0)+h.score/1000});
  }
  return lista.sort((a,b)=>b.peso-a.peso)[0]?.h;
 }
@@ -227,6 +231,7 @@ export function pedidoVacunas(texto,activo){
  const s=normalizar(texto);
  const practica=/\b(?:preguntame|pergunte|pergunta|perguntas|practicar|repasar|repasse|revisar|estudar|estudiar|hablar|falar|treinar|praticar)\b/.test(s);
  const duda=/[?¿]/.test(texto)||/^(?:que|cual|cuales|qual|quais|cuando|quando|como|cuantas|quantas|a que edad|explicame|me explica|tem|tiene|hay|existen?|ha|me fala|me fale|falame|hablame|contame|(?:quero|queria|quiero|quisiera|gostaria de|me gustaria) saber)\b/.test(s);
+ if(/\b(?:esta bien|esta correcto|es correcto|esta certo|ta certo|acertei|acerte|corregime|mi respuesta|minha resposta)\b/.test(s))return;
  const mencionado=focoVacunal({title:texto});
  if(mencionado&&!duda&&/^(?:ahora|agora|solo|so|somente|apenas)\b/.test(s))return 'inicio';
  if(activo&&/^(?:y |e )?(?:bcg|srp|dtpa?|ipv|hepatitis [ab]|hepatite [ab])$/.test(s))return;

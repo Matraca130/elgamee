@@ -4,10 +4,10 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=par-1';
-import {alternativasTutor} from './mapa-tutor-alternativas.js?v=par-1';
-import {repetida} from './mapa-tutor-rotacao.js?v=par-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=par-1';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=fontes-3';
+import {alternativasTutor} from './mapa-tutor-alternativas.js?v=fontes-3';
+import {repetida} from './mapa-tutor-rotacao.js?v=fontes-3';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=fontes-3';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
 const tituloCalendario=/^calendario(?: nacional)?(?: de (?:vacunacion|vacinacao|vacunas|vacinas))?(?: argentino)?(?: 2026)?$/;
@@ -97,10 +97,12 @@ export function sugerirMapa(p,t){
  else base=crear(base,'Vacunas');
 
  if(v.extra){
+  // Una advertencia de falta de evidencia no es una nota de estudio.
+  if(t.respondido&&t.rotulo==='ChatGPT'&&/\b(?:no (?:se )?(?:pued[eo]|permite|alcanza) (?:verificar|confirmar|comprobar)|(?:sin|falta) (?:el |la )?(?:extracto|apunte|evidencia|pdf)|no (?:tengo|hay) (?:acceso|evidencia))\b/.test(normalizar(t.exibido||'')))return null;
   const titulo=mayuscula(v.extra);
   if(fichas.length===1)base=hijo(base,n=>esFicha(n,fichas[0]))?.id||crear(base,fichas[0].nombre);
   crear(base,titulo,nota||v.variantes[0]);
-  return sugerir(titulo,'Te queda el punto que preguntaste separado de los esquemas por edad.');
+  return sugerir(titulo,nota?'Guardá la explicación en «'+titulo+'» para repasarla.':'Guardá la pregunta en «'+titulo+'» para practicarla.');
  }
  const cabecera=base,cal=hijo(base,n=>tituloCalendario.test(nombre(n)));
  if(cal)base=cal.id;

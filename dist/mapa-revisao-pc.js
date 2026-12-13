@@ -1,4 +1,4 @@
-import {instrucoesTutor} from './mapa-tutor-estudo.js';
+import {instrucoesTutor} from './mapa-tutor-estudo.js?v=fontes-3';
 import {prepararRevisaoPlano,prepararConsultaPlano} from './mapa-plan.js?v=gpt-1';
 import {revisarItens,limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 import {comPrazo} from './mapa-revisao-estado.js';
@@ -336,7 +336,7 @@ export function receberNoPC(){
   if(signal.aborted)return;
   const modelo=plano.modelo;
   box.querySelector('strong').textContent=modelo;
-  informar(tutor?'Al editar o elegir un nodo o dejar el puntero encima 1 s, el Tutor envía a OpenAI la rama, la pregunta, la charla y un fragmento del PDF si lo hay. El mapa completo suma los títulos prioritarios. Cuando pedís una edición, compartís la estructura de la página y confirmás los cambios antes de aplicarlos. Usa tu plan hasta que cierres la ventana, desactives el Tutor o pasen 30 minutos sin actividad.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
+  informar(tutor?'Al editar o elegir un nodo o dejar el puntero encima 1 s, el Tutor envía a OpenAI la rama, la pregunta, la charla y hasta tres fragmentos pertinentes de los PDF vinculados. El mapa completo suma los títulos prioritarios. Cuando pedís una edición, compartís la estructura de la página y confirmás los cambios antes de aplicarlos. Usa tu plan hasta que cierres la ventana, desactives el Tutor o pasen 30 minutos sin actividad.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
    'Enviar '+total+(total===1?' item':' itens')+' do site oficial ao ChatGPT? Só os textos e os caminhos dos tópicos serão enviados. Esta revisão usa o limite do seu plano. Cada correção ainda exige seu OK no mapa.');
   let continua=false;
   if(!tutor&&pergunta&&e.data.sesion===true&&conectar){
