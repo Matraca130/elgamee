@@ -1,3 +1,4 @@
+import {hayDirecto,iniciarDirecto,cerrarDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js';
 import {painelComputador} from './mapa-vivo.js';
 import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
@@ -48,7 +49,7 @@ export function temConversaLocal(id){
   return Boolean(read(chaveRascunho(id))||read(chaveEnvio(id)));
 }
 
-export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=false,pending=[],truncated=false,page,selectedId,current,apply,notify,setup=false,backup}) {
+export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=false,pending=[],truncated=false,page,selectedId,current,apply,notify,setup=false,backup,publica,retorno}) {
  if(document.querySelector('dialog.map-chat[open]'))return;
  const reviewing=Boolean(review?.trim());
  if(explicaciones&&!reviewing){notify?.('Guardá una explicación antes de pedir la revisión.');return}
@@ -73,13 +74,14 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
    <p class="mc-review" data-mc="intro" hidden></p>
    <div class="mc-select" ${conPlan?'hidden':''}>
     <select data-mc="motor" aria-label="Cómo consultar">
-     ${pc?'<option value="pc">Mi plan de ChatGPT · En el mapa</option>':''}
+     ${pc?'<option value="pc">ChatGPT directo · En el mapa</option><option value="ventana">PC · Confirmar en otra ventana</option>':''}
      <option value="chatgpt">${bridge?'Mi ChatGPT':'ChatGPT · Otra pestaña'}</option>
      <option value="browser">IA del navegador</option>
      ${reviewing?'':'<option value="notes">Buscar en mis apuntes</option>'}
     </select>${icon('down')}
    </div>
    <p class="mc-destino" data-mc="destino" hidden></p>
+   <button class="mc-primary" data-mc="connect" hidden>Conectar en esta pestaña</button>
    <button class="mc-border" data-mc="disconnect" hidden>Desconectar PC</button>
    <div class="mc-select" ${reviewing?'hidden':''}>
     <select data-mc="scope" aria-label="Apuntes para la consulta"></select>${icon('down')}
@@ -247,17 +249,21 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   status('');
  };
  function destino(){
-  el('pdfBox').hidden=!pdf||reviewing||scope.value==='none'||!(conPlan||pc&&motor.value==='pc');
+  const directo=pc&&motor.value==='pc',ventana=pc&&motor.value==='ventana';
+  el('pdfBox').hidden=!pdf||reviewing||scope.value==='none'||!(conPlan||ventana||directo&&hayDirecto());
   const ayuda=el('destino');
   if(conPlan)return;
-  const modelo=pc&&modeloPC();
-  if(pc)el('subscription').hidden=Boolean(modelo)&&!setup;
-  el('disconnect').hidden=!modelo||motor.value!=='pc'||Boolean(job);
-  if(pc&&motor.value==='pc'){
+  const modelo=ventana&&modeloPC();
+  const vinculado=directo&&hayDirecto();
+  if(pc)el('subscription').hidden=Boolean(modelo||vinculado)&&!setup;
+  el('disconnect').hidden=!(modelo||vinculado)||Boolean(job);
+  el('connect').hidden=!directo||vinculado||Boolean(job);
+  if(directo||ventana){
    el('send').textContent='Enviar';
    ayuda.hidden=false;
-   ayuda.textContent=modelo?'ChatGPT conectado · '+modelo+' · Esta pestaña':
-    'Abrí Atlas en tu PC. Al enviar, elegí «Conectar esta pestaña» en la ventana local para seguir preguntando desde acá.';
+   ayuda.textContent=directo?(vinculado?'ChatGPT directo · Esta pestaña · 30 min sin actividad':
+    'Abrí Atlas en tu PC. En el mapa del escritorio ya podés preguntar. Para usar este sitio, conectá la pestaña una vez.'):
+    modelo?'ChatGPT conectado · '+modelo+' · Esta pestaña':'Al enviar, confirmá en la ventana local.';
    return;
   }
   const gpt=motor.value==='chatgpt';
@@ -269,7 +275,21 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
  }
  if(pc){
   window.addEventListener('atlas-pc',destino,{signal});
-  el('disconnect').onclick=()=>{desconectarPC();last=null;destino();status('PC desconectada.')};
+  el('disconnect').onclick=()=>{
+   if(motor.value==='pc')cerrarDirecto();else desconectarPC();
+   last=null;destino();status('PC desconectada.');
+  };
+  const monitor=setInterval(()=>{
+   if(motor.value==='pc'&&!job&&el('connect').hidden&&!hayDirecto())destino();
+  },5000);
+  signal.addEventListener('abort',()=>clearInterval(monitor),{once:true});
+  el('connect').onclick=async()=>{
+   if(job||motor.value!=='pc')return;
+   mic.cancelar();update();
+   el('connect').disabled=true;
+   try{await iniciarDirecto()}catch{status('No pude iniciar la conexión. Usá el mapa del escritorio.','error')}
+   finally{el('connect').disabled=false}
+  };
  }
  function ready(){
   if(input.value.trim())return true;
@@ -410,10 +430,15 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   const plan=!reviewing&&!soloConsulta&&planFor(q);
   if(plan){
    preview(plan);
-   el('ask').hidden=plan.type!=='create'||!(conPlan||['pc','browser','chatgpt'].includes(motor.value));
+   el('ask').hidden=plan.type!=='create'||!(conPlan||['pc','ventana','browser','chatgpt'].includes(motor.value));
    return;
   }
-  const enPC=pc&&motor.value==='pc';
+  const directo=pc&&motor.value==='pc';
+  const enPC=directo||pc&&motor.value==='ventana';
+  if(directo&&!hayDirecto()){
+   destino();status('Conectá esta pestaña para enviar. Tu pregunta sigue en el campo.','pending');
+   el('connect').focus();return;
+  }
   const gpt=conPlan||enPC||motor.value==='chatgpt';
   if(adjunto?.q===q&&(conPlan||enPC)&&scope.value!=='none'){
    ctx+='\n\nFragmentos del PDF elegidos para esta pregunta\n'+adjunto.texto;
@@ -438,15 +463,21 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   el('send').hidden=el('quick').hidden=true;
   el('stop').hidden=false;
   status(gpt?'Consultando a ChatGPT…':'Comprobando la IA del navegador…','busy');
+  let inicioRespuesta=true;
   const parcial=(text,label)=>{
    if(!active())return;
-   status(reviewing?'Recibiendo la respuesta · '+label:'','busy');
-   showReply(q,label,text,false);
+   if(inicioRespuesta){
+    inicioRespuesta=false;
+    status(reviewing?'Recibiendo la respuesta · '+label:'','busy');
+    showReply(q,label,text,false);
+    el('result').scrollIntoView({block:'nearest'});
+   }else el('reply').textContent=text;
   };
   try{
    if(enPC){
-    let label='ChatGPT · PC';
-    const text=await consultarNoPC({pregunta:q,contexto:ctx,signal:pending.signal,
+    let label=directo?'ChatGPT · Directo':'ChatGPT · PC';
+    const consultar=directo?consultarDirecto:consultarNoPC;
+    const text=await consultar({pregunta:q,contexto:ctx,signal:pending.signal,
      anterior:last?.scope===scope.value?last.prompt+'\n'+last.text:'',
      estado:(mensaje,modelo)=>{
       if(modelo)label='ChatGPT · '+modelo;
@@ -547,7 +578,7 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   reset();input.value=text;update();
   if(send)void submit();else input.focus();
  }
- el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',conPlan||!['chatgpt','pc'].includes(motor.value));
+ el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',conPlan||!['chatgpt','pc','ventana'].includes(motor.value));
  el('ask').onclick=()=>void submit(false,true);
  el('create').onclick=()=>{
   const prefix='Proponé ramas sobre ';
@@ -715,13 +746,13 @@ export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=fals
   options.hidden=true;
   el('vinculo').hidden=false;
   void painelComputador(el('vinculo'),{compacto:true});
-  consultarPlan=panelPlan(el('subscription'),{reset:()=>{reset();last=null},signal,setup});
+  consultarPlan=panelPlan(el('subscription'),{reset:()=>{reset();last=null},signal,setup,publica});
  }else{
   ofrecerPlan(el('subscription'),{local,backup,setup,detener:()=>mic.cancelar()});
  }
- motor.value=pc&&(modeloPC()||enWindows()&&!bridge)?'pc':'chatgpt';destino();
+ motor.value=pc&&(hayDirecto()||retorno)?'pc':pc&&modeloPC()?'ventana':pc&&enWindows()&&!bridge?'pc':'chatgpt';destino();
  if(reviewing)preparada();
- else if(!setup&&Speech&&!input.value.trim())mic.iniciar();
+ else if(!setup&&!retorno&&!conPlan&&motor.value!=='pc'&&Speech&&!input.value.trim())mic.iniciar();
  else if(!setup)input.focus();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)mic.cancelar()},{signal});
  if(local)return;

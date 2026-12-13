@@ -1,3 +1,4 @@
+import {recibirDirecto} from './mapa-chat-direto.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
@@ -85,6 +86,7 @@ if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
  const {receberNoPC}=await import('./mapa-revisao-pc.js');
  receberNoPC();
 }else{
+const enlaceDirecto=await recibirDirecto();
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const thumb=av=>`<span class="thumb ${av}" aria-hidden="true">${av==='livre'?icon('flow'):'<span class="sprite"></span>'}</span>`;
@@ -1691,7 +1693,7 @@ function chat(request){
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   pdf:memory.scopeDocs().length?(q,ramo)=>fragmentosChat(memory.scopeDocs(),memory.temaPDF(),q,ramo):null,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
-  page:p,selectedId:n.id,current:page,notify,setup:request?.setup,backup:()=>studyBackup(guardadoLocal(book)),
+  page:p,selectedId:n.id,current:page,notify,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
@@ -3084,9 +3086,12 @@ if(!conPlan&&location.search==='?revisao=1'){
  revisarSessao();
 }
 const abrirPlan=consultaInicial.get('plan');
-if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
+if(enlaceDirecto?.listo||enlaceDirecto?.error){
+ chat({retorno:true});
+ if(enlaceDirecto.error)notify('A conexão expirou. Tente conectar nesta aba novamente.');
+}else if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  if(conPlan)window.history.replaceState(null,'',location.pathname);
- if(abrirPlan!=='abrir')chat({setup:true});
+ if(abrirPlan!=='abrir')chat({setup:true,publica:enlaceDirecto?.publica});
  else void comprobarInicio().then(({conectar,mensaje})=>{
   if(conectar){
    if(!document.querySelector('dialog[open]')&&!draft)chat({setup:true});
