@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Conversa do Tutor](../../dist/mapa-mental.html?tutor=1)**. Escreva a dúvida ou a tentativa em **Responder**. **+ Agregar nodos** mostra como os conceitos sugeridos se conectam ao nó. Escolha quais incluir. Volte ao nó para retomar ou abra **… → Ver conversación**. A aba guarda a troca por até 30 minutos de inatividade.
+
 - **[Vacinação no Tutor](../decisoes/mapa-mental.md#vacinação-no-tutor)**. Abra um ramo de vacina ou peça “Preguntame sobre vacunas”. Em **…**, consulte a página do PDF conectado e **Calendario argentino · 2026**. **Otra** mantém o recorte da vacina ou idade selecionada.
 
 - **[Barra de edição do mapa](../decisoes/mapa-mental.md#barra-de-edição-do-mapa)**. Ao selecionar uma palavra, use a barra inferior para editar e marcar. Os três pontos abrem as demais opções. No Tutor, **Responder** e **No me acuerdo** ficam junto à pergunta.

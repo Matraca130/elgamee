@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {setTimeout as pausa} from 'node:timers/promises';
+import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
+import {intencaoTutor,separarRetorno} from '../dist/mapa-tutor-resposta.js';
+
+test('uma ação por turno, inclusive se o aluno só quer uma pista',()=>{
+ for(const frase of ['Ainda não lembro, só uma dica','No sé, dame una pista','sin darme la respuesta'])assert.equal(intencaoTutor(frase),'pista',frase);
+ for(const frase of ['¿Qué es un satélite?','Como funciona a órbita','Não lembro','¿Y por qué?'])assert.equal(intencaoTutor(frase),'explicar',frase);
+ for(const frase of ['Es la Luna, ¿está bien?','Acho que é a Lua, acertei?','No se observa','O satélite da Terra'])assert.equal(intencaoTutor(frase),'resposta',frase);
+});
+
+test('o balão e o histórico só recebem a fala, mesmo durante a transmissão',()=>{
+ const fala='La Luna es un satélite natural.',s=fala+'\nNODOS=["Luna","Satélite natural"]';
+ for(let i=fala.length;i<=s.length;i++)assert.equal(separarRetorno(s.slice(0,i),'resposta').fala,fala);
+ assert.deepEqual(separarRetorno(s,'explicar').titulos,['Luna','Satélite natural']);
+ for(const acao of ['inicio','pista'])assert.deepEqual(separarRetorno(s,acao).titulos,[]);
+ for(const r of ['["hola",3]','[{"op":"apagar"}]','["A","B","C","D"]','["X"','["<br>"]','["A"] extra'])assert.deepEqual(separarRetorno(fala+'\nNODOS='+r,'resposta'),{fala,titulos:[]});
+ assert.equal(separarRetorno('¿Qué ves? ¿Y por qué?','inicio').fala,'¿Qué ves?');
+});
+
+class Elemento extends EventTarget{
+ partes=new Map();hijos=[];style={};value='';
+ classList={add(){},remove(){},toggle(){},contains(){return false}};
+ querySelector(k){
+  if(k==='dialog[open]'||k==='.ma-menu:not([hidden])')return null;
+  if(!this.partes.has(k))this.partes.set(k,new Elemento());
+  return this.partes.get(k);
+ }
+ after(fio,caixa){this.caixa=caixa}
+ setAttribute(k,v){this[k]=v}
+ removeAttribute(k){delete this[k]}
+ append(...els){this.hijos.push(...els)}
+ showModal(){this.open=true}
+ close(){this.open=false;this.onclose?.()}
+ remove(){}
+ focus(){}
+}
+
+test('uma única consulta traz a correção e os títulos. A prévia e a volta ao ramo não disparam outra consulta',{timeout:9000},async t=>{
+ const doc=new Elemento(),board=new Elemento();
+ const globais={document:doc,window:Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'}}),
+  confirm:()=>true,requestAnimationFrame:()=>1,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
+ for(const [k,v] of Object.entries(globais)){
+  globalThis[k]=v;
+  t.after(()=>{delete globalThis[k]});
+ }
+ doc.body=new Elemento();
+ doc.createElement=doc.createElementNS=()=>new Elemento();
+ doc.querySelector('#map-title-editor').hidden=true;
+ const p=mapaLibre('Astronomía'),rama=makeNode(p,p.nodes[0],'Tierra'),otra=makeNode(p,rama,'Geografía');
+ const antes=structuredClone(p),pedidos=[];
+ const {tutorMapa}=await import('../dist/mapa-tutor.js');
+ const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
+ let elegir=rama,aplicados=0,liberar;
+ const espera=new Promise(r=>liberar=r);
+ const respuestas=['¿Cuál es su satélite natural?','Es la Luna.\nNODOS=["Luna","Satélite natural","Tierra"]','¿Cómo se representa la superficie?','La Luna gira alrededor de la Tierra.','¿Qué sabés de la Tierra?'];
+ t.mock.method(globalThis,'fetch',async(url,opt)=>{
+  if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
+  if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
+  const i=pedidos.push(JSON.parse(opt.body))-1;
+  if(i===1)await espera;
+  return new Response(JSON.stringify({texto:respuestas[i]})+'\n');
+ });
+ const esperar=async fn=>{for(let i=0;i<160&&!fn();i++)await pausa(15);assert.ok(fn())};
+ const tutor=tutorMapa({board,page:()=>p,selecionado:()=>elegir,vista:()=>({graph:{map:new Map()}}),
+  docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){},
+  editar(plano){aplicados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
+ const el=k=>board.caixa.querySelector('.tu-'+k);
+ const texto=()=>el('resumo').querySelector('span').textContent;
+ const enviar=s=>{
+  el('responder').onclick();el('tentativa').querySelector('input').value=s;
+  el('tentativa').onsubmit({preventDefault(){}});
+ };
+ tutor.ligar(true,true);
+ await esperar(()=>texto()===respuestas[0]);
+ assert.equal(el('sugerir').hidden,true);
+ enviar('Marte. Corrija em uma frase');
+ await esperar(()=>pedidos.length===2);
+ assert.equal(el('explicar').disabled,true);
+ el('explicar').onclick();
+ assert.equal(pedidos.length,2);
+ liberar();await esperar(()=>texto()==='Es la Luna.');
+ assert.match(pedidos[1].pregunta,/NODOS=/);
+ assert.equal(el('sugerir').hidden,false);
+ assert.equal(el('sugerir').querySelector('span').textContent,'Agregar 2 nodos');
+ assert.equal(pedidos.length,2);
+ el('sugerir').onclick();
+ const dialogo=()=>doc.body.hijos.at(-1);
+ assert.equal(dialogo().querySelector('strong').textContent,'Tierra');
+ dialogo().querySelector('.tp-cancelar').onclick();
+ assert.deepEqual(p,antes);
+ elegir=otra;tutor.focar(otra.id);
+ await esperar(()=>texto()===respuestas[2]);
+ const foco=JSON.parse(pedidos[2].contexto).sesion;
+ assert.equal(foco.nodo,'Tierra');
+ assert.ok(foco.preferencias.includes('respuestas breves'));
+ assert.equal(foco.intercambio.at(-1)[1],'Es la Luna.');
+ elegir=rama;tutor.focar(rama.id);
+ await esperar(()=>texto()==='Es la Luna.');
+ assert.equal(pedidos.length,3);
+ assert.equal(el('sugerir').hidden,false);
+ el('sugerir').onclick();
+ const segundo=dialogo().querySelector('ul').hijos[1].hijos[0].hijos[0];
+ segundo.checked=false;segundo.onchange();
+ dialogo().querySelector('.tp-guardar').onclick();
+ assert.equal(aplicados,1);assert.equal(p.nodes.length,antes.nodes.length+1);
+ assert.equal(p.nodes.at(-1).parent,rama.id);assert.equal(p.nodes.at(-1).title,'Luna');
+ assert.equal(texto(),'Es la Luna.');assert.equal(el('sugerir').hidden,true);
+ assert.equal(pedidos.length,3);
+ doc.querySelector('#source-choice').dispatchEvent(new Event('change'));
+ await pausa(30);assert.equal(pedidos.length,3);
+ enviar('¿Qué movimiento hace?');
+ await esperar(()=>texto()===respuestas[3]);
+ const datos=JSON.parse(pedidos[3].contexto);
+ assert.equal(datos.preguntaEnElMapa,respuestas[0]);
+ assert.match(pedidos[3].pregunta,/respuesta directa/);
+ assert.doesNotMatch(pedidos[3].contexto,/NODOS=/);
+ doc.querySelector('#tu-reiniciar').onclick();
+ await esperar(()=>texto()===respuestas[4]);
+ assert.equal(JSON.parse(pedidos[4].contexto).sesion,undefined);
+ assert.deepEqual(JSON.parse(pedidos[4].contexto).dialogo,[]);
+ tutor.ligar(false,true);
+});
