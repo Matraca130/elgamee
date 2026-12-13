@@ -1,10 +1,10 @@
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
-import {pediuReformular,reformulacionValida,siguienteTurno,preguntaBancoNueva,repetida,variarPergunta} from './mapa-tutor-rotacao.js?v=par-1';
-import {previaProativa} from './mapa-tutor-visual.js?v=par-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=par-1';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=par-1';
+import {pediuReformular,reformulacionValida,siguienteTurno,preguntaBancoNueva,repetida,variarPergunta} from './mapa-tutor-rotacao.js?v=fontes-3';
+import {previaProativa} from './mapa-tutor-visual.js?v=fontes-3';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=fontes-3';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=fontes-3';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=par-1';
+import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=fontes-3';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -17,11 +17,11 @@ import {observarNos} from './mapa-tutor-presenca.js?v=gestos-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=proactivo-1';
 import {querEditarMapa} from './mapa-tutor-pedido.js';
 import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js';
-import {microSessao} from './mapa-tutor-sessao.js?v=par-1';
-import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=par-1';
+import {microSessao} from './mapa-tutor-sessao.js?v=fontes-3';
+import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=fontes-3';
 import {comandoTutor} from './mapa-tutor-comandos.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=par-1';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=fontes-3';
 
 function errorDelTutor(e){
  if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
@@ -32,7 +32,7 @@ function errorDelTutor(e){
  return e.message||'Volvé a conectarte a ChatGPT.';
 }
 
-export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vista,revelar,docs,conectado,abrirPDF,abrirPagina,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,permitido,notify}){
+export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vista,revelar,docs,fontesProntas,conectado,abrirPDF,abrirPagina,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,permitido,notify}){
  const $=s=>document.querySelector(s),botao=$('#tutor-toggle'),editor=$('#map-title-editor');
  const caixa=document.createElement('aside');
  caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nodo temporal del tutor');
@@ -48,6 +48,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    <button class="tu-resumo" aria-expanded="false" aria-controls="tu-opcoes">${icon('spark')}<span aria-live="polite" dir="auto"></span></button>
    <button class="tu-mini" aria-label="Ocultar pregunta" title="Ocultar pregunta">${icon('close')}</button>
   </div>
+   <button class="tu-pdf">${icon('book')}<span></span></button>
   <div id="tu-acoes">
    <button class="tu-responder" title="Escribir sin crear un nodo">Responder</button>
    <button class="tu-explicar" title="Pedirle una explicación directa a ChatGPT">No me acuerdo</button>
@@ -82,12 +83,11 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    <button class="tu-historia" hidden>Ver conversación</button>
    <button class="tu-inteira">Leer todo</button>
    <button class="tu-origem" aria-haspopup="dialog"></button>
-   <button class="tu-pdf">${icon('book')}<span></span></button>
    <button class="tu-calendario" hidden>Calendario argentino · 2026</button>
    <button class="tu-tema" aria-label="Elegir el tema del tutor" title="Elegir tema"></button>
 
   </div>
-  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><button class="ler-pdf" aria-haspopup="dialog" hidden>Leer página en el mapa</button><a target="_blank" rel="noopener noreferrer" title="Abrir en otra pestaña" hidden>Abrir fuente oficial ↗</a></div>`;
+  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><button class="otra-fuente" hidden></button><button class="revisar-pdf" hidden>Revisar con este PDF</button><button class="ler-pdf" aria-haspopup="dialog" hidden>Leer página en el mapa</button><a target="_blank" rel="noopener noreferrer" title="Abrir en otra pestaña" hidden>Abrir fuente oficial ↗</a></div>`;
  const obter=s=>caixa.querySelector(s),el=k=>obter('.tu-'+k);
  const painel=obter('#tu-acoes'),opcoes=obter('#tu-opcoes'),fonte=el('fonte'),texto=el('resumo').querySelector('span');
  const fio=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -450,7 +450,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   if(!valido(t)||t.manual)return;
   const tentativa=[n.title,n.note].filter(Boolean).join(' — ').slice(0,650);
   const dados={...t,manual:false,sugerir:false,anterior:{tema:t.tema,no:t.titulo,pergunta:(t.perguntaVisivel||t.pergunta).slice(0,300)},
-   ancora:null,no:n,titulo:n.title,respondido:true,falas:[...t.falas.slice(-5),{de:'Vos',texto:tentativa}]};
+   ancora:null,noDaPergunta:t.noDaPergunta||t.no.id,no:n,titulo:n.title,respondido:true,falas:[...t.falas.slice(-5),{de:'Vos',texto:tentativa}]};
   // Si el alumno contestó creando un hijo en la rama pedida, ese
   // hijo ya es el punto de estudio. No redirigir el par al encabezado.
   if(t.pedidoFoco&&n.parent===t.no.id){
@@ -500,7 +500,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    const camino=caminhoTutor(page(),t.no);
    const opcion=practicaVacunas([...camino,{title:valor,pedido:true}]);
    if(accion==='inicio'&&t.vacunas&&normalizar(valor)===normalizar(t.pedidoVacunal||'')){outra();return}
-   Object.assign(t,opcion,{base:null,reformuladas:[],historico:[],objetivo:'',ultimaTentativa:'',tema:'vacunas',falas:[{de:'Vos',texto:valor}],pistas:0,vez:0,
+   Object.assign(t,opcion,{noDaPergunta:null,base:null,reformuladas:[],historico:[],objetivo:'',ultimaTentativa:'',tema:'vacunas',falas:[{de:'Vos',texto:valor}],pistas:0,vez:0,
     lacuna:null,anterior:null,pendente:null,paso:null,vistos:[],pedidoFoco:null,foco:null,inciso:null,respondido:accion!=='inicio',sugestoes:[],repaso:'',omitida:false,acao:accion,pendenteIA:accion,pedidoVacunal:valor});
    if(accion==='explicar')t.pergunta=valor;
    referencias(t);escreverBalao(t,t.pergunta);memoria.guardar(page(),t);carregarFonte(t);
@@ -515,8 +515,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   busca.then(()=>{
    if(!valido(t)||t.buscando!==busca)return;
    t.buscando=false;
+   const gesto=t.gestoPendente;t.gestoPendente=false;
    mostrarMotor();
-   if(!document.hidden&&!recolhido&&!pedido&&t.pendenteIA)perguntar(t.pendenteIA);
+   if(!document.hidden&&!recolhido&&!pedido&&t.pendenteIA)perguntar(t.pendenteIA,gesto);
   });
  }
  function atualizar(){
@@ -571,22 +572,28 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
  async function buscarFonte(t,retomando){
   aguarda?.abort();
   const controle=aguarda=new AbortController();
-  const fontes=[...docs(t.tema?tituloPDF(t.tema):page().nodes[0].title)];
-  // Si la vacuna está en la ficha de un virus, puede estar documentada
-  // en su capítulo además de en el módulo de inmunoprofilaxis.
-  if(t.vacunas&&!t.pedidoVacunal&&page().nodes[0].id!==t.no.id){
-   const temaRaiz=temaTutor(page());
-   if(temaRaiz&&temaRaiz!=='vacunas'){
-    for(const d of docs(tituloPDF(temaRaiz)))if(!fontes.some(a=>a.id===d.id))fontes.push(d);
-   }
-  }
   t.fonte=null;fonte.hidden=true;
   fonte.querySelector('p').textContent='';fonte.querySelector('a').removeAttribute('href');
   const b=el('pdf'),legenda=b.querySelector('span');
-  b.disabled=true;legenda.textContent=fontes.length?'Buscando…':'Conectar PDF';
+  b.disabled=true;legenda.textContent='Buscando en PDF…';b.title='Consultando los documentos vinculados';
   try{
-   const lectura=lecturaTutor(page(),t.no,t.pedidoFoco);
-   const hit=await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.q,controle.signal,t.vacunas,t.vez,t.base?.eje);
+   if(fontesProntas)await fontesProntas;
+   if(!valido(t)||controle.signal.aborted)return;
+   const fontes=[...docs(t.tema?tituloPDF(t.tema):page().nodes[0].title)];
+   // Si la vacuna está en la ficha de un virus, puede estar documentada
+   // en su capítulo además de en el módulo de inmunoprofilaxis.
+   if(t.vacunas&&!t.pedidoVacunal&&page().nodes[0].id!==t.no.id){
+    const temaRaiz=temaTutor(page());
+    if(temaRaiz&&temaRaiz!=='vacunas'){
+     for(const d of docs(tituloPDF(temaRaiz)))if(!fontes.some(a=>a.id===d.id))fontes.push(d);
+    }
+   }
+   // El nodo que acaba de crear el estudiante es su intento. Para
+   // comprobarlo, recuperar el punto que originó la pregunta.
+   const origen=t.noDaPergunta&&page().nodes.find(n=>n.id===t.noDaPergunta);
+   const lectura=lecturaTutor(page(),origen||t.no,t.pedidoFoco);
+   const pregunta=t.perguntaVisivel||t.pergunta;
+   const hit=await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.q,controle.signal,t.vacunas,t.vez,t.base?.eje,pregunta);
    if(!valido(t)||controle.signal.aborted)return;
    t.fonte=hit;
    if(!t.q&&!t.vacunas&&!t.respondido&&!retomando){
@@ -596,10 +603,19 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
      escreverBalao(t,lacuna.breve);
     }
    }
-   legenda.textContent=hit?'PDF · p. '+hit.pagina:conectado()?'Sin fragmento':'Conectar PDF';
-   b.title=hit?hit.titulo+' · p. '+hit.pagina:conectado()?'No encontré un fragmento sobre este tema. Ver fuentes':'Conectar tus PDF';
+   t.estadoPDF=hit?'':!conectado()?'Sin PDF conectado':!fontes.length?'Sin PDF vinculado al tema':'Sin coincidencia en los PDF vinculados';
+   const lista=hit?[hit,...(hit.complementos||[])]:[];
+   const mismo=lista.every(x=>x.id===hit.id);
+   legenda.textContent=hit?(lista.length===1?'PDF · p. '+hit.pagina:mismo?'PDF · pp. '+lista.map(x=>x.pagina).join(', '):'PDF · '+lista.length+' fragmentos'):
+    !conectado()?'Conectar PDF':!fontes.length?'Vincular PDF al tema':'PDF · Sin coincidencia';
+   b.title=hit?lista.map(x=>x.titulo+' · p. '+x.pagina).join(' · '):t.estadoPDF+' · Ver fuentes';
    posicionar();return true;
-  }catch{if(!controle.signal.aborted)legenda.textContent='Ver PDF'}
+  }catch{
+   if(!controle.signal.aborted){
+    t.estadoPDF='No se pudo leer el índice de PDF';
+    b.title=t.estadoPDF;legenda.textContent='Revisar conexión PDF';
+   }
+  }
   finally{if(!controle.signal.aborted)b.disabled=false}
  }
  function referencias(t){
@@ -678,7 +694,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   if(previo){
    const original=previo.qid&&banco.find(q=>q.id===previo.qid);
    if(opcao.vacunas){
-    const ruta=caminhoTutor(p,no);
+    const originalNo=previo.noDaPergunta&&p.nodes.find(n=>n.id===previo.noDaPergunta);
+    const ruta=caminhoTutor(p,originalNo||no);
     if(previo.pedidoVacunal)ruta.push({title:previo.pedidoVacunal,pedido:true});
     opcao={...practicaVacunas(ruta,banco,previo.vez),q:original||undefined};
    }else{
@@ -729,8 +746,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   escreverBalao(t,texto,de);
   memoria.guardar(page(),t);
  }
- async function perguntar(acao,gesto=false){
+ async function perguntar(acao,gesto=false,revisarPDF=false){
   const t=turno;if(!valido(t)||apontando||esperaNo||edicao||pedido)return;
+  if(t.buscando){t.pendenteIA=acao;t.gestoPendente=gesto;return}
   if(acao==='resposta')t.ultimaTentativa=t.falas.findLast(f=>f.de==='Vos')?.texto.slice(0,350);
   t.acao=t.pendenteIA=acao;t.sugestoes=[];t.repaso='';t.omitida=false;
   t.micro=memoria.contexto(page(),t.no,t.tema);
@@ -769,7 +787,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   const atual=()=>valido(t)&&!job.signal.aborted&&pedido===job;
   problema='';mostrarMotor();
   try{
-   const dados=consultaTutor(page(),t.no,t,acao);
+   const dados=consultaTutor(page(),t.no,revisarPDF?{...t,revisarPDF}:t,acao);
+   t.fonteEnviada=t.fonte;
    let iniciou=false;
    const resposta=await comPrazo(job.signal,(signal,renovar)=>consultar({...dados,acao,tutor:true,signal,parcial:parcial=>{
     if(!atual()||!parcial.trim())return;
@@ -828,7 +847,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    solicitando=true;
    try{
     const sim=await autorizar({titulo:'¿Activás el tutor con tu plan de ChatGPT?',idioma:'es-AR',aceitar:'Activar tutor',
-     texto:'Al editar, seleccionar o mantener el puntero 1 s sobre un nodo, se envían a OpenAI la rama, la pregunta, la conversación reciente, tus preferencias de estudio y un fragmento del PDF si lo hay. La conversación se guarda en esta pestaña hasta 30 min sin actividad. Las consultas usan tu plan hasta que desactives el tutor.',
+     texto:'Al editar, seleccionar o mantener el puntero 1 s sobre un nodo, se envían a OpenAI la rama, la pregunta, la conversación reciente, tus preferencias de estudio y hasta tres fragmentos pertinentes de los PDF vinculados. La conversación se guarda en esta pestaña hasta 30 min sin actividad. Las consultas usan tu plan hasta que desactives el tutor.',
      extra:area=>{
       const detalles=document.createElement('details');
       detalles.innerHTML='<summary>Mapa completo y edición</summary><p>El análisis del mapa incluye un resumen de los títulos. Si pedís una edición con IA, se envía la estructura de esta página. Solo se aplica lo que confirmes.</p>';
@@ -994,9 +1013,23 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   fonte.querySelector('p').textContent=conteudo;
   const a=fonte.querySelector('a');a.hidden=!link;
   const ler=fonte.querySelector('.ler-pdf');
+  const lista=referencia?[turno.fonte,...(turno.fonte.complementos||[])]:[];
+  const otra=fonte.querySelector('.otra-fuente'),revisar=fonte.querySelector('.revisar-pdf');
+  otra.hidden=lista.length<2;
+  const proxima=lista[(lista.indexOf(referencia)+1)%lista.length];
+  otra.textContent=proxima?'Siguiente · p. '+proxima.pagina:'';
+  otra.onclick=proxima?()=>verPasaje(proxima):null;
+  const anterior=turno.fonteEnviada;
+  revisar.hidden=!referencia||!!pedido||!turno.falas.some(f=>f.de==='Vos')||turno.rotulo!=='ChatGPT'||!['resposta','explicar'].includes(turno.acao)||
+   (anterior?.id===turno.fonte.id&&anterior.pagina===turno.fonte.pagina&&anterior.snippet===turno.fonte.snippet);
+  revisar.onclick=()=>{
+   if(!valido(turno)||turno.fonte!==lista[0]||pedido)return;
+   // Revisar el intento original sin reiterar la evaluación anterior.
+   mostrarPainel();perguntar(turno.acao,true,true);
+  };
   ler.hidden=!referencia;
   ler.onclick=referencia?()=>{
-   if(valido(turno)&&turno.fonte===referencia)abrirPagina(referencia.id,referencia.pagina,'es',referencia.snippet);
+   if(valido(turno)&&turno.fonte===lista[0]&&lista.includes(referencia))abrirPagina(referencia.id,referencia.pagina,'es',referencia.snippet);
   }:null;
   if(link)a.href=link;else a.removeAttribute('href');
   fonte.scrollTop=0;posicionar();
@@ -1011,8 +1044,13 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   if(!valido(turno))return;
   const hit=turno.fonte;
   if(!hit){abrirPDF();return}
-  detalhe(hit.titulo+' · p. '+hit.pagina+(hit.trechoOCR?' · OCR':''),hit.snippet,null,hit);
+  if(!fonte.hidden&&!fonte.querySelector('.ler-pdf').hidden){mostrarPainel();return}
+  verPasaje(hit);
  };
+ function verPasaje(hit){
+  if(!valido(turno)||turno.fonte!==hit&&!turno.fonte?.complementos?.includes(hit))return;
+  detalhe(hit.titulo+' · p. '+hit.pagina+(hit.trechoOCR?' · OCR':''),hit.snippet,null,hit);
+ }
  el('historia').onclick=()=>{
   if(!valido(turno))return;
   const conversa=turno.falas.map(f=>f.de+' · '+f.texto);
