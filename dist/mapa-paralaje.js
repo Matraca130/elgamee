@@ -1,111 +1,119 @@
-// El plano del mapa y los lienzos del cielo conservan su propio zoom. Aquí
-// sólo se desplaza la decoración, en píxeles visibles y sin volver a pintarla.
-function capa(el,profundidad,giro,enMarco=false){
- return {el,profundidad,giro,enMarco,x:0,y:0,luz:0,angulo:0};
-}
-function aplicar(c){
- const {el,x,y,luz,angulo,enMarco}=c;
- const disco=enMarco?el.firstElementChild:el;
- // El marco de una galaxia lejana ya tiene una inclinación y una distancia.
- // Girar su textura deja intactos el eje, la inclinación y la rotación automática.
- if(x===0&&y===0)el.style.translate='';
- else if(enMarco)el.style.translate=x+'px '+y+'px';
- else el.style.translate='calc(-50% + '+x+'px) calc(-50% + '+y+'px)';
- disco.style.scale=luz?String(1+luz*(enMarco ? .15 : .105)):'';
- disco.style.rotate=angulo?angulo+'deg':'';
+// Un solo disco por galaxia. El marco fija el centro y la perspectiva.
+// El lienzo interior contiene juntos el gas, el polvo, los brazos y las estrellas.
+const campos=new WeakMap();
+function registro(board){
+ if(!campos.has(board))campos.set(board,{discos:[],sucio:true});
+ return campos.get(board);
 }
 
-export function paralaje(board,{sol,planetas,galaxia,hermana,espirales}){
- const capas=[capa(galaxia,21,1),capa(hermana,13,-1),capa(sol,19,.34),capa(planetas,24,-.46)];
- const contraste=matchMedia('(prefers-contrast: more), (forced-colors: active)');
- // fx-active ya incorpora la preferencia de movimiento reducido y la pausa.
- const activo=()=>!contraste.matches&&board.matches('.fx-universo.fx-active:not(.fx-hidden,.fx-dense)');
- const gesto=()=>board.matches('.dragging,.fx-interacting');
- const escritura=()=>document.activeElement?.matches('input,textarea,[contenteditable]:not([contenteditable=false])');
- let puntero,vista,cuadro,anterior;
- function medir(){
-  vista=board.getBoundingClientRect();
-  for(const c of capas){
-   const caja=c.el.getBoundingClientRect();
-   c.cx=caja.left+caja.width/2-c.x;
-   c.cy=caja.top+caja.height/2-c.y;
-   c.radio=Math.max(90,Math.min(310,caja.width*.74));
-  }
+export function proyectarDisco(marco,tela,angulo,inclinacion,diametro=1,sentido=1){
+ marco.style.transform='rotate('+angulo+'rad) scaleY('+inclinacion+') scale('+diametro+')';
+ const board=marco.closest?.('#board');
+ if(!board)return;
+ const grupo=registro(board);
+ grupo.discos.push({marco,tela,cos:Math.cos(angulo),sen:Math.sin(angulo),
+  inclinacion,diametro,sentido,angulo:0});
+ grupo.sucio=true;
+}
+
+// Sólo se leen dimensiones al montar, cambiar de tamaño o modificar el mapa.
+// El zoom de la cámara no interviene en la proyección del cielo.
+function medir(grupo,board){
+ const rect=board.getBoundingClientRect();
+ for(const disco of grupo.discos){
+  const el=disco.marco;
+  const estilo=getComputedStyle(el);
+  const masa=Number(estilo.getPropertyValue('--masa'))||1;
+  const escala=Number(estilo.getPropertyValue('--tamanho-galaxias'))||1;
+  disco.radio=el.offsetWidth*masa*escala*disco.diametro*.42;
+  disco.cx=rect.left+el.offsetLeft;disco.cy=rect.top+el.offsetTop;
  }
- function pedir(){
-  if(cuadro===undefined)cuadro=requestAnimationFrame(avanzar);
+ grupo.sucio=false;
+}
+
+// Deshacer la proyección antes de medir el gesto evita activar una galaxia
+// al pasar por las esquinas transparentes de su imagen.
+export function encontrar(discos,x,y){
+ let elegida,mejor=1;
+ for(const disco of discos){
+  const {radio,cx,cy,cos,sen,inclinacion}=disco;
+  if(!radio||Math.abs(x-cx)>radio||Math.abs(y-cy)>radio)continue;
+  const dx=(x-cx)/radio,dy=(y-cy)/radio;
+  const u=dx*cos+dy*sen,v=(dy*cos-dx*sen)/inclinacion;
+  const d=u*u+v*v;
+  if(d<mejor){mejor=d;elegida={disco,x:u,y:v}}
+ }
+ return elegida;
+}
+
+// La componente tangencial sigue el sentido de la mano. Un paso por el
+// núcleo, donde no existe un ángulo estable, sigue la espiral del disco.
+function impulso(a,b){
+ if(!a)return b.disco.sentido*.24;
+ const dx=b.x-a.x,dy=b.y-a.y;
+ const cruz=a.x*dy-a.y*dx;
+ const radio2=a.x*a.x+a.y*a.y;
+ const radial=Math.max(0,Math.hypot(dx,dy)-Math.abs(cruz)/Math.sqrt(.02+radio2));
+ return .66*cruz/(.31+radio2)+b.disco.sentido*.32*radial;
+}
+
+export function paralaje(board){
+ const doc=board.ownerDocument,grupo=registro(board);
+ const contraste=matchMedia('(prefers-contrast: more), (forced-colors: active)');
+ const activo=()=>!doc.hidden&&!contraste.matches&&board.matches('.fx-universo.fx-stars.fx-active:not(.fx-hidden,.fx-dense,.dragging,.fx-interacting,.linking,.multi)')&&
+  !doc.activeElement?.matches('input,textarea,[contenteditable]:not([contenteditable=false])');
+ let actual,anterior,cuadro,ultimo,pendiente=0;
+ function apagar(){
+  if(cuadro!==undefined)cancelAnimationFrame(cuadro);
+  if(actual)actual.tela.style.willChange='';
+  cuadro=actual=anterior=ultimo=undefined;
+  pendiente=0;
+ }
+ function revisar(){
+  grupo.sucio=true;
+  if(!activo()||actual?.marco.hidden)apagar();
  }
  function avanzar(t){
   cuadro=undefined;
-  if(!activo()||gesto())return revisar();
-  // Las dos galaxias del horizonte se montan durante el primer rato libre.
-  while(espirales&&capas.length<6&&espirales.children[capas.length-4]){
-   const i=capas.length-4;
-   capas.push(capa(espirales.children[i],i?4:8,i?-1:1,true));
-   vista=null;
+  if(!activo()||actual.marco.hidden)return apagar();
+  const dt=ultimo===undefined?16:Math.min(48,t-ultimo);
+  ultimo=t;
+  // La inercia es breve y acotada. Al salir se conserva el ángulo alcanzado.
+  const paso=Math.sign(pendiente)*Math.min(dt*.0028,Math.abs(pendiente)*(1-Math.exp(-dt/122)));
+  pendiente-=paso;
+  actual.angulo+=paso;
+  actual.tela.style.transform='rotate('+actual.angulo.toFixed(5)+'rad)';
+  if(Math.abs(pendiente)>.0015)cuadro=requestAnimationFrame(avanzar);
+  else{
+   actual.tela.style.willChange='';
+   pendiente=0;ultimo=undefined;
   }
-  if(puntero&&!vista)medir();
-  const dt=anterior===undefined?16:Math.min(48,t-anterior);
-  const estrellas=board.classList.contains('fx-stars');
-  let pendiente=false;
-  for(const c of capas){
-   let x=0,y=0,luz=0,angulo=0;
-   if(puntero&&(c.enMarco||estrellas)&&vista.width&&vista.height){
-    const u=(puntero.x-vista.left)/vista.width*2-1,v=(puntero.y-vista.top)/vista.height*2-1;
-    const dx=(puntero.x-c.cx)/c.radio,dy=(puntero.y-c.cy)/c.radio;
-    const fuerza=Math.max(0,1-dx*dx-dy*dy)**2;
-    const alcance=c.profundidad*Math.min(1,vista.width/820,vista.height/540);
-    // La mirada mueve las capas a distinta velocidad. Al cruzar un disco,
-    // la zona cercana se amplía y gira suavemente en el sentido del paso.
-    x=alcance*(-u+.85*dx*fuerza);
-    y=alcance*(-v*.83+.85*dy*fuerza);
-    luz=fuerza;
-    angulo=c.giro*fuerza*(3+11*dx-6*dy);
-   }
-   if(c.x===x&&c.y===y&&c.luz===luz&&c.angulo===angulo)continue;
-   const k=1-Math.exp(-dt/(puntero?158-c.profundidad*3:145));
-   function acercar(a,b,tolerancia){
-    if(Math.abs(a-b)<tolerancia)return b;
-    pendiente=true;
-    return a+(b-a)*k;
-   }
-   c.x=acercar(c.x,x,.025);
-   c.y=acercar(c.y,y,.025);
-   c.luz=acercar(c.luz,luz,.001);
-   c.angulo=acercar(c.angulo,angulo,.008);
-   aplicar(c);
-  }
-  anterior=pendiente?t:undefined;
-  if(pendiente)pedir();
  }
  function salir(){
-  if(!puntero)return;
-  puntero=null;
-  if(activo()&&!gesto())pedir();
- }
- function revisar(){
-  vista=null;
-  if(activo()&&!gesto()){
-   if(puntero||capas.some(c=>c.x||c.y||c.luz||c.angulo))pedir();
-   return;
-  }
-  if(cuadro!==undefined)cancelAnimationFrame(cuadro);
-  puntero=cuadro=anterior=undefined;
-  // Durante el arrastre se congela la vista. Al soltar vuelve sin saltar.
-  if(!activo())for(const c of capas){
-   if(!c.x&&!c.y&&!c.luz&&!c.angulo)continue;
-   c.x=c.y=c.luz=c.angulo=0;
-   aplicar(c);
-  }
+  anterior=undefined;
+  // Al dejar la espiral sólo queda un pequeño impulso de salida.
+  pendiente=Math.max(-.105,Math.min(.105,pendiente));
  }
  board.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse'||e.buttons||!activo()||gesto()||escritura())return salir();
-  puntero={x:e.clientX,y:e.clientY};
-  pedir();
+  if(e.pointerType!=='mouse'||e.buttons||!grupo.discos.length||!activo())return apagar();
+  if(e.target!==board&&!e.target.matches('#plane,#nodes,#paths'))return salir();
+  if(grupo.sucio)medir(grupo,board);
+  const punto=encontrar(grupo.discos,e.clientX,e.clientY);
+  if(!punto)return salir();
+  if(actual!==punto.disco){apagar();actual=punto.disco}
+  const giro=impulso(anterior,punto);
+  anterior=punto;
+  pendiente=Math.max(-.61,Math.min(.61,pendiente+giro));
+  if(cuadro===undefined&&Math.abs(pendiente)>.0015){
+   actual.tela.style.willChange='transform';
+   cuadro=requestAnimationFrame(avanzar);
+  }
  },{passive:true});
- for(const evento of ['pointerleave','pointercancel','pointerdown'])board.addEventListener(evento,salir,{passive:true});
- window.addEventListener('blur',salir);
- document.addEventListener('focusin',()=>{if(escritura())salir()});
+ board.addEventListener('pointerleave',salir,{passive:true});
+ for(const tipo of ['pointerdown','pointercancel'])board.addEventListener(tipo,apagar,{passive:true});
+ window.addEventListener('blur',apagar);
+ doc.addEventListener('focusin',()=>{if(!activo())apagar()});
+ doc.addEventListener('visibilitychange',revisar);
  contraste.addEventListener('change',revisar);
- return {revisar};
+ return {revisar,apagar};
 }

@@ -2,16 +2,22 @@
 
 O buraco negro marca a ideia central. A imagem do parasita ou a foto escolhida ocupa o núcleo do disco. O anel de luz contorna a imagem e deixa livres o nome e o botão de simulado. Um mapa livre sem imagem mostra apenas o disco. O Sol ilumina cada planeta de acordo com a sua posição. Um cinturão de poeira substitui as linhas de órbita e os planetas projetam sombra nos próprios anéis. As quatro espirais têm tamanhos e brilhos diferentes para sugerir distância. Arrastar, reorganizar e ampliar o mapa mantém as galáxias no mesmo lugar e com o mesmo tamanho no fundo. O zoom ajusta apenas a luz do céu. O céu ocupa uma camada atrás dos avisos do cronômetro, das setas e da escrita.
 
-Cada palavra confirmada ganha uma estrela ligada à estrela do tema quando ambas aparecem na constelação. A posição usa o identificador local. O título, as notas e as imagens ficam fora dessa camada. Recolher uma árvore mantém as estrelas. Desfazer uma criação remove a estrela correspondente. Acima de 72 pontos, o céu mostra os 12 primeiros e os 60 mais recentes na ordem do mapa. Todas as palavras continuam no mapa.
+Em **Atalhos e opções do mapa → Efeitos → Tamanho das galáxias**, escolha de 80% a 150%. O navegador guarda a preferência. O buraco negro conserva seu diâmetro enquanto você escreve. O fundo em **Escuro** tem menos luz e os controles de luminosidade seguem disponíveis.
 
-O painel de efeitos controla as estrelas de fundo, as órbitas e a resposta visual ao criar e apagar. A pausa e a preferência por movimento reduzido mantêm a arte estática. O editor de ciclos e subciclos ilumina as próprias setas ao criar uma etapa ou fechar o percurso. A animação destaca até 12 setas por vez e mantém os campos disponíveis para digitar.
+## Evolução por ramo
+
+Cada ramo principal ocupa um dos quatro setores do céu. A espiral cresce com o ramo mais longo daquele setor até dez palavras, incluindo o título e os subtópicos confirmados. Rascunhos, edição de texto, recolhimento, troca de cor e zoom preservam a contagem. Ao cruzar o limite, uma onda leva matéria até uma galáxia menor. Outro ramo grande do mesmo setor alimenta a galáxia que já nasceu. Há no máximo quatro galáxias novas e uma única onda de 1,5 segundo por vez.
+
+O tamanho é calculado a partir dos vínculos do mapa. Desfazer uma criação restaura a aparência correspondente. Abrir um mapa salvo mostra as galáxias formadas sem reproduzir as explosões. A contagem só usa identificadores e relações entre nós.
 
 ## Movimento e desempenho
 
-Passe o mouse por uma das quatro galáxias ou pelos dois sistemas planetários. Os corpos mais próximos se deslocam mais. A região sob o ponteiro se aproxima e gira de leve. Ao sair do mapa, a vista volta ao repouso. Arrastar, escrever e usar o toque preservam os controles do mapa. A resposta ao mouse fica suspensa em mapas densos e com movimento reduzido.
+Ao passar sobre uma galáxia, o mouse gira o disco inteiro. Os braços, as faixas de poeira e as estrelas se movem juntos em torno do núcleo. Faça um arco com o mouse para conduzir o giro. Ao sair, o disco desacelera e conserva a nova orientação. O tamanho, o centro e a inclinação permanecem estáveis.
 
-O navegador calcula as seis texturas em segundo plano e libera as imagens temporárias depois de transferi-las. A névoa é reaproveitada ao redimensionar a janela. Em telas estreitas a resolução das texturas diminui. Sem suporte a processamento em segundo plano, o navegador prepara uma textura menor por vez nos intervalos livres. O movimento do mouse transforma as camadas e para de solicitar quadros quando o ponteiro se estabiliza. Confira em [mapa-texturas.test.mjs](../../tests/mapa-texturas.test.mjs) e [mapa-paralaje.test.mjs](../../tests/mapa-paralaje.test.mjs).
+Cada galáxia é pintada de frente em uma única textura. A moldura projeta essa imagem na inclinação da galáxia. O movimento altera apenas o ângulo da textura ativa e para de solicitar quadros ao estabilizar. O céu vazio e os planetas ficam imóveis. A mesma regra vale para as galáxias que nascem com os ramos.
+
+A pintura inicial das texturas é feita em segundo plano quando disponível. O toque continua reservado aos gestos do mapa. A pausa, o movimento reduzido, o alto contraste e os mapas densos suspendem o movimento. A edição e o arraste têm prioridade sobre o mouse. **Efeitos cósmicos ao criar e apagar** controla a animação do Big Bang. O tamanho continua refletindo a estrutura da página.
 
 ## Conferência
 
-Abra o [mapa](../../dist/mapa-mental.html). Crie uma palavra com Enter, cancele o próximo campo e desfaça a criação. Confira a contagem das estrelas antes e depois. Arraste o mapa e altere o zoom. Confira que o anel acompanha a imagem e os núcleos das galáxias ficam no lugar. Abra o subciclo de uma etapa e volte à mesma etapa. Teste também com as animações pausadas. As verificações de geometria e limites ficam em [mapa-galaxia.test.mjs](../../tests/mapa-galaxia.test.mjs).
+Abra o [mapa](../../dist/mapa-mental.html), passe por uma galáxia, saia para o céu vazio e passe pelo Sol. Verifique o movimento de uma faixa de poeira e de um braço, mantendo o centro fixo. Ajuste o tamanho em **Efeitos** e reabra a página. Complete dez palavras no mesmo ramo, desfaça e compare. Confira a pausa e o zoom. As verificações estão em [texturas](../../tests/mapa-texturas.test.mjs), [movimento](../../tests/mapa-paralaje.test.mjs), [evolução](../../tests/mapa-evolucion.test.mjs) e [Big Bang](../../tests/mapa-big-bang.test.mjs).

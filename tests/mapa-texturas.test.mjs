@@ -78,3 +78,89 @@ test('Sin procesamiento en segundo plano se aplaza cada disco y se limita la res
  assert.deepEqual(lienzos.map(e=>e.width),[512,512]);
  assert.equal(turnos.length,0);
 });
+
+const perfiles={
+ espiral:{semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'},
+ hermana:{semente:7,bracos:4,volta:-3.21,nevoa:'#6d47ba',gas:'#aca5ff',centro:'#ffb680'},
+ disco:{semente:137,bracos:2,volta:3.46,nevoa:'#5169c1',gas:'#8bd2ff',centro:'#ffcc9e'}
+};
+
+function registrar(){
+ const estrellas=[],nubes=[];
+ const ctx={
+  canvas:{width:740},globalAlpha:1,
+  setTransform(...matriz){this.matriz=matriz},
+  createRadialGradient(...radios){
+   const colores=[];
+   nubes.push({radios,colores});
+   return {addColorStop(t,color){colores.push([t,color])}};
+  },
+  fillRect(x,y,r){
+   // El gas y el polvo usan gradientes. Sólo las estrellas usan color plano.
+   if(typeof this.fillStyle==='string')estrellas.push([x,y,r,this.globalAlpha,this.fillStyle]);
+  }
+ };
+ return {ctx,estrellas,nubes};
+}
+
+test('La ruta local pinta los tres perfiles de frente, con 3120 estrellas y polvo en la misma textura',t=>{
+ const cola=[];
+ sustituir(t,{window:{},Worker:undefined,requestIdleCallback:fn=>cola.push(fn)});
+ for(const [tipo,perfil] of Object.entries(perfiles)){
+  const disco=registrar(),referencia=registrar();
+  textura(disco.ctx,tipo,tipo==='disco'?perfil:undefined);
+  textura(referencia.ctx,'disco',perfil);
+  assert.equal(disco.estrellas.length,0);
+  cola.shift()();
+  assert.equal(disco.estrellas.length,3120);
+  assert.ok(disco.nubes.length>500);
+  assert.deepEqual(disco.ctx.matriz,[512/300,0,0,512/300,256,256]);
+  assert.equal(disco.ctx.globalCompositeOperation,'destination-in');
+  assert.deepEqual(disco.nubes.at(-1),{radios:[0,0,105,0,0,149],colores:[[0,'#fff'],[1,'#fff0']]});
+  cola.shift()();
+  assert.deepEqual(disco.estrellas,referencia.estrellas);
+  assert.deepEqual(disco.nubes,referencia.nubes);
+ }
+});
+
+test('El trabajador entrega una sola imagen por disco con las mismas estrellas y nubes que la ruta local',async t=>{
+ const locales=new Map();
+ for(const tipo of Object.keys(perfiles)){
+  const local=registrar();
+  textura(local.ctx,tipo,tipo==='disco'?perfiles.disco:undefined);
+  locales.set(tipo,local);
+ }
+ const worker={},eventos=[];
+ let tarea,lienzo;
+ sustituir(t,{
+  self:worker,
+  OffscreenCanvas:class {
+   getContext(){return lienzo.ctx}
+   transferToImageBitmap(){return {close(){eventos.push('liberar')}}}
+  },
+  Worker:class {
+   constructor(url){assert.equal(url.search,'?v=bracos-1');tarea=this}
+   postMessage(mensaje){
+    assert.deepEqual(Object.keys(mensaje).sort(),['disco','id','lado','tipo']);
+    worker.onmessage({data:structuredClone(mensaje)});
+   }
+   terminate(){eventos.push('terminar')}
+  }
+ });
+ await import('../dist/mapa-texturas.js?prueba-trabajador');
+ worker.postMessage=(data,transferencias)=>{
+  assert.deepEqual(Object.keys(data).sort(),['id','imagen']);
+  assert.deepEqual(transferencias,[data.imagen]);
+  tarea.onmessage({data});
+ };
+ for(const tipo of Object.keys(perfiles)){
+  const local=locales.get(tipo),perfil=tipo==='disco'?perfiles.disco:undefined;
+  lienzo=registrar();
+  const destino={canvas:{width:740},drawImage(){eventos.push('imagen')}};
+  textura(destino,tipo,perfil);
+  assert.equal(lienzo.estrellas.length,3120);
+  assert.deepEqual(lienzo.estrellas,local.estrellas);
+  assert.deepEqual(lienzo.nubes,local.nubes);
+  assert.deepEqual(eventos.splice(0),['imagen','liberar','terminar']);
+ }
+});
