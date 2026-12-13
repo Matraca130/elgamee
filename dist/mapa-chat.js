@@ -1,5 +1,6 @@
+import {consultarNoPC} from './mapa-revisao-pc.js';
 import {painelComputador} from './mapa-vivo.js';
-import {conPlan,panelPlan,ofrecerPlan} from './mapa-plan.js?v=gpt-1';
+import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js?v=dictado-1';
 import {consultarMapa} from './mapa-chat-consulta.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
@@ -54,6 +55,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
  const superaPlan=explicaciones&&conPlan&&review.length>64000;
  const local=Boolean(document.querySelector('meta[name="atlas-progresso-local"]'));
  const bridge=!conPlan&&typeof window.openai?.sendFollowUpMessage==='function';
+ const pc=!conPlan&&!local&&window.location?.origin===sitioAtlas&&window.top===window;
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const dialog=document.createElement('dialog');
  dialog.className='map-chat';
@@ -71,7 +73,8 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
    <p class="mc-review" data-mc="intro" hidden></p>
    <div class="mc-select" ${conPlan?'hidden':''}>
     <select data-mc="motor" aria-label="Cómo consultar">
-     <option value="chatgpt">Mi ChatGPT</option>
+     ${pc?'<option value="pc">Mi plan de ChatGPT · En el mapa</option>':''}
+     <option value="chatgpt">${bridge?'Mi ChatGPT':'ChatGPT · Otra pestaña'}</option>
      <option value="browser">IA del navegador</option>
      ${reviewing?'':'<option value="notes">Buscar en mis apuntes</option>'}
     </select>${icon('down')}
@@ -214,6 +217,12 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
  function destino(){
   const ayuda=el('destino');
   if(conPlan)return;
+  if(pc&&motor.value==='pc'){
+   el('send').textContent='Enviar';
+   ayuda.hidden=false;
+   ayuda.textContent='Con Atlas abierto en tu PC, confirmá la consulta en la ventana local. La respuesta aparece acá.';
+   return;
+  }
   const gpt=motor.value==='chatgpt';
   ayuda.hidden=!gpt;
   el('send').textContent=gpt?(bridge?'Enviar a ChatGPT':'Copiar y abrir'):motor.value==='notes'?'Buscar':'Consultar';
@@ -354,8 +363,9 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   const q=input.value.trim(),ctx=context();
   const plan=!reviewing&&planFor(q);
   if(plan){preview(plan);return}
-  const gpt=conPlan||motor.value==='chatgpt';
-  if(gpt&&!conPlan&&!conComplemento()){
+  const enPC=pc&&motor.value==='pc';
+  const gpt=conPlan||enPC||motor.value==='chatgpt';
+  if(gpt&&!conPlan&&!enPC&&!conComplemento()){
    if(bridge)await native.onclick();
    else el('open').click();
    return;
@@ -378,6 +388,18 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
    showReply(q,label,text,false);
   };
   try{
+   if(enPC){
+    let label='ChatGPT · PC';
+    const text=await consultarNoPC({pregunta:q,contexto:ctx,signal:pending.signal,
+     anterior:last?.scope===scope.value?last.prompt+'\n'+last.text:'',
+     estado:(mensaje,modelo)=>{
+      if(modelo)label='ChatGPT · '+modelo;
+      if(active())status(mensaje,'busy');
+     },parcial:text=>parcial(text,label)
+    });
+    if(active())finish(text,label,q);
+    return;
+   }
    if(conPlan){
     const anterior=last?.scope===scope.value?last.prompt+'\n'+last.text:'';
     const origen=()=>{
@@ -434,7 +456,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
    if(!active())return;
    status('');
    el('result').hidden=true;
-   if(conPlan){
+   if(conPlan||enPC){
     const motivo=error instanceof TypeError?'No hay conexión con Atlas. Revisá que siga abierto en tu equipo.':error.message;
     status((reviewing?'No se completó la revisión. ':'')+motivo,'error');
     return;
@@ -469,7 +491,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   reset();input.value=text;update();
   if(send)void submit();else input.focus();
  }
- el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',conPlan||motor.value!=='chatgpt');
+ el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',conPlan||!['chatgpt','pc'].includes(motor.value));
  el('create').onclick=()=>sample('Creá las ramas ');
  el('erase').onclick=()=>scope.value==='branch'?sample('Borrá esta rama',true):sample('Borrá la rama ');
  function applyLink(){
@@ -634,9 +656,8 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   consultarPlan=panelPlan(el('subscription'),{reset:()=>{reset();last=null},signal,setup});
  }else{
   ofrecerPlan(el('subscription'),{local,backup,setup,detener:()=>mic.cancelar()});
-  el('subscription').querySelector('summary').textContent='Usar mi plan en la edición de escritorio';
  }
- motor.value='chatgpt';destino();
+ motor.value=pc&&enWindows()&&!bridge?'pc':'chatgpt';destino();
  if(reviewing)preparada();
  else if(!setup&&Speech&&!input.value.trim())mic.iniciar();
  else if(!setup)input.focus();
