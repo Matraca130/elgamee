@@ -1,13 +1,14 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaConcepto,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {comparteConcepto,pesoParcial} from './mapa-tutor-orientar.js?v=temas-1';
-import {repeticionReciente} from './mapa-tutor-variar.js?v=temas-1';
+import {comparteConcepto,pesoParcial} from './mapa-tutor-orientar.js?v=temas-2';
+import {repeticionReciente} from './mapa-tutor-variar.js?v=temas-2';
 
 // Un pedido de opciones no es una tentativa ni una orden de cambiar de tema.
 export function pedidoTemas(texto){
  const s=normalizar(texto||'').replace(/^(?:(?:ahora|agora|por favor|por fa|bueno|entonces|tutor|atlas|y) )+/,'');
- if(!s||/\b(?:no|nao|sin|sem) (?:me |quiero |quero |que |mas )*(?:sugi|suge|recom|propo|d[eai]s? |temas|ideas)/.test(s))return false;
+ if(!s||/\b(?:pista|dica|respuesta|resposta|explicacion|explicacao) (?:de|para|sobre|a) (?:este|ese|esse|el|o) tema\b/.test(s))return false;
+ if(/\b(?:no|nao|sin|sem) (?:me |quiero |quero |que |mas )*(?:sugi|suge|recom|propo|d[eai]s? |temas|ideas)/.test(s))return false;
  const objeto=/\b(?:subtemas?|temas?|topicos?|asuntos?|assuntos?|puntos?|pontos?|ideas?|ideias?|ramas?|ramos?|conceptos?|conceitos?)\b/;
  const pedir=/\b(?:suger\w*|sugier\w*|sugi\w*|recom[ie]\w*|propon\w*|propoe|proponga\w*|aconselh\w*|aconsej\w*|dame|dime|decime|me da|me de|mostra\w*|das|tirame)\b/;
  if(/^(?:mi respuesta|minha resposta|la respuesta|la pregunta|el resultado|el cuadro|la clinica|los sintomas|estos datos)\b/.test(s))return false;
@@ -47,9 +48,12 @@ export function temasSugeridos({p,no,tema,pedido='',anterior='',actual,visible,p
   opciones.push({q,eje,puntos,texto:q.pregunta,titulo});
  }
  opciones.sort((a,b)=>b.puntos-a.puntos);
+ // Conservá espacio para parciales diferentes aunque varios ejercicios
+ // coincidan con la rama. Si faltan originales, completá con otras prácticas.
  const lista=[],ejes=new Set();
- for(const distinta of [true,false])for(const op of opciones){
-  if(distinta&&ejes.has(op.eje)||lista.includes(op))continue;
+ for(const paso of ['distintos','pendientes','libre'])for(const op of opciones){
+  if(lista.includes(op)||paso==='distintos'&&ejes.has(op.eje))continue;
+  if(paso!=='libre'&&!op.q.parcial&&lista.some(item=>!item.q.parcial))continue;
   if(repeticionReciente(op.texto,[visible,actual?.pregunta,...lista.map(x=>x.texto)].filter(Boolean)))continue;
   lista.push(op);ejes.add(op.eje);
   if(lista.length===3)return lista;

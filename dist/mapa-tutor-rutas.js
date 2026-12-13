@@ -1,7 +1,7 @@
 // Cada respuesta se contrasta con el mapa actual. Una ruta sólo describe
 // nombres relativos: el planificador local elige los padres y valida el lote.
 import {normalizar} from './mapa-preguntas-indice.js';
-import {rutaValida} from './mapa-tutor-resposta.js?v=temas-1';
+import {rutaValida} from './mapa-tutor-resposta.js?v=temas-2';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
 
