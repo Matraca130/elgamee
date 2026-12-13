@@ -45,7 +45,8 @@ function resumen(t){
  const vistos=Array.isArray(t.vistos)?t.vistos.slice(-16).map(x=>texto(x,70)).filter(Boolean):[];
  const base=t.base?.texto?{texto:texto(t.base.texto,550),eje:texto(t.base.eje,32),qid:texto(t.base.qid,160),origen:texto(t.base.origen,120)}:undefined;
  const reformuladas=Array.isArray(t.reformuladas)?t.reformuladas.slice(-5).map(s=>texto(s,180)).filter(Boolean):[];
- return {base,historico,vistos,reformuladas,noDaPergunta:texto(t.noDaPergunta,160)||undefined,objetivo:texto(t.objetivo,70),ultimaTentativa:texto(t.ultimaTentativa,350),
+ return {base,historico,vistos,reformuladas,puentePropuesto:texto(t.puentePropuesto,80),destinoPropuesto:texto(t.destinoPropuesto,160),
+  origemPasso:t.origemPasso==='ChatGPT'?'ChatGPT':undefined,noDaPergunta:texto(t.noDaPergunta,160)||undefined,objetivo:texto(t.objetivo,70),ultimaTentativa:texto(t.ultimaTentativa,350),
   esgotado:!!t.esgotado,pedidoFoco,pergunta:pregunta,perguntaVisivel:visible,falas,pedidoVacunal:texto(t.pedidoVacunal,650)||undefined,
   qid:texto(t.q?.id??t.qid,160),vez:Number.isSafeInteger(t.vez)&&t.vez>=0?t.vez:0,
   pistas:[1,2].includes(t.pistas)?t.pistas:0,respondido:t.respondido===true,

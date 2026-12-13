@@ -1,7 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=fontes-3';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=percurso-1';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=fontes-3';
-import {projetarNos} from './mapa-tutor-projecao.js?v=fontes-3';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=percurso-1';
+import {projetarNos} from './mapa-tutor-projecao.js?v=percurso-1';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
 // botón Agregar puede entregar un plan al historial del mapa.
@@ -41,6 +41,8 @@ export function previaProativa({caixa,page,aceitar,descartar}){
    notas.textContent=s.acoes.filter((a,i)=>a.nota&&seleccion.marcada(i)).map(a=>a.titulo+' · '+a.nota).join('\n\n');
    detalle.hidden=!notas.textContent;
   }
+  bloco.querySelector('.tu-rotulo').textContent=s.acoes.length===1?
+   (pedido.proximaPregunta===''&&!pedido.vacunas?'Respuesta sugerida':'Nodo sugerido'):'Borradores · Tocá para elegir';
   incorporar.title=s.titulo;
   incorporar.onclick=()=>{
    if(atual!==modelo||bloco.hidden||incorporar.disabled)return;

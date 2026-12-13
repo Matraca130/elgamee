@@ -19,7 +19,7 @@ export function permanenciaTutor(acionar,permitir){
 }
 
 export function observarNos({board,botao,livre,automatico,chamar}){
- let alvo,fecho,tique,pressao,selecionando=false;
+ let alvo,fecho,tique,pressao,selecionando=false,ultimoClique;
  const consumidos=new WeakSet();
  const permitido=no=>livre()&&no?.isConnected&&board.contains(no)&&!document.hidden&&
   !board.classList.contains('dragging')&&!document.querySelector('dialog[open]');
@@ -103,7 +103,20 @@ export function observarNos({board,botao,livre,automatico,chamar}){
  }
  const achar=e=>!e?.closest?.('button,a,input,.fold,.memory-point,.gv-pasta,.gv-marca,[data-error-field]')&&
   e?.closest?.('.node[data-id]:not(.draft)');
+ // Al recolocarse el globo, otro nodo puede quedar bajo el puntero
+ // inmóvil. Esperar un movimiento intencional antes de iniciar otro turno.
+ function trasClic(e){
+  if(e.pointerType!=='mouse'&&e.pointerType!=='pen')return;
+  limpar();ultimoClique={x:e.clientX,y:e.clientY};
+ }
+ function inmovil(e){
+  if(!ultimoClique)return false;
+  if(Math.hypot(e.clientX-ultimoClique.x,e.clientY-ultimoClique.y)<5)return true;
+  ultimoClique=null;
+  return false;
+ }
  board.addEventListener('pointerover',e=>{
+  if(inmovil(e))return;
   if(e.pointerType==='touch'||pressao||e.buttons||!livre())return;
   const no=achar(e.target);
   if(!no||achar(e.relatedTarget)===no||no===alvo&&(selecionando||botao.dataset.tuPronto!=null))return;
@@ -125,7 +138,7 @@ export function observarNos({board,botao,livre,automatico,chamar}){
  // O mapa captura o ponteiro no próprio quadro. A mudança de alvo causada
  // pela captura não interrompe um toque parado. O arraste começa em 5 px.
  board.addEventListener('pointerdown',e=>{
-  pressao=null;
+  ultimoClique=null;pressao=null;
   const no=livre()&&!e.button&&e.isPrimary!==false&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&achar(e.target);
   if(!no||!automatico()){limpar();return}
   // Pressionar depois de pairar mantém o tempo já cumprido.
@@ -133,6 +146,10 @@ export function observarNos({board,botao,livre,automatico,chamar}){
   if(alvo)pressao={id:e.pointerId,x:e.clientX,y:e.clientY};
  },true);
  board.addEventListener('pointermove',e=>{
+  if(ultimoClique&&!inmovil(e)&&!e.buttons&&!pressao&&e.pointerType!=='touch'&&livre()){
+   const no=achar(e.target);
+   if(no)exibir(no,automatico()?espera:0);
+  }
   if(alvo&&pressao?.id===e.pointerId&&Math.hypot(e.clientX-pressao.x,e.clientY-pressao.y)>=5)limpar();
  },true);
  board.addEventListener('pointerup',e=>{
@@ -149,5 +166,5 @@ export function observarNos({board,botao,livre,automatico,chamar}){
  window.addEventListener('blur',cancelar);
  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&alvo)limpar()});
  document.addEventListener('visibilitychange',cancelar);
- return {limpar,posicionar,consumiu:e=>consumidos.has(e),selecionar:(no,ms)=>exibir(no,ms,true)};
+ return {limpar,posicionar,trasClic,consumiu:e=>consumidos.has(e),selecionar:(no,ms)=>exibir(no,ms,true)};
 }
