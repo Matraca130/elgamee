@@ -144,7 +144,7 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
    if(tutor){
     const categoria=categoriaTitulo(pregunta)||sugerida;
     if(categoria)padre=cabecera(categoria);
-    else if(grupo)padre=hijo(raiz,'Revisão')||agregar(raiz,'Revisão');
+    else if(grupo)padre=hijo(raiz,'Repaso')||hijo(raiz,'Revisão')||agregar(raiz,'Repaso');
    }else if(destino)padre=cabecera(destino);
    else if(cab){
     padre=cabecera(cab,partes[0],partes.length===1?detalle:'');

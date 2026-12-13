@@ -64,11 +64,11 @@ export function cerrarDirecto(){
  sesion=null;
  if(actual)void enviar(actual,{fin:true},AbortSignal.timeout(3000)).catch(()=>{});
 }
-export async function consultarDirecto({pregunta,contexto,anterior,acao,signal,parcial}){
+export async function consultarDirecto({pregunta,contexto,anterior,tutor,acao,signal,parcial}){
  if(!hayDirecto())throw Error('Conectá el PC en esta pestaña.');
  const actual=sesion;
  try{
-  const datos=acao==='editar'?{pregunta,contexto,anterior:'',acao}:{pregunta,contexto,anterior};
+  const datos=acao==='editar'?{pregunta,contexto,anterior:'',tutor,acao}:{pregunta,contexto,anterior,tutor};
   const res=await enviar(actual,datos,signal);
   if(!res.ok){
    if(res.status===403)sesion=null;

@@ -36,7 +36,7 @@ main #pages .tiny-shelf #tutor-toggle:hover{border-color:#a5ebdf}
 #tutor-mapa.tu-sinal :is(.tu-mini,.tu-resumo span,#tu-acoes,#tu-opcoes,.tu-fonte){display:none}
 #tutor-mapa #tu-acoes,#tutor-mapa .tu-atalhos,#tutor-mapa .tu-status{display:flex;align-items:center;justify-content:space-between;gap:1px}
 #tutor-mapa #tu-acoes{gap:3px;padding:1px 6px 6px}
-#tutor-mapa #tu-acoes button{padding-inline:3px;flex:1}
+#tutor-mapa #tu-acoes button{padding-inline:3px;flex:1 1 auto}
 #tutor-mapa #tu-acoes .tu-responder{background:#234049;color:#a4fbe9}
 #tutor-mapa #tu-acoes .tu-mais{flex:0 0 30px}
 #tutor-mapa #tu-acoes :is(button:hover,button:focus-visible,[aria-expanded=true]){background:#33585f;color:#fff}

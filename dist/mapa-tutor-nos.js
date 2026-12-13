@@ -4,35 +4,35 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
-const nome=s=>'“'+breve(s||'este ponto',31)+'”';
+const nome=s=>'“'+breve(s||'este punto',31)+'”';
 const eixos={
- morfologia:['Que detalhe distingue cada forma?','Como você reconheceria cada forma num desenho?'],
- diagnóstico:['O que você buscaria nessa fase?','Que dado mudaria a escolha do método?'],
- ciclo:['Qual é a próxima etapa do ciclo?','O que muda de uma etapa para a outra?'],
- transmissão:['Qual é a via de entrada?','O que liga a fonte ao hospedeiro?'],
- patogenia:['Que alteração vem primeiro?','Como essa alteração explica o dano?'],
- replicação:['Que etapa vem em seguida?','Qual é o resultado dessa etapa?'],
- clínica:['Que sinal ajudaria a diferenciar o quadro?','Qual achado você explicaria primeiro?'],
- prevenção:['Que etapa a prevenção interrompe?','Como você justificaria essa medida?']
+ morfología:['¿Qué detalle distingue a cada forma?','¿Cómo reconocerías cada forma en un dibujo?'],
+ diagnóstico:['¿Qué buscarías en esa fase?','¿Qué dato te haría elegir otro método?'],
+ ciclo:['¿Cuál es la próxima etapa del ciclo?','¿Qué cambia de una etapa a otra?'],
+ transmisión:['¿Cuál es la vía de entrada?','¿Qué conecta a la fuente con el hospedador?'],
+ patogenia:['¿Qué alteración aparece primero?','¿Cómo explica esa alteración el daño?'],
+ replicación:['¿Qué etapa sigue?','¿Cuál es el resultado de esa etapa?'],
+ clínica:['¿Qué signo ayudaría a diferenciar el cuadro?','¿Qué hallazgo explicarías primero?'],
+ prevención:['¿Qué etapa interrumpe la prevención?','¿Cómo justificarías esa medida?']
 };
 function limpo(s){return String(s||'').replace(/\s+/g,' ').trim()}
 export function perguntaDoNo(t){
  const s=limpo(t.pergunta),eixo=t.eixo?.[0];
  const termo=normalizar(t.pendente||'');
- if(t.lacuna)return 'Que termo falta no trecho do PDF?';
- if(!t.q)return ['Como explicaria '+nome(t.titulo)+'?','Como isso se liga ao ramo anterior?','Consegue dar um exemplo?'][t.vez%3];
+ if(t.lacuna)return '¿Qué término falta en el fragmento del PDF?';
+ if(!t.q)return ['¿Cómo explicarías '+nome(t.titulo)+'?','¿Cómo se conecta con la rama anterior?','¿Podés dar un ejemplo?'][t.vez%3];
  const q=normalizar(s);
- if(q.includes('lisosomas')&&q.includes('cruzi')&&q.includes('entrada'))return 'Qual é o papel dos lisossomos na entrada do parasita?';
- if(q.includes('cinetoplasto')&&q.includes('nucleo'))return 'Onde fica o cinetoplasto em relação ao núcleo?';
- if(q.includes('formas evolutivas')&&/\btres\b/.test(q))return 'Quais são as três formas evolutivas?';
+ if(q.includes('lisosomas')&&q.includes('cruzi')&&q.includes('entrada'))return '¿Qué papel cumplen los lisosomas en la entrada del parásito?';
+ if(q.includes('cinetoplasto')&&q.includes('nucleo'))return '¿Dónde está el cinetoplasto con respecto al núcleo?';
+ if(q.includes('formas evolutivas')&&/\btres\b/.test(q))return '¿Cuáles son las tres formas evolutivas?';
  if(s.length<=74)return s;
  const parte=s.match(/¿[^?]{9,71}\?/u)?.[0];
  if(parte&&parte===s.slice(0,parte.length)&&!/\b(esto|este|esta|ese|esa|anterior|caso|paciente)\b/i.test(parte))return parte;
- if(termo&&t.pendente!==eixo)return 'Que relação tem este ramo com '+nome(t.pendente)+'?';
+ if(termo&&t.pendente!==eixo)return '¿Qué relación tiene esta rama con '+nome(t.pendente)+'?';
  if(eixos[eixo])return eixos[eixo][t.vez%2];
  const inicio=s.split(/[.!?]\s/)[0];
  if(inicio.length>15&&inicio.length<69&&!inicio.includes('¿'))return inicio;
- return 'Como explicaria '+nome(t.titulo)+' no parcial?';
+ return '¿Cómo explicarías '+nome(t.titulo)+' en el parcial?';
 }
 
 // Usar a frase visível por inteiro sempre que couber. O restante permanece
@@ -57,7 +57,7 @@ export function previstoComoResposta(t,n,forcado=false){
 // Sem seleção, leve a primeira pergunta ao ramo correspondente, se já existe.
 export function ramoDaPergunta(p,t,visivel){
  if(!t.eixo||!t.q)return p.nodes[0];
- const categoria=({transmissão:'transmision',replicação:'ciclo',prevenção:'prevencion'})[t.eixo[0]]||normalizar(t.eixo[0]);
+ const categoria=categoriaTitulo(t.eixo[0])||normalizar(t.eixo[0]);
  const alvos=p.nodes.filter(n=>n.parent===p.nodes[0].id&&!n.collapsed&&
   (n.ejeEstudio||categoriaTitulo(n.title))===categoria&&visivel(n.id));
  return alvos.length===1?alvos[0]:p.nodes[0];

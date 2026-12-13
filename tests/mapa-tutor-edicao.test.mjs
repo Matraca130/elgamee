@@ -33,7 +33,7 @@ test('prévia imutável, sem gravação automática, com referências locais só
  const plano=propor(p,pedido);
  assert.deepEqual(p,antes);
  assert.equal(plano.destrutivo,false);
- assert.match(plano.summary,/5 alterações/);
+ assert.match(plano.summary,/5 cambios en “Revisão”/);
  assert.match(plano.items[0],/Primeiro › Ideia.+Para lembrar/);
  assert.match(plano.items[1],/Primeiro › Ideia › Ponto/);
  assert.match(plano.items[4],/Ponto.+Conclusão/);
@@ -74,7 +74,7 @@ test('a autorização expira ao cancelar ou alterar a página, mas o relógio n�
   alterar(mudou);
   assert.notEqual(assinaturaEdicaoTutor(mudou),assinaturaEdicaoTutor(p));
   const antes=structuredClone(mudou);
-  assert.throws(()=>aplicarEdicaoTutor(mudou,plano),/mudou/);
+  assert.throws(()=>aplicarEdicaoTutor(mudou,plano),/cambió/);
   assert.deepEqual(mudou,antes);
   assert.throws(()=>aplicarEdicaoTutor(p,plano));
  }
@@ -141,8 +141,8 @@ test('uma exclusão informa os efeitos e limpa só as referências do ramo confi
  const plano=propor(p,[{op:'apagar',id:a.id}]);
  assert.deepEqual(p,antes);
  assert.equal(plano.destrutivo,true);
- for(const efeito of ['2 subnós','1 explicação','1 anotação','1 marca de Memória','1 marca de Olvidos',
-  '1 conexão','1 passo de sequência','2 etapas de ciclo','Memória preservada sem vínculo'])assert.ok(plano.items[0].includes(efeito),efeito);
+ for(const efeito of ['2 subnodos','1 explicación','1 nota','1 marca de Memoria','1 marca de Olvidos',
+  '1 conexión','1 paso de secuencia','2 etapas de ciclo','En Memoria se conserva 1 apunte sin vínculo'])assert.ok(plano.items[0].includes(efeito),efeito);
  assert.equal(aplicarEdicaoTutor(p,plano),centro.id);
  const revisto=reler(p);
  assert.equal(revisto.nodes.length,2);
@@ -199,7 +199,7 @@ test('o progresso da ficha é informado antes de alterar um tema principal',()=>
  const p=fichaNueva(personajes.keys().next().value);
  p.nodes[1].completo=true;
  const plano=propor(p,[{op:'mover',id:p.nodes[1].id,pai:p.nodes[2].id}]);
- assert.match(plano.items.at(-1),/Progresso da ficha de 1\/\d+ para 0\/\d+/);
+ assert.match(plano.items.at(-1),/progreso de la ficha pasa de 1\/\d+ a 0\/\d+/);
 });
 
 test('títulos idênticos têm indicação de posição e não autorizam nenhum outro alvo',()=>{
@@ -222,4 +222,25 @@ test('o limite de profundidade rejeita até um lote que só excede o máximo no 
  assert.equal(p.nodes.length,150);
  aplicarEdicaoTutor(p,plano);
  assert.equal(reler(p).nodes.length,151);
+});
+
+test('la vista previa está en español y conserva el contenido literal que escribió el alumno',()=>{
+ const {p,a,c,centro}=exemplo();
+ const plano=propor(p,[
+  {op:'criar',pai:a.id,titulo:'Meu termo',nota:'Anotação original',ref:'$1'},
+  {op:'cor',id:'$1',valor:3},
+  {op:'memoria',id:'$1',valor:true},
+  {op:'essencial',id:'$1',valor:true}
+ ]);
+ assert.deepEqual(plano.items,[
+  'Crear “Revisão › Primeiro › Meu termo” con la nota “Anotação original”',
+  'Cambiar el color de “Revisão › Primeiro › Meu termo” a Ámbar en el modo Por rama',
+  'Guardar en Memoria “Revisão › Primeiro › Meu termo”',
+  'Marcar como esencial “Revisão › Primeiro › Meu termo”'
+ ]);
+ const rechazar=accion=>proporEdicaoTutor(p,[accion]).error;
+ assert.match(rechazar({op:'apagar',id:centro.id}),/No podés borrar/);
+ assert.match(rechazar({op:'mover',id:a.id,pai:c.id}),/dentro de sí misma/);
+ agregarEtapas(p,a,[{id:c.id}]);
+ assert.match(rechazar({op:'mover',id:c.id,pai:centro.id}),/retirala primero del ciclo/);
 });

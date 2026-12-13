@@ -47,7 +47,7 @@ export function observarNos({board,botao,livre,automatico,chamar}){
   alvo.classList.add('tu-reconhecido');
   botao.dataset.tuPronto='';
   botao.dataset.tuTempo='Tutor ✓';
-  botao.setAttribute('aria-description','Nó reconhecido pelo tutor');
+  botao.setAttribute('aria-description','Nodo reconocido por el tutor');
   fecho=setTimeout(limpar,450);
  }
  function posicionar(){
@@ -84,13 +84,13 @@ export function observarNos({board,botao,livre,automatico,chamar}){
   limpar();
   if(!permitido(no))return;
   alvo=no;selecionando=porSelecao;botao.hidden=false;
-  botao.setAttribute('aria-label','Chamar o tutor agora em '+(no.querySelector('.title-text')?.textContent||'este nó'));
+  botao.setAttribute('aria-label','Consultar al tutor sobre '+(no.querySelector('.title-text')?.textContent||'este nodo'));
   posicionar();
   if(!alvo||!duracao)return;
   const fim=performance.now()+duracao;
   no.classList.add('tu-mirando');
   botao.style.setProperty('--tu-duracao',duracao+'ms');
-  botao.setAttribute('aria-description',porSelecao?'Abrindo o tutor':'Permaneça por um segundo ou ative agora');
+  botao.setAttribute('aria-description',porSelecao?'Abriendo el tutor':'Esperá un segundo o activá el tutor ahora');
   if(!porSelecao)relogio.entrar(no);
   function contar(){
    if(!permitido(no)||!porSelecao&&!automatico()){limpar();return}

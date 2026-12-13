@@ -1132,8 +1132,9 @@ function setTool(next,rapida=false){
  if(reajustarGrupo&&autoFit)fitAll();
  positionActions();
 }
-function modal(title,content,submit,accept='Salvar',danger=false){
- box.innerHTML=`<form><div class="row"><h2 id="heading">${escape(title)}</h2><span class="space"></span><button type="button" data-close aria-label="Fechar">${icon('close')}</button></div>
+function modal(title,content,submit,accept='Salvar',danger=false,lang='pt-BR'){
+ box.lang=lang;
+ box.innerHTML=`<form><div class="row"><h2 id="heading">${escape(title)}</h2><span class="space"></span><button type="button" data-close aria-label="${lang==='es-AR'?'Cerrar':'Fechar'}">${icon('close')}</button></div>
   ${content}${submit?`<div class="actions"><button type="button" data-close>Cancelar</button><button class="${danger?'danger':'primary'}" type="submit">${accept}</button></div>`:''}</form>`;
  for(const b of box.querySelectorAll('[data-close]'))b.onclick=()=>box.close();
  box.querySelector('form').onsubmit=e=>{
@@ -2755,7 +2756,7 @@ tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({
   choose(n.id);subtema(n);
  },
  docs:memory.fontesTutor,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
- configurar:()=>chat({setup:true}),confirmar:modal,notify,
+ configurar:()=>chat({setup:true}),confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
  planejar:(pai,titulo,nota,eixo)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages),
  editar(plano){
   const p=page(),copia=structuredClone(p);
@@ -2875,7 +2876,7 @@ function mostrarRascunho(){
  if(!draft.node.agrupado&&!draft.at&&draft.desde===undefined)ubicarRama(draft.node,projetarRascunho(page(),draft));
  render(false);
  followWord(draft.node.id);
- titles.start(draft.node,false,finishDraft);
+ titles.start(draft.node,false,finishDraft,tutor?.observa());
  ubicarTeclas();
  if(draft?.desde!==undefined)$('#map-title-editor').title='Enter continúa la secuencia · Tab añade un detalle · Esc cancela';
 }

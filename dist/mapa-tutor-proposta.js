@@ -8,29 +8,29 @@ import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './map
 // plano local fica vinculado à lista exibida, nunca ao texto livre da IA.
 export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,aplicar,fechar}){
  const d=document.createElement('dialog');
- d.id='tu-edicao';d.lang='pt-BR';d.setAttribute('aria-labelledby','tu-titulo-edicao');
+ d.id='tu-edicao';d.lang='es-AR';d.setAttribute('aria-labelledby','tu-titulo-edicao');
  d.innerHTML=`
   <div class="row"><h2 id="tu-titulo-edicao">${icon('spark')} Editar mapa</h2>
-   <span class="space"></span><button type="button" data-ui="fechar" aria-label="Fechar">${icon('close')}</button></div>
+   <span class="space"></span><button type="button" data-ui="fechar" aria-label="Cerrar">${icon('close')}</button></div>
   <p class="te-foco" dir="auto"></p>
   <form>
-   <label for="tu-pedido">O que você quer mudar?</label>
-   <textarea id="tu-pedido" dir="auto" rows="3" maxlength="1400" required autofocus placeholder="Ex. Organize este ramo em três grupos e destaque os conceitos principais."></textarea>
-   <div class="te-amostras" aria-label="Sugestões de edição">
-    <button type="button" data-ui="criar">Criar ramos</button>
-    <button type="button" data-ui="nome">Renomear</button>
+   <label for="tu-pedido">¿Qué querés cambiar?</label>
+   <textarea id="tu-pedido" dir="auto" rows="3" maxlength="1400" required autofocus placeholder="Por ejemplo, organizá esta rama en tres grupos y destacá los conceptos principales."></textarea>
+   <div class="te-amostras" aria-label="Sugerencias de edición">
+    <button type="button" data-ui="criar">Crear ramas</button>
+    <button type="button" data-ui="nome">Renombrar</button>
     <button type="button" data-ui="marcar"></button>
    </div>
-   <p class="te-info">Comandos simples ficam no Atlas. Para outros pedidos, o ChatGPT recebe a estrutura desta página e o contexto do nó. Você confere tudo antes de aplicar.</p>
+   <p class="te-info">Atlas procesa los comandos simples en tu dispositivo. Para otros pedidos, ChatGPT recibe la estructura de esta página y el contexto del nodo. Vos revisás los cambios antes de aplicarlos.</p>
    <div class="actions"><button type="button" data-ui="cancelar">Cancelar</button>
-    <button type="submit" class="te-ok">Ver prévia</button></div>
+    <button type="submit" class="te-ok">Ver vista previa</button></div>
   </form>
   <div class="te-retorno" role="status" aria-live="polite" hidden></div>
   <button type="button" data-ui="conectar" hidden>Conectar ChatGPT</button>
   <section class="te-plano" hidden>
    <h3 tabindex="-1"></h3>
-   <ol tabindex="0" aria-label="Alterações propostas"></ol>
-   <p class="te-info">Você pode desfazer o conjunto com Ctrl+Z.</p>
+   <ol tabindex="0" aria-label="Cambios propuestos"></ol>
+   <p class="te-info">Podés deshacer todos los cambios con Ctrl+Z.</p>
    <div class="actions"><button type="button" data-ui="sair">Cancelar</button>
     <button type="button" data-ui="ajustar">Ajustar pedido</button>
     <button type="button" data-ui="aplicar" class="te-ok">Aplicar</button></div>
@@ -55,11 +55,11 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
   else campo.setSelectionRange(texto.length,texto.length);
  };
  const marcar=turno.no.pulse?'Desmarcar':'Marcar';
- $('.te-foco').textContent='Nó em foco · '+turno.titulo;
- botao('marcar').textContent=turno.no.pulse?'Tirar estrela':'Essencial';
- botao('marcar').onclick=()=>sugestao(marcar+' este nó como essencial');
- botao('nome').onclick=()=>sugestao('Renomeie este nó para “Novo nome”','Novo nome');
- botao('criar').onclick=()=>sugestao('Crie os ramos “A” e “B”','A');
+ $('.te-foco').textContent='Nodo en foco · '+turno.titulo;
+ botao('marcar').textContent=turno.no.pulse?'Quitar estrella':'Esencial';
+ botao('marcar').onclick=()=>sugestao(marcar+' este nodo como esencial');
+ botao('nome').onclick=()=>sugestao('Renombrá este nodo a “Nuevo nombre”','Nuevo nombre');
+ botao('criar').onclick=()=>sugestao('Creá las ramas “A” y “B”','A');
  for(const k of ['fechar','sair','cancelar'])botao(k).onclick=desligar;
  d.oncancel=e=>{e.preventDefault();desligar()};
  d.onclose=desligar;
@@ -86,15 +86,15 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
   const {consultar,aguardando,local}=disponivel();
   ligar.hidden=!!consultar||aguardando;
   ligar.textContent=local?'Conectar ChatGPT':'Abrir Atlas';
-  avisar(consultar?'ChatGPT conectado. Toque em Ver prévia para continuar.':msg||
-   (aguardando?'Conectando ao ChatGPT…':'Esse pedido precisa do ChatGPT. Você também pode usar os comandos simples acima.'));
+  avisar(consultar?'ChatGPT conectado. Tocá «Ver vista previa» para continuar.':msg||
+   (aguardando?'Conectando con ChatGPT…':'Para este pedido necesitás ChatGPT. También podés usar los comandos simples de arriba.'));
  }
  ligar.onclick=()=>{conectar();conexao()};
  campo.oninput=()=>{precisaIA=false;ligar.hidden=true;if(!anterior?.mensagem||!status.textContent.endsWith(anterior.mensagem))avisar('')};
  function ocupado(sim){
   campo.readOnly=enviar.disabled=sim;
   for(const b of d.querySelectorAll('.te-amostras button'))b.disabled=sim;
-  enviar.textContent=sim?'Analisando…':'Ver prévia';
+  enviar.textContent=sim?'Analizando…':'Ver vista previa';
   form.setAttribute('aria-busy',String(sim));
  }
  async function revisar(){
@@ -109,11 +109,11 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
   const atual=job;
   try{
    if(!operacoes){
-    ocupado(true);avisar('ChatGPT está preparando a prévia…');
+    ocupado(true);avisar('ChatGPT está preparando la propuesta…');
     const envio=pedidoEdicao(p,turno,pedido,anterior);
     parcial=envio.parcial;
     const resposta=await comPrazo(atual.signal,(signal,renovar)=>consultar({
-     pergunta:envio.pergunta,contexto:envio.contexto,acao:'editar',signal,parcial:renovar
+     pergunta:envio.pergunta,contexto:envio.contexto,acao:'editar',tutor:true,signal,parcial:renovar
     }),80000);
     if(encerrado||!d.open||atual.signal.aborted)return;
     const r=lerProposta(resposta,envio.nomes);
@@ -127,7 +127,7 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
      avisar(msg);campo.value='';campo.focus();return;
     }
    }
-   if(assinaturaEdicaoTutor(page())!==assinaturaEdicaoTutor(p))throw Error('O mapa mudou. Peça uma nova prévia.');
+   if(assinaturaEdicaoTutor(page())!==assinaturaEdicaoTutor(p))throw Error('El mapa cambió. Pedí una nueva vista previa.');
    const plano=proporEdicaoTutor(p,operacoes);
    if(plano.error)throw Error(plano.error);
    proposta=plano;
@@ -136,15 +136,15 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
     const linha=document.createElement('li');linha.textContent=item;return linha;
    }));
    $('h3').textContent=plano.summary;
-   salvar.textContent=plano.destrutivo?'Confirmar alteração':'Aplicar';
+   salvar.textContent=plano.destrutivo?'Confirmar cambio':'Aplicar';
    salvar.classList.toggle('te-alerta',plano.destrutivo);
-   avisar(msg+(parcial?' · Mapa extenso, contexto parcial.':''));
+   avisar(msg+(parcial?' · Mapa grande, contexto parcial.':''));
    form.hidden=true;painel.hidden=false;lista.scrollTop=0;d.scrollTop=0;
    $('h3').focus({preventScroll:true});
   }catch(e){
    if(!encerrado){
     falha?.(e);
-    const msg=e.name==='TimeoutError'?'O ChatGPT demorou demais. Tente de novo.':e.message||'Não consegui preparar a prévia.';
+    const msg=e.name==='TimeoutError'?'ChatGPT tardó demasiado. Volvé a intentarlo.':e.message||'No pude preparar la vista previa.';
     if(e.conectar||[401,403].includes(e.status)||!disponivel().consultar&&!operacoes)precisaIA=true;
     if(precisaIA)conexao(msg);
     avisar(msg,true);

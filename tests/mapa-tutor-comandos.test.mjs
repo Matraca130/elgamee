@@ -20,6 +20,7 @@ test('pedidos locais produzem operações para revisão e deixam a página intac
   ['Desconectá Diagnóstico de este nodo',{op:'desconectar',de:d.id,para:id}],
   ['Marque este nó como essencial',{op:'essencial',id,valor:true}],
   ['Desmarcá esta rama como esencial',{op:'essencial',id,valor:false}],
+  ['Marcá este nodo en Memoria',{op:'memoria',id,valor:true}],
   ['Marque o ramo selecionado na memória',{op:'memoria',id,valor:true}],
   ['Adicione a nota “Revisar amanhã!”',{op:'anotar',id,nota:'Primeira nota\nRevisar amanhã!'}],
   ['Agregá una nota: repasar el lunes',{op:'anotar',id,nota:'Primeira nota\nrepasar el lunes'}],
@@ -27,6 +28,7 @@ test('pedidos locais produzem operações para revisão e deixam a página intac
   ['Apague este ramo',{op:'apagar',id}],
   ['Borrá “Morfologia”',{op:'apagar',id}],
   ['Crie um nó chamado Ciclo biológico',{op:'criar',pai:id,titulo:'Ciclo biológico'}],
+  ['Cambiá el color de este nodo a ámbar',{op:'cor',id,valor:3}],
   ['Mude a cor deste nó para azul',{op:'cor',id,valor:4}],
   ['Cambiá el tamaño de este nodo a 150%',{op:'tamanho',id,valor:150}],
   ['Agrupe Morfologia e Diagnóstico como Fundamentos',{op:'agrupar',ids:[id,d.id],titulo:'Fundamentos'}],
@@ -65,7 +67,7 @@ test('perguntas, solicitações de conteúdo e ordens compostas não viram ediç
 test('homônimos exigem seleção, mesmo em outros ramos do mapa',()=>{
  const {p,n,d,pedir}=exemplo();
  makeNode(p,d,'Morfologia');
- assert.match(pedir('Apague Morfologia').error,/mais de um nó/);
- assert.match(pedir('Conecte “Morfologia” a Diagnóstico').error,/mais de um nó/);
+ assert.match(pedir('Apague Morfologia').error,/más de un nodo/);
+ assert.match(pedir('Conecte “Morfologia” a Diagnóstico').error,/más de un nodo/);
  assert.deepEqual(pedir('Apague este nó'),[{op:'apagar',id:n.id}]);
 });
