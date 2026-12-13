@@ -4,7 +4,7 @@ import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import {mkdtemp,readFile,writeFile,copyFile,mkdir,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {iniciarAtlas} from '../atlas.mjs';
+import {abrirAtlas,iniciarAtlas} from '../atlas.mjs';
 import {validarAssinatura} from '../atalho.mjs';
 
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -33,7 +33,7 @@ test('o segundo atalho troca o mapa e o atendente assinados, preserva a aba, o a
  await mkdir(carpeta,{mode:0o700});
  await copyFile(new URL('../atalho.mjs',import.meta.url),join(dir,'atalho.mjs'));
  await writeFile(join(dir,'chave.mjs'),"export const chavePublica='"+b64(publicKey.export({type:'spki',format:'der'}))+"';");
- const [zip,antes,depois,outra]=await Promise.all([1,2,3,4].map(n=>edicao(n,privateKey)));
+ const [zip,antes,depois,outra,painel]=await Promise.all([1,2,3,4,5].map(n=>edicao(n,privateKey)));
  await writeFile(join(dir,'versao.json'),JSON.stringify(zip.iniciador.versao));
  const local=globalThis.fetch,aberturas=[],requisicoes=[];
  let publicado=antes,retomar,atraso;
@@ -64,13 +64,16 @@ test('o segundo atalho troca o mapa e o atendente assinados, preserva a aba, o a
  });
  const get=(url,headers)=>local(origin+url,{headers,signal:cancelar.signal});
  const cookie=(await local(entrada,{redirect:'manual'})).headers.get('set-cookie').split(';')[0];
- const post=(path,data={})=>local(origin+path,{method:'POST',headers:{cookie,origin,'Content-Type':'application/json','X-Atlas':'mapa'},body:JSON.stringify(data)});
+ const post=(path,data={},extras={})=>local(origin+path,{method:'POST',headers:{cookie,origin,'Content-Type':'application/json','X-Atlas':'mapa',...extras},body:JSON.stringify(data)});
  const html=async()=>await (await get('/mapa-mental.html',{cookie})).text();
  const rota='/atualizacao/aberta?edicao='+antes.id;
  assert.equal((await get(rota)).status,403);
  assert.equal((await get(rota,{cookie,origin:'https://example.org'})).status,403);
  assert.equal((await get('/edicao/'+antes.id+'/MAPA-MENTAL.HTML',{cookie})).status,404);
  assert.match(await html(),new RegExp('atlas-edicao-pc" content="'+antes.id));
+ // Sem uma aba do mapa conectada, o painel não pode chamar o navegador.
+ assert.equal((await (await post('/atualizacao/estado')).json()).aplicarNaAba,undefined);
+ assert.equal((await post('/atualizacao/aplicar')).status,409);
  const canal=await get(rota,{cookie});
  const leitor=canal.body.pipeThrough(new TextDecoderStream()).getReader();
  let resto='';
@@ -91,6 +94,10 @@ test('o segundo atalho troca o mapa e o atendente assinados, preserva a aba, o a
   return m;
  }
  assert.deepEqual(await evento(),{codigo:antes.id});
+ for(const extras of [{cookie:''},{'X-Atlas':''},{origin:'https://example.org'},{'sec-fetch-site':'cross-site'}]){
+  assert.equal((await post('/atualizacao/aplicar',{},extras)).status,403);
+ }
+ assert.equal((await (await post('/atualizacao/estado')).json()).aplicarNaAba,true);
  const dados={cuenta:'estudo',model:'teste',pregunta:'teste',contexto:'',anterior:''};
  const resposta=await post('/plan/responder',dados);
  assert.equal(resposta.status,200);
@@ -134,4 +141,63 @@ test('o segundo atalho troca o mapa e o atendente assinados, preserva a aba, o a
  assert.equal((await estado()).edicaoTeste,4);
  assert.ok((await html()).includes(outra.id));
  assert.equal(await (await get('/edicao/'+antes.id+'/mapa-mental.js',{cookie})).text(),'export const n=2');
+ publicado=painel;
+ const ver=await (await post('/atualizacao/verificar')).json();
+ assert.equal(ver.estado,'pronta');
+ assert.equal(ver.aplicarNaAba,true);
+ const resultado=await (await post('/atualizacao/aplicar')).json();
+ assert.deepEqual(resultado,{estado:'atual',codigo:painel.id,atalho:false});
+ assert.deepEqual(await evento(),resultado);
+ assert.equal((await estado()).edicaoTeste,5);
+ assert.ok((await html()).includes(painel.id));
+ assert.equal(aberturas.length,1);
+});
+
+test('o atalho espera pela aba no início e ao recarregar, mas volta a abrir se ela tiver sido fechada',{timeout:10000},async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout'],now:Date.now()});
+ const codigo='b'.repeat(64),abertas=[];
+ const {server,origin,entrada,reabrir}=await abrirAtlas({port:0,dir:tmpdir(),
+  sesiones:async()=>({iniciar:()=>'https://auth.openai.com/authorize'}),
+  vinculos:async()=>({iniciar:()=>'https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site/mapa-vincular.html'}),
+  atualizador:async()=>({codigo,estado:()=>({estado:'atual'}),fechar(){}})
+ });
+ t.after(async()=>{
+  t.mock.timers.reset();
+  await new Promise(resolve=>{server.close(resolve);server.closeAllConnections()});
+ });
+ const clicar=()=>reabrir(()=>abertas.push('nova aba'));
+ await clicar();await clicar();
+ t.mock.timers.tick(1500);
+ assert.equal(abertas.length,0);
+ const cookie=(await fetch(entrada,{redirect:'manual'})).headers.get('set-cookie').split(';')[0];
+ async function conectar(){
+  const saiu=Promise.withResolvers();
+  server.once('request',(_,res)=>res.once('close',saiu.resolve));
+  const canal=await fetch(origin+'/atualizacao/aberta?edicao='+codigo,{headers:{cookie}});
+  assert.equal(canal.status,200);
+  return async()=>{await canal.body.cancel();await saiu.promise};
+ }
+ const sair=await conectar();
+ t.mock.timers.tick(5000);
+ assert.equal(abertas.length,0);
+ await sair();
+ await clicar();
+ t.mock.timers.tick(1500);
+ const fechar=await conectar();
+ t.mock.timers.tick(5000);
+ assert.equal(abertas.length,0);
+ await fechar();
+ await clicar();await clicar();
+ t.mock.timers.tick(5000);
+ assert.equal(abertas.length,1);
+ for(const caminho of ['/plan/iniciar','/sincronizar/iniciar']){
+  const res=await fetch(origin+caminho,{method:'POST',redirect:'manual',headers:{origin,cookie,
+   'Content-Type':'application/x-www-form-urlencoded'},body:''});
+  assert.equal(res.status,303);
+  await clicar();
+  t.mock.timers.tick(31000);
+  assert.equal(abertas.length,1);
+ }
+ await clicar();
+ assert.equal(abertas.length,2);
 });

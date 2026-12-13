@@ -28,12 +28,28 @@ export function edicaoAberta(){
  const codigo=document.querySelector('meta[name="atlas-edicao-pc"]')?.content;
  return codigoValido(codigo)?codigo:null;
 }
+// O vínculo com o computador faz uma ida e volta na mesma aba. Esta cópia
+// nunca vai no endereço, no pedido de autorização nem no livro sincronizado.
+const chaveConexao='atlas-voltar-da-conexao-v1';
+export async function guardarConexao(estado,livro){
+ const antes=livro();
+ if(!antes)throw Error('Mapa sem salvar');
+ const s=await codificar({codigo:'conexao',estado,base:await assinatura(antes),ate:Date.now()+300000});
+ if(antes!==livro())throw Error('O mapa mudou');
+ sessionStorage.setItem(chaveConexao,s);
+ if(sessionStorage.getItem(chaveConexao)!==s)throw Error('Não foi possível preservar a aba');
+}
+export function retomarConexao(livro){
+ return retomar(chaveConexao,'conexao',livro);
+}
 export async function retomarAtalho(codigo,livro){
- if(!codigoValido(codigo))return;
+ if(codigoValido(codigo))return retomar(chave,codigo,livro);
+}
+async function retomar(nome,codigo,livro){
  try{
-  const s=sessionStorage.getItem(chave);
+  const s=sessionStorage.getItem(nome);
   if(!s)return;
-  sessionStorage.removeItem(chave);
+  sessionStorage.removeItem(nome);
   const x=await ler(s);
   if(x.codigo!==codigo||!Number.isFinite(x.ate)||x.ate<Date.now()||
     !livro||x.base!==await assinatura(livro))return;

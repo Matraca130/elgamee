@@ -1,3 +1,4 @@
+import {confirmarNoMapa} from './mapa-aviso.js';
 import {icon} from './mapa-icones.js';
 
 const tipos = /^image\/(png|jpeg|webp)$/i;
@@ -184,8 +185,10 @@ export function abrirImagem({image='',save,paper=false}){
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();desfazer()}
   };
   el('cancelar').onclick=el('fechar').onclick=()=>janela.close();
-  el('excluir').onclick=()=>{
-    if(confirm(paper?'Apagar este manuscrito da memória?':'Excluir a imagem deste tópico?')){janela.close();save('')}
+  el('excluir').onclick=async()=>{
+    const sim=await confirmarNoMapa({titulo:paper?'Apagar este manuscrito?':'Excluir esta imagem?',
+     texto:paper?'O manuscrito será removido da memória.':'A imagem será removida deste tópico.',aceitar:'Excluir',perigo:true});
+    if(sim&&janela.open){janela.close();save('')}
   };
   el('salvar').onclick=()=>{
     if(ocupado||ativo!==null||vazio)return;

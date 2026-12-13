@@ -1,6 +1,7 @@
 import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
-import {edicaoAberta,observarAtalho,retomarAtalho} from './mapa-reabrir.js';
-import {recibirDirecto} from './mapa-chat-direto.js';
+import {confirmarNoMapa} from './mapa-aviso.js';
+import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
+import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
 import {tutorMapa} from './mapa-tutor.js?v=proactivo-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
@@ -81,7 +82,7 @@ import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=dictado-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=dictado-1';
-import {conPlan,abrirCopia,comprobarInicio} from './mapa-plan.js?v=gpt-1';
+import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-3';
@@ -204,7 +205,8 @@ const abas=controleAbas({key:KEY,initial:originals,protegida:temConversaLocal});
 const retomadaMapa=retomada();
 const edicaoPC=conPlan&&edicaoAberta();
 const retornoPC=edicaoPC&&!loadError&&!location.search&&!location.hash?await retomarAtalho(edicaoPC,originals):null;
-const deepLink=retornoPC?.pagina||new URLSearchParams(location.search).get('pagina');
+const voltaIA=enlaceDirecto?.listo&&!loadError?await retomarConexao(originals):null;
+const deepLink=retornoPC?.pagina||voltaIA?.pagina||new URLSearchParams(location.search).get('pagina');
 const anterior=page();
 const retomar=loadError?null:retomadaMapa.abrir(book,deepLink);
 if(retomar&&retomar!==anterior){
@@ -1687,13 +1689,55 @@ $('#file').onchange=async e=>{
   notify(novas.length+' página(s) importada(s).'+(ignoradas?' '+ignoradas+' já estavam no mapa.':''));
  }catch{notify('Não foi possível ler a cópia. Escolha um arquivo JSON do Atlas de até 10 MB.')}
 };
+function estadoDaAba(){
+ return {pagina:book.current,escolhido:chosen,vista:{...view},ajuste:autoFit,
+  desfazer:historyStack,refazer:future,tutor:tutor.capturar()};
+}
+function salvarAba(){
+ if(loadError)return false;
+ const antes=book;
+ persist(false);
+ return antes===book&&!$('#saved').dataset.falhaLocal;
+}
+async function conectarAba(destino,vigente=()=>true){
+ if(draft||!salvarAba())throw Error('save');
+ const estado=estadoDaAba(),salvo=localStorage.getItem(KEY);
+ // O vínculo é temporário. Autorizar a conta não envia a pergunta ao voltar.
+ await guardarConexao({...estado,...destino},()=>localStorage.getItem(KEY));
+ await iniciarDirecto(()=>vigente()&&!draft&&salvo===localStorage.getItem(KEY));
+}
+async function configurarIA(op={}){
+ if(conPlan){chat({setup:true});return}
+ if(location.origin!==sitioAtlas||window.top!==window){
+  const principal=window.top===window;
+  const sim=await confirmarNoMapa({titulo:'Tutor con ChatGPT',idioma:'es-AR',
+   texto:principal?'El tutor usa la conexión del Atlas de escritorio. Podés seguir con las preguntas locales. El sitio oficial se abre en esta misma pestaña y tiene sus propios mapas.':
+    'Para conectar tu cuenta, abrí el mapa desde el menú principal de Atlas. Acá podés seguir estudiando con tus apuntes.',
+   aceitar:principal?'Ir al sitio oficial':'Entendido',cancelar:'Volver'});
+  if(sim&&principal){
+   if(draft||!salvarAba()){notify('Terminá y guardá la edición antes de salir.');return}
+   location.assign(sitioAtlas+'/mapa-mental.html?tutor=1');
+  }
+  return;
+ }
+ const sim=await confirmarNoMapa({titulo:op.tutor?'Conectar el tutor':'Conectar ChatGPT',idioma:'es-AR',
+  texto:'Primero abrí Atlas Viral en tu PC con el mismo navegador. Confirmá la conexión en esta pestaña. Al volver, elegís qué enviar.',
+  aceitar:'Conectar esta pestaña',extra:area=>{
+   area.innerHTML='<details><summary>¿Todavía no instalaste Atlas?</summary><a href="/Atlas-Windows.bat" download="Atlas-Windows.bat">Descargar para Windows</a><br><a href="/Atlas-Plan.zip" download>Descargar ZIP para Mac o Windows</a></details>';
+  }});
+ if(!sim){if(op.revisao)revisarSessao(op.revisao);return}
+ try{await conectarAba({painel:op.tutor?'tutor':'revisao',escopo:op.revisao})}
+ catch{notify('No pude guardar el punto de regreso. Conservé el mapa abierto.')}
+}
 function chat(request){
  memory.stop();
  const n=selected()||root(),p=page();
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   pdf:memory.scopeDocs().length?(q,ramo)=>fragmentosChat(memory.scopeDocs(),memory.temaPDF(),q,ramo):null,
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
-  page:p,paginas:book.pages,selectedId:n.id,current:page,notify,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
+  conectarAba:(pergunta,vigente)=>conectarAba({painel:'chat',revisar:request?.text?{text:request.text,explicaciones:request.explicaciones,
+   pending:request.pending,truncated:request.truncated,pergunta}:undefined},vigente),
+  page:p,paginas:book.pages,selectedId:n.id,current:page,notify,perguntaInicial:request?.pergunta,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
@@ -1738,12 +1782,12 @@ function marcarError(n,campo,palabra){
   }
  });
 }
-function revisarSessao(){
+function revisarSessao(escopoInicial){
  titles.finish(true);flushTitle();memory.stop();memory.lists.cancel();setTool('select');
  const anterior={...view},ajustar=autoFit;
  const painel=abrirRevisao({
   sessao:sessaoRevisao,livro:()=>book,pagina:page,backup:()=>studyBackup(guardadoLocal(book)),
-  configurar:()=>requestAnimationFrame(()=>chat({setup:true})),
+  escopoInicial,configurar:op=>requestAnimationFrame(()=>configurarIA(op)),
   alterar:(item,novo)=>{
    const explicacao=item.campo==='explicacao';
    commit(()=>aplicarSugestao(book,item,novo),autoFit,false,undefined,
@@ -2739,7 +2783,7 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
  },
  fit:()=>{if(!alterandoTela)requestAnimationFrame(()=>render(true))},
  choose:localizarPalabra,review:text=>chat(text)});
-guiaPDF({nodes,page,notify,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:memory.conectado,fontes:()=>memory.toggle(true,'refs'),
+guiaPDF({nodes,page,notify,abrirPagina:memory.abrirPagina,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:memory.conectado,fontes:()=>memory.toggle(true,'refs'),
  bloqueado:()=>draft||tool!=='select'||ocupado()||tutor?.observa(),
  editar(n,r,nome){
   if(!r){editNode(n);return}
@@ -2758,8 +2802,8 @@ tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({
   if(n.collapsed)commit(()=>n.collapsed=false,false);
   choose(n.id);subtema(n);
  },
- docs:memory.fontesTutor,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
- configurar:()=>chat({setup:true}),confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
+ docs:memory.fontesTutor,abrirPagina:memory.abrirPagina,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
+ configurar:configurarIA,confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
  planejar:(pai,titulo,nota,eixo)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages),
  editar(plano){
   const p=page(),copia=structuredClone(p);
@@ -3138,8 +3182,23 @@ if(!conPlan&&location.search==='?revisao=1'){
  revisarSessao();
 }
 const abrirPlan=consultaInicial.get('plan');
+function restaurarAba(r){
+ if(!r||r.pagina!==page().id||draft)return false;
+ historyStack.push(...r.desfazer);future.push(...r.refazer);
+ chosen=find(page(),r.escolhido)?.id||null;
+ if(chosen)rapido.escolher(page(),selected());
+ autoFit=r.ajuste;view=r.vista;
+ render(false);
+ if(r.tutor)tutor.ligar(true,false,r.tutor);
+ return true;
+}
 if(enlaceDirecto?.listo||enlaceDirecto?.error){
- chat({retorno:true});
+ const retomou=restaurarAba(voltaIA);
+ if(retomou&&voltaIA.painel==='revisao')revisarSessao(voltaIA.escopo);
+ else if(retomou&&voltaIA.painel==='tutor'){
+  if(!voltaIA.tutor)tutor.ligar(true);
+  notify('PC conectado. Tocá Conectar en el nodo para activar el tutor.');
+ }else chat({retorno:true,...(retomou?voltaIA.revisar:null)});
  if(enlaceDirecto.error)notify('A conexão expirou. Tente conectar nesta aba novamente.');
 }else if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  if(conPlan)window.history.replaceState(null,'',location.pathname);
@@ -3230,16 +3289,7 @@ if(consultaInicial.get('libre')==='1'&&!draft&&!box.open){
  document.getElementById('catalogo-estudio').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});
 }
 if(edicaoPC){
- if(retornoPC&&retornoPC.pagina===page().id&&!draft){
-  const r=retornoPC;
-  historyStack.push(...r.desfazer);future.push(...r.refazer);
-  chosen=find(page(),r.escolhido)?.id||null;
-  if(chosen)rapido.escolher(page(),selected());
-  autoFit=r.ajuste;view=r.vista;
-  render(false);
-  if(r.tutor)tutor.ligar(true,false,r.tutor);
-  notify('Atlas atualizado. Você voltou ao mesmo mapa.');
- }
+ if(restaurarAba(retornoPC))notify('Atlas atualizado. Você voltou ao mesmo mapa.');
  observarAtalho({codigo:edicaoPC,notificar:notify,
   ocupado(){
    if(ocupado()||draft||pinch||pointers.size||lecturaPendiente||grupo.ativo()||libres.editando()||
@@ -3251,15 +3301,7 @@ if(edicaoPC){
     return 'Atualização pronta. A troca vai acontecer quando você fechar o painel.';
    return false;
   },
-  salvar(){
-   if(loadError)return false;
-   const antes=book;
-   persist(false);
-   return antes===book&&!$('#saved').dataset.falhaLocal;
-  },
-  livro:()=>localStorage.getItem(KEY),
-  capturar:()=>({pagina:book.current,escolhido:chosen,vista:{...view},ajuste:autoFit,
-   desfazer:historyStack,refazer:future,tutor:tutor.capturar()})
+  salvar:salvarAba,livro:()=>localStorage.getItem(KEY),capturar:estadoDaAba
  });
 }
 }

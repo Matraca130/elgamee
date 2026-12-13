@@ -42,8 +42,13 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  await cargarPreguntas();
  let confirmacoes=0,pendente;
  const pedidos=[];
- globalThis.confirm=aviso=>{assert.match(aviso,/¿Activás el tutor con tu plan de ChatGPT/);confirmacoes++;return true};
- t.after(()=>{delete globalThis.confirm});
+ let aceitar=false;
+ const autorizar=async({titulo,texto})=>{
+  assert.match(titulo,/¿Activás el tutor con tu plan de ChatGPT/);
+  assert.match(texto,/OpenAI/);
+  confirmacoes++;
+  return aceitar;
+ };
  t.mock.method(globalThis,'fetch',async(url,opcoes)=>{
   if(url==='/plan/estado')return Response.json({active:'conta-teste',enabled:true});
   if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo-do-plano'}]});
@@ -67,7 +72,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  };
  const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
  let aplicados=0;
- const tutor=tutorMapa({board,page:()=>p,editar(plano){
+ const tutor=tutorMapa({board,autorizar,page:()=>p,editar(plano){
   aplicarEdicaoTutor(p,plano);aplicados++;tutor.atualizar();
  },selecionado:()=>n,vista:()=>({graph:{map:new Map()}}),
   docs:()=>[],conectado:()=>false,permitido:()=>true,notify(){}});
@@ -87,6 +92,12 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  await esperar(()=>texto()?.includes('lisosomas'));
  assert.equal(pedidos.length,0,'abrir um link não ativa envios');
  tutor.ligar(false);
+ obter('#tutor-toggle').onclick();
+ await esperar(()=>confirmacoes===1&&texto()?.includes('lisosomas'));
+ assert.equal(pedidos.length,0,'cancelar não envia dados');
+ tutor.ligar(false);
+ aceitar=true;
+ confirmacoes=0;
  obter('#tutor-toggle').onclick();
  await esperar(()=>texto()==='¿Qué función cumplen los lisosomas?');
  assert.equal(caixa.lang,'es-AR');
