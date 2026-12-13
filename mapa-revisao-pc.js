@@ -1,4 +1,5 @@
-import {instrucoesTutor} from './mapa-tutor-estudo.js?v=rutas-2';
+import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=guia-1';
+import {instrucoesTutor} from './mapa-tutor-estudo.js?v=guia-1';
 import {prepararRevisaoPlano,prepararConsultaPlano} from './mapa-plan.js?v=gpt-1';
 import {revisarItens,limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 import {comPrazo} from './mapa-revisao-estado.js';
@@ -519,9 +520,10 @@ function servidorTutor({canal,signal,plano,sair,atividade}){
   try{
    let enviados=0;
    // Solo se elige entre instrucciones locales, nunca se ejecuta texto recibido.
-   let vacunas=false;
-   try{vacunas=JSON.parse(contexto)?.calendario?.pais==='Argentina'}catch{}
-   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta:instrucoesTutor(acao,vacunas),contexto,acao,tutor:true,signal:s,parcial:trecho=>{
+   let datos;
+   try{datos=JSON.parse(contexto)}catch{}
+   const pergunta=instruccionesRepaso(acao,datos?.repaso?.modo)||instrucoesTutor(acao,datos?.calendario?.pais==='Argentina');
+   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta,contexto,acao,tutor:true,signal:s,parcial:trecho=>{
     if(s.aborted||trecho.length<=enviados)return;
     renovar();canal.postMessage({id,delta:trecho.slice(enviados)});enviados=trecho.length;
    }}),75000);

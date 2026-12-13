@@ -18,7 +18,7 @@ function clave(texto){
 }
 const incluye=(s,k)=>!!k&&(' '+s+' ').includes(' '+k+' ');
 const explicitos={
- diagnostico:/\b(?:diagn\w*|detect\w*|confirm\w*|serolog\w*|pcr|igm|igg|elisa|muestras?|amostras?|laboratorio|avidez|test|antigeno ns1|tamizaje|pruebas?)\b/,
+ diagnostico:/\b(?:diagn\w*|detect\w*|confirm\w*|estudios? (?:solicitar\w*|pedir\w*)|serolog\w*|pcr|igm|igg|elisa|muestras?|amostras?|laboratorio|avidez|test|antigeno ns1|tamizaje|pruebas?)\b/,
  morfologia:/\b(?:morf\w*|dibuja\w*|rotula\w*|estructur\w*|formas evolutivas|cinetoplasto|flagelo|ganchos|ventosas|capside|envoltura|tamano)\b/,
  transmision:/\b(?:transmi\w*|contagio|via de entrada|v[ií]a oral|fecal oral|infecta al|vectorial|transplacentaria|aerosoles)\b/,
  ciclo:/\b(?:ciclo\w*|etapas?|estadi\w*|replic\w*|eclosion|migracion|evolucionan?|multiplica\w*|mudas?)\b/,

@@ -1,6 +1,6 @@
 import {seleccionNodos} from './mapa-tutor-previa.js?v=rutas-2';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=relaciones-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=guia-1';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
