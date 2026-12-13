@@ -4,13 +4,13 @@ import {page,makeNode,rootOf,readBook,find,removeBranch} from '../dist/mapa-mode
 import {gruposVisuais} from '../dist/mapa-grupo-visual.js';
 import {tramoEnMapa} from '../dist/mapa-tramo-vista.js';
 
-function mapa(t){
+function mapa(t,acciones={}){
  let p=page('Prueba'),tramo,elementos,fallo=false;
  const tema=makeNode(p,rootOf(p),'Tema');
  const pasos=['A','B','C'].map(titulo=>makeNode(p,tema,titulo));
  const control=()=>({setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},classList:{toggle(){}}});
  const controles=Object.fromEntries(['output','.tr-lista','.tr-reiniciar','.tr-intervalo','.tr-conectar','.tr-grupo',
-  '.tr-clic','.tr-arrastre','.tr-borrar','.tr-estado','.tr-escribir'].map(k=>[k,control()]));
+  '.tr-clic','.tr-arrastre','.tr-borrar','.tr-estado','.tr-escribir','.tr-rama'].map(k=>[k,control()]));
  controles['.tr-pasos']={children:[],scrollLeft:0,
   replaceChildren(...buttons){this.children=buttons},
   get childElementCount(){return this.children.length},
@@ -34,7 +34,7 @@ function mapa(t){
   render();
  }
  function abrir(){
-  tramo=tramoEnMapa({board,barra,page:()=>p,grupos:()=>gruposVisuais(p.nodes),notify:m=>avisos.push(m),
+  tramo=tramoEnMapa({...acciones,board,barra,page:()=>p,grupos:()=>gruposVisuais(p.nodes),notify:m=>avisos.push(m),
    salir:()=>tramo.cancelar(),editar:(...args)=>ediciones.push(args),fallo:()=>fallo,
    commit:(fn,fit)=>{
     assert.equal(fit,false);
@@ -329,6 +329,61 @@ test('incorporar guarda la palabra y su posición en una sola operación y permi
  assert.equal(tramo.cantidad(),3);
  assert.equal(ui.nodo(fin).dataset.trPaso,3);
  assert.deepEqual(tramo.recuperar(),{ids,idRuta:ruta,modo:'clic'});
+ assert.equal(ui.barra.hidden,false);
+});
+
+test('Rama libre sólo se ofrece con un paso de origen y una acción disponible',t=>{
+ const ui=mapa(t),{tramo,controles,pasos:[a]}=ui;
+ tramo.activar([a.id]);
+ assert.equal(controles['.tr-rama'].hidden,true);
+ delete controles['.tr-rama'];
+ const vista=ui.recargar();
+ vista.activar([],'clic',tramo.activa());
+ assert.equal(vista.ultimo(),a.id);
+});
+
+test('Rama libre anuncia el último paso actualizado y conserva la selección al pulsarla',t=>{
+ const origenes=[];
+ const ui=mapa(t,{escribirRama:()=>origenes.push(ui.tramo.ultimo())});
+ const {tramo,controles,pasos:[a,b]}=ui,rama=controles['.tr-rama'];
+ tramo.activar();
+ assert.equal(rama.hidden,true);
+ rama.onclick();
+ tramo.elegir(a);tramo.elegir(b);
+ assert.equal(rama.hidden,false);
+ assert.match(rama.title,/«B»/);
+ ui.actualizar(p=>find(p,b.id).title='Último paso');
+ assert.match(rama.title,/Último paso/);
+ assert.equal(rama['aria-label'],rama.title);
+ const antes=tramo.recuperar();
+ rama.onclick();
+ assert.deepEqual(origenes,[b.id]);
+ assert.deepEqual(tramo.recuperar(),antes);
+ assert.equal(ui.guardados.length,2);
+ assert.equal(ui.barra.hidden,false);
+ tramo.elegir(b);
+ assert.match(rama['aria-label'],/«A»/);
+ tramo.elegir(a);
+ assert.equal(rama.hidden,true);
+});
+
+test('en una rama libre, Enter crea otra y + Paso retoma la secuencia sin previsualizar intervalos',t=>{
+ let libre=false,escribiendo=false;
+ const ui=mapa(t,{escribiendo:()=>escribiendo,enRama:()=>libre,
+  escribirRama:()=>{libre=escribiendo=true},escribir:()=>{libre=false}});
+ const {tramo,controles,pasos:[a,,c]}=ui,paso=controles['.tr-escribir'];
+ tramo.activar([a.id],'intervalo');
+ ui.sobre(c);
+ assert.deepEqual(ui.marcas(),[1,2,3]);
+ controles['.tr-rama'].onclick();ui.render();
+ assert.deepEqual(ui.marcas(),[1,undefined,undefined]);
+ assert.match(controles.output.textContent,/Rama libre.*Enter crea otra.*\+ Paso retoma la secuencia/);
+ assert.equal(paso.textContent,'+ Paso');
+ assert.equal(paso['aria-label'],'+ Paso');
+ paso.onclick();ui.render();
+ assert.equal(paso.textContent,'Siguiente');
+ assert.match(controles.output.textContent,/Enter sigue/);
+ assert.equal(ui.guardados.length,1);
  assert.equal(ui.barra.hidden,false);
 });
 

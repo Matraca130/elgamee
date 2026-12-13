@@ -123,16 +123,16 @@ export default [
   fichas:[tema],prova:['heteroxenos'],fonte:guia+' · 2.º parcial 2025, p. 1, n.º 1',urls:[cdc('toxoplasmosis'),cdc('chagas')],desenho:ciclo,
   passos:[
    paso('Ambiente','Los felinos eliminan ooquistes sin esporular. En el ambiente maduran y contienen dos esporoquistes.',
-    '¿Qué forma se asocia al consumo de agua contaminada con heces de felinos?',['Quiste tisular','Ooquiste esporulado','Taquizoíto'],1,
+    'Dos personas adquieren toxoplasmosis, una por agua contaminada y otra por carne. ¿Qué forma ingirió la primera tras la maduración ambiental?',['Quiste tisular','Ooquiste esporulado','Taquizoíto'],1,
     'El ooquiste esporulado es la forma ambiental infectante. El quiste tisular se asocia a la carne.'),
    paso('Diseminación','El taquizoíto se multiplica rápidamente dentro de las células. Se disemina por el organismo y puede atravesar la placenta.',
-    '¿Qué forma de T. gondii puede atravesar la placenta?',['Taquizoíto','Bradizoíto','Ooquiste'],0,
+    'En una primoinfección durante el embarazo, ¿qué estadio explica la diseminación materna y el pasaje placentario, aunque la exposición haya sido alimentaria?',['Taquizoíto','Bradizoíto','Ooquiste'],0,
     'El taquizoíto se asocia a la diseminación durante la infección activa. El bradizoíto persiste en tejidos.'),
    paso('Persistencia','El quiste tisular contiene bradizoítos de multiplicación lenta. Puede persistir en músculos y sistema nervioso.',
-    '¿Qué contiene el quiste de T. gondii presente en la carne?',['Esporoquistes','Taquizoítos','Bradizoítos'],2,
+    'Una persona con inmunodepresión desarrolla encefalitis por reactivación. ¿Qué formas de T. gondii persistían en los quistes antes de la reactivación?',['Esporoquistes','Taquizoítos','Bradizoítos'],2,
     'La pared del quiste tisular rodea a los bradizoítos. El ooquiste esporulado es otra estructura.'),
    paso('Huéspedes','El ciclo sexual ocurre en los felinos. El ser humano puede actuar como huésped intermediario accidental.',
-    '¿Qué par sirve si te piden dos parásitos heteroxenos?',['Ascaris lumbricoides y Trichuris trichiura','Toxoplasma gondii y Trypanosoma cruzi','Enterobius vermicularis y Toxoplasma gondii'],1,
+    '¿Qué par de parásitos heteroxenos tiene, respectivamente, fase sexual en felinos y transmisión por triatominos?',['Ascaris lumbricoides y Trichuris trichiura','Toxoplasma gondii y Trypanosoma cruzi','Enterobius vermicularis y Toxoplasma gondii'],1,
     'T. gondii tiene un ciclo con felinos y otros animales. T. cruzi alterna entre mamíferos y triatominos.')
   ]
  },
@@ -142,13 +142,13 @@ export default [
   fichas:[tema],prova:[],fonte:guia+' · ARUP Consult, Toxoplasmosis',urls:[cdc('toxoplasmosis'),'https://arupconsult.com/content/toxoplasma-gondii'],desenho:serologia,
   passos:[
    paso('Seroconversión','La IgG positiva aislada indica contacto previo con T. gondii. Para ubicar la infección en el tiempo, importa comparar los resultados.',
-    'La IgG específica era negativa y luego se confirmó positiva. ¿Cómo se llama el cambio?',['Reactivación','Aumento de avidez','Seroconversión'],2,
+    'La IgG materna fue negativa en la semana 8 y se confirmó positiva en la 16. ¿Qué dato ubica la adquisición entre controles sin demostrar infección fetal?',['Reactivación demostrada por la segunda IgG','Maduración de la avidez','Seroconversión documentada'],2,
     'Pasar de IgG negativa a positiva documenta seroconversión. La avidez describe la fuerza de unión de los anticuerpos.'),
    paso('IgM persistente','La IgM puede persistir meses o más. Un resultado positivo aislado también puede ser falso positivo.',
-    '¿Qué se puede concluir de una sola IgM positiva para T. gondii?',['La infección es de esta semana','Hace falta más evidencia para fecharla','Hay infección fetal confirmada'],1,
+    'En el primer control hay IgG e IgM positivas sin muestras previas. ¿Qué conclusión defendés ante quien diagnostica primoinfección gestacional?',['La doble positividad fecha el contagio después de la concepción','Hace falta más evidencia porque la IgM puede persistir','La IgG ya presente ubica el contagio antes de la concepción'],1,
     'Una IgM aislada carece de precisión temporal. Los anticuerpos de la madre tampoco confirman infección fetal.'),
    paso('Avidez de IgG','En el primer trimestre, una avidez alta de IgG orienta a una infección previa al embarazo. La interpretación depende del momento y del ensayo.',
-    '¿Qué significa una avidez baja de IgG al inicio del embarazo?',['Es compatible con infección reciente, pero no la confirma','Confirma infección fetal','Descarta infección reciente'],0,
+    'A las 10 semanas hay IgG e IgM positivas y baja avidez de IgG. ¿Qué aporta la avidez respecto de una infección reciente?',['Es compatible con infección reciente, pero no la confirma','La confirma igual que una seroconversión documentada','La excluye con el mismo valor que una avidez alta'],0,
     'La baja avidez puede persistir. La alta avidez temprana aporta más información para descartar una adquisición reciente.')
   ]
  },
@@ -159,17 +159,17 @@ export default [
   urls:[cdc('toxoplasmosis'),cdc('malaria'),cdc('cryptosporidiosis'),cdc('cyclosporiasis')],desenho:familias,
   passos:[
    paso('Tejidos','Toxoplasma forma quistes tisulares con bradizoítos. En esta consigna alcanza con nombrar el género.',
-    '¿Cuál es un género de apicomplejos que forma quistes con bradizoítos?',['Toxoplasma','Giardia','Acanthamoeba'],0,
-    'Toxoplasma es un apicomplejo. Giardia es un flagelado y Acanthamoeba es una ameba de vida libre.'),
+    'Una lista pide un apicomplejo tisular con bradizoítos y otro con fase eritrocitaria tras una fase hepática. ¿Qué par respeta ese orden?',['Toxoplasma y Plasmodium','Plasmodium y Toxoplasma','Cryptosporidium y Plasmodium'],0,
+    'Los bradizoítos persisten en quistes de Toxoplasma. Plasmodium pasa del hígado a los eritrocitos. Cryptosporidium es intestinal.'),
    paso('Eritrocito','Plasmodium pasa por una fase hepática y otra en glóbulos rojos. Sus especies cuentan como un único género.',
-    '¿Cuántos géneros sumás con Plasmodium vivax y Plasmodium falciparum?',['Dos','Ninguno','Uno'],2,
-    'Ambos pertenecen a Plasmodium. Si te piden géneros, dos especies del mismo género cuentan una sola vez.'),
+    'Anotaste Plasmodium vivax, P. falciparum, Toxoplasma gondii y Cryptosporidium parvum para citar cuatro géneros de apicomplejos. ¿Qué reemplazo completa la lista?',['T. gondii por Cyclospora','C. parvum por Cystoisospora','P. vivax por Cyclospora'],2,
+    'Vivax y falciparum pertenecen a Plasmodium. Al reemplazar una de esas especies quedan Plasmodium, Cyclospora, Toxoplasma y Cryptosporidium.'),
    paso('Borde apical','Cryptosporidium se localiza en la superficie apical de las células del epitelio intestinal y puede causar diarrea.',
-    '¿Qué opción agrega otro apicomplejo a Toxoplasma y Plasmodium?',['Trypanosoma','Cryptosporidium','Entamoeba'],1,
-    'Cryptosporidium es un coccidio intestinal. Trypanosoma y Entamoeba pertenecen a otros grupos.'),
-   paso('Intestino','Cyclospora afecta al intestino delgado. Tapá el esquema e intentá recordar los cuatro géneros de esta selección.',
-    'Ya nombraste Toxoplasma, Plasmodium y Cryptosporidium. ¿Qué género completa la lista?',['Cyclospora','Giardia','Naegleria'],0,
-    'Cyclospora es otro apicomplejo intestinal. También son ejemplos válidos Cystoisospora, Babesia y Sarcocystis.')
+    '¿Qué par de apicomplejos intestinales permite explicar diarrea acuosa sin recurrir a la fase eritrocitaria de Plasmodium?',['Giardia y Cyclospora','Cryptosporidium y Cyclospora','Cryptosporidium y Entamoeba'],1,
+    'Los dos son coccidios intestinales. Giardia es un flagelado y Entamoeba es una ameba.'),
+   paso('Intestino','Cyclospora afecta al intestino delgado. Cystoisospora, Babesia y Sarcocystis también son géneros de apicomplejos.',
+    'En un brote asociado a vegetales se identifica un coccidio cuyos ooquistes necesitan madurar en el ambiente. ¿Cuál encaja mejor?',['Cyclospora','Cryptosporidium','Giardia'],0,
+    'Los ooquistes de Cyclospora requieren maduración ambiental. Los de Cryptosporidium ya son infectantes al eliminarse. Giardia produce quistes.')
   ]
  },
  {
@@ -178,14 +178,14 @@ export default [
   fichas:[],prova:['libres'],fonte:'2.º parcial 2025, p. 7, n.º 65 · CDC DPDx',urls:[cdc('freelivingamebic')],desenho:amebas,
   passos:[
    paso('Entrada nasal','Naegleria fowleri se asocia a la entrada de agua por la nariz y a meningoencefalitis amebiana primaria, de evolución aguda.',
-    '¿Qué vía de entrada se vincula con la meningoencefalitis amebiana primaria?',['Digestiva','Nasal','Transplacentaria'],1,
+    'Tras nadar en agua dulce aparece una meningoencefalitis de evolución fulminante. ¿Qué ruta explica el acceso de Naegleria fowleri al encéfalo?',['Ingesta y diseminación portal','Entrada nasal y vía olfatoria','Lesión cutánea y diseminación hematógena'],1,
     'Naegleria fowleri puede llegar al encéfalo por la vía olfatoria tras la entrada de agua por la nariz.'),
    paso('Córnea','La queratitis por Acanthamoeba puede afectar a usuarios de lentes de contacto. También hay casos sin ese antecedente.',
-    '¿Cuál es la asociación clásica entre una ameba de vida libre y una lesión corneal?',['Naegleria y queratitis','Entamoeba y queratitis','Acanthamoeba y queratitis'],2,
-    'La córnea es el sitio afectado en la queratitis. El uso de lentes de contacto es un antecedente orientador.'),
+    'Un usuario de lentes de contacto tiene dolor ocular y lesión corneal. ¿Qué ameba también puede producir encefalitis granulomatosa en otros pacientes?',['Naegleria fowleri','Entamoeba histolytica','Acanthamoeba'],2,
+    'Acanthamoeba puede causar queratitis o enfermedad granulomatosa del sistema nervioso. Naegleria se asocia a la forma meningoencefálica aguda.'),
    paso('Encéfalo','Balamuthia y Acanthamoeba pueden causar encefalitis amebiana granulomatosa. Su curso suele ser más lento que el de la forma primaria.',
-    '¿Qué par de géneros sirve para la consigna de dos amebas de vida libre?',['Acanthamoeba y Balamuthia','Naegleria y Giardia','Balamuthia y Toxoplasma'],0,
-    'Acanthamoeba, Naegleria y Balamuthia son ejemplos válidos. Giardia y Toxoplasma pertenecen a otros grupos.')
+    'El examen pide dos amebas de vida libre que causen encefalitis granulomatosa de evolución subaguda. ¿Qué par cumple las dos condiciones?',['Acanthamoeba y Balamuthia','Naegleria y Acanthamoeba','Balamuthia y Naegleria'],0,
+    'Las tres son de vida libre. La meningoencefalitis primaria por Naegleria tiene evolución aguda, a diferencia de la encefalitis granulomatosa.')
   ]
  }
 ];

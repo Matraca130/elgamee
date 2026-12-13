@@ -225,7 +225,13 @@ export function planDeRutas(cajas,anterior=null){
   }
   b.w=b.right-b.left;b.h=b.bottom-b.top;
  }
- const plan={fija,rama,resolver,enlace,aviso,incluirTrazos};
+ function reservarTrazos(z,segmento){
+  for(const {limites:{l,r,t,b},puntos} of trazos){
+   if(r<z.l||l>z.r||b<z.t||t>z.b)continue;
+   for(let i=1;i<puntos.length;i++)segmento(puntos[i-1],puntos[i]);
+  }
+ }
+ const plan={fija,rama,resolver,enlace,aviso,incluirTrazos,reservarTrazos};
  if(grande)originales.set(plan,inicio||base);
  return plan;
 }

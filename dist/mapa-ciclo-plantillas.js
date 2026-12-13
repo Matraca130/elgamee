@@ -106,13 +106,14 @@ export function plantillaDe(p){
  if(/\b(chagas|(?:tr[yi]panosoma|t\.?)\s+cruzi)\b/.test(nombre))return 'chagas';
  if(/\b(hidatidosis|hidatidose|(?:echinococcus|e\.?)\s+granulosus)\b/.test(nombre))return 'hidatidosis';
 }
-export const esCiclo=n=>!!n.ciclo||/^ciclo(?: biologico| de vida| vital)?$/.test(normal(n.title));
+export const esCicloCelular=n=>!!n&&normal(n.title)==='ciclo celular';
+export const esCiclo=n=>!!n.ciclo||/^ciclo(?: biologico| celular| de vida| vital)?$/.test(normal(n.title));
 export function ramaCiclo(p,n){
- if(n?.ciclo)return n;
+ if(n?.ciclo||(!n?.parent&&esCicloCelular(n)))return n;
  const padre=n&&find(p,n.parent);
  if(padre&&(padre.ciclo?.etapas.some(et=>et.id===n.id)||!padre.ciclo&&esCiclo(padre)))return padre;
  if(n?.parent&&esCiclo(n))return n;
- return p.nodes.find(t=>t.ciclo)||p.nodes.find(t=>t.parent===rootOf(p).id&&esCiclo(t));
+ return p.nodes.find(t=>t.ciclo)||p.nodes.find(t=>t.parent===rootOf(p).id&&esCiclo(t))||(esCicloCelular(rootOf(p))?rootOf(p):undefined);
 }
 export function leerSecuencia(valor){
  const filas=valor.split(/\r?\n|→|->|⇒|⟶/).map(s=>s.trim()).filter(Boolean).map(s=>{

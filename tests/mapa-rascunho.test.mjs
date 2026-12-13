@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {page,rootOf,makeNode,find,removeBranch} from '../dist/mapa-modelo.js';
-import {iniciarRascunho,iniciarPasoLibre,respaldoEtapa,projetarRascunho,confirmarRascunho} from '../dist/mapa-rascunho.js';
+import {page,rootOf,makeNode,find,removeBranch,readBook} from '../dist/mapa-modelo.js';
+import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,respaldoEtapa,projetarRascunho,confirmarRascunho} from '../dist/mapa-rascunho.js';
+import {esCiclo,ramaCiclo} from '../dist/mapa-ciclo-plantillas.js?v=ramas-1';
+import {agregarEtapas} from '../dist/mapa-ciclo-modelo.js';
 
 function exemplo(){
  const p=page('Tema');
@@ -159,4 +161,118 @@ test('a aba recupera o texto de uma sequência livre sem duplicar a palavra nem 
  assert.equal(recuperar(p),undefined);
  guardar(draft,'');
  assert.equal(dados.size,0);
+});
+
+test('Ciclo celular aceita uma saída livre ou uma etapa, sem converter listas existentes',()=>{
+ for(const title of ['Ciclo','Ciclo biológico','Ciclo de vida','Ciclo vital',' CICLO CELULAR ']){
+  const p=page('Ficha'),tema=makeNode(p,rootOf(p),title);
+  assert.equal(esCiclo(tema),true);
+  assert.equal(ramaCiclo(p,tema),tema);
+  assert.equal(iniciarRascunho(p,tema).desde,'');
+  const ramo=iniciarRamaLibre(p,tema);
+  assert.equal(ramo.ramaLibre,true);
+  assert.ok(!('desde' in ramo)&&!('libre' in ramo));
+  assert.equal(find(projetarRascunho(p,ramo),tema.id).ciclo,undefined);
+  confirmarRascunho(p,ramo,'Detalhe');
+  assert.equal(tema.ciclo,undefined);
+  assert.equal(iniciarRascunho(p,tema).desde,undefined);
+ }
+ assert.equal(esCiclo({title:'Ciclo celular incompleto'}),false);
+});
+
+test('Enter repete saídas livres no título e na etapa sem alterar o ciclo nem o subciclo',()=>{
+ const p=page('Ficha'),tema=makeNode(p,rootOf(p),'Ciclo celular');
+ const [a,b,c]=agregarEtapas(p,tema,[{titulo:'A'},{titulo:'B'},{titulo:'C'}]);
+ const etapa=find(p,b);
+ agregarEtapas(p,etapa,[{titulo:'X'},{titulo:'Y'}],'','cerrado');
+ p.secuencias=[{id:'rota',ids:[a,c]}];
+ const antes=structuredClone(p);
+ for(const pai of [tema,etapa]){
+  let draft=iniciarRamaLibre(p,pai);
+  for(const nome of ['Detalhe 1','Detalhe 2']){
+   assert.ok(!('desde' in draft)&&!('libre' in draft));
+   assert.deepEqual(find(projetarRascunho(p,draft),pai.id).ciclo,find(antes,pai.id).ciclo);
+   const novo=confirmarRascunho(p,draft,nome);
+   assert.equal(novo.parent,pai.id);
+   assert.ok(!('ramaLibre' in novo));
+   draft=iniciarRamaLibre(p,find(p,draft.parentId));
+  }
+  assert.equal(confirmarRascunho(p,draft,''),null);
+  assert.equal(iniciarRascunho(p,pai).desde,'');
+ }
+ const salvo=readBook({v:1,pages:[p]}).pages[0];
+ assert.equal(salvo.nodes.length,antes.nodes.length+4);
+ assert.deepEqual(find(salvo,tema.id).ciclo,find(antes,tema.id).ciclo);
+ assert.deepEqual(find(salvo,b).ciclo,find(antes,b).ciclo);
+ assert.deepEqual(salvo.secuencias,antes.secuencias);
+ assert.deepEqual(salvo.links,antes.links);
+});
+
+test('restaurar uma saída livre conserva texto, marcas e lâminas e exige o mesmo pai',()=>{
+ const p=page('Ciclo celular'),pai=rootOf(p);
+ agregarEtapas(p,pai,[{titulo:'A'},{titulo:'B'}]);
+ const dados=new Map(),storage={setItem:(k,v)=>dados.set(k,v),getItem:k=>dados.get(k),removeItem:k=>dados.delete(k)};
+ const draft=iniciarRamaLibre(p,pai),{guardar}=respaldoEtapa(storage);
+ draft.missed=draft.node.forgot=true;
+ draft.node.laminas=[{id:'exemplo',version:1,visible:true}];
+ guardar(draft,'Saída');
+ const {recuperar}=respaldoEtapa(storage),copia=structuredClone(p);
+ const salvo=recuperar(copia);
+ assert.deepEqual(salvo,{padre:rootOf(copia),texto:'Saída',ramaLibre:true,forgot:true,missed:true,laminas:draft.node.laminas});
+ assert.equal(recuperar(page('Ciclo celular')),undefined);
+ assert.equal(recuperar({...p,nodes:[]}),undefined);
+ confirmarRascunho(p,draft,salvo.texto);
+ assert.equal(recuperar(p),undefined);
+ guardar(draft,'');
+ assert.equal(recuperar(copia),undefined);
+});
+
+test('retomar uma sequência de irmãos após um ramo livre mantém o nível e o grupo dos passos',()=>{
+ const p=page('Ficha'),pai=makeNode(p,rootOf(p),'Ciclo celular');
+ const a=makeNode(p,pai,'A','',{agrupado:true}),b=makeNode(p,pai,'B','',{agrupado:true});
+ p.secuencias=[{id:'rota',ids:[a.id,b.id]}];
+ const detalhe=confirmarRascunho(p,iniciarRamaLibre(p,b),'Detalhe de B');
+ const passo=iniciarPasoLibre(p,b.id,'rota');
+ assert.equal(passo.parentId,pai.id);
+ assert.equal(passo.node.agrupado,true);
+ const c=confirmarRascunho(p,passo,'C');
+ assert.equal(c.parent,pai.id);
+ assert.equal(detalhe.parent,b.id);
+ assert.equal(pai.ciclo,undefined);
+ assert.deepEqual(p.secuencias[0].ids,[a.id,b.id]);
+ // Um tema isolado ou um caminho entre ramos mantém o comportamento anterior.
+ for(const ids of [[b.id],[pai.id,b.id]]){
+  p.secuencias[0].ids=ids;
+  assert.equal(iniciarPasoLibre(p,b.id,'rota').parentId,b.id);
+ }
+});
+
+test('o limite de 150 níveis protege a gravação e permite continuar com irmãos',()=>{
+ const p=page('Ficha');
+ let pai=rootOf(p);
+ for(let i=1;i<149;i++)pai=makeNode(p,pai,String(i));
+ const avo=pai;
+ const ciclo=makeNode(p,avo,'Ciclo celular');
+ const folha=confirmarRascunho(p,iniciarRamaLibre(p,ciclo),'Nível 150');
+ const antes=structuredClone(p);
+ assert.throws(()=>iniciarRamaLibre(p,folha),/menos profundo/);
+ assert.deepEqual(p,antes);
+ const passo=iniciarPasoLibre(p,folha.id,null);
+ assert.equal(passo.parentId,ciclo.id);
+ assert.ok(confirmarRascunho(p,passo,'Irmão no nível 150'));
+ assert.doesNotThrow(()=>readBook({v:1,pages:[p]}));
+});
+
+test('se o pai muda para o último nível antes da confirmação, o mapa permanece legível',()=>{
+ const p=page('Ficha');
+ let limite=rootOf(p);
+ for(let i=1;i<150;i++)limite=makeNode(p,limite,String(i));
+ const pai=makeNode(p,rootOf(p),'Ciclo');
+ const livre=iniciarRamaLibre(p,pai),etapa=iniciarRascunho(p,pai);
+ pai.parent=limite.id;
+ const antes=structuredClone(p);
+ assert.equal(confirmarRascunho(p,livre,'Detalhe'),null);
+ assert.equal(confirmarRascunho(p,etapa,'Etapa'),null);
+ assert.deepEqual(p,antes);
+ assert.doesNotThrow(()=>readBook({v:1,pages:[p]}));
 });

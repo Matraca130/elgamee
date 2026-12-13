@@ -128,13 +128,13 @@ export default [
   fichas:['taenia-solium-adulto'],prova:['cestodos','heteroxenos'],fonte:guia,urls:dpdx('taeniasis','cysticercosis'),
   passos:[
    {nome:'Carne porcina',texto:'En la teniasis, el cisticerco del cerdo da origen a la tenia adulta. El escólex se fija al intestino delgado humano.',
-    pergunta:'¿Qué forma de T. solium da origen al adulto al comer carne porcina mal cocida?',opcoes:['Huevo','Cisticerco','Oncosfera libre'],correta:1,
+    pergunta:'Un paciente elimina proglótides de T. solium y otro desarrolla quistes cerebrales. ¿Qué forma ingirió el primero para albergar al adulto intestinal?',opcoes:['Huevo','Cisticerco','Oncosfera libre'],correta:1,
     porque:'La carne porcina puede contener cisticercos. En el intestino humano se evagina el escólex y se desarrolla la tenia adulta.'},
    {nome:'Vía fecal-oral',texto:'Al ingerir huevos de T. solium, la oncosfera atraviesa la pared intestinal. Los cisticercos se forman en tejidos, incluso en el sistema nervioso.',
-    pergunta:'¿Qué eliminó el portador que originó un caso de cisticercosis por contaminación fecal?',opcoes:['Cisticercos','Larvas musculares','Huevos de T. solium'],correta:2,
+    pergunta:'Una persona con convulsiones y lesiones compatibles con neurocisticercosis nunca comió cerdo. ¿Qué material de un portador intestinal podría explicar el cuadro?',opcoes:['Cisticercos de T. solium','Huevos de T. saginata','Huevos de T. solium'],correta:2,
     porque:'El portador de la tenia adulta elimina huevos con las heces. Otra persona puede ingerirlos y desarrollar la forma larvaria.'},
    {nome:'Comparar',texto:'La forma que ingresa cambia el papel del humano en el ciclo. Compará las dos filas y seguí el destino de cada una.',
-    pergunta:'En la teniasis y en la cisticercosis, respectivamente, ¿qué tipo de hospedador es el humano?',opcoes:['Definitivo e intermediario accidental','Intermediario y definitivo','Definitivo en ambos casos'],correta:0,
+    pergunta:'Si una misma persona aloja una tenia adulta y cisticercos musculares de T. solium, ¿qué papeles cumple por cada hallazgo, en ese orden?',opcoes:['Definitivo e intermediario accidental','Intermediario y definitivo','Definitivo en ambos casos'],correta:0,
     porque:'En la teniasis aloja al adulto intestinal. En la cisticercosis aloja larvas en tejidos y ocupa el papel que suele cumplir el cerdo.'}
   ],desenho:taenia
  },
@@ -144,13 +144,13 @@ export default [
   fichas:['echinococcus-granulosus-adulto'],prova:['cestodos','heteroxenos'],fonte:guia,urls:dpdx('echinococcosis'),
   passos:[
    {nome:'Cubierta',texto:'El huevo de Echinococcus granulosus contiene un embrión con tres pares de ganchos, la oncosfera. El perro elimina huevos en las heces.',
-    pergunta:'¿A qué alude el nombre «embrión hexacanto»?',opcoes:['Seis ganchos','Seis ventosas','Seis proglótides'],correta:0,
+    pergunta:'Un perro elimina huevos de Echinococcus. ¿Qué estructura está dentro del huevo y qué rasgo justifica llamarla hexacanta?',opcoes:['Oncosfera con tres pares de ganchos','Protoescólex con tres pares de ventosas','Oncosfera con tres pares de ventosas'],correta:0,
     porque:'La oncosfera lleva tres pares de ganchos. Se libera del huevo en el intestino del hospedador intermediario.'},
    {nome:'Migración',texto:'El humano puede ingerir huevos y actuar como intermediario accidental. La oncosfera cruza la pared y llega sobre todo al hígado o al pulmón.',
-    pergunta:'¿Qué forma atraviesa la pared intestinal humana tras ingerir el huevo?',opcoes:['Protoescólex','Oncosfera','Quiste hijo'],correta:1,
+    pergunta:'En una persona con un quiste hidatídico hepático, ¿qué estadio explica el paso previo desde la luz intestinal hacia la circulación?',opcoes:['Protoescólex','Oncosfera','Quiste hijo'],correta:1,
     porque:'La oncosfera sale del huevo y migra por la circulación. El quiste se desarrolla más tarde en el órgano.'},
    {nome:'Fertilidad',texto:'La capa germinal de la hidátide origina cápsulas prolígeras. Dentro de ellas se forman los protoescólices, dibujados en dorado.',
-    pergunta:'¿Qué elemento de una víscera ovina con quiste fértil puede originar adultos en el perro?',opcoes:['Huevo embrionado','Oncosfera','Protoescólex'],correta:2,
+    pergunta:'Dos perros ingieren vísceras con hidátides, una fértil y otra estéril. ¿Qué elemento explica la capacidad de la primera de originar adultos?',opcoes:['Huevo embrionado','Oncosfera','Protoescólex'],correta:2,
     porque:'El perro ingiere protoescólices dentro de las vísceras parasitadas. En su intestino se desarrollan los adultos.'}
   ],desenho:equinococo
  },
@@ -160,14 +160,14 @@ export default [
   fichas:['trichinella-spiralis'],prova:['eosinofilia'],fonte:guia,urls:dpdx('trichinellosis'),
   passos:[
    {nome:'Entrada',texto:'Trichinella spiralis es un nematodo. Al consumir carne cruda o poco cocida con larvas enquistadas, la digestión libera esas larvas.',
-    pergunta:'¿En qué se distingue la forma infectante de Trichinella de la de la teniasis por T. solium?',opcoes:['Es un huevo','Es una oncosfera','Es una larva muscular de nematodo'],correta:2,
-    porque:'Ambas infecciones pueden asociarse a carne de cerdo. El cisticerco es la forma larvaria de Taenia.'},
+    pergunta:'Dos personas comieron cerdo. Una elimina proglótides y la otra desarrolla edema palpebral y mialgias. ¿Qué forma explica el segundo cuadro por triquinosis?',opcoes:['Cisticerco de T. solium','Huevo embrionado de un nematodo','Larva muscular de Trichinella spiralis'],correta:2,
+    porque:'La larva muscular ingerida origina adultos intestinales de Trichinella. El cisticerco origina la tenia adulta que desprende proglótides.'},
    {nome:'Fase intestinal',texto:'Las larvas maduran en el intestino delgado. Las hembras adultas liberan larvas recién nacidas que migran hacia el músculo estriado.',
-    pergunta:'¿Qué producen las hembras adultas en el intestino?',opcoes:['Larvas recién nacidas','Huevos que salen con las heces','Proglótides grávidas'],correta:0,
+    pergunta:'Tras un brote de triquinosis, se buscan huevos en heces para explicar la fase muscular. ¿Qué producto de la hembra intestinal vuelve inadecuada esa búsqueda?',opcoes:['Larvas que migran a músculo estriado','Huevos que embrionan fuera del hospedador','Larvas que maduran en el ambiente'],correta:0,
     porque:'La hembra es larvípara. Las larvas recién nacidas se diseminan hacia los músculos del mismo hospedador.'},
    {nome:'Fase muscular',texto:'La larva se enrolla en la fibra muscular. La migración puede acompañarse de mialgias, edema periorbitario y eosinofilia.',
-    pergunta:'¿Por qué se describe a T. spiralis como autoxeno?',opcoes:['El adulto se reproduce en el ambiente','Un hospedador aloja adultos y larvas musculares','La larva se divide en la sangre'],correta:1,
-    porque:'Un mismo individuo alberga adultos intestinales y larvas musculares. Otro hospedador debe ingerir carne parasitada para continuar el ciclo.'}
+    pergunta:'¿Por qué en la triquinosis un mismo individuo cumple dos funciones y aun así hace falta otro para continuar el ciclo?',opcoes:['Los adultos migran del intestino al músculo y vuelven al intestino','Aloja adultos y larvas musculares que otro hospedador debe ingerir','Libera huevos y se reinfecta al ingerirlos'],correta:1,
+    porque:'El hospedador alberga la fase adulta intestinal y la larvaria muscular. La transmisión continúa por carnivorismo.'}
   ],desenho:triquina
  },
  {
@@ -176,13 +176,13 @@ export default [
   urls:dpdx('taeniasis','hymenolepiasis','dipylidium','fascioliasis','schistosomiasis'),
   passos:[
    {nome:'Cuatro géneros',texto:'Para nombrar cuatro géneros de cestodos, usá Taenia, Echinococcus, Hymenolepis y Dipylidium. Diphyllobothrium es otra opción de la guía.',
-    pergunta:'Anotaste T. solium, T. saginata, Echinococcus granulosus e Hymenolepis nana. ¿Cuántos géneros distintos hay?',opcoes:['Dos','Tres','Cuatro'],correta:1,
-    porque:'Las dos primeras especies pertenecen a Taenia. Para llegar a cuatro géneros podés agregar Dipylidium.'},
+    pergunta:'Para citar cuatro géneros de cestodos anotaste T. solium, T. saginata, Echinococcus granulosus e Hymenolepis nana. ¿Qué cambio resuelve el error?',opcoes:['Sustituir Echinococcus por Dipylidium','Sustituir T. saginata por Dipylidium','Sustituir T. solium por Schistosoma'],correta:1,
+    porque:'Las dos tenias cuentan como un género. Dipylidium sí agrega otro cestodo. Schistosoma pertenece a los trematodos.'},
    {nome:'Fasciola',texto:'Fasciola hepatica es un trematodo con forma de hoja. La persona puede ingerir metacercarias adheridas a plantas acuáticas.',
-    pergunta:'¿Qué par sirve para responder una consigna de dos géneros de trematodos?',opcoes:['Fasciola y Dipylidium','Schistosoma y Taenia','Fasciola y Schistosoma'],correta:2,
-    porque:'Fasciola y Schistosoma son trematodos. Dipylidium y Taenia son cestodos que presentan proglótides en la fase adulta.'},
+    pergunta:'Un parásito se adquiere por plantas acuáticas y el otro por penetración cutánea en agua dulce. ¿Qué dos géneros de trematodos corresponden en ese orden?',opcoes:['Fasciola y Dipylidium','Schistosoma y Fasciola','Fasciola y Schistosoma'],correta:2,
+    porque:'Fasciola ingresa como metacercaria y Schistosoma como cercaria. Dipylidium es un cestodo.'},
    {nome:'Schistosoma',texto:'Schistosoma tiene machos y hembras separados. Las cercarias de cola bifurcada penetran la piel en contacto con agua dulce contaminada.',
-    pergunta:'¿Qué combinación de vía y forma distingue a Schistosoma de Fasciola?',opcoes:['Penetración cutánea de cercarias','Ingestión de metacercarias','Ingestión de cisticercos'],correta:0,
+    pergunta:'Un estudiante intercambió las formas infectantes de dos trematodos. ¿Qué asociación entre forma, entrada y género corrige su esquema?',opcoes:['Cercaria por piel en Schistosoma y metacercaria oral en Fasciola','Cercaria por piel en Fasciola y metacercaria oral en Schistosoma','Metacercaria por piel en Schistosoma y cercaria oral en Fasciola'],correta:0,
     porque:'La cercaria de Schistosoma penetra la piel. En Fasciola la infección humana suele ocurrir al ingerir metacercarias.'}
   ],desenho:grupos
  }

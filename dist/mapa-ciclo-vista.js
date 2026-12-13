@@ -123,6 +123,10 @@ export function dibujar(el,p,ancla,actual,conectando,ocultas){
  if(!w)return;
  const {puntos,h,lista}=ubicaciones(etapas.length,w,el.clientHeight);
  const indices=new Map(etapas.map((e,i)=>[e.id,i]));
+ const libres=new Map();
+ if(!ocultas&&!conectando){
+  for(const n of p.nodes)if(indices.has(n.parent))libres.set(n.parent,(libres.get(n.parent)||0)+1);
+ }
  const caminos=[],textos=[];
  for(const {de,a,texto} of enlaces){
   const i=indices.get(de),j=indices.get(a);
@@ -143,11 +147,13 @@ export function dibujar(el,p,ancla,actual,conectando,ocultas){
   const nombre=oculta?'¿Qué sigue?':esc(n.title);
   const marcas=oculta?'':(n.forgot?icon('flag'):'')+(faltan.has(n.id)?'<i>'+icon('doubt')+'</i>':'');
   const total=!oculta&&!conectando&&n.ciclo?.etapas.length;
+  const cantidad=(libres.get(n.id)||0)-(total||0);
+  const ramas=cantidad>0?'<span class="bc-cantidad-libre">'+icon('tree')+cantidad+(cantidad===1?' rama libre':' ramas libres')+'</span>':'';
   const rotulo=total?'Abrir subciclo de '+nombre+' · '+total+(total===1?' etapa':' etapas'):'';
   const acceso=total?`<button type="button" class="bc-atajo" data-bc="subciclo" data-id="${et.id}" style="${centro({x:pt.x-pt.ancho/2+29,y:pt.y+21})}" aria-label="${rotulo}" title="${rotulo}">${icon('cycle')}<span>${total}</span></button>`:'';
   return `<button class="bc-etapa ${oculta?'bc-oculta':total?'bc-con-sub':''}" style="${centro(pt)};width:${px(pt.ancho)};height:${px(pt.alto)}" data-etapa="${et.id}" aria-pressed="${actualizada}" title="${nombre}${detalle?' · '+detalle:''}" ${conectando&&actualizada?'disabled':''}>
    <span class="bc-nro">${i+1}</span><span class="bc-texto"><strong>${nombre}</strong>${detalle?'<span>'+detalle+'</span>':''}${tags?'<span class="bc-tags">'+tags+'</span>':''}</span>
-   ${marcas?'<span class="bc-marcas">'+marcas+'</span>':''}</button>${acceso}`;
+   ${marcas?'<span class="bc-marcas">'+marcas+'</span>':''}${ramas}</button>${acceso}`;
  }).join('');
  const f=personajes.get(p.personaje);
  const hayCruces=enlaces.some(({de,a})=>indices.get(a)!==(indices.get(de)+1)%etapas.length);

@@ -1,4 +1,4 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos} from './mapa-chat-ramas.js';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos} from './mapa-chat-ramas.js?v=dictado-1';
 
 // La respuesta se trata como texto. Solo un pedido explícito puede convertir su lista en títulos.
 export function titulosDeLista(texto) {

@@ -1,3 +1,4 @@
+import {practicarLaminas} from './mapa-laminas.js';
 import {entradas,cargarTema,temaPersonaje} from './mapa-curso-indice.js';
 import {sistemas} from './mapa-simular-datos.js';
 import {cursada} from './mapa-cursada.js';
@@ -44,6 +45,7 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
     </div>
     <div class="dg-bandas" role="group" aria-label="Ejes del tema"></div>
     <div class="dg-pistas" role="group" aria-label="Palabras de ejemplo"></div>
+    <button type="button" class="dg-laminas">Dibujar de memoria</button>
     <div class="dg-pie">
      <div class="dg-asunto"></div>
      <h3 class="dg-pregunta"></h3>
@@ -55,6 +57,8 @@ export function abrirPractica({contexto='',texto='',movimiento,expandir,repaso,c
    </section>
   </div>`;
  const $=q=>d.querySelector(q),campo=$('.dg-entrada input'),selector=$('select'),dibujo=$('.dg-dibujo');
+ const acceso=$('.dg-laminas');
+ if(acceso)acceso.onclick=()=>practicarLaminas(campo.value,selector.value);
  const cinta=$('.dg-mandos'),barra=$('input[type=range]'),play=cinta.firstElementChild;
  const canvas=$('canvas'),capa=$('.dg-generic'),ejemplos=$('.dg-pistas'),ejes=$('.dg-bandas');
  const jugar=$('.dg-jugar'),ver=$('.dg-ver');

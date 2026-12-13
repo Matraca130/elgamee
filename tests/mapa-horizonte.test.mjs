@@ -26,6 +26,33 @@ test('o disco tem sombra opaca, arco iluminado, duas temperaturas de luz e borda
  assert.ok(frio[2]>frio[0]&&frio[3]>150);
 });
 
+test('os reflexos seguem a lente, com sombra entre a faixa frontal e o arco inferior',()=>{
+ const w=416,h=273,rgba=new Uint8ClampedArray(w*h*4);
+ const orbitas=desenharHorizonte(rgba,w,h);
+ const brilho=(x,y)=>{
+  const i=4*(y*w+x);
+  return (rgba[i]+rgba[i+1]+rgba[i+2])*rgba[i+3]/(255*3);
+ };
+ assert.ok(brilho(208,42)>160&&brilho(208,63)<80);
+ assert.ok(brilho(208,153)>160&&brilho(208,180)<30);
+ assert.ok(brilho(208,201)>180&&brilho(208,216)>60);
+ assert.ok(orbitas.length>=2);
+ for(const {pontos} of orbitas){
+  for(let k=0;k<pontos.length;k+=2){
+   const x=pontos[k],y=pontos[k+1],prox=(k+2)%pontos.length;
+   // A costura é contínua e nenhuma órbita atravessa a sombra vazia.
+   assert.ok(Math.hypot(x-pontos[prox],y-pontos[prox+1])<12);
+   assert.ok(brilho(Math.round(207.5+x*.65),Math.round(136+y*.65))>25);
+  }
+ }
+});
+
+test('o movimento dos reflexos respeita a pausa, o arraste e a redução de movimento',()=>{
+ const css=readFileSync(new URL('../dist/mapa-horizonte.css',import.meta.url),'utf8');
+ assert.match(css,/animation:disco-fluxo [^}]+paused/);
+ assert.match(css,/prefers-reduced-motion:no-preference[^@]+fx-orbit.fx-active:not\(\.fx-hidden,\.dragging,\.fx-interacting,\.fx-dense\) \.disco-fio path\{\s*animation-play-state:running/);
+});
+
 test('uma única textura sobrevive às edições e chega no halo atual',t=>{
  let tarefa,pedidos=0;
  const ctx={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){this.desenhos=(this.desenhos||0)+1}};
@@ -33,7 +60,7 @@ test('uma única textura sobrevive às edições e chega no halo atual',t=>{
   return {tag,getContext:()=>ctx,filhos:[],classList:{add(k){this[k]=true}},
    setAttribute(k,v){this[k]=v},append(a){this.filhos.push(a)},prepend(a){this.filhos.unshift(a)}};
  }
- const mocks={document:{createElement:criar},Worker:class{
+ const mocks={document:{createElement:criar,createElementNS:(_,tag)=>({...criar(tag),style:{}})},Worker:class{
   constructor(url){assert.ok(url.pathname.endsWith('/mapa-disco.js'));tarefa=this}
   postMessage(tamanho){pedidos++;this.tamanho=tamanho}
   terminate(){this.fim=true}
@@ -50,9 +77,11 @@ test('uma única textura sobrevive às edições e chega no halo atual',t=>{
  assert.equal(b.filhos[0]['aria-hidden'],'true');
  const [w,h]=tarefa.tamanho;
  assert.deepEqual([w,h],[832,546]);
- tarefa.onmessage({data:new Uint8ClampedArray(w*h*4)});
+ tarefa.onmessage({data:{pixels:new Uint8ClampedArray(w*h*4),orbitas:[{r:1.5,pontos:[0,1,2,3]}]}});
  assert.ok(tarefa.fim&&b.filhos[0].classList.pronto);
  assert.equal(ctx.desenhos,1);
+ const arco=b.filhos[0].filhos[1].filhos[0].filhos[0];
+ assert.equal(arco.d,'M0 1 2 3Z');assert.equal(arco.pathLength,'100');
  assert.deepEqual(b.filhos[0].filhos.map(i=>i.tag),['canvas','i']);
 });
 

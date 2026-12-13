@@ -17,7 +17,7 @@ function moteado(){
  for(let j=0;j<2900;j++)ecos[j%3].rect(azar()*440-220,azar()*328,1+azar()*5,1+azar());
  return ecos;
 }
-export function hidatidosis(c,i,t,images,claveCaso=''){
+export function hidatidosis(c,i,t,images,claveCaso='',entrada){
  c.save();
  const marco=new Path2D();marco.rect(0,0,800,380);c.clip(marco);
  c.lineCap='round';c.lineJoin='round';c.textBaseline='middle';
@@ -257,7 +257,8 @@ export function hidatidosis(c,i,t,images,claveCaso=''){
    const x=515+62*f;
    forma('M515 257H'+x,null,oro,5);
    forma('M'+(x-12)+' 247L'+x+' 257L'+(x-12)+' 267',null,oro,5);
-   forma('M598 208V303',null,tinta,19);forma('M598 208V303',null,menta,10);
+   if(entrada)rotulo(entrada,588,200,oro);
+   forma('M598 226V303',null,tinta,19);forma('M598 226V303',null,menta,10);
    bola(598,257,14+10*tope,'#52263f',blanco,3);
    forma('M587 246L609 268M587 268L609 246',null,'#ffb59b',6);
    rotulo('Sin acceso',473,349);rotulo('Perro',712,349,oro);

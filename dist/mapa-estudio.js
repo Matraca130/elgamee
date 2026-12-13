@@ -1,5 +1,5 @@
 import {personajesEstudio} from './personajes-estudio.js';
-import {makeNode,page,rootOf} from './mapa-modelo.js';
+import {makeNode,page,rootOf} from './mapa-modelo.js?v=dictado-1';
 
 export const personajes = new Map(personajesEstudio.map(f=>[f.id,f]));
 const virus=['Morfología','Genoma y proteínas','Transmisión','Replicación','Patogenia','Clínica','Diagnóstico','Prevención'];
@@ -37,7 +37,7 @@ export function marcar(p,n){
 // Con el mismo avance, es mejor mostrar los apuntes que una ficha vacía.
 function anotaciones(p){
  return (p.explanation?.length||0)+(p.olvidos?.length||0)+(p.links?.length||0)+
-  (p.puntosLibres?.length||0)+
+  (p.puntosLibres?.length||0)+(p.explicaciones?.length||0)+
   (p.secuencias??[]).reduce((s,r)=>s+r.ids.length,0)+
   (p.memory||[]).reduce((s,m)=>s+1+m.text.length,0)+
   p.nodes.reduce((s,n)=>s+1+n.note.length+(n.image?1:0)+(n.forgot?1:0)+(n.pulse?1:0)+

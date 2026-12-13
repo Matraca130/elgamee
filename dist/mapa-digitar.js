@@ -1,7 +1,7 @@
 import {entradas} from './mapa-curso-indice.js';
 import {crearTrazo} from './mapa-digitar-arte.js';
 import {interpretarEscritura} from './mapa-digitar-claves.js';
-import {posicionTrazo} from './mapa-digitar-posicion.js';
+import {posicionTrazo,posicionLamina} from './mapa-digitar-posicion.js?v=laminas-1';
 import {projetarPalavra} from './mapa-termos-lateral.js?v=puntos-1';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 import {abrirPractica} from './mapa-digitar-practica.js';
@@ -48,7 +48,7 @@ export function ilustrarPista(el,t,animar){
  return trazo.destruir;
 }
 
-export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vista,expandir,repaso}){
+export function escrituraMapa({laminas,board,indice,canto,consultar,contexto,pausar,vista,expandir,repaso}){
  const reducido=matchMedia('(prefers-reduced-motion: reduce)');
  const movimiento=()=>board.classList.contains('fx-active')&&!reducido.matches;
  let activo=true;
@@ -58,18 +58,18 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
  b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-keyshortcuts','Alt+Enter');
  b.innerHTML='<canvas aria-hidden="true"></canvas><span class="dg-signo" hidden></span><i aria-hidden="true">↗</i>';
  const lienzo=b.querySelector('canvas'),signo=b.querySelector('.dg-signo');
- let campo,trazo,ultima,tema,anterior,frame=0,demo,escribiendo=false,modal=null;
+ let campo,trazo,ultima,tema,anterior,frame=0,demo,escribiendo=false,modal=null,esperando=false;
  const tamano=new ResizeObserver(medir);
  function terminar(el=campo){
   if(el!==campo)return;
   if(frame)cancelAnimationFrame(frame);
-  frame=0;clearTimeout(demo);tamano.disconnect();
+  frame=0;clearTimeout(demo);esperando=false;tamano.disconnect();
   trazo?.destruir();trazo=campo=anterior=ultima=tema=null;b.hidden=true;b.remove();
-  signo.replaceChildren();signo.hidden=true;lienzo.hidden=false;
+  delete b.dataset.lamina;signo.replaceChildren();signo.hidden=true;lienzo.hidden=false;
  }
  function ubicar(){
   frame=0;
-  if(!campo||modal)return;
+  if(!campo||modal||esperando)return;
   if(!campo.isConnected||campo.hidden||!campo.getClientRects().length){terminar();return}
   const vv=window.visualViewport,left=vv?.offsetLeft||0,top=vv?.offsetTop||0;
   const limites={left:left+5,top:top+5,right:left+(vv?.width||innerWidth)-5,bottom:top+(vv?.height||innerHeight)-5};
@@ -84,20 +84,23 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
   const f=campo.getBoundingClientRect(),barras=obstaculosEditor(campo,b);
   const panel=campo.closest('#recall');
   if(panel)cajas.push(panel.getBoundingClientRect());
-  const p=posicionTrazo({campo:f,limites,obstaculos:[...barras,...cajas],anterior})||
-   posicionTrazo({campo:f,limites,obstaculos:barras,anterior});
+  const obstaculos=[...barras,...cajas];
+  const p=tema?.lamina?posicionLamina({campo:f,limites,obstaculos,anterior,
+   ...(!dialog&&campo.id==='map-title-editor'?{...vista(),origen:board.getBoundingClientRect()}:{} )}):
+   posicionTrazo({campo:f,limites,obstaculos,anterior})||posicionTrazo({campo:f,limites,obstaculos:barras,anterior});
   if(!p){b.hidden=true;return}
-  const {x,y,tam}=p;
+  const {x,y,tam}=p;b.dataset.tam=tam<42?'icono':'normal';b.dataset.lado=p.lado;
   b.style.setProperty('--dg-size',tam+'px');b.style.left=x+'px';b.style.top=y+'px';
   b.hidden=false;anterior=p;
  }
  function medir(){if(campo&&!frame&&!modal)frame=requestAnimationFrame(ubicar)}
  function digitar(el){
-  if(!activo||!indice.ativo()||!el?.matches?.(editores)||modal||escribiendo)return;
+  if(!activo||!indice.ativo()||el?.closest?.('#lm-panel')||!el?.matches?.(editores)||modal||escribiendo)return;
   if(el.hasAttribute('data-titulo-libre'))return terminar();
   const texto=fragmentoActivo(el);
   if(!texto.trim())return terminar();
-  const t=consultar({title:texto.trim()});
+  const pista=consultar({title:texto.trim()});
+  const t=laminas?.alEscribir(pista,el,texto)??pista;
   if(t&&indice.oculto(t.id))return terminar();
   if(campo!==el){
    terminar();canto.limpar();
@@ -111,11 +114,29 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
   if(ultima===texto&&b.dataset.animar===String(mover))return;
   ultima=texto;tema=t;
   b.dataset.animar=String(mover);
-  const elegir=t?.elegirTema||(!t?.hallazgo&&!t?.aula&&interpretarEscritura(texto,contexto()).temas.length>0);
-  b.dataset.encontrado=elegir?'temas':t?.hallazgo?'caso':t?.aula?'aula':'libre';
-  const etiqueta=elegir?'Elegir tema de la pista':t?.hallazgo?'Simular · '+t.nome:t?.aula?'Explorar · '+t.nome:'Probar otra palabra';
-  b.title=etiqueta+' · Alt + Enter';b.setAttribute('aria-label',etiqueta);
-  clearTimeout(demo);signo.hidden=true;lienzo.hidden=false;
+  const elegir=!t?.lamina&&(t?.elegirTema||(!t?.hallazgo&&!t?.aula&&interpretarEscritura(texto,contexto()).temas.length>0));
+  b.dataset.encontrado=elegir?'temas':t?.lamina?'lamina':t?.hallazgo?'caso':t?.aula?'aula':'libre';
+  const etiqueta=elegir?'Elegir tema de la pista':t?.lamina?'Dibujar de memoria · '+t.lamina.titulo:t?.hallazgo?'Simular · '+t.nome:t?.aula?'Explorar · '+t.nome:'Probar otra palabra';
+  const alternativa=t?.lamina&&(t.hallazgo?'Simular':t.aula?'Explorar':'');
+  b.title=etiqueta+' · Alt + Enter'+(alternativa?' · '+alternativa+' con Mayús + clic o Alt + Mayús + Enter':'');
+  b.setAttribute('aria-keyshortcuts',alternativa?'Alt+Enter Alt+Shift+Enter':'Alt+Enter');
+  b.setAttribute('aria-label',etiqueta+(alternativa?' · '+alternativa+' con Alt + Mayús + Enter':''));
+  clearTimeout(demo);esperando=false;signo.hidden=true;lienzo.hidden=false;
+  if(t?.lamina){
+   // El dibujo no se reproduce por escribir. La misma miniatura del editor
+   // queda disponible para clic o Alt+Enter mientras el alumno sigue escribiendo.
+   const id=t.lamina.opciones[0].id;
+   // Esperar una pausa sin hacer parpadear una pista que ya estaba visible.
+   if(b.dataset.lamina!==id||b.hidden){
+    esperando=true;b.hidden=true;
+    demo=setTimeout(()=>{esperando=false;medir()},/\s$/.test(texto)?0:380);
+   }
+   lienzo.hidden=true;signo.hidden=false;
+   if(b.dataset.lamina!==id)signo.innerHTML=t.lamina.imagen;
+   b.dataset.lamina=id;
+   return;
+  }
+  delete b.dataset.lamina;
   trazo.escribir(texto,t?.hallazgo,mover);
   if(t&&!t.hallazgo&&t.tipo!=='livre'){
    demo=setTimeout(()=>{
@@ -147,21 +168,38 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
  function practicar(id,texto=''){
   return abrir(()=>abrirPractica({contexto:id??contexto(),texto,movimiento,expandir,repaso,consultar}));
  }
- function ejecutar(){
+ function opcionesDelTermino(t){
+  const h=t?.hallazgo;
+  return {
+   alSimular:h?()=>abrir(()=>repaso(h.tema,h)):undefined,
+   alExplorar:t?.aula?()=>abrir(()=>expandir(t)):undefined
+  };
+ }
+ function ejecutar(secundaria=false){
   if(!campo||modal)return;
+  if(tema?.lamina&&!(secundaria&&(tema.hallazgo||tema.aula)))return abrir(()=>laminas.resolver(tema.lamina,campo,opcionesDelTermino(tema)));
   const h=tema?.hallazgo;
   if(h)return abrir(()=>repaso(h.tema,h));
   if(tema?.aula&&b.dataset.encontrado!=='temas')return abrir(()=>expandir(tema));
   return practicar(contexto(),ultima);
  }
  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};
- b.onclick=e=>{e.stopPropagation();ejecutar()};
+ b.onclick=e=>{e.stopPropagation();ejecutar(e.shiftKey)};
  document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||!e.altKey||e.isComposing||escribiendo||e.target!==campo||modal)return;
-  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)ejecutar();
+  e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)ejecutar(e.shiftKey);
  },true);
  document.addEventListener('input',e=>{if(!e.isComposing)digitar(e.target)},true);
- document.addEventListener('compositionstart',e=>{if(e.target.matches?.(editores))escribiendo=true},true);
+ document.addEventListener('selectionchange',()=>{
+  if(campo&&document.activeElement===campo&&!modal&&!escribiendo&&fragmentoActivo(campo)!==ultima)digitar(campo);
+ });
+ document.addEventListener('compositionstart',e=>{
+  if(!e.target.matches?.(editores))return;
+  escribiendo=true;
+  if(e.target===campo&&tema?.lamina){
+   clearTimeout(demo);esperando=true;b.hidden=true;ultima=null;
+  }
+ },true);
  document.addEventListener('compositionend',e=>{escribiendo=false;digitar(e.target)},true);
  document.addEventListener('focusout',e=>{
   if(e.target!==campo||modal||e.relatedTarget===b||e.relatedTarget?.closest?.('#teclas-nodo'))return;
@@ -175,6 +213,6 @@ export function escrituraMapa({board,indice,canto,consultar,contexto,pausar,vist
  const ajustar=()=>{if(campo)digitar(campo)};
  reducido.addEventListener('change',ajustar);
  new MutationObserver(ajustar).observe(board,{attributes:true,attributeFilter:['class']});
- return {digitar,terminar,practicar,medir,abrir,visible:()=>!!campo,activo:()=>activo,
+ return {digitar,terminar,practicar,medir,abrir,opcionesDelTermino,visible:()=>!!campo,activo:()=>activo,
   habilitar(v){activo=v;if(!v)terminar();try{localStorage.setItem('atlas-trazos-v1',v?'1':'0');return true}catch{return false}}};
 }

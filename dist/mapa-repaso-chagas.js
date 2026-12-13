@@ -5,7 +5,7 @@ const rampa=(t,desde,hasta)=>{
  const f=Math.min(1,Math.max(0,(t-desde)/(hasta-desde)));
  return f*f*(3-2*f);
 };
-export function chagas(c,i,t,images,clave=''){
+export function chagas(c,i,t,images,clave='',entrada){
  // La animación es función de t, incluso cuando se recorre hacia atrás.
  // Las señales avanzan una sola vez y se asientan antes del cuadro final.
  const paso=(desde,hasta)=>rampa(t,desde,hasta);
@@ -108,7 +108,8 @@ export function chagas(c,i,t,images,clave=''){
   });
   rotulo('Tripomastigota',155,309,agua,25);
   rotulo('metacíclico',155,342,blanco,25);
-  rotulo(ojo?'Conjuntiva':sana?'Piel intacta':'Rascado',552,36,oro,30);
+  rotulo(entrada||(ojo?'Conjuntiva':sana?'Piel intacta':'Rascado'),552,36,oro,30);
+  if(entrada&&(ojo||sana))rotulo(ojo?'Conjuntiva':'Piel intacta',552,76,blanco,24);
   if(ojo){
    forma('M355 212Q555 59 750 212Q552 353 355 212Z',grad(133,150,'#dbe7fb','#fff9e3','#fa9f93'),'#ef958e',9);
    oval(580,209,66,66,grad(143,132,'#245571','#57d5c4'),tinta,4);

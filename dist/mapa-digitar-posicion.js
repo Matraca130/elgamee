@@ -3,10 +3,10 @@ const limitar=(x,min,max)=>Math.max(min,Math.min(x,max));
 const caja=r=>r&&r.left<r.right&&r.top<r.bottom&&
  [r.left,r.right,r.top,r.bottom].every(Number.isFinite);
 
-export function posicionTrazo({campo,limites,obstaculos=[],anterior}){
+export function posicionTrazo({campo,limites,obstaculos=[],anterior,medida,compacto=false}){
  if(!caja(campo)||!caja(limites))return null;
  const {left,top,right,bottom}=limites;
- const tam=right-left<=640||bottom-top<=400?58:76;
+ const tam=medida??(compacto?34:right-left<=640||bottom-top<=400?58:76);
  if(right-left<tam||bottom-top<tam)return null;
  const l=Math.max(left,campo.left),r=Math.min(right,campo.right);
  const a=Math.max(top,campo.top),b=Math.min(bottom,campo.bottom);
@@ -75,4 +75,20 @@ export function posicionTrazo({campo,limites,obstaculos=[],anterior}){
   if(mejor)return mejor;
  }
  return null;
+}
+
+// Al escribir y después de confirmar se reserva el mismo espacio local.
+// Las cajas de los trazos provienen del recorrido ya calculado por el mapa.
+export function posicionLamina({campo,limites,obstaculos=[],anterior,graph,view,origen={left:0,top:0}}){
+ if(!caja(campo))return null;
+ const cerca={left:Math.max(limites.left,campo.left-124),right:Math.min(limites.right,campo.right+124),
+  top:Math.max(limites.top,campo.top-124),bottom:Math.min(limites.bottom,campo.bottom+124)};
+ const libres=obstaculos.slice();
+ const x=origen.left+(view?.x||0),y=origen.top+(view?.y||0),z=view?.z||1;
+ graph?.rutas?.reservarTrazos?.({l:(cerca.left-x-5)/z,r:(cerca.right-x+5)/z,t:(cerca.top-y-5)/z,b:(cerca.bottom-y+5)/z},
+  (a,b)=>libres.push({left:x+Math.min(a.x,b.x)*z-4,right:x+Math.max(a.x,b.x)*z+4,
+   top:y+Math.min(a.y,b.y)*z-4,bottom:y+Math.max(a.y,b.y)*z+4}));
+ const datos={campo,limites:cerca,obstaculos:libres,anterior};
+ return posicionTrazo({...datos,medida:limites.right-limites.left<640?62:74})||
+  posicionTrazo({...datos,compacto:true})||posicionTrazo({campo,limites,obstaculos:libres,anterior,compacto:true});
 }

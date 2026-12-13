@@ -20,7 +20,11 @@ O campo opcional `secuencias` de cada página guarda uma lista de percursos. Cad
 
 ## Escrita de etapas do ciclo
 
-Em uma etapa da coluna, **+ Etapa** insere o próximo passo e o **+** simples abre um detalhe. No título do ciclo, **+ Etapa** acrescenta ao final. As palavras adicionadas em lote com destino explícito no título também seguem a sequência.
+No título de um ciclo ou em uma etapa, use **+ Rama** para abrir um ramo livre e **+ Etapa** para continuar a sequência. No título, a etapa vai para o fim. No meio da coluna ela entra logo depois da etapa selecionada. Um ramo livre pertence ao ponto em que foi criado, mesmo se houver um subciclo. Ele aparece sem numeração, com uma linha simples. **Enter** abre outro ramo no mesmo ponto, **Tab** abre um filho e **Esc** descarta apenas o texto em edição.
+
+Na barra **Secuencia**, **+ Rama libre** cria um ramo no último passo confirmado. A opção **+ Paso** retoma o percurso. O ramo fica fora da sequência até que você o inclua explicitamente.
+
+As palavras adicionadas em lote com destino explícito no título também seguem a sequência.
 
 O texto de uma etapa em andamento tem uma cópia temporária por aba em `sessionStorage`. O editor de ciclos conserva também o ponto de inserção do texto ainda não enviado. Quando o navegador permite, a aba recupera o rascunho depois de uma interrupção. O livro recebe cada etapa confirmada e mantém o histórico por palavra. **Esc** no campo do mapa cancela a palavra atual.
 

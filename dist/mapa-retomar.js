@@ -1,4 +1,4 @@
-import {indiceFichas} from './mapa-estudio.js?v=versoes-1';
+import {indiceFichas} from './mapa-estudio.js?v=dictado-1';
 // Uma aba em segundo plano também pode gravar o livro. A última escolha
 // explícita tem uma chave independente, sem copiar notas ou títulos.
 const chave='atlas-viral-mapa-ultima-ficha-v1';

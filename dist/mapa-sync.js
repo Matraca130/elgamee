@@ -1,7 +1,7 @@
-import {chaveTrecho,readBook,readRoute,remapCiclo,nivelRepaso} from './mapa-modelo.js?v=niveles-1';
-import {alinharNovas,semPosicao} from './mapa-unificar.js?v=niveles-1';
+import {chaveTrecho,readBook,readRoute,remapCiclo,nivelRepaso} from './mapa-modelo.js?v=dictado-1';
+import {alinharNovas,semPosicao} from './mapa-unificar.js?v=dictado-1';
 import {paresValidos} from './mapa-pares.js';
-import {fichaNueva,personajes} from './mapa-estudio.js?v=puntos-1';
+import {fichaNueva,personajes} from './mapa-estudio.js?v=dictado-1';
 import {LIMITE as maxPuntos} from './mapa-puntos-libres-modelo.js';
 
 // Uma revisão por conta; conflitos preservam as duas páginas em vez de sobrescrever.
@@ -18,10 +18,10 @@ const chaveOlvido=({topic,text})=>fingerprint([topic,chaveTrecho(text)]);
 const etapaId=e=>e.id,parId=e=>e.de+'>'+e.a;
 const assinaturas=(rows,id)=>rows.map(row=>[id(row),fingerprint(row)]);
 const chaveElo=({a,b})=>a+':'+b;
-const hashNo=({id,completo,dx,dy,route,ciclo,textSize,pulseSize,...node})=>fingerprint(node);
+const hashNo=({id,completo,dx,dy,route,ciclo,textSize,pulseSize,laminas,...node})=>fingerprint(node);
 const hashPunto=p=>p?fingerprint([p.palabra,p.significado]):null;
 // A rota é uma opção visual. A identidade do elo continua sendo o par de nós.
-function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[],secuencias=[],puntosLibres,...mapa}){
+function partes({nodes,study,explanation,explicaciones,memory,memorySplit,memoryDual,olvidos=[],secuencias=[],puntosLibres,...mapa}){
  const rotas={};
  if(mapa.links)mapa.links=mapa.links.map(({route,...link})=>{
   if(route)rotas[chaveElo(link)]=route;
@@ -32,6 +32,7 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
   memoria:fingerprint([memory,memorySplit,memoryDual]),
   olvidos:olvidos.map(chaveOlvido),
   secuencias:assinaturas(secuencias,etapaId),
+  explicaciones:explicaciones&&assinaturas(explicaciones,etapaId),
   puntosLibres:puntosLibres?.map(p=>[p.id,hashPunto(p),p.x??null,p.y??null]),
   rotas,
   nodes:nodes.map(node=>{
@@ -42,6 +43,7 @@ function partes({nodes,study,explanation,memory,memorySplit,memoryDual,olvidos=[
    // Preservar os índices de rota e ciclo nos metadados anteriores.
    if(textSize)info[7]=textSize;
    if(node.pulseSize)info[8]=node.pulseSize;
+   if(node.laminas)info[9]=assinaturas(node.laminas,etapaId);
    return info;
   })
  };
@@ -125,14 +127,11 @@ function combinarCiclo(base,local,remote,renomeados){
  if(enlaces.some(e=>!ids.has(e.de)||!ids.has(e.a)))return;
  return {etapas,enlaces};
 }
-// Cada caminho é independente. A ordem dos passos de um mesmo caminho
-// é indivisível, inclusive quando uma das abas o apagou.
-function combinarSequencias(base=[],local=[],remote=[],renomeados){
+// Cada secuencia o explicación se edita como una unidad. Se conserva el orden
+// guardado y se agregan al final las altas locales que aún no llegaron.
+function combinarPorId(base=[],local=[],remote=[],preparar){
  const antes=new Map(base),esq=new Map(),dir=new Map(remote.map(s=>[s.id,s]));
- for(const s of local){
-  const ids=renomeados.size?s.ids.map(id=>renomeados.get(id)??id):s.ids;
-  esq.set(s.id,ids===s.ids?s:{...s,ids});
- }
+ for(const s of local)esq.set(s.id,preparar(s));
  const resultado=[];
  for(const id of new Set([...dir.keys(),...esq.keys()])){
   const a=esq.get(id),b=dir.get(id);
@@ -167,8 +166,9 @@ function acrescentar(base,local,remote,renomeados){
  const usados=new Set(local.nodes.slice(n).map(node=>node.id));
  const marcados=new Set([...(local.olvidos||[]),...(remote.olvidos||[])].map(item=>item.topic));
  // A escolha do pai também determina a qual ramo pertence uma marca.
- for(const {nodes,secuencias=[]} of [local,remote]){
+ for(const {nodes,secuencias=[],explicaciones=[]} of [local,remote]){
   for(const s of secuencias)for(const id of s.ids)marcados.add(id);
+  for(const e of explicaciones)if(e.nodo)marcados.add(e.nodo);
   for(const n of nodes){
    if(n.ciclo)for(const etapa of n.ciclo.etapas)marcados.add(etapa.id);
    if(n.correccionId)marcados.add(n.correccionId);
@@ -204,7 +204,7 @@ function acrescentar(base,local,remote,renomeados){
 function migrarNo(old,a,b){
  for(const n of [a,b]){
   if(!n)continue;
-  const {id,completo,route,ciclo,textSize,pulseSize,...conteudo}=n;
+  const {id,completo,route,ciclo,textSize,pulseSize,laminas,...conteudo}=n;
   for(const pos of [n,n===a?b:a]){
    if(!pos)continue;
    const {dx,dy}=pos;
@@ -258,7 +258,7 @@ function conciliar(base,local,remote){
  const renomeados=new Map();
  const estrutura=ordem?pages[ordem].nodes:acrescentar(base,local,remote,renomeados);
  if(!estrutura)return;
- const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route,ciclo,textSize,pulseSize])=>[id,{hash,feito,dx,dy,route,ciclo:ciclo??undefined,textSize:textSize??undefined,pulseSize}]));
+ const index=p=>new Map(p.nodes.map(([id,hash,feito,dx,dy,route,ciclo,textSize,pulseSize,laminas])=>[id,{hash,feito,dx,dy,route,ciclo:ciclo??undefined,textSize:textSize??undefined,pulseSize:pulseSize??undefined,laminas}]));
  const anterior=index(base),esq=index(l),dir=index(r);
  const nodesById=p=>new Map(p.nodes.map(n=>[n.id,n]));
  const a=nodesById(local),b=nodesById(remote),nodes=[];
@@ -270,7 +270,7 @@ function conciliar(base,local,remote){
   if(!left||!right){
    const outro=left||right;
    if(outro&&(old.hash!==outro.hash||old.feito!==outro.feito||
-      JSON.stringify(old.ciclo)!==JSON.stringify(outro.ciclo)))return;
+      JSON.stringify(old.ciclo)!==JSON.stringify(outro.ciclo)||JSON.stringify(old.laminas)!==JSON.stringify(outro.laminas)))return;
   }
  }
  for(const n of estrutura){
@@ -280,6 +280,21 @@ function conciliar(base,local,remote){
   const item=body?(body==='local'?a:b).get(id):combinarRamo(old?.hash,a.get(id),b.get(id));
   if(!item||!done)return;
   const merged=combinarRota(item,old?.route,left.route,right.route);
+  if(old?.laminas||left.laminas||right.laminas){
+   // Las láminas no tienen un orden de estudio obligatorio. Integrar dos
+   // altas distintas sin hacer otra copia de la ficha, ni perder una nota.
+   const antes=new Map(old?.laminas),izquierda=new Map((a.get(id).laminas||[]).map(x=>[x.id,x]));
+   const derecha=new Map((b.get(id).laminas||[]).map(x=>[x.id,x])),lista=[];
+   for(const k of new Set([...derecha.keys(),...izquierda.keys()])){
+    const i=izquierda.get(k),d=derecha.get(k);
+    const lado=origem(antes.get(k)??null,fingerprint(i),fingerprint(d));
+    if(!lado)return;
+    const ficha=lado==='local'?i:d;
+    if(ficha)lista.push(ficha);
+   }
+   if(lista.length)merged.laminas=lista;
+   else delete merged.laminas;
+  }
   if(old?.ciclo||left.ciclo||right.ciclo){
    const ciclo=combinarCiclo(old?.ciclo,a.get(id).ciclo,b.get(id).ciclo,renomeados);
    if(!ciclo)return;
@@ -329,10 +344,20 @@ function conciliar(base,local,remote){
  if(olvidos.some(item=>!seen.has(item.topic)))return;
  if(olvidos.length)result.olvidos=olvidos;
  else delete result.olvidos;
- const secuencias=combinarSequencias(base.secuencias,local.secuencias,remote.secuencias,renomeados);
+ const secuencias=combinarPorId(base.secuencias,local.secuencias,remote.secuencias,
+  s=>renomeados.size?{...s,ids:s.ids.map(id=>renomeados.get(id)??id)}:s);
  if(!secuencias||secuencias.some(s=>s.ids.some(id=>!seen.has(id))))return;
  if(secuencias.length)result.secuencias=secuencias;
  else delete result.secuencias;
+ const explicaciones=combinarPorId(base.explicaciones,local.explicaciones,remote.explicaciones,
+  e=>renomeados.has(e.nodo)?{...e,nodo:renomeados.get(e.nodo)}:e);
+ if(!explicaciones)return;
+ if(explicaciones.length){
+  // Si la palabra desapareció o recibió dos explicaciones, conservar ambas fichas.
+  const libres=new Set(seen.keys());
+  if(explicaciones.some(e=>e.nodo&&!libres.delete(e.nodo)))return;
+  result.explicaciones=explicaciones;
+ }else delete result.explicaciones;
  const puntos=combinarPuntos(base.puntosLibres,local.puntosLibres,remote.puntosLibres);
  if(!puntos)return;
  if(puntos.length)result.puntosLibres=puntos;

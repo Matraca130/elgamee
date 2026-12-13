@@ -2,6 +2,8 @@
 
 O buraco negro marca a ideia central. A imagem do parasita ou a foto escolhida ocupa o núcleo do disco. O anel de luz contorna a imagem e deixa livres o nome e o botão de simulado. Um mapa livre sem imagem mostra apenas o disco. O céu é sorteado ao entrar em outra página ou recarregar o mapa. Ele muda também ao voltar a uma página anterior. A disposição é temporária e independe do texto e dos dados pessoais. Arrastar, reorganizar e ampliar o mapa mantém as galáxias no mesmo lugar e com o mesmo tamanho no fundo. O zoom ajusta apenas a luz do céu. O céu ocupa uma camada atrás dos avisos do cronômetro, das setas e da escrita.
 
+A luz do disco forma um arco acima da sombra e um reflexo mais fraco abaixo dela. O gás da frente passa diante da borda inferior do personagem. Um worker calcula a lente e as cinco órbitas de luz uma vez por abertura do mapa. Os reflexos internos se movem mais rápido. A pausa, o arraste, o modo de movimento reduzido e os mapas densos mantêm o desenho estável. Sem suporte ao worker, um anel em CSS preserva o contraste do centro.
+
 Em **Atalhos e opções do mapa → Efeitos → Tamanho das galáxias**, escolha de 80% a 150%. O navegador guarda a preferência. O buraco negro conserva seu diâmetro enquanto você escreve. O fundo em **Escuro** tem menos luz e os controles de luminosidade seguem disponíveis.
 
 ## Um céu por abertura

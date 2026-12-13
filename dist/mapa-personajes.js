@@ -1,13 +1,15 @@
+import {abrirPreguntas,botonPreguntas,grupoPreguntas} from './mapa-preguntas.js';
+import {abrirParcial} from './mapa-parcial.js';
 import {entradas,temaPersonaje} from './mapa-curso-indice.js';
-import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=recorrido-1';
+import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=preguntas-1';
 import {indiceDeMapas,gruposDelIndice,formaSolicitada,palabrasDeBusqueda} from './mapa-seletor.js?v=parasitos-1';
 import {portadaMapas} from './mapa-seletor-vista.js?v=parasitos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';
 import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js?v=cursada-1';
 import {agrupaciones} from './mapa-agrupaciones-panel.js';
-import {planDeEstudio} from './mapa-cursada.js?v=niveles-1';
+import {planDeEstudio} from './mapa-cursada.js?v=dictado-1';
 import {icon} from './mapa-icones.js';
-import {personajes,listar,progreso} from './mapa-estudio.js';
+import {personajes,listar,progreso} from './mapa-estudio.js?v=dictado-1';
 
 const niveles=[
  {numero:1,filtro:'inicial',nombre:'Comprensión inicial',corto:'Inicial',ayuda:'Entendí la idea principal.'},
@@ -147,11 +149,11 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
   total(completos,cantidad,'fichas completas');
   grid.innerHTML=resultados.map(({f,estado,hechos,total})=>{
    const status=estado==='completo'?icon('check')+'Completado':estado==='curso'?'En curso · '+hechos+'/'+total:'Sin empezar';
-   return `<button class="ce-ficha ${estado}" type="button" data-ficha="${f.id}">
+   return `<article class="ce-nombre"><button class="ce-ficha ${estado}" type="button" data-ficha="${f.id}">
      <img alt="" loading="lazy" width="108" height="108" src="./${f.imagen}">
      <strong>${f.nombre}</strong><span>${f.forma}</span>
      <small>${status}</small>
-    </button>`;
+    </button>${botonPreguntas(f.id)}</article>`;
   }).join('');
  }
  function consigna(p){
@@ -174,6 +176,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
       ${icon('check')}${x.nombre}${!x.enClase&&!x.sabe?'<small>Extra</small>':''}
      </button>`).join('')}</div>${otras}`:''}
     ${p.nota&&(p.activa||p.opcional)?`<p class="ce-nota">${p.nota}</p>`:''}
+    <button class="pq-abrir" type="button" data-grupo-pregunta="${p.id}">${icon('pen')}Responder</button>
     <footer><span>${fuente}</span>${p.activa?toggle:''}</footer>
    </article>`;
  }
@@ -237,6 +240,19 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    });
    resumen.innerHTML=(!estado.value?accesosParciales(input.value,grupo):'')+'<p class="ce-ayuda">Marcá cada nombre que recordás. Las opciones en ámbar completan lo que falta fuera de la cursada.</p>';
    grid.innerHTML=lista.map(consigna).join('');
+  }
+  if((modo==='parcial'||simular&&!bloque)&&!input.value.trim()&&!estado.value&&!grupo){
+   const b=document.createElement('button');
+   b.type='button';b.className='pa-abrir';b.setAttribute('aria-haspopup','dialog');
+   b.innerHTML=icon('pen')+'Simulacro de parcial · 5 preguntas';
+   b.onclick=abrirParcial;resumen.prepend(b);
+  }
+  if(modo==='parcial'||simular&&!bloque){
+   const acceso=document.createElement('button');
+   acceso.type='button';acceso.className='pq-abrir pq-banco';acceso.setAttribute('aria-haspopup','dialog');
+   acceso.innerHTML=icon('book')+(input.value.trim()?'Buscar en las preguntas':'Preguntas por tema');
+   acceso.onclick=()=>abrirPreguntas('',input.value);
+   resumen.prepend(acceso);
   }
  }
  function dibujar(conservar=false){
@@ -315,6 +331,8 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
  };
  scroller.onclick=e=>{
   const btn=e.target.closest('button');if(!btn)return;
+  if(btn.dataset.preguntas){abrirPreguntas(btn.dataset.preguntas);return}
+  if(btn.dataset.grupoPregunta){grupoPreguntas(btn.dataset.grupoPregunta);return}
   if(btn.dataset.repaso){abrirRepaso(btn.dataset.repaso);return}
   const {marca,ver,ficha,practicar,mapa}=btn.dataset;
   if(mapa){const desde=regreso();dialog.close();abrirMapa(mapa,desde);return}
@@ -386,7 +404,7 @@ export function tarjetaDeClase(x,texto=''){
    <img alt="" loading="lazy" width="98" height="98" src="./${f.imagen}">
    <strong>${x.nombre}</strong><span>${detalle}</span>
   </button>
-  ${botonRepaso({personaje:f.id})}
+  ${botonRepaso({personaje:f.id})}${botonPreguntas(f.id)}
   <div class="ce-niveles" role="group" aria-label="Nivel de estudio de ${x.nombre}">
    ${niveles.map(n=>{
     const activo=x.nivel===n.numero;
@@ -402,8 +420,8 @@ export function tarjetaSimular(x,texto=''){
  const tema=temaPersonaje(f.id);
  const item=entradas.get(tema);
  const pista=item.destacado?.[3]||x.detalle;
- return `<button type="button" class="ce-ficha ce-caso" data-repaso="${tema}" aria-label="Simular ${x.nombre}">
+ return `<article class="ce-nombre"><button type="button" class="ce-ficha ce-caso" data-repaso="${tema}" aria-label="Simular ${x.nombre}">
   <img alt="" loading="lazy" width="112" height="112" src="./${f.imagen}">
   <strong>${x.nombre}</strong><span>${pista}</span><small>${icon('play')}Simular</small>
- </button>`;
+ </button>${botonPreguntas(tema)}</article>`;
 }

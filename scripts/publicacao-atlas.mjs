@@ -1,3 +1,4 @@
+import {prepararIndice} from './mapa-sin-red.mjs';
 import {readFile} from 'node:fs/promises';
 import {extname,join} from 'node:path';
 import {arquivosPublicos} from './arquivos-publicos.mjs';
@@ -16,6 +17,7 @@ export async function gerarPublicacao(dist){
   const buffer=await readFile(join(dist,file));
   assets['/'+file]={type:types[extname(file)],base64:buffer.toString('base64')};
  }
+ prepararIndice(assets);
  const plan=await paquetePlan(assets);
  const html=assets['/mapa-mental.html'];
  const codigo=plan.versao.sha256.slice(0,12);

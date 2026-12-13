@@ -158,17 +158,17 @@ export default [
   id:'influenza',titulo:'Influenza A, B y C',tipos:['viral'],
   termos:['influenza','gripe','influenza a','influenza b','influenza c','orthomyxoviridae','h1n1','h3n2','hemaglutinina','neuraminidasa','neuraminidase'],
   fichas:['influenza-a','influenza-b','influenza-c'],prova:[],fonte:resp,
-  urls:[cdc+'flu/es/about/tipos-virus-influenza.html','https://ictv.global/report_9th/RNAneg/Orthomyxoviridae'],
+  urls:[cdc+'flu/es/about/tipos-virus-influenza.html',cdc+'flu/php/viruses/change.html','https://ictv.global/report_9th/RNAneg/Orthomyxoviridae'],
   desenho:influenza,passos:[
    paso('Tipo A','Influenza A tiene ARN monocatenario de polaridad negativa. Sus ocho segmentos se representan en dos filas.',
-    'En A(H3N2), ¿qué indica H3?',['Tres segmentos','Un subtipo de hemaglutinina','Una línea de influenza B'],1,
-    'H designa la hemaglutinina y N la neuraminidasa. Los números identifican subtipos de esas proteínas.'),
+    'En la vigilancia de influenza A aparece de golpe una hemaglutinina de un subtipo nuevo para la población. ¿Qué proceso y qué consecuencia son posibles?',['Deriva antigénica con un nuevo linaje B','Salto antigénico con potencial pandémico','Salto antigénico que garantiza una pandemia'],1,
+    'El cambio brusco de subtipo en A es un salto o shift. El riesgo de pandemia depende también de la transmisión sostenida entre personas.'),
    paso('Tipo B','Influenza B comparte con A los ocho segmentos y la circulación estacional. En B se distinguen linajes.',
-    '¿Qué tipos causan las epidemias estacionales de gripe?',['A y C','B y C','A y B'],2,
-    'A y B causan epidemias estacionales. El tipo C suele producir cuadros más leves y esporádicos.'),
+    'En varias temporadas cambian gradualmente los antígenos de influenza A y B sin aparecer un nuevo subtipo. ¿Cómo lo explicás?',['Salto en ambos tipos por cambios puntuales','Deriva exclusiva de A y salto en B','Deriva antigénica en ambos tipos'],2,
+    'La deriva o drift acumula cambios pequeños en antígenos de A y B. Puede favorecer reinfecciones y motiva revisar la composición vacunal.'),
    paso('Tipo C','Contá las barras de la segunda fila. En influenza C hay tres abajo y cuatro arriba. La proteína de superficie característica es HEF.',
-    '¿Qué rasgo permite distinguir C de A y B?',['Siete segmentos de ARN','Ocho segmentos de ARN','Genoma de ADN'],0,
-    'El genoma de influenza C tiene siete segmentos de ARN negativo. A y B tienen ocho.')
+    'Se informa un virus de la gripe con ARN negativo, una glucoproteína HEF y sin HA y NA separadas. Entre A, B y C, ¿qué tipo y segmentación encajan?',['C, con siete segmentos','B, con ocho segmentos','A, con siete segmentos'],0,
+    'En influenza C se cuentan siete segmentos y se encuentra HEF. A y B tienen ocho segmentos y glucoproteínas HA y NA separadas.')
   ]
  },
  {
@@ -178,37 +178,37 @@ export default [
   urls:[cdc+'rhinoviruses/about/',cdc+'parainfluenza/about/index.html',cdc+'rsv/infants-young-children/',cdc+'human-metapneumovirus/about/',cdc+'covid/about/'],
   desenho:vias,passos:[
    paso('Resfrío','El rinovirus es una causa frecuente del resfrío común. El sitio resaltado es un ejemplo y varios virus pueden dar síntomas parecidos.',
-    '¿Qué virus se reconoce como la causa más frecuente del resfrío común?',['Rinovirus','Influenza C','Citomegalovirus'],0,
-    'Los rinovirus son la causa más frecuente del resfrío común. Los síntomas solos no identifican al agente.'),
+    'Dos convivientes tienen rinorrea y odinofagia leves. ¿Qué conclusión integra la frecuencia de los agentes y el valor diagnóstico del cuadro?',['Rinovirus es frecuente, pero los síntomas no lo confirman','La rinorrea distingue rinovirus de coronavirus estacionales','La ausencia de fiebre descarta una causa viral'],0,
+    'El rinovirus es la causa más frecuente de resfrío. Otros virus respiratorios pueden dar un cuadro clínico muy similar.'),
    paso('Crup','Los virus parainfluenza se asocian al crup infantil. La inflamación de la vía aérea superior puede producir tos perruna y estridor.',
-    '¿Cuál es la asociación clásica con el crup?',['Rinovirus','Parainfluenza','Epstein-Barr'],1,
-    'Parainfluenza es una causa típica de laringotraqueobronquitis en niños.'),
+    'Un nene tiene tos perruna, disfonía y estridor inspiratorio. ¿Qué par de agente y localización explica mejor el ruido?',['VSR e inflamación de bronquiolos','Parainfluenza 1 y edema subglótico','Influenza B y ocupación de alvéolos'],1,
+    'El estrechamiento subglótico del crup produce estridor. La obstrucción de bronquiolos se asocia más con sibilancias.'),
    paso('Bronquiolitis','El virus sincicial respiratorio (VSR) y el metapneumovirus humano (hMPV) pueden afectar los bronquiolos en lactantes.',
-    '¿Qué par pertenece a Pneumoviridae?',['VSR y parainfluenza','hMPV e influenza B','VSR y hMPV'],2,
-    'El VSR y el metapneumovirus humano pertenecen a Pneumoviridae y pueden causar enfermedad de la vía aérea inferior.'),
+    'En un lactante con bronquiolitis, ¿qué dos agentes del diagnóstico diferencial comparten la familia Pneumoviridae?',['VSR y parainfluenza 1','Metapneumovirus e influenza B','VSR y metapneumovirus humano'],2,
+    'VSR y hMPV pueden afectar los bronquiolos y pertenecen a Pneumoviridae. La similitud clínica con otros virus no implica la misma familia.'),
    paso('COVID-19','SARS-CoV-2 puede producir desde síntomas de vías altas hasta neumonía. La zona iluminada representa un posible compromiso pulmonar.',
-    '¿Qué nombre corresponde al agente de la COVID-19?',['SARS-CoV-2','SARS-CoV-1','VSR'],0,
-    'COVID-19 designa la enfermedad y SARS-CoV-2 identifica al virus que la causa.')
+    'Un cuadro por SARS-CoV-2 pasa de rinorrea a neumonía con hipoxemia. ¿Qué lesión explica mejor la caída de la oxigenación?',['Inflamación alveolar que altera el intercambio gaseoso','Edema nasal que reduce el sentido del olfato','Inflamación laríngea aislada que provoca disfonía'],0,
+    'El compromiso alveolar dificulta la oxigenación. Los síntomas de vías altas por sí solos no explican bien una neumonía con hipoxemia.')
   ]
  },
  {
   id:'varicela',titulo:'Varicela y herpes zóster',tipos:[],
   termos:['varicela','varicella','catapora','varicela-zoster','varicella-zoster','zoster','herpes zoster','culebrilla','cobreiro','vvz','vzv','dermatoma','neuralgia posherpetica'],
   fichas:['varicela-zoster'],prova:[],fonte:herpesFuente,
-  urls:[cdc+'chickenpox/hcp/clinical-signs/index.html',cdc+'pinkbook/hcp/table-of-contents/chapter-23-zoster.html',cdc+'shingles/hcp/clinical-signs/index.html'],
+  urls:[cdc+'chickenpox/hcp/clinical-signs/index.html',cdc+'chickenpox/hcp/clinical-overview/index.html',cdc+'pinkbook/hcp/table-of-contents/chapter-23-zoster.html',cdc+'shingles/hcp/clinical-signs/index.html'],
   desenho:varicela,passos:[
    paso('Primoinfección','La varicela clásica da una erupción generalizada con picazón. En la misma zona pueden coexistir manchas, vesículas y costras.',
-    '¿Qué combinación orienta a la primoinfección por VVZ?',['Dolor en una franja sin erupción','Vesículas en un solo dermatoma','Lesiones dispersas en distintas etapas'],2,
-    'Los brotes sucesivos explican la coexistencia de lesiones nuevas y costras en la varicela clásica.'),
+    'En un chico sin inmunidad previa aparecen vesículas nuevas junto a costras en tronco y cara. ¿Qué mecanismo explica la mezcla de estadios?',['Reactivación simultánea limitada a un dermatoma','Una única erupción con lesiones sincrónicas','Brotes sucesivos durante la primoinfección por VVZ'],2,
+    'En la varicela clásica, los brotes sucesivos producen lesiones de edades distintas en una misma zona y se distribuyen por varias regiones.'),
    paso('Latencia','Cuando cede la varicela, el virus varicela-zóster (VVZ) puede persistir en neuronas de ganglios sensitivos sin erupción visible.',
-    '¿Dónde persiste el VVZ entre la varicela y un episodio de zóster?',['Ganglios sensitivos','Ganglios linfáticos','Glóbulos rojos'],0,
-    'Los ganglios sensitivos contienen los cuerpos de las neuronas donde queda latente el VVZ.'),
+    'Tras una varicela en la infancia, un adulto desarrolla dolor y vesículas en una franja del tórax. ¿Qué sitio de persistencia explica esa distribución?',['Neuronas de ganglios sensitivos','Linfocitos B de ganglios linfáticos','Células epiteliales del sitio de la primera lesión'],0,
+    'El VVZ persiste en neuronas sensitivas. Al reactivarse puede dar una erupción en el territorio cutáneo de ese nervio.'),
    paso('Reactivación','El herpes zóster suele dar vesículas agrupadas en uno o dos dermatomas vecinos. El dolor puede preceder a las lesiones.',
-    '¿Qué mecanismo explica un episodio típico de culebrilla años después?',['Primoinfección por HSV-1','Reactivación del VVZ latente','Nueva infección por influenza'],1,
-    'La reactivación afecta el territorio de un nervio sensitivo. La erupción suele respetar la línea media.'),
+    'Un adulto con antecedente de varicela tiene dolor unilateral antes de la erupción. ¿Qué combinación apoya un zóster típico?',['Nueva primoinfección y brotes bilaterales','Reactivación ganglionar y vesículas que respetan la línea media','Viremia persistente y erupción simétrica'],1,
+    'El dolor puede preceder a las vesículas. La reactivación del VVZ da una erupción en uno o dos dermatomas vecinos, generalmente unilateral.'),
    paso('Diferencial','Compará la distribución y el síntoma predominante. Son pistas de cuadros típicos. En personas inmunosuprimidas el zóster puede ser diseminado.',
-    'Dolor seguido de vesículas en una banda de un solo lado del tórax. ¿Qué cuadro encaja mejor?',['Herpes zóster','Varicela clásica','Roséola'],0,
-    'La banda unilateral dolorosa orienta a zóster. La varicela típica suele dar prurito y lesiones dispersas en ambos lados.')
+    'Un chico susceptible tiene contacto directo con vesículas de zóster de un familiar. Si adquiere VVZ, ¿qué cuadro se espera primero y por qué?',['Varicela, porque es su primoinfección','Zóster, porque recibe virus reactivado','Zóster, porque la vía de exposición es cutánea'],0,
+    'El contacto puede transmitir VVZ. El susceptible desarrolla varicela como primoinfección. El zóster requiere que el virus ya esté latente.')
   ]
  },
  {
@@ -218,17 +218,17 @@ export default [
   urls:['https://www.ncbi.nlm.nih.gov/sites/books/NBK8157/','https://www.msdmanuals.com/es/professional/enfermedades-infecciosas/virus-herpes/generalidades-sobre-las-infecciones-por-virus-herpes',cdc+'pinkbook/hcp/table-of-contents/chapter-23-zoster.html'],
   desenho:herpes,passos:[
    paso('Alfa','HSV-1, HSV-2 y varicela-zóster (VVZ) son alfaherpesvirus. Tienen ADN de doble cadena y pueden quedar latentes en ganglios sensitivos.',
-    '¿Qué virus comparte subfamilia con HSV-1 y HSV-2?',['Citomegalovirus','Varicela-zóster','Epstein-Barr'],1,
-    'Los tres son alfaherpesvirus. El citomegalovirus pertenece a beta y Epstein-Barr a gamma.'),
+    'Te piden tres herpesvirus de una subfamilia que puedan permanecer latentes en ganglios sensitivos. ¿Qué terna elegís?',['HSV-1, HSV-2 y CMV','HSV-1, HSV-2 y VVZ','VVZ, VEB y HHV-8'],1,
+    'Los tres son alfaherpesvirus con latencia neuronal. El CMV pertenece a beta y el VEB y HHV-8 a gamma.'),
    paso('Beta','El citomegalovirus (CMV) y los herpesvirus humanos 6 y 7 pertenecen al grupo beta. El HHV-6B es una causa típica de roséola.',
-    '¿Qué pareja completa el grupo beta junto al CMV?',['HSV-1 y HSV-2','EBV y HHV-8','HHV-6 y HHV-7'],2,
-    'HHV-6 y HHV-7 pertenecen a beta. Los herpes simples son alfa y el par EBV y HHV-8 pertenece a gamma.'),
+    'Un lactante tiene fiebre alta que cede al aparecer un exantema. ¿Qué agente típico de roséola y qué par de su misma subfamilia asociás?',['HHV-6B junto a HSV-1 y HSV-2','HHV-7 junto a VEB y HHV-8','HHV-6B junto a CMV y HHV-7'],2,
+    'El HHV-6B es una causa típica de roséola. Con CMV y HHV-7 integra el grupo beta. La primera opción mezcla beta con alfa.'),
    paso('Gamma','Epstein-Barr (EBV) y HHV-8 son gammaherpesvirus. Recordá dos asociaciones distintas, mononucleosis por EBV y sarcoma de Kaposi por HHV-8.',
-    '¿Qué herpesvirus se asocia al sarcoma de Kaposi?',['HHV-8','HHV-6B','HSV-2'],0,
-    'HHV-8 también se llama herpesvirus asociado al sarcoma de Kaposi. Comparte subfamilia con EBV.'),
+    'Al comparar mononucleosis por VEB y sarcoma de Kaposi, ¿qué virus vinculás al segundo cuadro y qué comparte con el primero?',['HHV-8, ambos son gammaherpesvirus','HHV-7, ambos son betaherpesvirus','HHV-8, ambos son alfaherpesvirus'],0,
+    'HHV-8 se asocia con el sarcoma de Kaposi. Pertenece a gamma junto con el VEB, aunque sus manifestaciones clínicas difieren.'),
    paso('Reactivación','La primoinfección por VVZ causa varicela. El virus queda latente en ganglios sensitivos. Su reactivación puede causar herpes zóster.',
-    '¿Qué explica el patrón en banda del zóster típico?',['Varios órganos afectados a la vez','El territorio de un nervio sensitivo','La exposición repetida al virus'],1,
-    'La reactivación ganglionar puede dar lesiones en uno o dos dermatomas vecinos, por lo general de un solo lado.')
+    'Una persona tiene herpes labial recurrente y otra tuvo zóster. ¿Qué explica que ambos cuadros puedan reaparecer sin una nueva exposición?',['Viremia continua entre episodios','Persistencia neuronal y reactivación local','Persistencia en linfocitos B circulantes'],1,
+    'HSV-1 y VVZ pueden quedar latentes en ganglios sensitivos. La reactivación explica las recurrencias labiales o el zóster.')
   ]
  },
  {
@@ -238,17 +238,17 @@ export default [
   urls:[cdc+'epstein-barr/php/laboratories/'],
   desenho:ebv,passos:[
    paso('Sin contacto','Cada columna muestra un perfil orientativo. Antes de la primera infección no se esperan anticuerpos contra VCA ni EBNA.',
-    '¿Qué perfil es típico de una persona susceptible sin infección previa?',['VCA IgG y EBNA IgG positivas','VCA IgM positiva aislada','Sin anticuerpos contra VCA ni EBNA'],2,
-    'La ausencia de anticuerpos contra VCA orienta a susceptibilidad. El momento de la evaluación también importa.'),
+    'Sin síntomas, una persona tiene VCA IgM, VCA IgG y EBNA IgG negativas tras un contacto reciente. ¿Qué conclusión es prudente?',['Descarta toda infección adquirida en ese contacto','Demuestra una infección pasada con IgG ya perdida','Sugiere susceptibilidad, pero el control podría ser precoz'],2,
+    'La ausencia de anticuerpos contra VCA sugiere susceptibilidad. Un contacto muy reciente puede preceder a la aparición de anticuerpos.'),
    paso('Fase aguda','La IgM contra VCA aparece temprano y suele desaparecer en cuatro a seis semanas. La IgG contra VCA también puede aparecer en la fase aguda.',
-    '¿Qué combinación orienta a una primoinfección reciente?',['VCA IgM positiva y EBNA IgG negativa','Solo EBNA IgG positiva','VCA IgG y EBNA IgG positivas sin IgM'],0,
-    'La IgM contra VCA aparece antes que la IgG contra EBNA. El patrón se interpreta junto con la evolución clínica.'),
+    'Un chico con faringitis y adenopatías tiene Monotest negativo, VCA IgM e IgG positivas y EBNA IgG negativa. ¿Cómo lo interpretás?',['Primoinfección probable pese al Monotest negativo','Infección pasada porque ya aparece VCA IgG','Primoinfección descartada porque falta EBNA IgG'],0,
+    'Los anticuerpos heterófilos pueden faltar en niños. VCA IgM con EBNA IgG negativa apoya primoinfección y VCA IgG puede aparecer temprano.'),
    paso('Meses después','La IgG contra EBNA suele aparecer entre dos y cuatro meses después del inicio de los síntomas. La IgG contra VCA persiste.',
-    '¿Cuál de estos anticuerpos suele aparecer más tarde?',['VCA IgM','EBNA IgG','VCA IgG'],1,
-    'La respuesta contra EBNA es tardía. Por eso suele estar ausente durante la fase aguda.'),
+    'Al inicio hubo VCA IgM e IgG positivas y EBNA IgG negativa. En una evolución típica, ¿qué cambio esperarías a los cuatro meses?',['Desaparición de ambas anti-VCA sin aparición de EBNA IgG','Pérdida de VCA IgM, persistencia de VCA IgG y aparición de EBNA IgG','Persistencia de VCA IgM aislada con pérdida de VCA IgG'],1,
+    'La VCA IgM suele desaparecer en cuatro a seis semanas. La EBNA IgG suele surgir en dos a cuatro meses y la VCA IgG persiste.'),
    paso('Años después','La IgG contra VCA y la IgG contra EBNA pueden persistir de por vida. Una columna igual a la anterior no permite fechar la infección.',
-    'VCA IgG y EBNA IgG positivas, sin VCA IgM. ¿Qué sugiere este patrón típico?',['Susceptibilidad','Fecha exacta de infección','Infección pasada'],2,
-    'Ambas IgG juntas sugieren infección previa. Una IgG elevada por sí sola no demuestra infección reciente.')
+    'Un año después de una mononucleosis hay fatiga, VCA IgG alta y EBNA IgG positiva, sin VCA IgM. ¿Qué permite concluir la serología?',['La IgG alta demuestra que la fatiga se debe al VEB','La EBNA IgG confirma reactivación sintomática','Es compatible con infección pasada sin demostrar la causa de la fatiga'],2,
+    'La VCA IgG y la EBNA IgG pueden persistir de por vida. Incluso títulos altos de IgG son insuficientes para atribuir los síntomas actuales al VEB.')
   ]
  },
  {
@@ -258,14 +258,14 @@ export default [
   urls:[cdc+'adenovirus/es/about/acerca-del-adenovirus.html','https://www.msdmanuals.com/professional/eye-disorders/corneal-disorders/herpes-simplex-keratitis','https://clinicalinfo.hiv.gov/en/guidelines/hiv-clinical-guidelines-adult-and-adolescent-opportunistic-infections/cytomegalovirus'],
   desenho:ojo,passos:[
    paso('Conjuntiva','Para recordar tres ejemplos de la consigna, ubicá primero la conjuntiva. El adenovirus puede causar conjuntivitis con fiebre y faringitis.',
-    '¿Qué virus se asocia clásicamente a la fiebre faringoconjuntival?',['Citomegalovirus','Adenovirus','Virus de Epstein-Barr'],1,
-    'El adenovirus puede causar conjuntivitis y también queratoconjuntivitis. La asociación con faringitis es una pista clásica.'),
+    'Varios nadadores presentan fiebre, faringitis y conjuntivitis acuosa bilateral. ¿Qué agente explica mejor el brote y el sitio ocular afectado?',['Citomegalovirus','Adenovirus','HSV-1'],1,
+    'La asociación de faringitis, fiebre y conjuntivitis en un brote orienta a adenovirus. También puede afectar la córnea.'),
    paso('Córnea','Una lesión corneal ramificada o dendrítica es una pista clásica de queratitis por herpes simple, habitualmente HSV-1.',
-    '¿Qué virus asociás con una úlcera dendrítica corneal clásica?',['HSV-1','Influenza B','HHV-6B'],0,
-    'La lesión dendrítica del epitelio corneal es característica de la queratitis herpética.'),
+    'Un adulto tiene episodios unilaterales de fotofobia y dolor. Se observa una úlcera dendrítica corneal con bulbos terminales. ¿Qué agente es más probable?',['HSV-1','Adenovirus','Virus varicela-zóster'],0,
+    'Las dendritas con bulbos terminales sugieren herpes simple. El zóster puede producir seudodendritas de aspecto distinto.'),
    paso('Retina','El disco de la derecha representa el fondo de ojo. El CMV puede causar retinitis en personas con inmunosupresión avanzada.',
-    '¿Cuál es la asociación clásica con retinitis en el VIH avanzado?',['Rinovirus','Parainfluenza','Citomegalovirus'],2,
-    'La retinitis por CMV completa el trío de ejemplos junto con adenovirus y HSV-1. La localización sola no confirma la causa.')
+    'En una persona con VIH y 32 CD4/µl aparecen moscas volantes y lesiones retinianas blanquecinas con hemorragias. ¿Qué etiología viral priorizás?',['Adenovirus','HSV-1','Citomegalovirus'],2,
+    'La inmunosupresión profunda, sobre todo con menos de 50 CD4/µl, y las lesiones de retina orientan a CMV. El sitio por sí solo no basta.')
   ]
  }
 ];

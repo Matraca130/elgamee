@@ -1,3 +1,4 @@
+import {abrirPreguntas,botonPreguntas} from './mapa-preguntas.js';
 import {cargarFirma,cargarTema,entradas,destacados} from './mapa-curso-indice.js';
 import {crearSimulador} from './mapa-simular.js?v=recorrido-1';
 import {sistemas} from './mapa-simular-datos.js';
@@ -103,6 +104,7 @@ function montar(dialog,tema,d,arteCurso,inicio){
    <button data-ra="simular" aria-pressed="true">${icon('flow')}Simular</button>
    <button data-ra="ver" aria-pressed="false">${icon('play')}Animación</button>
    <button data-ra="practicar" aria-pressed="false">${icon('book')}Preguntame</button>
+   ${botonPreguntas(tema)}
   </div>
   <button data-ra="cerrar" aria-label="Cerrar repaso">${icon('close')}</button>
  </div>
@@ -225,6 +227,7 @@ function montar(dialog,tema,d,arteCurso,inicio){
   activar(sim);
   if(!sim)ir(desde??(!arteCurso&&seleccion?escena:juego?0:actual),!juego&&animar());
  }
+ $('.pq-abrir').onclick=()=>{correr(false);abrirPreguntas(tema)};
  boton('contexto').onclick=()=>modo('ver',escena,!habitual&&actual===escena);
  boton('cerrar').onclick=()=>dialog.close();
  for(const id of ['simular','ver','practicar'])boton(id).onclick=()=>modo(id);
