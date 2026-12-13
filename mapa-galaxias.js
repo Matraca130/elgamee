@@ -1,6 +1,6 @@
-import {textura} from './mapa-texturas.js?v=bracos-1';
+import {textura} from './mapa-texturas.js?v=aneis-1';
 
-import {proyectarDisco} from './mapa-paralaje.js?v=bracos-1';
+import {proyectarDisco} from './mapa-paralaje.js?v=aneis-1';
 
 // Una sola proyección para el disco y sus estrellas.
 const discos=[

@@ -1,5 +1,5 @@
-import {cieloDelMapa} from './mapa-galaxia.js?v=bracos-1';
-import {universoMapa} from './mapa-horizonte.js?v=bracos-1';
+import {cieloDelMapa} from './mapa-galaxia.js?v=aneis-1';
+import {universoMapa} from './mapa-horizonte.js?v=aneis-1';
 import {puntosLibres} from './mapa-puntos-libres.js?v=cosmos-1';
 import {barraMapa} from './mapa-barra.js?v=mapa-libre-1';
 import {animacoesTermos} from './mapa-termos-painel.js?v=recorrido-1';
@@ -45,7 +45,7 @@ import {libroDeTrabajo,libroCompleto,guardadoLocal,leerTrabajo,recuperarFicha,co
 import {temaEnlace} from './mapa-curso-indice.js';
 import {esRepaso,temaDeFicha} from './mapa-repaso-datos.js?v=recorrido-1';
 import {abrirRepaso,botonRepaso} from './mapa-repaso.js?v=recorrido-1';
-import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=recorrido-1';
+import {avanceCentral,botonTema,catalogo} from './mapa-personajes.js?v=aneis-1';
 import {createMapSync} from './mapa-sync.js?v=niveles-1';
 import {retomada} from './mapa-retomar.js?v=versoes-1';
 import {tituloDireto} from './mapa-titulo.js?v=escritura-1';
@@ -66,7 +66,7 @@ import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=niveles-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=gpt-1';
 import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
-import {ondaBranca} from './mapa-plasma.js';
+import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=aneis-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-3';
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=atajos-2';
@@ -364,7 +364,7 @@ const fichas=catalogo({practicar:termos.practicar,paginas:()=>book.pages,repaso:
   if(!book.pages.some(p=>p.id===id)){notify('El mapa cambió. Volvé a abrir Mis mapas.');return}
   openPage(id,origen);celebrarFicha();
  },
- celebrar:(alvo,dialog)=>ondaBranca(board,alvo,dialog),
+ celebrar:(nivel,boton,contador,dialog)=>celebrarNivel(board,nivel,boton,contador,dialog),
  registrar:(clave,valor)=>{
   book.repaso={...book.repaso,[clave]:valor};
   persist();

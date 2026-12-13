@@ -89,23 +89,31 @@ body[data-luz=claro] #stars .astro-distante{filter:saturate(1.14) brightness(.8)
  #board.fx-universo #galaxias{visibility:hidden}
 }
 
-/* Sólo cambia la escala al obtener masa o mover el control de tamaño. */
-#stars .espiral{--masa:var(--masa-0,1)}
-#stars .hermana{--masa:var(--masa-3,1)}
-#galaxias>div:first-child{--masa:var(--masa-1,1)}
-#galaxias>div+div{--masa:var(--masa-2,1)}
+/* El lienzo contiene también los brazos futuros. Sólo avanza el borde
+   difuso en el plano del disco, sin estirar el núcleo ni sus estrellas. */
+@property --frente-disco{syntax:"<percentage>";inherits:false;initial-value:52%}
+#stars .espiral{--radio:var(--radio-0,.52)}
+#stars .hermana{--radio:var(--radio-3,.52)}
+#galaxias>div:first-child{--radio:var(--radio-1,.52)}
+#galaxias>div+div{--radio:var(--radio-2,.52)}
 #stars .galaxia-hija{
- --masa:var(--masa-hija,1);
+ --radio:var(--radio-hija,.56);
  position:absolute;pointer-events:none;translate:-50% -50%;
  width:min(13%,20vh,180px);aspect-ratio:1;height:auto;opacity:.62
 }
 #stars :is(.espiral,.hermana,.galaxia-hija),#galaxias>div{
- scale:calc(var(--masa) * var(--tamanho-galaxias,1))
+ --alcance:1.34;
+ scale:calc(var(--alcance) * var(--tamanho-galaxias,1));
+ --frente-disco:calc(100% * var(--radio));
+ --velo:radial-gradient(circle closest-side,#000 calc(var(--frente-disco) - 15%),
+  #000c calc(var(--frente-disco) - 7%),#0006 var(--frente-disco),transparent calc(var(--frente-disco) + 10%));
+ -webkit-mask-image:var(--velo);
+ mask-image:var(--velo)
 }
 #board:not(.fx-universo) #stars .galaxia-hija{display:none}
 @media(prefers-reduced-motion:no-preference){
  #board.fx-universo.fx-active.fx-cosmos:not(.fx-interacting,.dragging,.fx-hidden,.fx-dense) :is(#stars .espiral,#stars .hermana,#stars .galaxia-hija,#galaxias>div){
-  transition:scale .68s cubic-bezier(.2,.64,.32,1),opacity .3s ease-out
+  transition:--frente-disco 1.05s cubic-bezier(.24,.06,.24,1),opacity .3s ease-out
  }
 }
 @media(max-width:620px){
