@@ -76,7 +76,8 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  const alvo=new Elemento();
  alvo.isConnected=true;
  alvo.dataset={id:n.id};
- board.closest=()=>alvo;
+ board.closest=s=>s.startsWith('.node')?alvo:null;
+ chamar.dataset={};
  board.contains=no=>no===alvo;
  board.getBoundingClientRect=()=>({left:0,right:380,top:0,bottom:620,width:380,height:620});
  alvo.getBoundingClientRect=()=>({left:125,right:210,top:180,bottom:204});

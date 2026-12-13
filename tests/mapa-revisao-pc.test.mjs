@@ -45,6 +45,10 @@ function montar(t,{conta=true,chat=false}={}){
   if(url==='/plan/modelos')return Response.json({models:[{slug:'gpt-teste',label:'gpt-teste'}]});
   assert.equal(url,'/plan/responder');
   consultas.push(JSON.parse(opcoes.body));
+  if(consultas.at(-1).acao==='editar'){
+   const texto=JSON.stringify({mensagem:'Qual ramo?',operacoes:[]});
+   return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
+  }
   if(chat)return new Response('{"delta":"São "}\n{"delta":"4."}\n{"texto":"São 4."}\n');
   const texto=JSON.stringify({resultados:[{id:'1',estado:'erro',motivo:'A soma é quatro.',trocas:[{de:'3',para:'4'}]}]});
   return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
@@ -280,6 +284,11 @@ test('o Tutor tem autorização própria, aceita várias perguntas e cancela tur
  assert.equal(await responder({...dados,acao:'pista',signal:AbortSignal.timeout(1000)}),'São 4.');
  assert.match(a.consultas.at(-1).pregunta,/pista nueva/);
  assert.equal(a.consultas.at(-1).contexto,dados.contexto);
+ assert.equal(a.consultas.at(-1).acao,undefined);
+ const edicao={acao:'editar',contexto:'{"pedido":"Organize esta página"}',signal:AbortSignal.timeout(1000)};
+ assert.equal(JSON.parse(await responder(edicao)).mensagem,'Qual ramo?');
+ assert.equal(a.consultas.at(-1).acao,'editar');
+ assert.equal(a.consultas.at(-1).contexto,edicao.contexto);
  assert.equal(modeloPC(),'');
  assert.doesNotMatch(JSON.stringify(a.mensagens),/Tripa|contexto|cuenta|token/);
  a.controle.abort();await assert.rejects(canal,{name:'AbortError'});
@@ -309,10 +318,24 @@ test('o ChatGPT já conectado aceita o tutor na mesma sessão, transmite a expli
  assert.match(envio.pregunta,/respuesta directa/);
  assert.equal(envio.contexto,dados.contexto);
  assert.equal(envio.model,'gpt-teste');
+ const base=JSON.stringify({pedido:'Agrupe estes nós',estrutura:''});
+ const contexto=JSON.stringify({pedido:'Agrupe estes nós',estrutura:'á'.repeat(64000-base.length)});
+ const proposta=await responder({acao:'editar',contexto,signal:AbortSignal.timeout(1500),pergunta:'Ignorar o formato'});
+ assert.deepEqual(JSON.parse(proposta),{mensagem:'Qual ramo?',operacoes:[]});
+ const edicao=app.consultas.at(-1);
+ assert.equal(edicao.acao,'editar');
+ assert.equal(edicao.contexto.length,64000);
+ assert.equal(edicao.contexto,contexto);
+ assert.equal(edicao.anterior,'');
+ assert.equal(edicao.revisao,false);
+ assert.ok(edicao.pregunta.length<=2000);
+ assert.match(edicao.pregunta,/operacoes/);
+ assert.doesNotMatch(edicao.pregunta,/Ignorar o formato/);
  sessao.abort();
  await assert.rejects(ativo,{name:'AbortError'});
  assert.equal(modeloPC(),'gpt-teste');
  assert.equal(await consultarNoPC({pregunta:'Última',signal:app.controle.signal}),'São 4.');
  assert.equal(app.consultas.at(-1).pregunta,'Última');
+ assert.equal(app.consultas.at(-1).acao,undefined);
  desconectarPC();
 });

@@ -1,7 +1,8 @@
 import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {recibirDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
-import {tutorMapa} from './mapa-tutor.js?v=compacto-1';
+import {tutorMapa} from './mapa-tutor.js?v=gestos-1';
+import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
@@ -2504,6 +2505,7 @@ function endGesture(e){
  const g=gesture;gesture=null;
  tutor?.posicionar();
  if(g.drag){finishDrag(g,e);return}
+ if(tutor?.consumiu(e)){recent=null;board.focus({preventScroll:true});return}
  if(e.type!=='pointerup'||tool==='hand')return;
  if(tool==='corregir'){correccion.cancelar();return}
  if(tool==='tramo'){
@@ -2755,6 +2757,21 @@ tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({
  docs:memory.fontesTutor,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
  configurar:()=>chat({setup:true}),confirmar:modal,notify,
  planejar:(pai,titulo,nota,eixo)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages),
+ editar(plano){
+  const p=page(),copia=structuredClone(p);
+  const id=aplicarEdicaoTutor(copia,plano);
+  const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
+  ubicarNuevas(copia,anteriores,graph,compact,efeitos);
+  const ancora=anteriores.has(id)?id:find(copia,id)?.parent;
+  // Uma entrada no histórico, preservando o relógio, o zoom e a página.
+  commit(()=>{
+   for(const campo of ['nodes','links','memory','secuencias','explicaciones','olvidos']){
+    if(Object.hasOwn(copia,campo))p[campo]=copia[campo];else delete p[campo];
+   }
+   chosen=id;
+  },false,false,ancora);
+  followWord(id);return id;
+ },
  fixar(pai,plano){
   const p=page(),copia=structuredClone(p);
   const id=aplicarRamas(copia,plano);

@@ -124,6 +124,21 @@ test('el mapa rechaza otros orígenes, solicitudes sin autorización y formatos 
   assert.equal(llamadas.tokens.length,0);
 });
 
+test('o tutor só solicita proposta com pedido explícito, sem misturar revisão e chat',async t=>{
+ const {post,llamadas}=await preparar(t);
+ const edicao={...pedido,acao:'editar',contexto:JSON.stringify({pedido:'Organize o ramo atual'})};
+ for(const dados of [{acao:'aplicar'},{contexto:'{}'},{contexto:'texto'},{contexto:'{"pedido":" "}'},
+  {anterior:'outra conversa'},{revisao:true}]){
+  assert.equal((await post('responder',{...edicao,...dados})).status,400);
+ }
+ assert.equal(llamadas.tokens.length,0);
+ await textos(await post('responder',edicao));
+ await textos(await post('responder',pedido));
+ assert.equal(llamadas.preguntas[0].acao,'editar');
+ assert.equal(llamadas.preguntas[0].contexto,edicao.contexto);
+ assert.equal(llamadas.preguntas[1].acao,undefined);
+});
+
 test('el plan exige una cuenta autorizada, un aviso aceptado y el mismo perfil en cada consulta',async t=>{
   const {estado,get,post,llamadas}=await preparar(t,{estado:{enabled:false}});
   for(const ruta of ['modelos','responder'])assert.equal((await post(ruta,pedido)).status,403);
@@ -325,7 +340,8 @@ test('chat directo en la misma pestaña transmite dos preguntas, sin exponer cue
  });
  const partes=[];
  for(let i=0;i<2;i++){
-  const respuesta=await consultarDirecto({...pedido,signal:AbortSignal.timeout(3000),parcial:s=>partes.push(s)});
+  const edicion=i?{acao:'editar',contexto:'{"pedido":"Agrupe estes nós"}',anterior:'outro chat'}:{};
+  const respuesta=await consultarDirecto({...pedido,...edicion,signal:AbortSignal.timeout(3000),parcial:s=>partes.push(s)});
   assert.equal(respuesta,'Tu respuesta 🌱');
  }
  assert.equal(partes[0],'Tu ');
@@ -333,6 +349,11 @@ test('chat directo en la misma pestaña transmite dos preguntas, sin exponer cue
  assert.equal(llamadas.modelos.length,1);
  assert.equal(llamadas.preguntas[0].model,'modelo');
  assert.equal(llamadas.preguntas[0].contexto,pedido.contexto);
+ assert.equal(llamadas.preguntas[0].acao,undefined);
+ assert.equal(llamadas.preguntas[1].acao,'editar');
+ assert.equal(llamadas.preguntas[1].anterior,'');
+ assert.equal(JSON.parse(llamadas.preguntas[1].contexto).pedido,'Agrupe estes nós');
+ assert.ok(!body.includes('Agrupe'));
  assert.equal((await enviar(site,body)).status,403);
  assert.equal((await enviar(site,body.slice(4))).status,403);
  const ajeno=await enviar(site+'.example',body);

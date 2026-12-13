@@ -306,7 +306,7 @@ export function receberNoPC(){
   if(signal.aborted)return;
   const modelo=plano.modelo;
   box.querySelector('strong').textContent=modelo;
-  informar(tutor?'Enquanto o Tutor estiver ligado, o Atlas enviará automaticamente à OpenAI o ramo sob o mouse por 1 s ou editado, a questão, a conversa e um trecho do PDF relacionado, se houver. No modo geral, inclui um resumo dos títulos priorizados. Isso usa seu plano. Feche a janela ou desligue o Tutor para parar. Após 30 minutos sem atividade a conexão termina.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
+  informar(tutor?'O Tutor usa seu plano ao selecionar, editar ou parar 1 s num nó. Envia à OpenAI o ramo, a questão, a conversa e um trecho do PDF, se houver. O modo geral inclui títulos priorizados. Ao pedir uma edição, você compartilha a estrutura da página e confirma as mudanças antes de aplicá-las. Desligue o Tutor ou feche a janela para parar. A sessão expira após 30 min sem uso.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
    'Enviar '+total+(total===1?' item':' itens')+' do site oficial ao ChatGPT? Só os textos e os caminhos dos tópicos serão enviados. Esta revisão usa o limite do seu plano. Cada correção ainda exige seu OK no mapa.');
   let continua=false;
   if(!tutor&&pergunta&&e.data.sesion===true&&conectar){
@@ -429,7 +429,8 @@ function clienteTutor({canal,signal,encerrar,renovar,pronto,modelo}){
 }
 
 // O aplicativo escolhe o modelo e as instruções. A origem pública só fornece
-// os dados da sessão e a etapa pedagógica, sem acesso à conta nem ao livro.
+// os dados da sessão e a etapa, sem acesso à conta nem ao livro. Uma proposta
+// de edição volta como texto e só o mapa de origem pode validá-la e aplicá-la.
 function servidorTutor({canal,signal,plano,sair,atividade}){
  let tarefa,timer;
  const renovar=()=>{clearTimeout(timer);timer=setTimeout(()=>sair('cancelada'),inatividade)};
@@ -443,13 +444,14 @@ function servidorTutor({canal,signal,plano,sair,atividade}){
    return;
   }
   const {id,acao,contexto}=data||{};
-  if(tarefa||!texto(id,64)||!['inicio','pista','resposta','explicar'].includes(acao)||!texto(contexto,16000))return sair('dados');
+  if(tarefa||!texto(id,64)||!['inicio','pista','resposta','explicar','editar'].includes(acao)||
+     !texto(contexto,acao==='editar'?64000:16000))return sair('dados');
   renovar();atividade?.();
   const controle=new AbortController();
   tarefa={id,controle};
   try{
    let enviados=0;
-   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta:instrucoesTutor(acao),contexto,signal:s,parcial:trecho=>{
+   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta:instrucoesTutor(acao),contexto,acao,signal:s,parcial:trecho=>{
     if(s.aborted||trecho.length<=enviados)return;
     renovar();canal.postMessage({id,delta:trecho.slice(enviados)});enviados=trecho.length;
    }}),75000);

@@ -75,8 +75,10 @@ async function prepararPlano(signal,revisao){
   throw Object.assign(Error('Conecte o seu plano e confirme o aviso de uso para consultar o ChatGPT.'),{conectar:true});
  }
  const conta=state.active,modelo=await modeloActivo(conta,signal);
- const consultar=async({pergunta,contexto,anterior='',signal,parcial=()=>{}})=>{
-  const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,anterior:revisao?'':anterior,revisao},signal);
+ const consultar=async({pergunta,contexto,anterior='',acao,signal,parcial=()=>{}})=>{
+  const editar=!revisao&&acao==='editar';
+  const res=await post('responder',{cuenta:conta,model:modelo.slug,pregunta:pergunta,contexto,
+   anterior:revisao||editar?'':anterior,revisao,acao:editar?'editar':undefined},signal);
   return leerRespuesta(res.body,parcial);
  };
  consultar.modelo=modelo.label&&modelo.label!==modelo.slug?modelo.label+' ('+modelo.slug+')':modelo.slug;

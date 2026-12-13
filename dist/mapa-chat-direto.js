@@ -64,11 +64,12 @@ export function cerrarDirecto(){
  sesion=null;
  if(actual)void enviar(actual,{fin:true},AbortSignal.timeout(3000)).catch(()=>{});
 }
-export async function consultarDirecto({pregunta,contexto,anterior,signal,parcial}){
+export async function consultarDirecto({pregunta,contexto,anterior,acao,signal,parcial}){
  if(!hayDirecto())throw Error('Conectá el PC en esta pestaña.');
  const actual=sesion;
  try{
-  const res=await enviar(actual,{pregunta,contexto,anterior},signal);
+  const datos=acao==='editar'?{pregunta,contexto,anterior:'',acao}:{pregunta,contexto,anterior};
+  const res=await enviar(actual,datos,signal);
   if(!res.ok){
    if(res.status===403)sesion=null;
    throw Error(res.status===403?'Conexión vencida. Volvé a conectar el PC.':(await res.json()).error||'No se pudo consultar a ChatGPT.');
