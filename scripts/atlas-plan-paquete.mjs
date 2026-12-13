@@ -12,7 +12,9 @@ export async function paquetePlan(assets){
  const directos=await Promise.all(archivos.map(async name=>{
   let bytes=await readFile(new URL('../local/atlas-plan/'+name,import.meta.url));
   if(name.endsWith('.cmd'))bytes=Buffer.from(bytes.toString('utf8').replace(/\r?\n/g,'\r\n'));
-  return ['Atlas-Plan/'+name,bytes];
+  // Mostrar el sistema en el nombre incluso si el Explorador oculta la extensión.
+  const destino=name==='Abrir-Atlas.cmd'?'Atlas-Windows.cmd':name==='Abrir-Atlas.command'?'Atlas-Mac.command':name;
+  return ['Atlas-Plan/'+destino,bytes];
  }));
  const html=Buffer.from(assets['/mapa-mental.html'].base64,'base64').toString('utf8')
   .replace('</head>','<meta name="atlas-progresso-local"><meta name="atlas-plan-local"></head>')
@@ -56,5 +58,8 @@ export async function paquetePlan(assets){
   }
  }
  partes.push(zip.subarray(desde).toString('base64'));
- return {length:zip.length,partes,web:indiceWeb,cliente:indiceCliente,versao};
+ // El instalador queda fuera del ZIP para poder fijar el hash de la descarga completa.
+ const plantilla=await readFile(new URL('../local/atlas-plan/Atlas-Windows.bat',import.meta.url),'utf8');
+ const windows=plantilla.replace('__ZIP_SHA256__',sha256(zip)).replace(/\r?\n/g,'\r\n');
+ return {length:zip.length,partes,web:indiceWeb,cliente:indiceCliente,versao,windows};
 }

@@ -74,7 +74,7 @@ import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=dictado-1';
 import {abrirChat,temConversaLocal} from './mapa-chat.js?v=dictado-1';
-import {conPlan,abrirCopia,precisaConectar} from './mapa-plan.js?v=gpt-1';
+import {conPlan,abrirCopia,comprobarInicio} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-3';
@@ -3071,7 +3071,13 @@ if(!conPlan&&location.search==='?revisao=1'){
 const abrirPlan=consultaInicial.get('plan');
 if((conPlan&&abrirPlan)||abrirPlan==='descargar'){
  if(conPlan)window.history.replaceState(null,'',location.pathname);
- if(abrirPlan!=='abrir'||await precisaConectar())chat({setup:true});
+ if(abrirPlan!=='abrir')chat({setup:true});
+ else void comprobarInicio().then(({conectar,mensaje})=>{
+  if(conectar){
+   if(!document.querySelector('dialog[open]')&&!draft)chat({setup:true});
+   else notify('Abrí Hablar con IA para conectar ChatGPT.');
+  }else if(!document.querySelector('dialog[open]'))notify(mensaje);
+ });
  if(!conPlan)document.querySelector('dialog.map-chat')?.addEventListener('close',()=>{
   window.history.replaceState(null,'',location.pathname);
  },{once:true});

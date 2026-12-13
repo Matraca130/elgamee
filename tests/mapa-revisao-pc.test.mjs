@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {setImmediate as turno} from 'node:timers/promises';
-import {receberNoPC,revisarNoPC} from '../dist/mapa-revisao-pc.js';
+import {receberNoPC,revisarNoPC,consultarNoPC} from '../dist/mapa-revisao-pc.js';
 
 const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
 const pc='http://127.0.0.1:47831';
@@ -16,15 +16,18 @@ const janela=origin=>{
  w.close=()=>{w.closed=true;w.dispatchEvent(new Event('pagehide'))};
  return w;
 };
-function montar(t,{conta=true}={}){
+function montar(t,{conta=true,chat=false}={}){
  const pai=janela(site),filha=janela(pc),ok={hidden:true},cancelar={},p={},strong={};
  const box={querySelectorAll:()=>[ok,cancelar],querySelector:s=>s==='p'?p:strong};
  const controle=new AbortController(),mensagens=[],consultas=[],estados=[],contador=[];
  const doc={querySelector:()=>true,createElement:s=>s==='section'?box:{},head:{append(){}},body:{replaceChildren(){}}};
  const abriu=Promise.withResolvers();
- const pedido=()=>revisarNoPC([item],{signal:controle.signal,progresso:(n,total)=>contador.push([n,total]),
-  estado:(s,m)=>{estados.push([s,m]);if(m)abriu.resolve()}});
- pai.open=url=>{assert.equal(url,pc+'/mapa-mental.html?revisaoPC=1');return filha};
+ const estado=(s,m)=>{estados.push([s,m]);if(m)abriu.resolve()};
+ const pedido=()=>chat?consultarNoPC({pregunta:'Quanto é 2+2?',contexto:'Nota privada',anterior:'Troca anterior',
+  signal:controle.signal,estado,parcial:(s,m)=>contador.push([s,m])}):
+  revisarNoPC([item],{signal:controle.signal,progresso:(n,total)=>contador.push([n,total]),estado});
+ filha.location.search='?revisaoPC=1'+(chat?'&consultaPC=1':'');
+ pai.open=url=>{assert.equal(url,pc+'/mapa-mental.html'+filha.location.search);return filha};
  filha.opener=pai;
  pai.postMessage=(dados,origem)=>{
   assert.equal(origem,site);mensagens.push(dados);
@@ -42,12 +45,67 @@ function montar(t,{conta=true}={}){
   if(url==='/plan/modelos')return Response.json({models:[{slug:'gpt-teste',label:'gpt-teste'}]});
   assert.equal(url,'/plan/responder');
   consultas.push(JSON.parse(opcoes.body));
+  if(chat)return new Response('{"delta":"São "}\n{"delta":"4."}\n{"texto":"São 4."}\n');
   const texto=JSON.stringify({resultados:[{id:'1',estado:'erro',motivo:'A soma é quatro.',trocas:[{de:'3',para:'4'}]}]});
   return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
  });
  return {pai,filha,ok,cancelar,strong,controle,mensagens,consultas,estados,contador,pedido,abriu:abriu.promise,
   abrir:()=>{globalThis.window=filha;receberNoPC()}};
 }
+
+test('a pergunta volta em partes ao mapa e só sai após a autorização no computador',{timeout:3000},async t=>{
+ const app=montar(t,{chat:true}),resposta=app.pedido();
+ app.abrir();await app.abriu;
+ assert.equal(app.mensagens[0].tipo,'atlas-consulta-pc-1');
+ assert.doesNotMatch(JSON.stringify(app.mensagens),/2\+2|privada|anterior|cuenta|token/);
+ assert.equal(app.ok.textContent,'Enviar pergunta');
+ assert.equal(app.consultas.length,0);
+ app.ok.onclick();app.ok.onclick();
+ assert.equal(await resposta,'São 4.');
+ assert.deepEqual(app.consultas,[{cuenta:'local',model:'gpt-teste',pregunta:'Quanto é 2+2?',contexto:'Nota privada',anterior:'Troca anterior',revisao:false}]);
+ assert.deepEqual(app.contador,[['São ','gpt-teste'],['São 4.','gpt-teste']]);
+ assert.ok(app.filha.closed);
+});
+
+test('uma edição antiga que só aceita revisão nunca recebe a pergunta',{timeout:3000},async t=>{
+ const app=montar(t,{chat:true}),resposta=app.pedido();
+ const antigo={tipo:'atlas-revisao-pc-1',nonce:crypto.randomUUID()};
+ mensagem(app.pai,antigo,app.filha,pc);
+ await assert.rejects(resposta,/atualizar/);
+ assert.equal(app.mensagens.length,0);
+ assert.equal(app.consultas.length,0);
+});
+
+test('uma pergunta não pode ser enviada por outra janela nem antes de confirmar',{timeout:3000},async t=>{
+ const app=montar(t,{chat:true});
+ app.abrir();
+ const {port1,port2}=new MessageChannel();
+ t.after(()=>{port1.close();port2.close()});
+ const inicio={...app.mensagens[0],total:1};
+ mensagem(app.filha,inicio,app.pai,site+'.example',[port2]);
+ mensagem(app.filha,inicio,janela(site),site,[port2]);
+ mensagem(app.filha,{...inicio,tipo:'atlas-revisao-pc-1'},app.pai,site,[port2]);
+ await turno();
+ assert.ok(app.ok.hidden);
+ mensagem(app.filha,inicio,app.pai,site,[port2]);
+ await once(port1,'message');
+ port1.postMessage({pedido:{pregunta:'Teste',contexto:'',anterior:''}});
+ assert.equal((await once(port1,'message'))[0].falha,'dados');
+ assert.equal(app.consultas.length,0);
+});
+
+test('cancelar o chat ou ultrapassar os limites mantém os textos no site',{timeout:3000},async t=>{
+ const app=montar(t,{chat:true});
+ for(const caso of [{pregunta:' '},{pregunta:'a'.repeat(2001)},{contexto:'b'.repeat(64001)},{anterior:'c'.repeat(32001)}]){
+  await assert.rejects(consultarNoPC({pregunta:'Teste',signal:app.controle.signal,...caso}),/validar/);
+ }
+ const resposta=app.pedido();
+ app.abrir();await app.abriu;
+ app.cancelar.onclick();
+ await assert.rejects(resposta,/cancelada/);
+ assert.equal(app.consultas.length,0);
+ assert.ok(app.filha.closed);
+});
 
 test('o canal do computador só usa o plano após a confirmação e devolve os resultados à ficha original',{timeout:3000},async t=>{
  const app=montar(t),resposta=app.pedido();
