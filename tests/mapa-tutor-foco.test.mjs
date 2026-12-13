@@ -111,3 +111,17 @@ test('valida el detalle y el eje antes de cambiar la consigna visible',()=>{
  assert.equal(temaTutor(libre,makeNode(libre,libre.nodes[0],'HIV')),'vih');
  assert.equal(pedidoDeFoco('agora me explica a transmissão de Chagas',{},'explicar').accion,'explicar');
 });
+
+test('la entrada del mapa y los módulos de foco usan la misma revisión aunque queden copias viejas',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const leer=nombre=>readFile(new URL('../dist/mapa-'+nombre,import.meta.url),'utf8');
+ const revision=(await leer('mental.html')).match(/mapa-mental\.js\?v=([^"]+)/)?.[1];
+ const tutor=(await leer('mental.js')).match(/mapa-tutor\.js\?v=([^']+)/)?.[1];
+ assert.ok(tutor&&revision?.endsWith(tutor));
+ for(const nombre of ['tutor','tutor-visual','tutor-sugerir','tutor-nos','tutor-estudo']){
+  const codigo=await leer(nombre+'.js');
+  const rutas=[...codigo.matchAll(/from '(\.\/mapa-tutor-(?:visual|nos|vacunas|sessao|estudo|sugerir|foco)\.js[^']*)'/g)];
+  assert.ok(rutas.length,nombre);
+  for(const [,ruta] of rutas)assert.equal(new URL(ruta,import.meta.url).searchParams.get('v'),tutor,ruta);
+ }
+});
