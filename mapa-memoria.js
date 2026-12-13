@@ -160,6 +160,13 @@ export function memoria(options){
   if(!source.value)return contexto.fontes;
   return source.value==='*'?docs:[docs[Number(source.value)]].filter(Boolean);
  };
+ // O tutor pode reconhecer um apelido ou um ramo de um mapa livre.
+ // Respeitar o PDF selecionado e o mesmo recorte de capítulos da guia.
+ function fontesTutor(titulo){
+  const escopo=scopeDocs();
+  if(!titulo||titulo===contexto.titulo&&!source.value)return escopo;
+  return vincular(source.value?escopo:docs,titulo).fontes;
+ }
  const temaPDF=()=>{sincronizar();return contexto.titulo};
  function apresentar(){
   const {titulo,fontes}=contexto;
@@ -272,5 +279,5 @@ export function memoria(options){
   toggle(true,'rapida','#fast-words');
   rapida.fijar(n.id);
  }
- return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,conectado,temaPDF,prever};
+ return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,fontesTutor,conectado,temaPDF,prever};
 }
