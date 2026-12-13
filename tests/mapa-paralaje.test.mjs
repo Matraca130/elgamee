@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {proyectarDisco,encontrar,paralaje} from '../dist/mapa-paralaje.js';
 
-function cielo(t){
+function cielo(t,conSistemas=false){
  const eventos={},cola=new Map();
- const estado={activo:true,lecturas:0,escala:1,masa:1};
+ const estado={activo:true,estrellas:true,lecturas:0,escala:1,radio:.64};
  let reloj=0,id=0;
  const escuchar=(tipo,fn,opciones)=>{
   if(tipo.startsWith('pointer'))assert.ok(opciones.passive);
@@ -18,7 +18,7 @@ function cielo(t){
  const mocks={
   window:{addEventListener:escuchar},
   matchMedia:()=>contraste,
-  getComputedStyle:()=>({getPropertyValue:k=>String(k==='--masa'?estado.masa:estado.escala)}),
+  getComputedStyle:()=>({getPropertyValue:k=>String(k==='--radio'?estado.radio:k==='--alcance'?1.34:estado.escala)}),
   requestAnimationFrame(fn){cola.set(++id,fn);return id},
   cancelAnimationFrame(i){cola.delete(i)}
  };
@@ -28,13 +28,18 @@ function cielo(t){
   t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key]);
  }
  const board={
-  ownerDocument:documento,addEventListener:escuchar,matches:()=>estado.activo,
-  getBoundingClientRect(){estado.lecturas++;return {left:50,top:60}}
+  ownerDocument:documento,addEventListener:escuchar,matches:selector=>selector==='.fx-stars'?estado.estrellas:estado.activo,
+  getBoundingClientRect(){estado.lecturas++;return {left:50,top:60,width:1300,height:850}}
  };
- const control=paralaje(board);
- function disco(x=250,y=180,angulo=0,diametro=.88,sentido=1){
+ const astro=(x,y,w)=>({
+  offsetLeft:x-50,offsetTop:y-60,offsetWidth:w,style:{},
+  getContext(){assert.fail('El movimiento no repinta los planetas')}
+ });
+ const sistemas=conSistemas?{sol:astro(1145,211,340),planetas:astro(232,771,220)}:{};
+ const control=paralaje(board,sistemas);
+ function disco(x=250,y=180,angulo=0,diametro=.88,sentido=1,lejana=false){
   const marco={
-   ownerDocument:documento,closest:()=>board,style:{},offsetLeft:x-50,offsetTop:y-60,
+   ownerDocument:documento,parentElement:{id:lejana?'galaxias':'stars'},closest:()=>board,style:{},offsetLeft:x-50,offsetTop:y-60,
    get offsetWidth(){return this.hidden?0:300},
    append(){assert.fail('No se superponen puntos ni otras imágenes')}
   };
@@ -64,7 +69,7 @@ function cielo(t){
   for(let i=0;cola.size&&i<90;i++){paso();comprobar()}
   assert.equal(cola.size,0,'ningún cuadro pendiente al estabilizarse');
  }
- return {eventos,estado,control,cola,documento,contraste,mover,paso,terminar,disco};
+ return {eventos,estado,control,cola,documento,contraste,mover,paso,terminar,disco,...sistemas};
 }
 
 test('La proyección inversa recupera el gesto sobre el disco y excluye sus esquinas transparentes',()=>{
@@ -142,7 +147,7 @@ test('El cielo vacío y los planetas no activan el disco y los cambios de tamañ
  c.estado.escala=.8;c.control.apagar();c.control.revisar();
  c.mover(300,220);
  assert.equal(c.cola.size,0);
- c.estado.masa=1.23;c.control.revisar();
+ c.estado.radio=.88;c.control.revisar();
  c.mover(300,220);
  assert.equal(c.cola.size,1);
  a.marco.hidden=true;c.control.revisar();
@@ -181,4 +186,83 @@ test('Gestos, controles, edición, pausa, ocultación y contraste detienen el mo
   assert.equal(c.cola.size,0);
   assert.equal(a.giro(),angulo);
  }
+});
+
+test('Cada sistema responde sólo de cerca, con su inclinación y profundidad, sin zoom ni actividad al detenerse',t=>{
+ const c=cielo(t,true),g=c.disco();
+ const medir=el=>{
+  const giro=/^translate\(([-.\d]+)px,([-.\d]+)px\) rotate\(([-.\d]+)deg\)$/.exec(el.style.transform);
+  assert.ok(giro);
+  assert.equal(el.style.scale,undefined);
+  return giro.slice(1).map(Number);
+ };
+ c.mover(670,520);assert.equal(c.cola.size,0);
+ for(let i=0;i<180;i++)c.mover(1010+i,200,'#plane');
+ c.mover(1145,211);
+ assert.equal(c.cola.size,1);
+ assert.equal(c.sol.style.transform,undefined);
+ c.paso();
+ const inicio=medir(c.sol);
+ c.terminar();
+ const [x,y,a]=medir(c.sol);
+ assert.ok(x<inicio[0]&&inicio[0]<0&&y>0&&a>0);
+ assert.equal(c.planetas.style.transform,undefined);
+ c.mover(1145,211);assert.equal(c.cola.size,0);
+ c.mover(232,771);c.paso();
+ assert.ok(medir(c.sol)[0]>x);
+ c.terminar();
+ const [px,py,pa]=medir(c.planetas);
+ assert.ok(px>-x&&py<0&&pa<0);
+ assert.equal(c.sol.style.transform,'');
+ assert.equal(g.giro(),0);
+ c.eventos.pointerleave();c.paso();
+ assert.ok(medir(c.planetas)[0]<px);
+ c.terminar();
+ assert.equal(c.planetas.style.transform,'');
+ assert.equal(c.estado.lecturas,1);
+});
+
+test('Volver del planeta y girar el disco comparten un cuadro. La pausa, el arrastre y la edición tienen prioridad',t=>{
+ const c=cielo(t,true),g=c.disco();
+ c.mover(232,771);c.terminar();
+ c.mover(250,180);c.paso();
+ assert.ok(c.planetas.style.transform&&g.giro()>0);
+ c.terminar();
+ assert.equal(c.planetas.style.transform,'');
+ const angulo=g.giro();
+ for(const tipo of ['pointerdown','pointercancel','blur']){
+  c.mover(1145,211);c.paso();c.eventos[tipo]();
+  assert.equal(c.cola.size,0);
+  assert.equal(c.sol.style.transform,'');
+ }
+ c.mover(1145,211);c.paso();
+ c.estado.activo=false;c.control.revisar();
+ assert.equal(c.sol.style.transform,'');
+ c.mover(1145,211);assert.equal(c.cola.size,0);
+ c.estado.activo=true;c.control.revisar();
+ c.mover(1145,211,'#plane','touch');
+ c.mover(1145,211,'#plane','mouse',1);
+ c.mover(1145,211,'.node');
+ assert.equal(c.cola.size,0);
+ c.mover(1145,211);c.paso();
+ c.documento.activeElement={matches:()=>true};c.eventos.focusin();
+ assert.equal(c.cola.size,0);
+ assert.equal(c.sol.style.transform,'');
+ assert.equal(g.giro(),angulo);
+});
+
+test('Al ocultar las estrellas sólo responden las dos espirales visibles en el horizonte',t=>{
+ const c=cielo(t,true),cercana=c.disco(),a=c.disco(900,198,0,1,1,true),b=c.disco(436,788,0,1,-1,true);
+ c.mover(232,771);c.paso();
+ c.estado.estrellas=false;c.control.revisar();
+ assert.equal(c.planetas.style.transform,'');
+ c.mover(1145,211);c.mover(232,771);c.mover(250,180);
+ assert.equal(c.cola.size,0);
+ c.mover(900,198);c.paso();c.control.revisar();c.terminar();
+ c.mover(436,788);c.terminar();
+ assert.ok(a.giro()>0&&b.giro()<0);
+ assert.equal(cercana.giro(),0);
+ c.estado.estrellas=true;c.control.revisar();
+ c.mover(250,180);c.terminar();
+ assert.ok(cercana.giro()>0);
 });

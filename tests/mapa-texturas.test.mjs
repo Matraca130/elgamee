@@ -116,7 +116,7 @@ test('La ruta local pinta los tres perfiles de frente, con 3120 estrellas y polv
   assert.ok(disco.nubes.length>500);
   assert.deepEqual(disco.ctx.matriz,[512/300,0,0,512/300,256,256]);
   assert.equal(disco.ctx.globalCompositeOperation,'destination-in');
-  assert.deepEqual(disco.nubes.at(-1),{radios:[0,0,105,0,0,149],colores:[[0,'#fff'],[1,'#fff0']]});
+  assert.deepEqual(disco.nubes.at(-1),{radios:[0,0,121,0,0,149],colores:[[0,'#fff'],[1,'#fff0']]});
   cola.shift()();
   assert.deepEqual(disco.estrellas,referencia.estrellas);
   assert.deepEqual(disco.nubes,referencia.nubes);
@@ -139,7 +139,7 @@ test('El trabajador entrega una sola imagen por disco con las mismas estrellas y
    transferToImageBitmap(){return {close(){eventos.push('liberar')}}}
   },
   Worker:class {
-   constructor(url){assert.equal(url.search,'?v=bracos-1');tarea=this}
+   constructor(url){assert.equal(url.search,'?v=aneis-1');tarea=this}
    postMessage(mensaje){
     assert.deepEqual(Object.keys(mensaje).sort(),['disco','id','lado','tipo']);
     worker.onmessage({data:structuredClone(mensaje)});
@@ -162,5 +162,21 @@ test('El trabajador entrega una sola imagen por disco con las mismas estrellas y
   assert.deepEqual(lienzo.estrellas,local.estrellas);
   assert.deepEqual(lienzo.nubes,local.nubes);
   assert.deepEqual(eventos.splice(0),['imagen','liberar','terminar']);
+ }
+});
+
+test('Los tres perfiles tienen gas y surcos de polvo en los anillos que revela cada tramo de crecimiento',()=>{
+ for(const [tipo,perfil] of Object.entries(perfiles)){
+  const disco=registrar();
+  textura(disco.ctx,tipo,perfil);
+  const bandas=Array.from({length:5},()=>new Set());
+  for(const {radios:[x,y],colores} of disco.nubes){
+   const banda=bandas[Math.floor((Math.hypot(x,y)-72)/12)];
+   if(banda)banda.add(colores[0][1]);
+  }
+  for(const [i,colores] of bandas.entries()){
+   assert.ok(colores.has(perfil.gas),tipo+' gas '+i);
+   assert.ok(colores.has('#080c1c'),tipo+' polvo '+i);
+  }
  }
 });

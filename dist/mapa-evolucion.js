@@ -1,7 +1,7 @@
-import {textura} from './mapa-texturas.js?v=bracos-1';
+import {textura} from './mapa-texturas.js?v=aneis-1';
 import {masasPorRama,nuevosEstallidos} from './mapa-ramas-galacticas.js';
 import {bigBang} from './mapa-big-bang.js';
-import {proyectarDisco} from './mapa-paralaje.js?v=bracos-1';
+import {proyectarDisco} from './mapa-paralaje.js?v=aneis-1';
 
 // Las hijas nacen en huecos del cielo, incluso al alejar o mover el mapa.
 const nidos=[[.31,.135],[.51,.165],[.47,.83],[.69,.855]];
@@ -16,15 +16,20 @@ const ceros=()=>[0,0,0,0];
 // Domina la rama más extensa de cada sector. Diez temas sueltos nunca
 // equivalen a desarrollar una sola idea hasta el umbral.
 export function reparto(ramas){
- const masa=ceros(),hijas=ceros();
+ const masa=ceros(),hijas=ceros(),extra=ceros();
  for(const rama of ramas){
   const s=rama.sector;
   masa[s]=Math.max(masa[s],rama.masa);
-  if(rama.masa>=10)hijas[s]++;
+  if(rama.masa>=10){
+   hijas[s]++;
+   extra[s]+=rama.masa-10;
+  }
  }
+ // Fracciones del radio de la textura, no factores de zoom. Después del
+ // Big Bang, la materia nueva alimenta el anillo de la galaxia hija.
  return masa.map((n,i)=>({
-  escala:1+Math.min(n,10)*.023,
-  hija:hijas[i]?1+Math.min(5,hijas[i]-1)*.09:0
+  radio:(52+4*Math.min(n,10))/100,
+  hija:hijas[i]?Math.min(92,56+7*(hijas[i]-1)+2*extra[i])/100:0
  }));
 }
 
@@ -71,13 +76,13 @@ export function evolucion(board,cielo,lejos,cercana,hermana){
   estado=reparto(ramas);
   if(antes?.some((valor,i)=>valor.hija&&!estado[i].hija))detener();
   for(let i=0;i<4;i++){
-   const {escala,hija}=estado[i];
+   const {radio,hija}=estado[i];
    const plano=i===0||i===3?cielo:lejos;
-   if(escala!==antes?.[i].escala)plano?.style.setProperty('--masa-'+i,escala.toFixed(3));
+   if(radio!==antes?.[i].radio)plano?.style.setProperty('--radio-'+i,String(radio));
    if(hija&&!hijas[i])hijas[i]=satelite(cielo,i);
    if(hijas[i]&&hija!==antes?.[i].hija){
     hijas[i].hidden=!hija;
-    hijas[i].style.setProperty('--masa-hija',hija.toFixed(3));
+    hijas[i].style.setProperty('--radio-hija',String(hija));
    }
   }
   if(sector==null||!activo())return;
@@ -87,7 +92,7 @@ export function evolucion(board,cielo,lejos,cercana,hermana){
   const inicio={x:madre.offsetLeft,y:madre.offsetTop};
   const fin={x:nidos[sector][0]*cielo.clientWidth,y:nidos[sector][1]*cielo.clientHeight};
   cancelar=bigBang(cielo,inicio,fin,()=>{cancelar=undefined});
-  // La opacidad final y la escala dependen de los estilos y del control de tamaño.
+  // La opacidad final y el radio dependen de los estilos y del control de tamaño.
   if(!antes?.[sector].hija)aparicion=hijas[sector].animate?.(
    [{opacity:0},{}],{delay:980,duration:790,fill:'backwards',easing:'ease-out'});
  }

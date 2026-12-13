@@ -56,3 +56,13 @@ test('El mapa usa las capas galácticas sin sustituir el control de movimientos 
  assert.match(ciclo,/visibilitychange/);
  assert.ok(!ciclo.includes('preventDefault'));
 });
+
+test('Los planetas reciben el gesto y el crecimiento del disco no aplica zoom al núcleo',()=>{
+ const js=readFileSync(new URL('../dist/mapa-galaxia.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../dist/mapa-galaxia.css',import.meta.url),'utf8');
+ assert.match(js,/paralaje\(board,\{sol,planetas\}\)/);
+ assert.match(css,/--frente-disco:calc\(100% \* var\(--radio\)\)/);
+ assert.match(css,/mask-image:var\(--velo\)/);
+ assert.match(css,/transition:--frente-disco/);
+ assert.doesNotMatch(css,/scale:.*(?:--radio|--masa|--frente-disco)|transition:scale/);
+});

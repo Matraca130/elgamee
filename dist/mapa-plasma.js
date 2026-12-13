@@ -93,18 +93,93 @@ export function desenharPlasma(ctx,t,inicio,fim){
  ctx.restore();
 }
 
-let parar;
+// Estrelas com núcleo branco e halo da cor da etapa, sem cobrir o retrato.
+function estrela(ctx,x,y,r,cor){
+ if(r<.1)return;
+ ctx.save();ctx.translate(x,y);
+ const luz=ctx.createRadialGradient(0,0,0,0,0,2*r);
+ luz.addColorStop(0,cor+'ee');luz.addColorStop(.32,cor+'77');luz.addColorStop(1,cor+'00');
+ ctx.fillStyle=luz;ctx.fillRect(-2*r,-2*r,4*r,4*r);
+ ctx.beginPath();ctx.moveTo(0,-r);
+ for(let i=0;i<4;i++){
+  ctx.quadraticCurveTo(.08*r,-.08*r,r,0);
+  ctx.rotate(volta/4);
+ }
+ ctx.fillStyle='#fffdf6';ctx.fill();ctx.restore();
+}
+function despertar(ctx,t,r){
+ const progresso=1-(1-t)**3;
+ const raio=r*(.46+.42*progresso);
+ ctx.globalAlpha=suavizar(t*9)*(1-suavizar((t-.18)/.66));
+ ctx.strokeStyle='#ffb23d';ctx.lineWidth=r*.075;
+ ctx.beginPath();ctx.arc(0,0,raio,0,volta);ctx.stroke();
+ ctx.strokeStyle='#fff2be';ctx.lineWidth=r*.022;ctx.stroke();
+ for(let i=0;i<11;i++){
+  const u=unidade((t-ruido(i)*.16)/.83);
+  const a=-.83+i*volta/11,dist=r*(.54+(.32+.24*ruido(i+8))*(1-(1-u)**3));
+  const brilho=suavizar(u*5)*(1-suavizar((u-.2)/.8));
+  ctx.globalAlpha=brilho;
+  const tamanho=i===0 ? .29 : i%3 ? .07 : .14;
+  estrela(ctx,Math.cos(a)*dist,Math.sin(a)*dist-u*r*.14,r*tamanho*brilho,'#ffac39');
+ }
+}
+function cometas(ctx,t,r){
+ ctx.globalAlpha=suavizar(t*9)*(1-suavizar((t-.6)/.4));
+ ctx.rotate(-.44);ctx.lineCap='round';
+ const raio=r*(.75+.21*Math.sin(Math.PI*t));
+ const fundo=raio*.63;
+ ctx.strokeStyle='#c093ff55';ctx.lineWidth=r*.023;
+ ctx.beginPath();ctx.ellipse(0,0,raio,fundo,0,0,volta);ctx.stroke();
+ for(let i=0;i<2;i++){
+  const a=i*Math.PI+volta*(1-(1-t)**1.45)*.87;
+  const cauda=2.2*suavizar(t*5);
+  const cor=i?'#a078ff':'#e69bff';
+  for(let j=0;j<16;j++){
+   const p=(j+1)/16,b=a-cauda*(1-p);
+   ctx.beginPath();ctx.ellipse(0,0,raio,fundo,0,b-cauda/16,b);
+   ctx.lineWidth=r*p*.092;ctx.strokeStyle=cor+'55';ctx.stroke();
+   ctx.lineWidth=r*p*.035;ctx.strokeStyle=i?'#996bff':'#d697ff';ctx.stroke();
+  }
+  estrela(ctx,raio*Math.cos(a),fundo*Math.sin(a),r*.18,cor);
+ }
+}
+export function desenharNivel(ctx,nivel,t,inicio,fim){
+ if(t<=0||t>=1)return;
+ if(nivel===3){desenharPlasma(ctx,t,inicio,fim);return}
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ if(nivel===1)despertar(ctx,t,fim);
+ if(nivel===2)cometas(ctx,t,fim);
+ ctx.restore();
+}
+
+export function celebrarNivel(board,nivel,boton,contador,dialog){
+ const retrato=boton?.closest('.ce-nombre')?.querySelector('img');
+ let alvo=boton||contador;
+ if(retrato){
+  const r=retrato.getBoundingClientRect(),vista=retrato.closest('.ce-scroll').getBoundingClientRect();
+  if(r.width&&r.top>=vista.top-2&&r.bottom<=vista.bottom+2)alvo=retrato;
+ }
+ reproduzir(board,alvo,dialog,nivel,boton?.querySelector('svg')||contador);
+}
 export function ondaBranca(board,alvo,dialog=null){
+ reproduzir(board,alvo,dialog,3);
+}
+
+let parar;
+function reproduzir(board,alvo,dialog,nivel,marca){
  const ativo=()=>board.classList.contains('fx-active')&&!board.classList.contains('fx-hidden')&&!document.hidden;
  if(!alvo||!ativo())return;
  const area=dialog||board,rect=alvo.getBoundingClientRect();
  if(!rect.width||!area.clientWidth)return;
  parar?.();
- const inicio=Math.max(10,rect.width*(dialog ? .32 : .47));
- const alcance=dialog?Math.min(rect.width*1.14,110):Math.min(375,Math.max(128,Math.min(area.clientWidth,area.clientHeight)*.43));
- const fim=Math.max(inicio+70,alcance);
+ const tamanho=Math.min(rect.width,rect.height);
+ const inicio=dialog?tamanho*.3:Math.max(10,rect.width*.47);
+ const alcance=Math.min(375,Math.max(128,Math.min(area.clientWidth,area.clientHeight)*.43));
+ // La órbita es elíptica. Los dos anillos circulares dejan libre la línea del nombre.
+ const fim=dialog?Math.max(18,tamanho*[0,.59,.70,.54][nivel]):Math.max(inicio+70,alcance);
+ const duracao=dialog?[0,760,940,1020][nivel]:1150;
  const lado=Math.ceil(2*(fim+Math.max(28,(fim-inicio)*.31)));
- const pixels=Math.min(1800,Math.ceil(lado*Math.max(1.25,devicePixelRatio||1)));
+ const pixels=Math.min(1800,Math.ceil(lado*Math.max(dialog?2:1.25,devicePixelRatio||1)));
  const tela=document.createElement('canvas');
  tela.width=tela.height=pixels;
  tela.className='fx-plasma';tela.setAttribute('aria-hidden','true');
@@ -112,23 +187,28 @@ export function ondaBranca(board,alvo,dialog=null){
  const ctx=tela.getContext('2d');if(!ctx)return;
  // Debaixo dos ramos no mapa. No catálogo, o diálogo tem sua própria camada.
  area.insertBefore(tela,dialog?null:board.querySelector('#plane'));
+ const pulso=marca?.animate?.([
+  {transform:'scale(.64)'},{transform:'scale(1.24)',offset:.44},{transform:'scale(1)'}
+ ],{duration:390,easing:'ease-out'});
+ const lista=dialog&&alvo.closest('.ce-scroll'),desplazamiento=lista?.scrollTop;
  let frame,start;
  function limpar(){
-  cancelAnimationFrame(frame);tela.remove();
+  cancelAnimationFrame(frame);pulso?.cancel();tela.remove();
   document.removeEventListener('visibilitychange',limpar);
   if(parar===limpar)parar=null;
  }
  function animar(timestamp){
   start??=timestamp;
-  const t=(timestamp-start)/(dialog?840:1150);
-  if(t>=1||!ativo()||!alvo.isConnected||(dialog&&!dialog.open)){limpar();return}
+  const t=(timestamp-start)/duracao;
+  if(t>=1||!ativo()||!alvo.isConnected||(dialog&&!dialog.open)||lista?.scrollTop!==desplazamiento){limpar();return}
   const orig=area.getBoundingClientRect(),r=alvo.getBoundingClientRect();
+  if(!r.width||!r.height){limpar();return}
   const x=r.left+r.width/2-orig.left-area.clientLeft-lado/2;
   const y=r.top+r.height/2-orig.top-area.clientTop-lado/2;
   tela.style.transform='translate('+x+'px,'+y+'px)';
   ctx.setTransform(pixels/lado,0,0,pixels/lado,pixels/2,pixels/2);
   ctx.clearRect(-lado/2,-lado/2,lado,lado);
-  desenharPlasma(ctx,t,inicio,fim);
+  desenharNivel(ctx,nivel,t,inicio,fim);
   frame=requestAnimationFrame(animar);
  }
  parar=limpar;

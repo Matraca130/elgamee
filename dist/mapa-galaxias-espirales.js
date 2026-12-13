@@ -18,18 +18,19 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro}){
  nube(0,0,148,nevoa,.36);
  nube(0,0,109,centro,.28);
  const pasos=240/bracos;
- const puntos=[];
+ const puntos=[],brazos=[];
  for(let i=0;i<bracos;i++){
   const inicio=fase+2*Math.PI*i/bracos+.23*ruido();
   const largo=i===0?124:93+azar()*32;
   const fuerza=i===0?1:.72+azar()*.28;
   const paso=volta*(1+.065*ruido());
+  brazos.push({inicio,largo,fuerza,paso});
   for(let j=0;j<pasos;j++){
    const t=(j+azar())/pasos,r=9+t*largo;
    const a=inicio+paso*Math.log(t+.13)+.125*Math.sin(13*t+inicio)+.045*Math.cos(42*t+i);
    const ux=Math.cos(a),uy=Math.sin(a);
    const ancho=7+14*t+2*Math.sin(22*t+inicio);
-   const luz=fuerza*(1-t*t)*(.7+.16*Math.sin(31*t+inicio)+.14*Math.cos(72*t+i));
+   const luz=fuerza*(1-.78*t*t)*(.7+.16*Math.sin(31*t+inicio)+.14*Math.cos(72*t+i));
    // Cada segmento tiene un campo difuso, más ancho que los cúmulos jóvenes.
    const x=ux*r,y=uy*r;
    if(j%3===0)nube(x,y,ancho*(1.9+.7*azar()),nevoa,.52*luz);
@@ -37,6 +38,28 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro}){
    const color=azar()<.14?'#ff8caa':gas;
    nube(ux*d,uy*d,ancho*(.32+.99*azar()),color,.64*luz);
    puntos.push({x,y,ux,uy,ancho,luz,color});
+  }
+ }
+ // En el exterior, la espiral se abre en filamentos de gas. Una desviación
+ // compartida mantiene unidos el surco oscuro y los nudos de formación estelar.
+ // El mismo relieve avanza por los lados cuando crece el radio visible.
+ for(const {inicio,largo,paso,fuerza} of brazos){
+  const arco=Math.sign(paso)*(1.85+azar()*.75);
+  const n=240/bracos;
+  for(let j=0;j<n;j++){
+   const t=j/n;
+   const a=inicio+paso*Math.log(.13+62/largo)+arco*t;
+   const r=69+70*t+4*Math.sin(7*a+fase)+2.2*Math.cos(11*a+inicio);
+   const c=Math.cos(a),s=Math.sin(a);
+   const env=Math.min(1,t*6,(1-t)*9);
+   const grumo=.64+.2*Math.cos(17*a)+.16*Math.sin(38*a+fase);
+   const luz=fuerza*env*grumo;
+   const ancho=7+3*Math.sin(8*a+fase)+2*ruido();
+   const d=r+ruido()*ancho*.6;
+   if(j%2===0)nube(r*c,r*s,ancho*2.6,nevoa,luz*.48);
+   nube((r-5)*c,(r-5)*s,ancho*.89,'#080c1c',luz*.85);
+   nube(d*c,d*s,ancho*(.49+azar()*.7),azar()<.09?'#ff8caa':gas,luz*.57);
+   if(j%3===0)nube((r+3)*c,(r+3)*s,1.6+azar()*2.7,gas,luz*.75);
   }
  }
  // Vetas de absorción en la cara interior de cada brazo. Se interrumpen
