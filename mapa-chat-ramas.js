@@ -16,7 +16,7 @@ function seleccionar(p,id){
  return id==null?rootOf(p):find(p,id);
 }
 
-function crear(p,id,nombres,note=''){
+function crear(p,id,nombres,note='',notas=[]){
  const padre=seleccionar(p,id);
  if(!padre)return {error:'El tema seleccionado ya no existe. Elegí otro.'};
  let nivel=0;
@@ -32,13 +32,16 @@ function crear(p,id,nombres,note=''){
   if(usados.has(clave(titulo)))return {error:'«'+titulo+'» se repite en «'+padre.title+'». Elegí otro nombre.'};
   usados.add(clave(titulo));
  }
- const items=titles.map(t=>'Crear «'+t+'»'+(note?' con la respuesta como nota':''));
+ if(notas.length&&(!Array.isArray(notas)||notas.length!==titles.length||notas.some(n=>typeof n!=='string'||n.length>16000))){
+  return {error:'Revisá las notas. Cada rama admite hasta 16.000 caracteres.'};
+ }
+ const items=titles.map((t,i)=>'Crear «'+t+'»'+(notas[i]?' — '+notas[i]:note?' con la respuesta como nota':''));
  if(p.personaje&&!padre.parent)items.push('Las ramas nuevas contarán como temas pendientes en la ficha.');
- return propuesta(p,{type:'create',parentId:padre.id,titles,ids:[],items,note,
+ return propuesta(p,{type:'create',parentId:padre.id,titles,ids:[],items,note,notas:Object.freeze([...notas]),
   summary:'Voy a crear '+cantidad(titles.length,'rama')+' en «'+padre.title+'».'});
 }
-export function proponerTitulos(p,selectedId,titles){
- return crear(p,selectedId,titles);
+export function proponerTitulos(p,selectedId,titles,notas){
+ return crear(p,selectedId,titles,'',notas);
 }
 export function proponerNota(p,selectedId,texto){
  const note=typeof texto==='string'?texto.trim():'';
@@ -98,7 +101,7 @@ export function aplicarRamas(copia,plan){
   return padre.id;
  }
  for(let n=padre;n;n=find(copia,n.parent))n.collapsed=false;
- const nuevas=plan.titles.map(t=>makeNode(copia,padre,t,plan.note,{icon:'note'}));
+ const nuevas=plan.titles.map((t,i)=>makeNode(copia,padre,t,plan.notas[i]??plan.note,{icon:'note'}));
  return nuevas[0].id;
 }
 
@@ -160,7 +163,14 @@ export function proponerRamas(p,selectedId,texto){
   }
  }
  if(padre?.error)return padre;
- if(objetoPedido)resto=resto.slice(objetoPedido[0].length).replace(llamada,'');
+ if(objetoPedido)resto=resto.slice(objetoPedido[0].length);
+ // «La morfo de trypa» pide contenido. Las comillas y «llamada» siempre indican un título literal.
+ if(!eliminar&&!llamada.test(resto)&&!resto.includes('\uE000')){
+  const tema=clave(resto);
+  if(/^(?:con|com|sobre|para|acerca de|en base a|a partir de) /.test(tema)||
+     /^(?:(?:de|del|da|do) )?(?:(?:la|el|los|las|a|o|as|os) )?(?:morfo(?:logia)?|ciclo(?: de vida| biologico)?|formas?|estructura|estrutura|patogen(?:ia|ese|esis)|patologia|clinica|diagnostico|sintomas|tratamiento|tratamento|prevencion|prevencao|transmision|transmissao|epidemiologia|caracteristicas|resumen|resumo|fases|etapas|funcion|funcao) (?:de|del|do|da|dos|das|sobre|para) /.test(tema))return null;
+ }
+ if(objetoPedido)resto=resto.replace(llamada,'');
  if(!eliminar&&/^(?:con eso|con (?:esa|la|tu) respuesta|com isso|com (?:essa |a )?resposta|a partir de |sobre |en base a |para |de (?:esta|la|tu) respuesta)/iu.test(resto))return null;
  if(/["«»“”]/u.test(resto))return {error:'Cerrá las comillas de cada nombre.'};
  // «No fértil» es un nombre habitual. Solo tomar «no» como preposición

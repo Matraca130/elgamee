@@ -1,4 +1,4 @@
-import {consultarNoPC} from './mapa-revisao-pc.js';
+import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js';
 import {painelComputador} from './mapa-vivo.js';
 import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js?v=dictado-1';
@@ -48,7 +48,7 @@ export function temConversaLocal(id){
   return Boolean(read(chaveRascunho(id))||read(chaveEnvio(id)));
 }
 
-export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pending=[],truncated=false,page,selectedId,current,apply,notify,setup=false,backup}) {
+export function abrirChat({pageId,title,branch,all,pdf,review,explicaciones=false,pending=[],truncated=false,page,selectedId,current,apply,notify,setup=false,backup}) {
  if(document.querySelector('dialog.map-chat[open]'))return;
  const reviewing=Boolean(review?.trim());
  if(explicaciones&&!reviewing){notify?.('Guardá una explicación antes de pedir la revisión.');return}
@@ -80,8 +80,16 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
     </select>${icon('down')}
    </div>
    <p class="mc-destino" data-mc="destino" hidden></p>
+   <button class="mc-border" data-mc="disconnect" hidden>Desconectar PC</button>
    <div class="mc-select" ${reviewing?'hidden':''}>
     <select data-mc="scope" aria-label="Apuntes para la consulta"></select>${icon('down')}
+   </div>
+   <div data-mc="pdfBox" hidden>
+    <button class="mc-border" data-mc="attach" aria-pressed="false">+ Fragmentos del PDF</button>
+    <details data-mc="excerpts" hidden>
+     <summary>Fragmentos que se enviarán con esta pregunta</summary>
+     <div class="mc-reply" data-mc="pdfText"></div>
+    </details>
    </div>
    <div class="mc-compose">
     <textarea data-mc="question" maxlength="2000" rows="${explicaciones?7:reviewing?4:2}" aria-label="Pregunta o pedido" placeholder="${explicaciones?'¿Qué querés que revise?':'Preguntá algo o pedime que cree o borre ramas…'}" enterkeyhint="send"></textarea>
@@ -94,7 +102,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
    </div>
    <p data-mc="status" class="mc-status" role="status"></p>
    <div data-mc="quick" class="mc-quick" ${reviewing?'hidden':''}>
-    <button data-mc="summary">Resumir</button><button data-mc="create">Crear ramas</button><button data-mc="erase">Borrar rama</button>
+    <button data-mc="summary">Resumir</button><button data-mc="create">Proponer ramas con IA</button><button data-mc="erase">Borrar rama</button>
    </div>
    <section class="mc-result" data-mc="result" aria-live="polite" hidden>
     <p class="mc-prompt" data-mc="prompt"></p>
@@ -112,6 +120,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
     <details data-mc="notePreview" hidden><summary>Ver nota completa</summary><div class="mc-reply" data-mc="noteText"></div></details>
     <div class="mc-row">
      <button class="mc-border" data-mc="cancel">Cancelar</button>
+     <button class="mc-border" data-mc="ask" hidden>Preguntar a la IA</button>
      <button class="mc-primary" data-mc="approve">Autorizar</button>
     </div>
    </section>
@@ -214,13 +223,41 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
  }
  function message(){return [input.value.trim(),context()].filter(Boolean).join('\n\n')}
  const conComplemento=()=>bridge&&!local&&context().length<=20000;
+ let adjunto=null;
+ function quitarPDF(){
+  adjunto=null;
+  el('attach').textContent='+ Fragmentos del PDF';
+  el('attach').setAttribute('aria-pressed','false');
+  el('pdfText').textContent='';
+  el('excerpts').hidden=true;
+ }
+ el('attach').onclick=()=>{
+  if(job||!pdf||reviewing||scope.value==='none')return;
+  if(adjunto){quitarPDF();return}
+  if(!ready())return;
+  const q=input.value.trim();
+  const texto=pdf(q,scope.value==='branch'?branch.title:'');
+  if(!texto)return status('No encontré fragmentos para esta consulta.');
+  adjunto={q,texto};
+  el('attach').textContent='Quitar fragmentos del PDF';
+  el('attach').setAttribute('aria-pressed','true');
+  el('pdfText').textContent=texto;
+  el('excerpts').hidden=false;
+  el('excerpts').open=true;
+  status('');
+ };
  function destino(){
+  el('pdfBox').hidden=!pdf||reviewing||scope.value==='none'||!(conPlan||pc&&motor.value==='pc');
   const ayuda=el('destino');
   if(conPlan)return;
+  const modelo=pc&&modeloPC();
+  if(pc)el('subscription').hidden=Boolean(modelo)&&!setup;
+  el('disconnect').hidden=!modelo||motor.value!=='pc'||Boolean(job);
   if(pc&&motor.value==='pc'){
    el('send').textContent='Enviar';
    ayuda.hidden=false;
-   ayuda.textContent='Con Atlas abierto en tu PC, confirmá la consulta en la ventana local. La respuesta aparece acá.';
+   ayuda.textContent=modelo?'ChatGPT conectado · '+modelo+' · Esta pestaña':
+    'Abrí Atlas en tu PC. Al enviar, elegí «Conectar esta pestaña» en la ventana local para seguir preguntando desde acá.';
    return;
   }
   const gpt=motor.value==='chatgpt';
@@ -230,6 +267,10 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
    conComplemento()?'Se compartirán la pregunta y los apuntes elegidos. Reemplazan la consulta anterior del complemento.':
    'La consulta irá a esta conversación de ChatGPT. Leé la respuesta ahí.';
  }
+ if(pc){
+  window.addEventListener('atlas-pc',destino,{signal});
+  el('disconnect').onclick=()=>{desconectarPC();last=null;destino();status('PC desconectada.')};
+ }
  function ready(){
   if(input.value.trim())return true;
   status('Escribí o dictá tu pregunta.');
@@ -237,6 +278,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   return false;
  }
  function update(){
+  if(adjunto&&adjunto.q!==input.value.trim())quitarPDF();
   el('message').value=message();
   el('insert').disabled=!answer.value.trim();
   if(reviewing)return;
@@ -251,6 +293,8 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
  function stop(){
   job?.abort();
   job=null;
+  el('attach').disabled=false;
+  if(pc)destino();
   el('send').hidden=false;
   el('stop').hidden=true;
  }
@@ -279,6 +323,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   if(!plan)return;
   reset();
   if(plan.error){status(plan.error);return}
+  el('ask').hidden=true;
   approval=autorizacion(page,plan);
   el('options').open=false;
   el('quick').hidden=true;
@@ -296,7 +341,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   el('plan').scrollIntoView({block:'nearest'});
  }
  el('cancel').onclick=()=>{
-  reset();if(!reviewing){input.value='';update()}status('Cancelado. El mapa sigue igual.');
+  reset();status('Cancelado. El mapa sigue igual.');
   input.focus();input.select();
  };
  el('approve').onclick=()=>{
@@ -357,14 +402,23 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   if(!explicaciones){input.value='';update()}
   el('result').scrollIntoView({block:'nearest'});
  }
- async function submit(download=false){
+ async function submit(download=false,soloConsulta=false){
   if(superaPlan||!ready())return;
   reset();
-  const q=input.value.trim(),ctx=context();
-  const plan=!reviewing&&planFor(q);
-  if(plan){preview(plan);return}
+  const q=input.value.trim();
+  let ctx=context();
+  const plan=!reviewing&&!soloConsulta&&planFor(q);
+  if(plan){
+   preview(plan);
+   el('ask').hidden=plan.type!=='create'||!(conPlan||['pc','browser','chatgpt'].includes(motor.value));
+   return;
+  }
   const enPC=pc&&motor.value==='pc';
   const gpt=conPlan||enPC||motor.value==='chatgpt';
+  if(adjunto?.q===q&&(conPlan||enPC)&&scope.value!=='none'){
+   ctx+='\n\nFragmentos del PDF elegidos para esta pregunta\n'+adjunto.texto;
+   if(ctx.length>64000)return status('La página y los fragmentos superan el límite. Elegí una rama más corta o quitá los fragmentos.');
+  }
   if(gpt&&!conPlan&&!enPC&&!conComplemento()){
    if(bridge)await native.onclick();
    else el('open').click();
@@ -378,6 +432,8 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
   }
   const pending=new AbortController();
   job=pending;
+  el('attach').disabled=true;
+  el('disconnect').hidden=true;
   const active=()=>dialog.open&&job===pending&&!pending.signal.aborted;
   el('send').hidden=el('quick').hidden=true;
   el('stop').hidden=false;
@@ -486,13 +542,19 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
  };
  input.oninput=()=>{reset(true);update()};
  answer.oninput=()=>{hidePlan();update()};
- scope.onchange=motor.onchange=()=>{reset(true);last=null;update();destino()};
+ scope.onchange=motor.onchange=()=>{quitarPDF();reset(true);last=null;update();destino()};
  function sample(text,send=false){
   reset();input.value=text;update();
   if(send)void submit();else input.focus();
  }
  el('summary').onclick=()=>sample(scope.value==='branch'?'Resumí esta rama':'Resumí mis apuntes',conPlan||!['chatgpt','pc'].includes(motor.value));
- el('create').onclick=()=>sample('Creá las ramas ');
+ el('ask').onclick=()=>void submit(false,true);
+ el('create').onclick=()=>{
+  const prefix='Proponé ramas sobre ';
+  if(input.value.startsWith(prefix))return input.focus();
+  if((prefix+input.value).length>2000)return status('Acortá la pregunta antes de pedir ramas.');
+  sample(prefix+input.value);
+ };
  el('erase').onclick=()=>scope.value==='branch'?sample('Borrá esta rama',true):sample('Borrá la rama ');
  function applyLink(){
   const link=conversation(read(savedLink))||home;
@@ -657,7 +719,7 @@ export function abrirChat({pageId,title,branch,all,review,explicaciones=false,pe
  }else{
   ofrecerPlan(el('subscription'),{local,backup,setup,detener:()=>mic.cancelar()});
  }
- motor.value=pc&&enWindows()&&!bridge?'pc':'chatgpt';destino();
+ motor.value=pc&&(modeloPC()||enWindows()&&!bridge)?'pc':'chatgpt';destino();
  if(reviewing)preparada();
  else if(!setup&&Speech&&!input.value.trim())mic.iniciar();
  else if(!setup)input.focus();
