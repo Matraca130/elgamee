@@ -10,7 +10,7 @@ test('pedidos de temas en ambos idiomas sin interceptar una respuesta, una pista
   'Sugiéreme ideas', 'Dame temas que cayeron','Quero sugestões de temas','Me sugere assuntos','Sugira tópicos',
   '¿Qué otros temas puedo estudiar?', 'Proponeme subtemas','¿Con qué más lo puedo relacionar?'])assert.equal(pedidoTemas(s),true,s);
  for(const s of ['No me sugieras temas','Não quero sugestões de temas','Agregá nodos de tu respuesta','Repasemos VIH desde cero',
-  'Sugerime una pista','Estos datos sugieren una infección','¿Qué relación tiene con este tema?',
+  'Sugerime una pista','Dame una pista para este tema','Estos datos sugieren una infección','¿Qué relación tiene con este tema?',
   'La clínica sugiere otro diagnóstico','Relacioná anemia con morfología','La anemia se debe a la pérdida de sangre'])assert.equal(pedidoTemas(s),false,s);
 });
 
@@ -25,4 +25,17 @@ test('combina la rama clínica y la comparación de la captura sin repetir la pr
  assert.ok(opciones.some(op=>op.q.parcial&&/anemia/i.test(op.texto)));
  assert.ok(opciones.every(op=>op.q.id!==actual.id));
  assert.equal(new Set(opciones.map(op=>op.eje)).size,opciones.length);
+});
+
+test('las prácticas afines no desplazan todas las pendientes del parcial al elegir una rama',async()=>{
+ const p=mapaLibre('Toxoplasma gondii'),no=makeNode(p,p.nodes[0],'Hospedadores');
+ const {tema,historicas:pendientes,practica}=await bancoTutor('toxoplasma-gondii-taquizoito');
+ const actual=pendientes.find(q=>q.pregunta.startsWith('Diferenciá ooquiste'));
+ const opciones=temasSugeridos({p,no,tema,pendientes,practica,actual,visible:actual.pregunta});
+ assert.equal(opciones.filter(op=>op.q.parcial).length,2);
+ assert.ok(opciones.some(op=>!op.q.parcial&&op.eje==='hospedadores'));
+ assert.ok(opciones.every(op=>op.q.id!==actual.id));
+ const libres=temasSugeridos({p,no,tema,pendientes:[],practica});
+ assert.equal(libres.length,3);
+ assert.ok(libres.every(op=>!op.q.parcial));
 });
