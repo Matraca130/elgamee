@@ -49,8 +49,10 @@ test('en práctica continua cambia la tarea con y sin IA sin reemplazar los acie
  const t={q:b};
  assert.equal(v.preparar(t,'evaluar').conservar,false);
  ronda.contestar(b.id);
- const nueva='¿Qué ejemplo usarías para justificar tu elección en un caso diferente?';
- assert.equal(v.despues(t,{nueva}).texto,nueva);
+ const nueva='¿Cómo justificarías qué algoritmo del VIH elegir para un recién nacido?';
+ const enlace=v.despues(t,{estado:'correcta',nueva});
+ assert.equal(enlace.texto,nueva);
+ assert.equal(enlace.puente,true);
  v.recordar(nueva);
  const cuatro=new Set();
  for(let i=0;i<10;i++){

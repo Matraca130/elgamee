@@ -40,7 +40,10 @@ export function registroParciales(local=almacenamiento()){
   }
   const hechas=ids(v.hechas),cola=ids(v.cola),continuo=!cola.length&&hechas.length>0;
   const rotacion=ids(v.rotacion),refuerzos=Object.fromEntries(recuperar(v.refuerzos,rotacion));
-  return {hechas,cola,activo:v.activo===true,continuo,extra:cantidad(v.extra),rotacion,refuerzos,
+  const extra=cantidad(v.extra);
+  const intentos=Math.max(cantidad(v.intentos),hechas.length+extra);
+  return {hechas,cola,activo:v.activo===true,continuo,extra,rotacion,refuerzos,intentos,
+   aplazadas:ids(v.aplazadas),ampliadas:ids(v.ampliadas),
    revisiones:continuo?refuerzos:Object.fromEntries(recuperar(v.revisiones,cola))};
  }
  function guardar(pagina,tema,valor){
@@ -52,17 +55,25 @@ export function registroParciales(local=almacenamiento()){
   }catch{temporal.set(k,valor);return false}
  }
  function abrir(pagina,datos,reiniciar=false){
-  const {tema,preguntas,practica=[],historicas=[]}=datos;
+  const {tema,preguntas,practica=[],historicas=[],afines=[]}=datos;
   const originales=new Map(preguntas.map(q=>[q.id,q]));
   if(!originales.size)return null;
-  const todas=new Map([...practica,...historicas,...preguntas].map(q=>[q.id,q]));
+
   const antes=reiniciar?{}:leer(pagina,tema);
   const hechas=new Set(ids(antes.hechas).filter(id=>originales.has(id)));
   const cola=ordenar(antes.cola,originales).filter(id=>!hechas.has(id));
   const revisiones=recuperar(antes.continuo?null:antes.revisiones,cola);
   // La práctica continúa en otra cola. Un parcial nuevo vuelve a tener
   // prioridad sin borrar la posición ni los errores de esta segunda vuelta.
-  const rotacion=ordenar(antes.rotacion,todas);
+  // Las históricas afines se ofrecen una sola vez y conservan su propia
+  // referencia. No modifican la lista de originales ni sus aciertos.
+  const ampliadas=new Set(ids(antes.ampliadas));
+  const nuevas=afines.filter(q=>!originales.has(q.id)&&!ampliadas.has(q.id));
+  const todas=new Map([...nuevas,...practica,...historicas,...preguntas].map(q=>[q.id,q]));
+  const previas=new Set(ids(antes.rotacion));
+  const rotacion=ordenar([...nuevas.filter(q=>!previas.has(q.id)).map(q=>q.id),...previas],todas);
+  const aplazadas=new Set(ids(antes.aplazadas).filter(id=>todas.has(id)));
+  let intentos=cantidad(antes.intentos);
   const refuerzos=recuperar(antes.refuerzos,rotacion);
   // Los documentos por sí solos no incluyen todos los ejercicios del juego.
   // Reservar los refuerzos ausentes hasta que vuelva a abrirse el banco entero.
@@ -71,7 +82,7 @@ export function registroParciales(local=almacenamiento()){
   let activo=true,guardado,extra=cantidad(antes.extra);
   function persistir(){
    const guardarRotacion=!cola.length||antes.rotacion?.length;
-   guardado=guardar(pagina,tema,{activo,hechas:[...hechas],cola:[...cola],revisiones:Object.fromEntries(revisiones),
+   guardado=guardar(pagina,tema,{activo,intentos,ampliadas:[...ampliadas],aplazadas:[...aplazadas],hechas:[...hechas],cola:[...cola],revisiones:Object.fromEntries(revisiones),
     extra,rotacion:guardarRotacion?[...rotacion,...faltantes]:[],refuerzos:Object.fromEntries([...refuerzos,...reservados])});
   }
   const orden=()=>cola.length?cola:rotacion;
@@ -83,7 +94,7 @@ export function registroParciales(local=almacenamiento()){
   function estado(){
    const [id,despues]=orden(),continuo=!cola.length;
    return {actual:todas.get(id),siguiente:todas.get(despues),hechas:hechas.size,total:originales.size,
-    pendientes:orden().length,completo:continuo,continuo,extra,activo,guardado,
+    pendientes:orden().length,completo:continuo,continuo,extra,intentos,activo,guardado,
     errores:errores().size,revision:revision(id)};
   }
   function priorizar(id){
@@ -101,6 +112,7 @@ export function registroParciales(local=almacenamiento()){
    if(!activo||!id||lista[0]!==id)return false;
    if(accion==='aplazar'){
     if(lista.length===1)return false;
+    aplazadas.add(id);
     lista.push(lista.shift());
    }else{
     if(accion==='reintentar'){
@@ -115,12 +127,15 @@ export function registroParciales(local=almacenamiento()){
     }else{
      lista.shift();
      fallos.delete(id);
-     if(lista===rotacion)lista.push(id);
+     if(lista===rotacion&&todas.get(id).temaFuente)ampliadas.add(id);
+     else if(lista===rotacion)lista.push(id);
      else{
       hechas.add(id);
       if(!cola.length&&rotacion[0]===id&&rotacion.length>1)rotacion.push(rotacion.shift());
      }
     }
+    aplazadas.delete(id);
+    intentos++;
     if(lista===rotacion)extra++;
    }
    persistir();
@@ -128,6 +143,8 @@ export function registroParciales(local=almacenamiento()){
   }
   persistir();
   return {pagina,tema,datos,estado,priorizar,revision,pendientes:()=>orden().map(id=>todas.get(id)),
+   aplazada:id=>aplazadas.has(id),
+   intercalar(){if(!activo)return false;intentos++;persistir();return true},
    contestar:id=>avanzar(id,'correcta'),aplazar:id=>avanzar(id,'aplazar'),
    reintentar:(id,dato)=>avanzar(id,'reintentar',dato),
    pausar(){activo=false;persistir()}};

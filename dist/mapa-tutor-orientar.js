@@ -1,6 +1,6 @@
 import {normalizar,nombreTema,temaSolicitado} from './mapa-preguntas-indice.js';
 import {categoriaConcepto} from './mapa-estructura-temas.js';
-import {delEje} from './mapa-tutor-foco.js?v=continuo-1';
+import {delEje} from './mapa-tutor-foco.js?v=guia-1';
 
 // En «Responder», mencionar un concepto no equivale a pedir otra pregunta.
 // Una idea escrita en el mapa se puede orientar sin este prefijo.
@@ -55,6 +55,33 @@ function palabras(s,ignorar){
  return new Set(s.split(' ').filter(k=>(k.length>=3||/^\d+$/.test(k))&&!descartar.has(k))
   .map(k=>k.length>4?k.replace(/([ao])s$/,'$1'):k).filter(k=>!ignorar?.has(k)));
 }
+// Una misma consigna puede figurar también en un simulacro. Sólo suman
+// las referencias históricas, sin interpretar cada mención como otra mesa.
+export function pesoParcial(q){
+ if(!q?.parcial)return 0;
+ const refs=q.refs||{};
+ const citas=['p25','p24','anteriores','memoria','testimonios']
+  .flatMap(k=>refs[k]?.split(', ')||[]).filter(Boolean);
+ return 19+(refs.p25||refs.p24?3:0)+Math.min(4,2*Math.max(0,citas.length-1));
+}
+
+function delTema(tema){
+ const nombre=tema&&nombreTema(temaSolicitado(tema));
+ // El sufijo de una ficha puede ser justamente el concepto buscado
+ // (p. ej., «taquizoíto» en la ficha de Toxoplasma gondii).
+ return palabras(clave([nombre,tema&&!tema.includes('-')?tema:''].filter(Boolean).join(' ')));
+}
+// Una coincidencia con el nombre del tema, un verbo o una edad aislada
+// no alcanza para que una propuesta desplace a una pregunta de parcial.
+const genericas=new Set(('segun sirve funcion cumple papel rol entre relacion relaciona relacionas cambia '+
+ 'cambian cambiaria dia mes ano momento persona consulta virus parasito nombre respuesta seria pregunta '+
+ 'bien correcto importante importancia relacionarias puede podes podria podrias ejemplo explicar indica').split(' '));
+export function comparteConcepto(texto,referencia,tema){
+ const claves=palabras(clave(texto),delTema(tema));
+ const base=palabras(clave(referencia));
+ return [...claves].some(k=>!genericas.has(k)&&!/^(\d+|relacion\w*|explic\w*)$/.test(k)&&base.has(k));
+}
+
 function eje(texto){
  return categoriaConcepto(texto)||categoriaConcepto(clave(texto));
 }
@@ -63,8 +90,7 @@ function eje(texto){
 // arrastra al alumno al ramo anterior si pide otro punto explícitamente.
 export function orientarParcial(texto,pendientes,{actual,tema,camino=[]}={}){
  if(!pendientes?.length)return null;
- const nombre=tema&&nombreTema(temaSolicitado(tema));
- const ignorar=palabras(clave([nombre,tema&&!tema.includes('-')?tema:''].filter(Boolean).join(' ')));
+ const ignorar=delTema(tema);
  const entrada=clave(texto),claves=palabras(entrada,ignorar);
  // Una enumeración de genes apunta al conjunto, no al primer gen aislado.
  if(['gag','pol','env'].filter(x=>claves.has(x)).length>=2){
@@ -98,6 +124,8 @@ export function orientarParcial(texto,pendientes,{actual,tema,camino=[]}={}){
   if(coincide)puntos+=2;
   if(situacion)puntos+=caso?4:3;
   if(ramo&&ramo!==enfoque&&delEje(ramo,q.pregunta))puntos+=0.4;
+  // La fuente desempata coincidencias cercanas, nunca un pedido más preciso.
+  if(q.parcial)puntos+=q.incompleta?-1:1;
   if(actual&&actual.id===q.id)puntos+=0.6;
   if(puntos>max){max=puntos;mejor=q}
  }

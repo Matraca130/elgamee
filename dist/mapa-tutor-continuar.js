@@ -1,8 +1,9 @@
-import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=rutas-2';
+import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=guia-1';
 import {perguntaDoNo} from './mapa-tutor-nos.js?v=rutas-2';
 import {practicaVacunas} from './mapa-tutor-vacunas.js?v=rutas-2';
 import {preguntaPertinente} from './mapa-tutor-foco.js?v=rutas-2';
 import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=rutas-2';
+import {comparteConcepto} from './mapa-tutor-orientar.js?v=guia-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // La tarjeta y el turno al abrirla deben referirse al mismo inciso. No
@@ -28,7 +29,7 @@ export function elegirPunto(p,no,tema,vez,op,datos){
   }
   return {...resultado,agotadas:true};
  }
- const params={p:lectura.p,no:lectura.no,tema,banco,vez,usadas,marca,ejeInicial:op.base?.eje,vistos:op.vistos};
+ const params={p:lectura.p,no:lectura.no,tema,banco,vez,usadas,marca,ejeInicial:op.base?.eje,vistos:op.vistos,ultimaTentativa:op.ultimaTentativa};
  const aceptar=item=>!usada(perguntaDoNo({...item,no:lectura.no,tema,vez,titulo:lectura.no.title,pergunta:item.q.pregunta}));
  let opcion=escolherPergunta({...params,aceitar:aceptar});
  if(!opcion.q&&opcion.revisadas?.length){
@@ -76,6 +77,10 @@ export function preguntaPropuesta(paso,propuesta){
  if(!paso||!propuesta||paso.tema==='vacunas')return false;
  const {opcion,historico,vista}=paso.punto;
  if(!preguntaPertinente({...opcion,tema:paso.tema},propuesta)||vista(propuesta)||repetida(propuesta,historico))return false;
+ // Una propuesta libre puede preparar el próximo inciso o profundizar
+ // lo que dijo el alumno. El tema por sí solo no justifica un desvío.
+ if(opcion.q?.parcial&&!opcion.foco?.detalle&&!opcion.foco?.eje&&
+    !comparteConcepto(propuesta,[opcion.inciso||opcion.q.pregunta,paso.op?.ultimaTentativa].join(' '),paso.tema))return false;
  if(paso.cambia&&!opcion.foco?.eje&&(!opcion.foco?.detalle||!paso.tema)){
   const s=normalizar(propuesta);
   if(!normalizar(paso.no.title).split(' ').some(x=>x.length>2&&s.includes(x)))return false;

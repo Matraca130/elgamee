@@ -1,23 +1,23 @@
-import {orientarParcial,pedidoOrientacion} from './mapa-tutor-orientar.js?v=continuo-1';
-import {leerEvaluacion} from './mapa-tutor-correccion.js?v=continuo-1';
-import {variaciones} from './mapa-tutor-variar.js?v=continuo-1';
-import {pedidoRelacion,proponerRelacion} from './mapa-tutor-vinculo.js?v=continuo-1';
-import {bancoTutor} from './mapa-tutor-banco.js?v=continuo-1';
-import {registroParciales,textoParcial,pedidoParciales} from './mapa-tutor-parciales.js?v=continuo-1';
+import {orientarParcial,pedidoOrientacion} from './mapa-tutor-orientar.js?v=guia-1';
+import {leerEvaluacion} from './mapa-tutor-correccion.js?v=guia-1';
+import {variaciones} from './mapa-tutor-variar.js?v=guia-1';
+import {pedidoRelacion,proponerRelacion} from './mapa-tutor-vinculo.js?v=guia-1';
+import {bancoTutor} from './mapa-tutor-banco.js?v=guia-1';
+import {registroParciales,textoParcial,pedidoParciales} from './mapa-tutor-parciales.js?v=guia-1';
 import {trazoTutor} from './mapa-tutor-trazo.js';
 import {indicioRelacion,relacionLocal} from './mapa-tutor-relaciones.js';
 import {memoriaMapa} from './mapa-tutor-memoria.js?v=rutas-2';
 import {percursoTutor} from './mapa-tutor-percurso.js?v=rutas-2';
-import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=rutas-2';
+import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=guia-1';
 import {categoriaTitulo,categoriaConcepto,perfilTema} from './mapa-estructura-temas.js';
 import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=rutas-2';
-import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=continuo-1';
+import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=guia-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {previaProativa} from './mapa-tutor-visual.js?v=continuo-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=continuo-1';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=continuo-1';
+import {previaProativa} from './mapa-tutor-visual.js?v=guia-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=guia-1';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=guia-1';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=continuo-1';
+import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=guia-1';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -25,18 +25,18 @@ import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
-import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=rutas-2';
+import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=guia-1';
 import {observarNos} from './mapa-tutor-presenca.js?v=rutas-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=rutas-2';
 import {querEditarMapa} from './mapa-tutor-pedido.js?v=rutas-2';
 import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js?v=rutas-2';
-import {microSessao} from './mapa-tutor-sessao.js?v=continuo-1';
+import {microSessao} from './mapa-tutor-sessao.js?v=guia-1';
 import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=rutas-2';
 import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=rutas-2';
 import {accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
 import {comandoTutor} from './mapa-tutor-comandos.js?v=rutas-2';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=continuo-1';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=guia-1';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
 
 function errorDelTutor(e){
@@ -127,8 +127,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  const ajustes=$('#tu-ajustes'),menu=$('#tu-menu'),hover=$('#tu-hover'),geral=$('#tu-geral'),ordem=$('#tu-ordem');
  const campo=el('tentativa').querySelector('input');
  const guia=$('#tu-guia'),progreso=$('#tu-progreso'),proxima=el('proxima'),recorrido=memoriaMapa();
- const parciales=registroParciales(),iniciar=$('#tu-parciales'),cero=$('#tu-cero'),cuenta=$('#tu-cuenta'),avance=$('#tu-avance');
- let ronda,variar,relacion,temaRonda='',listaRonda=[],confirmarCero=false;
+ const parciales=registroParciales(),iniciar=$('#tu-parciales'),cero=$('#tu-cero'),cuenta=$('#tu-cuenta');
+ let ronda,variar,pausaRepaso,relacion,temaRonda='',listaRonda=[],confirmarCero=false;
  let bancoActual=[],marcaActual,visita,registroLocal;
  const memoria=microSessao(undefined,(pagina,id,tema)=>{
   if(turno?.parciales||turno?.pagina!==pagina||turno.no.id!==id||turno.tema!==tema||pedido||edicao)return;
@@ -203,15 +203,18 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const hechas=new Set(previo?.hechas);
   const total=filas.length,n=estado?.hechas??filas.filter(q=>hechas.has(q.id)).length;
   const inicio=previo?.cola?.length||n>0,terminado=total>0&&n===total;
-  const titulo=historicas.length||!total?'Parciales':'Práctica';
-  $('#tu-materia').textContent=tema?titulo+' · '+nombreTema(tema):'Parciales';
+  $('#tu-materia').textContent='Repaso continuo'+(tema?' · '+nombreTema(tema):'');
   const errores=estado?.errores??Object.keys(previo?.revisiones||{}).length;
-  const texto=n+' de '+total+' correctas'+(terminado?' · Práctica continua':'')+(errores?' · '+errores+' para reforzar':'');
+  const intentos=estado?.intentos??previo?.intentos??0;
+  const pendientes=total-n;
+  const base=historicas.length?' de parcial':' de práctica';
+  const texto=(intentos?intentos+(intentos===1?' respuesta':' respuestas')+' · ':'')+
+   (terminado?'Práctica continua':pendientes+(pendientes===1?' pendiente':' pendientes')+base)+
+   (errores?' · '+errores+' para reforzar':'');
   const info=estado&&!estado.guardado?' · Solo en esta pestaña':datos?.fuente==='local'?' · Copia local':'';
   const nota=!historicas.length&&total?'Sin parciales registrados. ':'';
   cuenta.textContent=!tema?'Elegí un tema del banco.':!total?'Banco sin cargar. Volvé a intentarlo.':
    nota+texto+info;
-  avance.hidden=!total;avance.max=total||1;avance.value=n;
   iniciar.textContent=!tema?'Elegir tema':!total?'Abrir banco':estado?.activo?'Pausar':
    inicio?'Retomar':'Repasar desde cero';
   cero.hidden=!tema||!total||!inicio;
@@ -229,7 +232,11 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   agendar(page().nodes[0].id,0,0,null,{ronda:modo,temaRonda:tema});
  }
  function pausarParciales(){
-  ronda?.pausar();ronda=null;confirmarCero=false;
+  if(ronda&&turno?.parciales){
+   pausaRepaso={pagina:ronda.pagina,tema:ronda.tema,memoria:variar.pausa(),
+    propuesta:turno.contestada?turno.siguiente:turno.variante};
+  }
+  ronda?.pausar();ronda=variar=null;confirmarCero=false;
   const id=turno?.no.id||page().nodes[0].id;
   agendar(id,0,0,null,{direto:true,nova:true});
  }
@@ -262,20 +269,24 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    if(ronda&&ronda.tema!==tema)ronda.pausar();
    parciales.elegido(p.id,temaTutor(p),tema);
    ronda=parciales.abrir(p.id,datos,repetir);
-   variar=variaciones(ronda);
+   const pausa=!repetir&&pausaRepaso?.pagina===p.id&&pausaRepaso.tema===tema?pausaRepaso:null;
+   variar=variaciones(ronda,pausa?.memoria);
+   if(pausa?.propuesta)op={...op,propuesta:pausa.propuesta};
+   pausaRepaso=null;
    temaRonda=tema;
   }
   if(!ronda||ronda.pagina!==p.id)return false;
   if(op.idea)orientarIdea(op.idea,no);
   const {actual:q,total,revision}=ronda.estado();
   if(!q)return false;
-  const eje=categoriaConcepto(q.pregunta);
-  const visivel=id=>vista().graph.map.get(id)?.el?.isConnected;
-  if(!op.idea)no=ramoDaPergunta(p,{q,eixo:eje?[eje]:null},visivel);
   const variante=op.propuesta?.id===q.id?op.propuesta:variar.propuesta();
+  const consigna=variante.practica?variante.texto:textoParcial(q);
+  const eje=categoriaConcepto(consigna);
+  const visivel=id=>vista().graph.map.get(id)?.el?.isConnected;
+  if(!op.idea)no=ramoDaPergunta(p,{q:variante.practica?{pregunta:consigna}:q,eixo:eje?[eje]:null},visivel);
   if(!op.idea)variar.recordar(variante.texto);
-  const t=turno={parciales:true,no,pagina:p.id,titulo:no.title,tema:ronda.tema,vez:0,q,total,revision,practica:variante.practica,puente:variante.puente,
-   pergunta:textoParcial(q),falas:[],pistas:0,acao:'inicio',pendenteIA:null,origemPasso:'Atlas',proximaPregunta:''};
+  const t=turno={parciales:true,no,pagina:p.id,titulo:no.title,tema:ronda.tema,vez:0,q,total,revision,variante,practica:variante.practica,puente:variante.puente,
+   pergunta:consigna,falas:[],pistas:0,acao:'inicio',pendenteIA:null,origemPasso:'Atlas',proximaPregunta:''};
   forcado=true;recolhido=false;
   revelar?.(no.id);
   caixa.classList.add('tu-parcial-activo');
@@ -298,26 +309,32 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  }
  function registrarRespuesta(t,ev){
   if(!valido(t)||!t.parciales||t.contestada||!ronda||t.q.id!==ronda.estado().actual.id)return;
+  if(t.puente&&!t.idea&&!ronda.intercalar())return;
   if(!t.puente&&!t.idea){
    if(ev.estado==='correcta'){
     if(!ronda.contestar(t.q.id))return;
    }else if(!ronda.reintentar(t.q.id,ev))return;
   }
   t.contestada=true;t.sinCorreccion=false;confirmarCero=false;
-  t.resultado=t.idea?'idea':t.puente?'puente':ev.estado;
+  t.resultado=t.idea?'idea':ev.estado;
   t.siguiente=variar.despues(t,ev);
   actualizarPanel();
  }
  function pasoParcial(t){
   if(!ronda||!valido(t))return;
-  const estado=ronda.estado(),banco=ronda.datos;
-  const etiqueta=t.puente?'Entre preguntas':t.revision?'Refuerzo':estado.continuo?'Práctica continua':t.perguntaVisivel!==t.pergunta?'Variante':banco.historicas.length?'Parciales':'Práctica';
+  const estado=ronda.estado();
+  const etiqueta=t.puente?'Repregunta':t.practica?'Práctica':t.revision?'Refuerzo':
+   t.q.temaFuente?'Parcial afín · '+t.q.vinculo:t.perguntaVisivel!==t.pergunta?'Variante':
+   t.q.afin?'Tema afín':t.q.parcial?'Parcial':'Práctica';
   const info=el('indice');info.hidden=false;
-  const resultado={incorrecta:'Volverá',incompleta:'Volverá',correcta:'Correcta',idea:'Idea libre',puente:'Refuerzo pendiente'};
-  info.querySelector('span').textContent=(resultado[t.resultado]||etiqueta)+' · '+estado.hechas+'/'+estado.total+
-   (t.q.afin?' · Tema afín':'')+(estado.guardado?'':' · Sin guardar');
+  const resultado={incorrecta:'Volverá',incompleta:'Volverá',correcta:'Correcta',idea:'Idea libre'};
+  info.querySelector('span').textContent=(resultado[t.resultado]||etiqueta)+
+   (estado.intentos?' · '+estado.intentos+(estado.intentos===1?' respuesta':' respuestas'):'')+
+   (estado.guardado?'':' · Sin guardar');
   const fuente=info.querySelector('button');
-  fuente.title=origemTutor(t.q);fuente.onclick=()=>{if(valido(t))abrirBanco(t.tema,'',t.q.id)};
+  fuente.hidden=!!t.practica;
+  fuente.title=t.practica?'':origemTutor(t.q);
+  fuente.onclick=()=>{if(valido(t)&&!t.practica)abrirBanco(t.q.temaFuente||t.tema,'',t.q.id)};
   fuente.disabled=!!pedido;
   el('idea-libre').disabled=!!pedido||apontando||!!campo.value;
   const registrar=el('contar'),reforzar=el('repasar');
@@ -333,7 +350,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const q=estado.actual,op=t.siguiente;
   if(!q||op?.id!==q.id)return;
   proxima.classList.remove('tu-saltar');
-  proxima.querySelector('strong').textContent=op.puente?'Antes de volver a ese punto':estado.revision?'Volvamos a lo que costó':estado.continuo?'Seguí practicando':'Siguiente pregunta';
+  proxima.querySelector('strong').textContent=op.refuerzo?'Volvamos a lo que costó':op.puente?'Para profundizar':
+   estado.revision?'Volvamos a lo que costó':q.temaFuente?'Parcial afín · '+q.vinculo:
+   estado.continuo?'Seguí practicando':'Siguiente pregunta';
   proxima.querySelector('span').textContent=op.texto;
   proxima.title=op.texto;proxima.setAttribute('aria-label','Responder · '+op.texto);
   proxima.hidden=false;
@@ -591,7 +610,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   }
  }
  function mostrarMotor(msg){
-  const local=turno?.vacunas&&!turno.vacunas.extra&&!turno.vacunas.fuera?'Argentina 2026':turno?.q?'Banco':turno?.fonte?'PDF':'Local';
+  const local=turno?.vacunas&&!turno.vacunas.extra&&!turno.vacunas.fuera?'Argentina 2026':turno?.practica?'Práctica':turno?.q?'Banco':turno?.fonte?'PDF':'Local';
   const tipo={resposta:'Corrección',explicar:'Respuesta',pista:'Pista',inicio:'Pregunta'}[turno?.acao];
   const label=msg||problema||(pedido?'ChatGPT pensando…':sessao&&!plano?'Conectando…':
    plano?(turno?.rotulo==='ChatGPT'||turno?.origemPasso==='ChatGPT'&&turno.acao==='inicio'?'ChatGPT · '+(tipo||'Respuesta'):turno?.repetiu?'Atlas · ChatGPT listo':'ChatGPT conectado'):'ChatGPT desconectado');
@@ -670,7 +689,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  function ligar(on,gesto=false,volta=null){
   ultimaEscritura=null;
   if(!on&&gesto)registrarLocal();
-  ativo=on;ronda=null;temaRonda='';listaRonda=[];confirmarCero=false;
+  ativo=on;pausaRepaso=variar=ronda=null;temaRonda='';listaRonda=[];confirmarCero=false;
   limpar();presenca.limpar();desconectar();anterior=undefined;recolhido=false;temaManual='';usadas.clear();aplazados.clear();
   roteiro=[];indice=-1;ajustes.hidden=!on;exibirMenu(on&&!volta?.painelRecolhido);
   observador?.disconnect();
@@ -1007,7 +1026,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const {estado,trocou,no}=lerMudanca(page(),anterior,selecionado()?.id);
   anterior=estado;
   if(trocou){
-   ronda=null;temaRonda='';listaRonda=[];confirmarCero=false;
+   pausaRepaso=variar=ronda=null;temaRonda='';listaRonda=[];confirmarCero=false;
    progreso.textContent='Conecta la respuesta con el próximo nodo.';temaManual='';usadas.clear();aplazados.clear();recolhido=false;presenca.limpar();roteiro=[];indice=-1}
   if(!no||fixando){
    if(turno)turno.no=page().nodes.find(n=>n.id===turno.no.id)||turno.no;
@@ -1086,6 +1105,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    if(fontesProntas)await fontesProntas;
    if(!valido(t)||controle.signal.aborted)return;
    const fontes=[...docs(t.tema?tituloPDF(t.tema):page().nodes[0].title)];
+   if(!t.practica&&t.q?.temaFuente){
+    for(const d of docs(tituloPDF(t.q.temaFuente)))if(!fontes.some(a=>a.id===d.id))fontes.push(d);
+   }
    // Si la vacuna está en la ficha de un virus, puede estar documentada
    // en su capítulo además de en el módulo de inmunoprofilaxis.
    if(t.vacunas&&!t.pedidoVacunal&&page().nodes[0].id!==t.no.id){
@@ -1099,7 +1121,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    const origen=t.noDaPergunta&&page().nodes.find(n=>n.id===t.noDaPergunta);
    const lectura=lecturaTutor(page(),origen||t.no,t.pedidoFoco);
    const pregunta=t.perguntaVisivel||t.pergunta;
-   const hit=await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.q,controle.signal,t.vacunas,t.vez,t.base?.eje,pregunta);
+   const hit=await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.practica?{pregunta}:t.q,controle.signal,t.vacunas,t.vez,t.base?.eje,pregunta);
    if(!valido(t)||controle.signal.aborted)return;
    t.fonte=hit;
    if(!t.q&&!t.vacunas&&!t.respondido&&!retomando){
@@ -1126,12 +1148,12 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  }
  function referencias(t){
   const {tema,total,q,falhou}=t;
-  el('tema').textContent=(tema?nombreTema(tema):'Tema libre')+(total?' · '+total:'');
+  el('tema').textContent=(tema?nombreTema(tema):'Tema libre')+(!t.parciales&&total?' · '+total:'');
   el('tema').title='Cambiar de tema · '+assuntoVisivel(t);
   el('calendario').hidden=!t.vacunas;
   el('origem').textContent=q?(t.vacunas?'Original · ':'')+origemTutor(q):falhou?'Reintentar abrir el banco':'';
   if(!q&&t.base?.qid)el('origem').textContent='Base · '+t.base.origen;
-  el('origem').hidden=!q&&!falhou&&!t.base?.qid;
+  el('origem').hidden=!!t.practica||!q&&!falhou&&!t.base?.qid;
   el('origem').title=q||t.base?.qid?'Abrir la pregunta completa en el banco':'Volver a intentar';
   el('pista').textContent=t.pistas>=2?'Explicar':t.pistas?'Pista 2':'Pista';el('fixar').disabled=!!pedido;
  }
@@ -1271,6 +1293,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const t=turno;if(!valido(t)||apontando||esperaNo||edicao||pedido||!gesto&&(previa.explicita()||trazo.visible()))return;
   clearTimeout(registroLocal);
   if(t.buscando){t.pendenteIA=acao;t.gestoPendente=gesto;return}
+  if(acao==='resposta')t.ultimaTentativa=t.falas.findLast(f=>f.de==='Vos')?.texto.slice(0,350);
   if(t.parciales){
    t.sinCorreccion=false;
    const modo=t.idea&&!t.contestada?'idea':acao==='resposta'&&!t.contestada?'evaluar':'ayuda';
@@ -1278,18 +1301,21 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    t.contextoRepaso=variar.preparar(t,modo);
    t.contextoRepaso.nodos=page().nodes.map(n=>n.title).filter(x=>x.length<=120&&intento.includes(normalizar(x))).slice(0,12);
   }
-  if(acao==='resposta')t.ultimaTentativa=t.falas.findLast(f=>f.de==='Vos')?.texto.slice(0,350);
   t.acao=t.pendenteIA=acao;t.sugestoes=[];t.rutas=[];t.repaso='';t.omitida=false;
   const pagina=page();
   t.micro=t.parciales?undefined:memoria.contexto(pagina,t.no,t.tema);
   t.pasoAnterior=!t.parciales&&!t.pedidoFoco&&!t.pedidoVacunal&&!t.vacunas?recorrido.contexto(pagina,t.no):undefined;
   t.otrasPreguntas=!t.parciales&&!t.pedidoFoco&&!t.pedidoVacunal&&!t.vacunas?recorrido.recentes(pagina).slice(-6):undefined;
-  t.siguienteNodo=undefined;
-  if(!t.parciales&&guia.checked&&auto.checked&&proativo.checked&&['resposta','explicar'].includes(acao)&&
-     !t.vacunas&&!t.pedidoFoco&&!t.pedidoVacunal){
-   const destino=ruta(t).proximo;
-   const avance=destino&&candidato(t,destino);
-   if(avance?.texto&&avance.tema!=='vacunas'){
+  t.siguienteNodo=t.siguienteParcial=undefined;
+  if(!t.parciales&&auto.checked&&proativo.checked&&['resposta','explicar'].includes(acao)&&
+     !t.vacunas&&!t.pedidoVacunal){
+   const destino=guia.checked&&!t.pedidoFoco?ruta(t).proximo:null;
+   const avance=candidato(t,destino);
+   const referencia=avance?.punto.opcion;
+   if(avance?.texto&&referencia?.q?.parcial&&referencia.q.id!==t.q?.id){
+    t.siguienteParcial=referencia.inciso||referencia.q.pregunta;
+   }
+   if(destino&&avance?.texto&&avance.tema!=='vacunas'){
     t.siguienteNodo={nodo:destino.title.slice(0,100),referencia:avance.texto.slice(0,130)};
     t.destinoPropuesto=destino.id;
    }
@@ -1299,7 +1325,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   // El inciso pertinente es el punto de partida. El enunciado completo
   // sigue en el banco. Una variante nueva nunca hereda su clave de solución.
   if(!t.base&&!t.vacunas&&!t.esgotado&&!t.manual){
-   const original=t.inciso||t.q?.pregunta||t.perguntaVisivel;
+   const original=t.practica?t.perguntaVisivel:t.inciso||t.q?.pregunta||t.perguntaVisivel;
    const eje=t.foco?.eje||(!t.foco?.detalle&&t.q&&(categoriaTitulo(t.eixo?.[0]||'')||categoriaConcepto(original)))||'';
    t.base={texto:original.slice(0,550),eje,qid:t.q?.id,origen:t.q?origemTutor(t.q):undefined};
   }
@@ -1317,9 +1343,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    if(sessao){mostrarMotor();return}
    t.pendenteIA=null;
    const intento=acao==='resposta'&&!t.contestada;
-   t.sinCorreccion=intento&&!t.puente;
+   t.sinCorreccion=intento;
    const solucion=!t.practica&&t.q.respuesta;
-   if(t.idea||intento&&t.puente)registrarRespuesta(t,{estado:'duda'});
+   if(t.idea)registrarRespuesta(t,{estado:'duda'});
    const pista=t.idea?'Tomé tu idea para elegir la siguiente pregunta. Conectá ChatGPT para corregirla.':
     acao==='pista'?'Buscá las palabras clave de la consigna y separá lo que pide cada verbo.':
     acao==='explicar'?(solucion||'Consultá la fuente o conectá ChatGPT para ver una explicación. La pregunta sigue pendiente.'):
@@ -1396,7 +1422,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    }
    t.pendenteIA=null;
    const evaluar=t.parciales&&!revisarPDF&&!t.contestada&&(acao==='resposta'||t.idea);
-   const dudosa=evaluar&&ev.estado==='duda'&&!t.idea&&!t.puente;
+   const dudosa=evaluar&&ev.estado==='duda'&&!t.idea;
    if(evaluar&&!dudosa)registrarRespuesta(t,ev);
    const enlazar=evaluar&&proativo.checked&&(ev.estado==='correcta'||t.idea&&ev.vinculo.length===2);
    const alumno=t.falas.findLast(f=>f.de==='Vos')?.texto||'';
@@ -1465,6 +1491,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   confirmar('Tema del tutor','<p>Esta elección se aplica solo a la página abierta durante esta sesión.</p><label for="tu-assunto">Banco de preguntas</label><select id="tu-assunto"></select>',()=>{
    if(!valido(t))return;
    if(ronda){ronda.pausar();ronda=null}
+   pausaRepaso=variar=null;
    temaManual=$('#tu-assunto').value;usadas.clear();aplazados.clear();agendar(t.no.id,0,0,null,{nova:true});
   },'Usar este tema');
   const menu=$('#tu-assunto');
@@ -1646,7 +1673,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  el('origem').onclick=()=>{
   if(!valido(turno))return;
   const id=turno.q?.id||turno.base?.qid;
-  if(id)abrirBanco(turno.tema,'',id);else agendar(turno.no.id);
+  if(id)abrirBanco(turno.q?.temaFuente||turno.tema,'',id);else agendar(turno.no.id);
  };
  el('tema').onclick=assunto;
  function detalhe(titulo,conteudo,link,referencia){
@@ -1712,13 +1739,14 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  el('inteira').onclick=()=>{
   if(!valido(turno))return;
   if(texto.textContent!==turno.exibido)detalhe(turno.rotulo,turno.exibido);
-  else detalhe(turno.q?origemTutor(turno.q):'Pregunta',turno.pergunta);
+  else detalhe(turno.practica?'Práctica':turno.q?origemTutor(turno.q):'Pregunta',turno.pergunta);
  };
  el('ia').onclick=()=>plano&&problema?perguntar(turno?.pendenteIA||'inicio',true):conectar();
  $('#tu-conexao').onclick=()=>conectar();
  $('#tu-reiniciar').onclick=()=>{
   const id=turno?.no.id||selecionado()?.id||page().nodes[0].id;
   if(ronda){ronda.pausar();ronda=null}
+  pausaRepaso=variar=null;
   exibirMenu(false);memoria.limpar(page());recorrido.limpar(page());usadas.clear();aplazados.clear();
   agendar(id,0,0,null,{direto:true,nova:true});
   notify('Recorrido y conversación reiniciados para este mapa.');

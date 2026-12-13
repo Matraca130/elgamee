@@ -2,9 +2,11 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Tutor orientado pelos parciais](../decisoes/mapa-mental.md#perguntas-do-tutor)**. No mapa, escolha um ramo para praticar o que já caiu. No repaso de VIH, mencione o algoritmo em menores de 18 meses. Confira a próxima consigna e a fonte depois de uma eventual repregunta. **Idea libre** permite mudar o assunto sem perder a pergunta pendente.
+
 - **[Relações durante a escrita](../decisoes/mapa-mental.md#relações-durante-a-escrita)**. Ative **Tutor** e **Modo proactivo**. Faça uma pausa ao comparar duas ideias em um nó. Confira as setas, use **Corregir** e toque em **Aceptar** para guardar a seleção. A revisão por prova continua independente.
 
-- **[Repaso desde cero](../decisoes/mapa-mental.md#repaso-desde-cero)**. Em **Tutor → Repasar desde cero**, o contador só avança quando a correção confirma que você acertou todos os itens. Sem IA, avalie sua tentativa. O Tutor guarda o que faltou e quantas vezes você tentou, retoma as questões pendentes e segue em **Práctica continua** após todos os acertos. Uma ideia livre ou um nó orienta a próxima pergunta sem pontuar. Confira a seta na prévia, clique para confirmar e use Ctrl+Z se quiser desfazer. **Pausar** e **Retomar** preservam a ordem neste navegador.
+- **[Repaso continuo](../decisoes/mapa-mental.md#repaso-desde-cero)**. Abra **Tutor → Repasar desde cero**. A cada tentativa, confira o número de respostas e as pendências de prova. A correção pode propor uma pergunta nova sobre o que você respondeu. Os erros voltam depois de outros pontos. Em Dengue e Uncinarias, passe pelas 15 questões originais e use **Fuente** para conferir os **Parciales afines**. A prática continua até você pausar.
 
 - **[Pedidos de nós e gestos](../decisoes/mapa-mental.md#tutor-no-mapa)**. Em **Responder**, peça “Hacé los nodos A y B” e escolha os títulos direto no mapa. Um clique chama o Tutor, outro no título abre a edição. O [arraste](../decisoes/mapa-mental.md#gestos-e-fluidez) reutiliza cálculos de ramos imóveis.
 
