@@ -2,6 +2,39 @@
 // são referências e nunca acionam o pedido de uma solução por conta própria.
 import {normalizar} from './mapa-preguntas-indice.js';
 
+// Uma tentativa em forma de pergunta ("é X, está certo?") ainda é uma
+// tentativa. Pedir só uma pista tem precedência sobre "não lembro".
+export function intencaoTutor(texto){
+ const s=normalizar(texto);
+ const evitarPista=/\b(?:sin|sem|no quiero|nao quero) (?:una |uma |la |a )?(?:pista|dica)\b/.test(s);
+ const soPista=/\b(?:pista|dica|ayudita)\b/.test(s)&&(/^(?:otra |outra )?(?:pista|dica|ayudita)\b/.test(s)||
+  /\b(?:quiero|quero|solo|apenas|somente|so|dame|me da|das|pedir|uma|una)\b/.test(s));
+ const semResposta=/\b(?:sem|sin|no me des|nao me de|no me digas|nao me diga|no quiero|nao quero) (?:darme |dar |decirme |dizer )?(?:la |a )?(?:respuesta|resposta|solucion|solucao|gabarito)\b/.test(s);
+ if(!evitarPista&&(soPista||semResposta))return 'pista';
+ if(querExplicacao(texto))return 'explicar';
+ if(/\b(?:esta bien|ta certo|esta certo|ta correto|esta correto|es correcto|acertei|acerte|me corregis|corrigeme|corregime|me corrige|corrija|me equivoque|errei|mi respuesta|minha resposta)\b/.test(s))return 'resposta';
+ if(/[¿?]/.test(texto)||/^(?:por que|porque sera|como (?:se|funciona|ocurre|acontece|es|e)|cual(?:es)?|qual|quais|cuando|quando|onde|donde|que (?:es|hace|significa|son)|o que|explica(?:me)?|decime|dime|diz me)\b/.test(s))return 'explicar';
+ return 'resposta';
+}
+
+// A primeira linha é a única fala. O complemento facultativo contém só
+// rótulos. Nunca mostrar o formato de transporte, nem em um delta parcial.
+export function separarRetorno(texto,acao){
+ const s=String(texto??'').trim();
+ const marca=s.search(/(?:^|\s)NODOS\s*[:=]/i);
+ const corpo=(marca<0?s:s.slice(0,marca)).split(/\r?\n/,1)[0].trim();
+ const fala=acao==='inicio'?corpo.replace(/\?.*$/u,'?'):corpo;
+ const resultado={fala:fala.slice(0,1200),titulos:[]};
+ if(!fala||!['resposta','explicar'].includes(acao)||marca<0||s.length>2400)return resultado;
+ const metadados=s.slice(marca).trim().match(/^NODOS\s*[:=]\s*(\[[\s\S]*\])$/i);
+ if(!metadados)return resultado;
+ try{
+  const lista=JSON.parse(metadados[1]);
+  if(Array.isArray(lista)&&lista.length<=3&&lista.every(t=>typeof t==='string'&&t.length<=80&&!/[\r\n<>]/.test(t)))resultado.titulos=lista;
+ }catch{} // Se a lista chegou truncada, a resposta continua legível.
+ return resultado;
+}
+
 export function querExplicacao(texto){
  const s=normalizar(texto??'');
  if(!s)return false;
