@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {painelComputador,observarEdicao} from '../dist/mapa-vivo.js';
-import {ofrecerPlan} from '../dist/mapa-plan.js';
+import {ofrecerPlan,comprobarInicio} from '../dist/mapa-plan.js';
 
 function simular(t,ambiente){
  for(const [chave,valor] of Object.entries(ambiente)){
@@ -80,11 +80,11 @@ test('o iniciador e o mapa informam atualizações independentes sem pedir um no
  assert.equal(typeof proxima,'function');
 });
 
-test('a instalação orienta a troca única do ZIP antigo e o uso posterior do mesmo atalho',()=>{
+test('la opción manual conserva la copia privada y distingue los dos sistemas',()=>{
  const box=elemento();
  ofrecerPlan(box,{local:false,setup:true});
- for(const texto of ['ZIP uma vez','Ctrl+C','mesmo perfil','Abrir-Atlas.command','Abrir-Atlas.cmd','Node.js',
-  'mesmo atalho','automaticamente ao abrir','assinatura digital'])assert.ok(box.innerHTML.includes(texto),texto);
+ for(const texto of ['ZIP con mis mapas','Ctrl+C','mismo perfil','Atlas-Mac.command','Atlas-Windows.cmd','Node.js',
+  'Atlas-Windows.bat','verifica la firma'])assert.ok(box.innerHTML.includes(texto),texto);
 });
 
 test('a reconexão só consulta o iniciador local e aceita quedas de rede',async t=>{
@@ -137,4 +137,43 @@ test('a consulta em andamento para quando a caixa de salvamento fecha',async t=>
  dialogo.open=false;
  proxima();
  assert.deepEqual(chamadas,['/sincronizar/estado','/atualizacao/estado']);
+});
+
+test('Windows muestra el instalador sin desplegar el ZIP y Pages enlaza al origen oficial',t=>{
+ simular(t,{navigator:{platform:'Win32'}});
+ for(const local of [false,true]){
+  const box=elemento();
+  ofrecerPlan(box,{local,setup:true});
+  const html=box.innerHTML;
+  const sitio=local?'https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site':'';
+  assert.ok(html.includes('href="'+sitio+'/Atlas-Windows.bat" download'));
+  assert.ok(html.indexOf('data-ap="windows"')<html.indexOf('<details'));
+  assert.doesNotMatch(html,/\.command|<details open/);
+  assert.match(html,/doble clic/);
+ }
+});
+
+test('solo se anuncia ChatGPT listo al recibir modelos para la cuenta autorizada',async t=>{
+ let estado={},codigo=200,models=[];
+ const llamadas=[];
+ simular(t,{fetch:async(url,opciones)=>{
+  llamadas.push([url,JSON.parse(opciones.body)]);
+  if(url==='/plan/estado')return Response.json(estado);
+  if(url==='/plan/modelos')return Response.json({models},{status:codigo});
+  throw Error('Sin permiso');
+ }});
+ assert.ok((await comprobarInicio()).conectar);
+ estado={enabled:true,active:'cuenta',welcome:true};
+ assert.ok((await comprobarInicio()).conectar);
+ assert.equal(llamadas.length,2);
+ estado.welcome=false;
+ assert.ok((await comprobarInicio()).conectar);
+ models=[{slug:'modelo-1',label:'Prueba'}];
+ assert.match((await comprobarInicio()).mensaje,/listo en el mapa · Prueba/);
+ assert.deepEqual(llamadas.at(-1),['/plan/modelos',{cuenta:'cuenta'}]);
+ codigo=403;
+ assert.ok((await comprobarInicio()).conectar);
+ codigo=503;
+ assert.match((await comprobarInicio()).mensaje,/No pude verificar/);
+ assert.ok(llamadas.every(([url])=>['/plan/estado','/plan/modelos'].includes(url)));
 });

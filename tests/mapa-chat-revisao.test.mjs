@@ -4,7 +4,7 @@ import {setImmediate as turno} from 'node:timers/promises';
 import {abrirChat} from '../dist/mapa-chat.js';
 import {page} from '../dist/mapa-modelo.js';
 
-function revisar(t,{modelo,openai,voz,esSitio=false,consulta=false,fetch,textoPropio}={}){
+function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false,fetch,textoPropio}={}){
  const campos={},eventos={};
  const dialog={
   setAttribute(){},showModal(){this.open=true},remove(){},
@@ -18,8 +18,13 @@ function revisar(t,{modelo,openai,voz,esSitio=false,consulta=false,fetch,textoPr
  const document={querySelector:s=>!esSitio&&s.includes('atlas-progresso-local'),createElement:()=>dialog,
   body:{append(){}},addEventListener(){}};
  const window={addEventListener(k,fn){eventos[k]=fn},openai,SpeechRecognition:voz};
+ if(windows){
+  window.top=window;
+  window.location={origin:'https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site'};
+  window.open=url=>{campos.popup=url;return null};
+ }
  const Option=class{constructor(label,value){this.value=value}};
- const navigator={clipboard:{async writeText(text){campos.copiado=text}}};
+ const navigator={platform:windows?'Win32':'',clipboard:{async writeText(text){campos.copiado=text}}};
  for(const [k,v] of Object.entries({document,window,navigator,Option,LanguageModel:modelo,fetch})){
   const old=Object.getOwnPropertyDescriptor(globalThis,k);
   Object.defineProperty(globalThis,k,{configurable:true,value:v});
@@ -203,4 +208,21 @@ test('con el complemento la respuesta vuelve solo si corresponde al pedido de re
  assert.equal(ui.status.dataset.review,'ok');
  assert.equal(ui.source.textContent,'ChatGPT');
  assert.equal(ui.reply.textContent,thread.answer);
+});
+
+test('en Windows el sitio usa el plan local, nunca abre un chat externo por un fallo de conexión',async t=>{
+ const ui=revisar(t,{windows:true,esSitio:true,fetch:async()=>Response.json({thread:null})});
+ assert.equal(ui.motor.value,'pc');
+ assert.match(ui.destino.textContent,/ventana local/);
+ const pregunta=ui.question.value;
+ ui.send.onclick();
+ await turno();
+ assert.equal(ui.popup,'http://127.0.0.1:47831/mapa-mental.html?revisaoPC=1&consultaPC=1');
+ assert.equal(ui.copiado,undefined);
+ assert.equal(ui.question.value,pregunta);
+ assert.equal(ui.status.dataset.review,'error');
+ ui.motor.value='chatgpt';ui.motor.onchange();
+ ui.send.onclick();
+ await turno();
+ assert.match(ui.copiado,/Mi explicación/);
 });

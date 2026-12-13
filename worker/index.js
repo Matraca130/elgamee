@@ -380,6 +380,11 @@ export default {
    return actualizarMapa(path,request.method,env);
   }
   if(path==='/atlas/versao.json'||path==='/atlas/mapa.json')return actualizarMapa(path,request.method);
+  if(path==='/Atlas-Windows.bat'&&typeof ARCHIVO_PLAN!=='undefined'&&ARCHIVO_PLAN.windows){
+   const headers={'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="Atlas-Windows.bat"',
+    'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store'};
+   return new Response(request.method==='HEAD'?null:ARCHIVO_PLAN.windows,{headers});
+  }
   if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});

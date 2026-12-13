@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, mkdir, writeFile, readFile, rm} from 'node:fs/promises';
+import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
-import {abrirAtlas} from '../atlas.mjs';
+import {abrirAtlas,iniciarAtlas} from '../atlas.mjs';
 
 const secreto='solo-en-el-proceso-de-prueba';
 const catalogo=[{slug:'modelo', label:'Modelo de prueba'}];
@@ -157,6 +158,65 @@ test('el plan exige una cuenta autorizada, un aviso aceptado y el mismo perfil e
   assert.equal(llamadas.preguntas.length,1);
 });
 
+test('un segundo inicio pide a la instancia original otra entrada de un solo uso para la misma sesión',async t=>{
+  const carpeta=await mkdtemp(join(tmpdir(),'atlas ipc-'));
+  const abas=[],otra=[];
+  const opciones={dir:carpeta,carpeta,port:0,navegar:url=>abas.push(url),
+    sesiones:async()=>({estado:()=>({active:'A',enabled:true,welcome:false,accounts:[{id:'A'}]})})};
+  const {server,origin,entrada}=await iniciarAtlas(opciones);
+  t.after(async()=>{
+    const cerrado=once(server,'close');
+    server.close();server.closeAllConnections();
+    await cerrado;
+    await rm(carpeta,{recursive:true,force:true});
+  });
+  const port=server.address().port;
+  const iniciarOtra=()=>iniciarAtlas({...opciones,port,navegar:url=>otra.push(url)});
+  const abrir=url=>fetch(url,{redirect:'manual'});
+  assert.deepEqual(abas,[entrada]);
+  const primera=await abrir(entrada);
+  assert.equal(primera.status,303);
+  const cookie=primera.headers.get('set-cookie');
+  assert.ok(cookie);
+  const metadata=join(carpeta,'reabrir-'+port+'.id');
+  const clave=await readFile(metadata,'utf8');
+  assert.match(clave,/^[0-9a-f]{64}$/);
+  assert.ok(!entrada.includes(clave)&&!cookie.includes(clave));
+  assert.deepEqual(await iniciarOtra(),{reabierto:true});
+  assert.equal(abas.length,2);
+  assert.notEqual(abas[1],entrada);
+  assert.equal(new URL(abas[1]).origin,origin);
+  const segunda=await abrir(abas[1]);
+  assert.equal(segunda.status,303);
+  assert.equal(segunda.headers.get('set-cookie'),cookie);
+  assert.equal((await abrir(entrada)).status,403);
+  assert.equal((await abrir(abas[1])).status,403);
+  assert.equal((await abrir(origin+'/inicio/'+clave)).status,403);
+  assert.equal((await abrir(origin+'/mapa-mental.html')).status,403);
+  // Aunque se conozca el nombre del canal, hace falta la señal completa.
+  await writeFile(metadata,clave.slice(0,-1)+(clave.endsWith('0')?'1':'0'));
+  await assert.rejects(iniciarOtra(),{code:'EADDRINUSE'});
+  assert.equal(abas.length,2);
+  assert.deepEqual(otra,[]);
+});
+
+test('una señal obsoleta y un puerto ajeno nunca abren el navegador ni reciben conexiones de Atlas',async t=>{
+  const carpeta=await mkdtemp(join(tmpdir(),'atlas ocupado-'));
+  const abas=[];
+  let conexiones=0;
+  const ajeno=createServer(socket=>{conexiones++;socket.destroy()});
+  ajeno.listen(0,'127.0.0.1');
+  await once(ajeno,'listening');
+  t.after(async()=>{ajeno.close();await rm(carpeta,{recursive:true,force:true})});
+  const port=ajeno.address().port;
+  const iniciar=()=>iniciarAtlas({dir:carpeta,carpeta,port,navegar:url=>abas.push(url)});
+  await assert.rejects(iniciar(),{code:'EADDRINUSE'});
+  await writeFile(join(carpeta,'reabrir-'+port+'.id'),'a'.repeat(64),{mode:0o600});
+  await assert.rejects(iniciar(),{code:'EADDRINUSE'});
+  assert.equal(conexiones,0);
+  assert.deepEqual(abas,[]);
+});
+
 test('una denegación o un fallo de transmisión no exponen datos privados ni confirman resultados parciales',async t=>{
   const {post,get}=await preparar(t,{consulta:({parcial,token})=>{
     parcial('borrador');
@@ -189,4 +249,25 @@ test('limita a una consulta simultánea y desconectar el perfil detiene la respu
   assert.equal(eventos[0].delta,'inicio');
   assert.ok(eventos[1].error);
   assert.ok(!Object.hasOwn(eventos[1],'texto'));
+});
+
+test('el instalador pide permiso una vez y respeta una cuenta guardada o desconectada',async t=>{
+ for(const estado of [
+  {accounts:[],active:null},{accounts:[{id:'A'}],active:null},{accounts:[{id:'A'}],active:'A'}
+ ]){
+  let inicios=0;
+  const {server,entrada,nuevaEntrada}=await abrirAtlas({primerInicio:true,port:0,atualizador:null,
+   vinculos:async()=>({}),sesiones:async()=>({
+    estado:()=>estado,iniciar:()=>{inicios++;return 'https://auth.openai.com/api/accounts/authorize?state=demo'}
+   })});
+  t.after(()=>{server.close();server.closeAllConnections()});
+  const res=await fetch(entrada,{redirect:'manual'});
+  assert.equal(res.status,303);
+  assert.match(res.headers.get('set-cookie'),/HttpOnly/);
+  assert.equal(res.headers.get('location'),estado.accounts.length?'/mapa-mental.html?plan=abrir':
+   'https://auth.openai.com/api/accounts/authorize?state=demo');
+  const segunda=await fetch(nuevaEntrada(),{redirect:'manual'});
+  assert.equal(segunda.headers.get('location'),'/mapa-mental.html?plan=abrir');
+  assert.equal(inicios,estado.accounts.length?0:1);
+ }
 });
