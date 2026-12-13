@@ -1,6 +1,6 @@
 import {titulosNovos} from './mapa-tutor-previa.js';
 import {icon} from './mapa-icones.js';
-import {sugerirMapa} from './mapa-tutor-sugerir.js?v=foco-2';
+import {sugerirMapa} from './mapa-tutor-sugerir.js?v=rotacao-1';
 import {projetarNos} from './mapa-tutor-projecao.js';
 import {proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 

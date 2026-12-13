@@ -3,7 +3,7 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo,categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=foco-2';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rotacao-1';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
 const tituloCalendario=/^calendario(?: nacional)?(?: de (?:vacunacion|vacinacao|vacunas|vacinas))?(?: argentino)?(?: 2026)?$/;

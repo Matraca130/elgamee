@@ -67,6 +67,8 @@ No modo **Tutor**, mantenha a conversa, as perguntas, as dicas, as correções, 
 
 O Tutor acompanha [um ponto por vez](docs/decisoes/mapa-mental.md#tutor-no-mapa). Corrija uma tentativa, responda à dúvida ou dê a pista pedida. Retome a conversa breve do nó e o método de estudo do ramo na mesma aba. Ofereça os conceitos sugeridos em **+ Agregar nodos** com prévia visual e seleção. Só a confirmação altera o mapa. Preserve a conversa ao aplicar ou cancelar.
 
+Ao gerar perguntas no Tutor, use a questão inicial ou seu inciso como referência e considere o nó em edição e a última tentativa. **Reformular** conserva a resposta esperada. **Otra** e **Seguir** pedem um dado diferente do mesmo assunto. Preserve os originais e evite repetir uma tarefa só porque mudaram as palavras ou o ID da questão.
+
 No Tutor, mantenha o [foco do aluno](docs/decisoes/mapa-mental.md#foco-do-tutor) na pergunta, na busca do PDF e na continuação. Priorize uma lacuna do ramo por vez. Preserve o recorte indicado na conversa até o aluno mudar de assunto ou escolher outro nó. Em [vacinação](docs/decisoes/mapa-mental.md#vacinação-no-tutor), use o Módulo 8 da cátedra para delimitar o conteúdo e o calendário argentino datado para os esquemas. Priorize vacina, proteção, público, idade, doses e reforços. Outros assuntos do módulo entram quando solicitados. Preserve separadamente o enunciado original das provas.
 
 Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.

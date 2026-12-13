@@ -173,7 +173,8 @@ export function practicaVacunas(camino,banco=[],vez=0,usadas=new Set()){
  }else{
   const g=grupo||grupos[vez%grupos.length];
   asunto=g.edad;ref=g.ref;lista=g.ids.map(id=>fichas.get(id));visita=resumen[g.id];
-  opciones=especiales[g.id]||['¿Qué vacunas corresponden '+g.edad+'?','Nombrá las vacunas indicadas '+g.edad+'.'];
+  opciones=especiales[g.id]||['¿Qué vacunas corresponden '+g.edad+'?',
+   ...lista.map(v=>'¿Qué dosis de '+v.nombre+' corresponde '+g.edad+'?').filter(s=>s.length<=82)];
  }
  const pregunta=opciones[(grupo||foco.length||extra||fuera?vez:0)%opciones.length];
  const q=ref&&!usadas.has(ref)?banco.find(x=>x.id===ref&&x.temas.includes('vacunas')):undefined;
