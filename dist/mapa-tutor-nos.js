@@ -66,7 +66,7 @@ export function previstoComoResposta(t,n,forcado=false){
 export function ramoDaPergunta(p,t,visivel){
  if(!t.eixo||!t.q)return p.nodes[0];
  const categoria=categoriaTitulo(t.eixo[0])||normalizar(t.eixo[0]);
- const alvos=p.nodes.filter(n=>n.parent===p.nodes[0].id&&!n.collapsed&&
+ const alvos=p.nodes.filter(n=>n.parent&&!n.collapsed&&
   (n.ejeEstudio||categoriaTitulo(n.title))===categoria&&visivel(n.id));
  return alvos.length===1?alvos[0]:p.nodes[0];
 }

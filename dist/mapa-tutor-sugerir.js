@@ -1,9 +1,11 @@
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
+import {indiceRamas} from './mapa-estructura-destino.js';
+import {planEstructura,accionesDeEstructura} from './mapa-estructura.js';
 import {intencaoTutor} from './mapa-tutor-resposta.js';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
-import {categoriaTitulo,categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
+import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
 import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=percurso-1';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=percurso-1';
@@ -59,10 +61,35 @@ function respuesta(t){
  return nota;
 }
 
+function concepto(t,actual,nota){
+  // Preferir el término del ejercicio si realmente aparece en la explicación.
+  const palabra=[t.lacuna?.palavra,t.pendente].find(s=>s&&normalizar(nota).split(' ').includes(normalizar(s)));
+  const sujeto=nota.match(/^(?:(?:El|La|Los|Las) )?([\p{L}\d-]+(?: [\p{L}\d-]+){0,3}?) (?:es|son|tiene|tienen|se |permite|produce|presenta|aparece|forma|contiene|puede|pueden|está|están)\b/u)?.[1];
+  const eje=t.foco?.eje||categoriaConcepto(t.eixo?.[0]||nota);
+  const titulo=[palabra,sujeto,'Clave de repaso'].find(s=>s&&!/\bno$/iu.test(s)&&normalizar(s)!==nombre(actual)&&(!eje||categoriaTitulo(s)!==eje));
+  return titulo?.length<=52?mayuscula(titulo):'';
+}
+
+export function contextoRama(t){
+ return {eje:t.pedidoFoco?.eje||t.foco?.eje||categoriaTitulo(t.eixo?.[0]),
+  detalle:t.pedidoFoco?.detalle||t.foco?.detalle,pregunta:t.perguntaVisivel||t.pergunta||''};
+}
+
+// Fijar y la sugerencia automática comparten el plan de la página. El texto
+// del modelo nunca indica IDs. Las referencias solo existen en esta previa.
+function borradoresDeRama(p,t,entradas,paginas=[]){
+ if(!entradas.length)return [];
+ const contexto=contextoRama(t);
+ const plan=planEstructura(p,t.no.id,entradas,{tutor:true,paginas,contexto});
+ if(!plan?.estructura)return [];
+ return accionesDeEstructura(plan.estructura);
+}
+
 export function sugerirMapa(p,t){
  const raiz=p.nodes[0],actual=p.nodes.find(n=>n.id===t?.no?.id);
  if(!actual||t.pagina&&t.pagina!==p.id||t.titulo&&t.titulo!==actual.title)return null;
  const acoes=[];
+ let ambiguo=false;
  const hijo=(id,prueba)=>p.nodes.find(n=>n.parent===id&&prueba(n));
  function crear(pai,titulo,nota=''){
   const existente=hijo(pai,n=>nombre(n)===normalizar(titulo));
@@ -71,7 +98,7 @@ export function sugerirMapa(p,t){
   acoes.push({op:'criar',pai,titulo,ref,...(nota?{nota}:{})});
   return ref;
  }
- const sugerir=(titulo,motivo)=>acoes.length?{titulo:'Agregar '+titulo,motivo,acoes}:null;
+ const sugerir=(titulo,motivo)=>acoes.length&&!ambiguo?{titulo:'Agregar '+titulo,motivo,acoes}:null;
  const nota=respuesta(t),v=t.vacunas;
  if(!v){
   if(nota.length<12||p.nodes.some(n=>n.note&&normalizar(n.note)===normalizar(nota)))return null;
@@ -88,15 +115,12 @@ export function sugerirMapa(p,t){
    return sugerir(lectura.no.title,'Podés guardar este punto en su rama junto con la explicación.');
   }
   if(t.pedidoFoco&&lectura.no.id!==actual.id)return null;
-  // Preferir el término del ejercicio si realmente aparece en la explicación.
-  const palabra=[t.lacuna?.palavra,t.pendente].find(s=>s&&normalizar(nota).split(' ').includes(normalizar(s)));
-  const sujeto=nota.match(/^(?:(?:El|La|Los|Las) )?([\p{L}\d-]+(?: [\p{L}\d-]+){0,3}?) (?:es|son|tiene|tienen|se |permite|produce|presenta|aparece|forma|contiene|puede|pueden|está|están)\b/u)?.[1];
-  const eje=t.foco?.eje||categoriaConcepto(t.eixo?.[0]||nota);
-  const rama=actual.parent?actual:hijo(raiz.id,n=>eje&&(n.ejeEstudio||categoriaTitulo(n.title))===eje)||raiz;
-  const titulo=[palabra,sujeto,etiquetaCategoria(eje),'Clave de repaso'].find(s=>s&&!/\bno$/iu.test(s)&&normalizar(s)!==nombre(rama));
-  if(!titulo||titulo.length>52||hijo(rama.id,n=>nombre(n)===normalizar(titulo)))return null;
-  crear(rama.id,mayuscula(titulo),nota);
-  return sugerir(mayuscula(titulo),'Podés recordar la idea a partir del título y abrir la nota para comprobarla.');
+  const titulo=concepto(t,actual,nota);
+  if(!titulo)return null;
+  const acciones=borradoresDeRama(p,t,[{titulo,nota}]);
+  if(!acciones.length)return null;
+  acoes.push(...acciones);
+  return sugerir(titulo,'Podés recordar la idea a partir del título y abrir la nota para comprobarla.');
  }
 
  if(v.fuera)return null;
@@ -111,29 +135,36 @@ export function sugerirMapa(p,t){
  const esVacunas=n=>tituloVacunas.test(nombre(n))||tituloCalendario.test(nombre(n));
  const tema=temaTutor({...p,nodes:[raiz]});
  const propio=unica&&tema!=='influenza-c'&&(esFicha(raiz,unica)||esFicha({title:tema},unica)||/^influenza-[ab]$/.test(tema)&&unica.nombre==='Antigripal');
- const prevencion=hijo(raiz.id,n=>(n.ejeEstudio||categoriaTitulo(n.title))==='prevencion');
+ const indice=indiceRamas(p);
+ function dentro(id,prueba){
+  const padre=p.nodes.find(n=>n.id===id);
+  if(!padre)return;
+  const nodo=indice.buscar(padre,n=>n!==padre&&prueba(n),actual);
+  if(nodo?.error){ambiguo=true;return}
+  return nodo;
+ }
  // Una consulta sobre el calendario en la página de otro agente no equivale
  // a una vacuna contra ese agente. Evitar su rama de prevención.
  const aparte=tema&&!['vacunas','inmunologia','virologia','otros'].includes(tema)&&!propio;
- let base=aparte?crear(raiz.id,'Repaso general'):raiz.id;
+ let base=aparte?dentro(raiz.id,n=>nombre(n)==='repaso general')?.id||crear(raiz.id,'Repaso general'):raiz.id;
  const vacunaCentral=propio&&(tema==='vacunas'||!tema)&&esFicha(raiz,unica);
- const rama=(!aparte&&(esVacunas(raiz)||vacunaCentral)?raiz:null)||hijo(base,esVacunas)||
-  (!aparte&&prevencion&&hijo(prevencion.id,esVacunas));
+ const rama=(!aparte&&(esVacunas(raiz)||vacunaCentral)?raiz:null)||
+  dentro(base,n=>tituloVacunas.test(nombre(n)))||dentro(base,esVacunas);
  if(rama)base=rama.id;
- else if(propio)base=prevencion?.id||crear(base,'Prevención');
+ else if(propio)base=dentro(base,n=>(n.ejeEstudio||categoriaTitulo(n.title))==='prevencion')?.id||crear(base,'Prevención');
  else base=crear(base,'Vacunas');
 
  if(v.extra){
   // Una advertencia de falta de evidencia no es una nota de estudio.
   if(t.respondido&&t.rotulo==='ChatGPT'&&/\b(?:no (?:se )?(?:pued[eo]|permite|alcanza) (?:verificar|confirmar|comprobar)|(?:sin|falta) (?:el |la )?(?:extracto|apunte|evidencia|pdf)|no (?:tengo|hay) (?:acceso|evidencia))\b/.test(normalizar(t.exibido||'')))return null;
   const titulo=mayuscula(v.extra);
-  if(fichas.length===1)base=hijo(base,n=>esFicha(n,fichas[0]))?.id||crear(base,fichas[0].nombre);
+  if(fichas.length===1&&!vacunaCentral)base=dentro(base,n=>esFicha(n,fichas[0]))?.id||crear(base,fichas[0].nombre);
   crear(base,titulo,nota||v.variantes[0]);
   return sugerir(titulo,nota?'Guardá la explicación en «'+titulo+'» para repasarla.':'Guardá la pregunta en «'+titulo+'» para practicarla.');
  }
- const cabecera=base,cal=hijo(base,n=>tituloCalendario.test(nombre(n)));
+ const cabecera=base,cal=dentro(base,n=>tituloCalendario.test(nombre(n)));
  if(cal)base=cal.id;
- const existente=prueba=>hijo(base,prueba)||(base!==cabecera&&hijo(cabecera,prueba));
+ const existente=prueba=>dentro(cabecera,prueba);
  if(general){
   // Si una respuesta general enumeró vacunas, rescatar solo nombres del
   // calendario, sin inferir de la primera pregunta ni la edad ni las dosis.
@@ -165,10 +196,12 @@ export function sugerirMapa(p,t){
  }
  const grupo=grupos[v.asunto]||mayuscula(v.asunto.replace(/^a los /,''));
  const yaExiste=n=>nombre(n)===normalizar(grupo)||grupo==='Recién nacido'&&recienNacido.test(nombre(n));
- const destino=existente(yaExiste)?.id||crear(base,grupo,practica?t.pergunta:'');
+ const previo=existente(yaExiste);
+ const edades=previo?null:existente(n=>['idades e grupos','edades y grupos'].includes(nombre(n)));
+ const destino=previo?.id||crear(edades?.id||base,grupo,practica?t.pergunta:'');
  if(practica)return sugerir(grupo,'Podés intentar recordar las vacunas del grupo antes de agregar la respuesta.');
  for(const f of fichas){
-  if(!hijo(destino,n=>esFicha(n,f)))crear(destino,f.nombre,f.esquema+'\n'+fuente);
+  if(!dentro(destino,n=>esFicha(n,f)))crear(destino,f.nombre,f.esquema+'\n'+fuente);
  }
  return sugerir('vacunas · '+grupo,'Al agruparlas por etapa podés recordar cuáles corresponden y distinguir las dosis de los refuerzos.');
 }
@@ -186,7 +219,7 @@ function tituloCorto(dato){
  return corte>0?s.slice(0,corte)+'…':'';
 }
 
-export function sugerirEstudio(p,t){
+export function sugerirEstudio(p,t,paginas=[]){
  if(!t||t.omitida||t.acao==='pista')return null;
  // El calendario conoce las fichas, sus fuentes y las etapas que faltan.
  if(t.vacunas)return sugerirMapa(p,t);
@@ -206,9 +239,12 @@ export function sugerirEstudio(p,t){
  const intento=limpio(reciente)?reciente.trim():'';
  const escrito=intento===[actual.title,actual.note].filter(Boolean).join(' — ');
  const confirmado=correcto&&!escrito?respuestaConfirmada(intento):'';
- const respaldo=nota?sugerirMapa(p,t)?.acoes[0]:null;
- const pai=respaldo?.pai||actual.id;
- const destino=p.nodes.find(n=>n.id===pai);
+ const respaldo=nota.length>=12?concepto(t,actual,nota):'';
+ const contexto=contextoRama(t);
+ const ubicacion=indiceRamas(p).destino(actual,{...contexto,categoria:contexto.eje,
+  titulo:t.sugestoes?.[0]||confirmado||respaldo,nota});
+ if(ubicacion.error)return null;
+ const destino=ubicacion.padre||actual,pai=destino.id;
  const usados=new Set(caminhoTutor(p,destino).map(n=>clave(n.title)));
  for(const n of p.nodes)if(n.parent===pai)usados.add(clave(n.title));
  const acoes=[];
@@ -239,7 +275,7 @@ export function sugerirEstudio(p,t){
  if(!repetido&&!acoes.length){
   const directo=nota.match(/^(?:No[.,] )?(?:Es|Son|La respuesta(?: correcta)? es) (?:la |el |las |los )?([\p{L}\d+-]+(?: [\p{L}\d+-]+){0,3})\.?$/iu)?.[1];
   const dato=confirmado||nota;
-  const titulo=directo?mayuscula(directo):respaldo&&respaldo.titulo!=='Clave de repaso'?respaldo.titulo:tituloCorto(dato);
+  const titulo=directo?mayuscula(directo):respaldo&&respaldo!=='Clave de repaso'?respaldo:tituloCorto(dato);
   if(titulo)agregar(titulo,directo||clave(titulo)===clave(dato)?consigna:dato);
  }
  const yaGuardada=candidata&&usados.has(clave(candidata));
@@ -255,5 +291,6 @@ export function sugerirEstudio(p,t){
    if(!/[¿?]/.test(tema))agregar('¿Cómo explicarías «'+tema+'» en una frase?');
   }
  }
- return acoes.length?{titulo:'Agregar al mapa',motivo:'Elegí qué querés guardar para repasar.',acoes}:null;
+ const propuestas=borradoresDeRama(p,t,acoes,paginas);
+ return propuestas.length?{titulo:'Agregar al mapa',motivo:'Elegí qué querés guardar para repasar.',acoes:propuestas}:null;
 }

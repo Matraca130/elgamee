@@ -1,3 +1,6 @@
+import {accionesDeEstructura,planEstructura} from './mapa-estructura.js';
+import {categoriaTitulo} from './mapa-estructura-temas.js';
+import {indiceRamas} from './mapa-estructura-destino.js';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 
 // Apenas instruções literais escritas pelo aluno. O resultado usa a mesma
@@ -39,10 +42,17 @@ export function comandoTutor(p,idFoco,pedido){
  }
  let m=s.match(/^(?:cri[ae]r?|cre[aá]r?|adicion[ae]r?|agreg[aá]r?) (?:(?:uma?|una?|os?|as?|los|las?|el) )?(?:n[oó]s?|nodos?|ram[oa]s?|subram[oa]s?) (?:((?:chamad|llamad)[oa]s?) )?(.+)$/iu);
  if(m){
-  const nomes=m[2].split(separar);
+  const destino=m[2].match(/^(.+?) (?:debajo de|bajo|dentro de|abaixo de|debaixo de|sob) (.+)$/iu);
+  const padre=destino?resolver(destino[2]):atual;
+  if(!padre)return erro;
+  const nomes=(destino?.[1]||m[2]).split(separar);
   if(!nomes.every(v=>citacao.test(v))&&(!m[1]||nomes.length!==1))return null;
   const titulos=nomes.map(literal);
-  return titulos.every(Boolean)?titulos.map(titulo=>({op:'criar',pai:idFoco,titulo})):null;
+  if(!titulos.every(Boolean))return null;
+  const altas=titulos.map(titulo=>({op:'criar',pai:padre.id,titulo}));
+  if(destino||padre.parent)return altas;
+  try{return ubicarAltas(p,altas)}
+  catch(e){return {error:e.message}}
  }
  m=s.match(/^(?:renome(?:ie|ia|ar)|renombr[aá]r?|mud[ae] o nome de|cambi[aá] el nombre de) (.+?) (?:para|pra|a|por) (.+)$/iu);
  if(m){
@@ -92,4 +102,38 @@ export function comandoTutor(p,idFoco,pedido){
   return titulo?[{op:'agrupar',ids,titulo}]:null;
  }
  return null;
+}
+
+// Un pedido explícito y los lotes mixtos conservan sus operaciones. En un
+// lote de creación, una referencia a un contenedor repetido puede apuntar
+// al original. Nunca se reemplazan sus notas ni se ejecuta texto del modelo.
+export function ubicarAltas(p,acciones,pedido=''){
+ const raiz=p.nodes[0];
+ if(!acciones.every(a=>a.op==='criar'&&typeof a.titulo==='string')||
+    !acciones.some(a=>a.pai===raiz.id)||/\b(?:centro|central|raiz|raíz|primer nivel|primeiro nivel|principales|principais)\b/iu.test(pedido))return acciones;
+ if(acciones.every(a=>a.pai===raiz.id&&!a.ref&&Object.keys(a).every(k=>['op','pai','titulo','nota'].includes(k))&&
+    (a.nota===undefined||typeof a.nota==='string'))){
+  const plan=planEstructura(p,raiz.id,acciones,{auto:true,pregunta:pedido});
+  if(plan?.error)throw Error(plan.error);
+  if(plan?.estructura)return accionesDeEstructura(plan.estructura);
+ }
+ const indice=indiceRamas(p),refs=new Map(),resultado=[];
+ for(const a of acciones){
+  const pai=refs.get(a.pai)||a.pai;
+  const padre=p.nodes.find(n=>n.id===pai);
+  if(!padre){resultado.push(a);continue}
+  if(a.ref&&!a.nota&&acciones.some(h=>h.pai===a.ref)){
+   const categoria=categoriaTitulo(a.titulo);
+   const repetido=categoria?indice.cabecera(padre,categoria):indice.exacto(padre,a.titulo);
+   if(repetido?.error)throw Error(repetido.error);
+   if(repetido){refs.set(a.ref,repetido.id);continue}
+  }
+  if(padre===raiz&&!categoriaTitulo(a.titulo)){
+   const destino=indice.destino(raiz,{titulo:a.titulo,nota:a.nota,pregunta:pedido});
+   if(destino.error)throw Error(destino.error);
+   if(destino.padre){resultado.push({...a,pai:destino.padre.id});continue}
+  }
+  resultado.push({...a,pai});
+ }
+ return resultado;
 }

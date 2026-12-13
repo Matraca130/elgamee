@@ -50,8 +50,8 @@ function crear(p,id,nombres,note='',notas=[],opciones={}){
 export function proponerTitulos(p,selectedId,titles,notas,opciones={}){
  return crear(p,selectedId,titles,'',notas,{...opciones,lista:true});
 }
-export function proponerTutor(p,pai,titulo,nota,eixo,paginas){
- const plan=crear(p,pai.id,[titulo],'',[nota],{pregunta:eixo,idioma:'es',tutor:true,paginas});
+export function proponerTutor(p,pai,titulo,nota,eixo,paginas,contexto={}){
+ const plan=crear(p,pai.id,[titulo],'',[nota],{pregunta:eixo,idioma:'es',tutor:true,paginas,contexto});
  if(plan.error?.includes('ya están'))return {error:'Este nodo ya está en el mapa.'};
  return plan;
 }

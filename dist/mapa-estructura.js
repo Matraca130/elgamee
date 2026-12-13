@@ -1,10 +1,11 @@
 import {find,makeNode,rootOf} from './mapa-modelo.js?v=dictado-1';
 import {categoriaConcepto,categoriaTitulo,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
+import {eje,indiceRamas} from './mapa-estructura-destino.js';
 import {planCiclo,aplicarCiclo} from './mapa-estructura-ciclo.js';
 
 const clave=s=>s.trim().replace(/\s+/gu,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0308]/gu,'').normalize('NFC');
 const iconos={morfologia:'scope',patogenia:'tree',ciclo:'cycle',diagnostico:'book',hospedadores:'host',transmision:'flow',prevencion:'spark'};
-export const eje=n=>categoriaTitulo(n.title)||(etiquetaCategoria(n.ejeEstudio)?n.ejeEstudio:'');
+export {eje};
 const una=(lista,titulo)=>{
  if(lista.length>1)throw Error('Hay varios destinos para «'+titulo+'». Elegí una rama del mapa para continuar.');
  return lista[0];
@@ -43,12 +44,12 @@ export function planEstructura(p,seleccion,entradas,opciones={}){
  catch(e){return {error:e.message}}
 }
 
-function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base=false,ciclo,destino='',lista=false,nota='',literal=false,tutor=false,auto=false}){
+function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base=false,ciclo,destino='',lista=false,nota='',literal=false,tutor=false,auto=false,contexto={}}){
  const raiz=rootOf(p),actual=seleccion==null?raiz:find(p,seleccion);
  if(!actual)return {error:'El tema seleccionado ya no existe. Elegí otro.'};
  const centro=actual===raiz;
  if(!centro&&!ciclo&&!base&&!lista&&!tutor)return null;
- const {grupo,base:esenciales}=perfilTema(p);
+ const {grupo}=perfilTema(p);
  const etiqueta=c=>etiquetaCategoria(c,idioma,grupo);
  const nodos=new Map(),hijos=new Map(),niveles=new Map(),categorias=new Map();
  const altas=[],items=[];
@@ -101,24 +102,30 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   }
   return false;
  }
+ const indice=entradas.length&&!destino&&!literal?indiceRamas(p):null;
  const temaPedido=categoriaConcepto(pregunta);
- const hayBase=esenciales.some(c=>categorias.has(c));
  const rutas=entradas.map(({titulo,nota=''})=>{
   const partes=lista?camino(titulo):[titulo];
   if(partes.length>6||partes.some(t=>!t||t.length>120))throw Error('Revisá los nombres de la ruta. Usá hasta seis niveles.');
   if(partes.length>1&&clave(partes[0])===clave(raiz.title))partes.shift();
   const cab=categoriaTitulo(partes[0]);
   const sugerida=cab||categoriaConcepto(partes[0])||temaPedido||categoriaConcepto(nota);
-  return {partes,nota,cab,sugerida};
+  const buscar=indice&&(tutor||!cab&&partes.length===1);
+  const ubicacion=buscar?indice.destino(actual,{titulo:partes[0],nota,
+   categoria:tutor?contexto.eje||categoriaTitulo(pregunta):'',detalle:contexto.detalle,
+   pregunta:contexto.pregunta||pregunta}):{};
+  if(ubicacion.error)throw Error(ubicacion.error);
+  return {partes,nota,cab,sugerida,ubicacion};
  });
  // Una rama elegida expresamente delimita el trabajo. Los comandos literales
  // y los mapas libres ajenos al curso conservan la edición manual habitual.
  const reconocible=grupo||categorias.size;
+ const usaRama=rutas.some(r=>r.ubicacion.padre||r.ubicacion.duplicado||r.partes.length>1&&indice?.exacto(raiz,r.partes[0]));
  if(!base&&!ciclo&&!destino){
-  if(!centro&&!tutor&&!rutas.some(r=>r.partes.length>1||r.cab&&r.cab===eje(actual)))return null;
-  if(centro&&!tutor&&(!reconocible||literal||!rutas.some(r=>r.sugerida||r.partes.length>1)&&!auto))return null;
+  if(!centro&&!tutor&&!rutas.some(r=>r.partes.length>1||r.ubicacion.padre&&r.ubicacion.padre!==actual||r.cab&&r.cab===eje(actual)))return null;
+  if(centro&&!tutor&&!usaRama&&(!reconocible||literal||!rutas.some(r=>r.sugerida||r.partes.length>1)&&!auto))return null;
  }
- const preparar=base||centro&&!hayBase&&(auto||lista||ciclo||destino||tutor||rutas.some(r=>r.sugerida));
+ const preparar=base||centro&&p.nodes.length===1&&(auto||lista||ciclo||destino||tutor||rutas.some(r=>r.sugerida));
  if(preparar){
   const {base:plantilla}=estructuraGuardada(p,paginas);
   for(const c of plantilla.length?plantilla:base?generales:[]){
@@ -138,13 +145,22 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   recorrido=Object.freeze({ancla:ancla.id,plan});
   items.push('Ciclo en «'+ruta(ancla)+'»',...plan.items);
  }
- for(const {partes,nota:detalle,cab,sugerida} of rutas){
+ for(const {partes,nota:detalle,cab,sugerida,ubicacion} of rutas){
   let padre=actual;
-  if(centro){
+  if(ubicacion.duplicado&&!nota){
+   omitidas++;continue;
+  }
+  if(ubicacion.padre){
+   padre=ubicacion.padre;
+  }else if(centro){
    if(tutor){
-    const categoria=categoriaTitulo(pregunta)||sugerida;
+    const categoria=ubicacion.categoria||sugerida;
     if(categoria)padre=cabecera(categoria);
-    else if(grupo)padre=hijo(raiz,'Repaso')||hijo(raiz,'Revisão')||agregar(raiz,'Repaso');
+    else if(grupo||p.nodes.length>1){
+     const repaso=indice.buscar(raiz,n=>n.parent&&/^(?:repaso|revis[aã]o)$/.test(clave(n.title)));
+     if(repaso?.error)throw Error(repaso.error);
+     padre=repaso||hijo(raiz,'Repaso')||agregar(raiz,'Repaso');
+    }
    }else if(destino)padre=cabecera(destino);
    else if(cab){
     padre=cabecera(cab,partes[0],partes.length===1?detalle:'');
@@ -181,12 +197,17 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
    let nombre=base;
    for(let i=2;hijo(padre,nombre);i++)nombre=base+' '+i;
    partes[0]=nombre;
-  }else if(lista&&partes.length===1&&existeDebajo(padre,partes[0])){
+  }else if((lista||tutor)&&partes.length===1&&(clave(padre.title)===clave(partes[0])||tutor&&existeDebajo(padre,partes[0]))){
    omitidas++;continue;
   }
   for(const [i,titulo] of partes.entries()){
    const final=i===partes.length-1;
-   const previo=hijo(padre,titulo);
+   // Las rutas abreviadas pueden omitir contenedores que ya existen.
+   const intermedio=lista&&!final&&!altas.includes(padre)
+    ?indice?.exacto(padre,titulo):null;
+   if(intermedio?.error)throw Error(intermedio.error);
+   if(final&&lista&&existeDebajo(padre,titulo)){omitidas++;continue}
+   const previo=intermedio||hijo(padre,titulo);
    if(previo){
     if(final)omitidas++;
     padre=previo;
@@ -207,6 +228,17 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   notas:Object.freeze(entradas.map(e=>e.nota||'')),estructura,
   summary:recorrido?'Voy a organizar el ciclo en «'+raiz.title+'».':
    'Voy a agregar '+nuevos+(nuevos===1?' rama':' ramas')+' en «'+raiz.title+'».'};
+}
+
+// Solo referencias locales. Un borrador pendiente nunca es un ID real.
+export function accionesDeEstructura({altas}){
+ const refs=new Map(),padres=new Set(altas.map(n=>n.parent));
+ return altas.map(({id,parent,title,note},i)=>{
+  const a={op:'criar',pai:refs.get(parent)||parent,titulo:title};
+  if(padres.has(id)){a.ref='$'+(i+1);refs.set(id,a.ref)}
+  if(note)a.nota=note;
+  return a;
+ });
 }
 
 export function aplicarEstructura(copia,{altas,seleccion,recorrido}){

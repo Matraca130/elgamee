@@ -1,6 +1,6 @@
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor} from './mapa-tutor-comandos.js';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js';
 import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
@@ -117,7 +117,7 @@ export function editarComTutor({turno,page,inicial='',conectar,disponivel,falha,
     }),80000);
     if(encerrado||!d.open||atual.signal.aborted)return;
     const r=lerProposta(resposta,envio.nomes);
-    operacoes=r.operacoes;
+    operacoes=ubicarAltas(p,r.operacoes,pedido);
     // Somente o que o próprio modelo propôs. A prévia calculada pelo
     // Atlas pode incluir notas preexistentes de outros ramos.
     if(resposta.length<=4500)previa=resposta;
