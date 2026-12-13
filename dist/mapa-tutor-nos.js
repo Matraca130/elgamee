@@ -1,10 +1,10 @@
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
-import {preguntaEnFoco} from './mapa-tutor-foco.js?v=rutas-1';
+import {preguntaEnFoco} from './mapa-tutor-foco.js?v=rutas-2';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=rutas-1';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=rutas-2';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';
@@ -86,7 +86,7 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
    const left=clamp(px,area.left,area.right-l);
    function testar(top,tam){
     const dist=Math.hypot(Math.max(0,alvo.left-left-l,left-alvo.right),Math.max(0,alvo.top-top-tam,top-alvo.bottom));
-    if(dist>70)return;
+    if(dist>(area.previa&&livre?340:70))return;
     const inter=r=>Math.max(0,Math.min(left+l,r.right)-Math.max(left,r.left))*
      Math.max(0,Math.min(top+tam,r.bottom)-Math.max(top,r.top));
     const ancora=inter(alvo),barra=controles.reduce((s,r)=>s+inter(r),0);
@@ -94,7 +94,7 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
     if(livre&&(ancora||barra||centro||l>largura||a>altura))return;
     const corta=outros.reduce((s,r)=>s+inter(r),0);
     if(livre&&corta)return;
-    const custo=centro*16+corta*5+preferencia+Math.abs(px-left)+Math.abs(py-top);
+    const custo=centro*16+corta*5+preferencia+(area.previa?dist:0)+Math.abs(px-left)+Math.abs(py-top);
     candidatos.push({left,top,tam,custo,ancora,barra});
     return ancora||barra;
    }
@@ -141,6 +141,17 @@ export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){
    for(const desloc of [0,l*.31*lado,-l*.31*lado]){
     incluir(x-l/2+desloc,dir>0?alvo.bottom+espaco:alvo.top-espaco-a,25+Math.abs(desloc)/4+(dir>0?0:12));
    }
+  }
+  // En un mapa denso, buscar un hueco cercano antes de superponer
+  // el panel a otra rama. Sólo se amplía la búsqueda para una previa.
+  if(area.previa&&livre&&!candidatos.length){
+   const columnas=[area.left+4,area.right-l-4,x-l/2,alvo.left-l-16,alvo.right+16];
+   const filas=[area.top+4,area.bottom-a-4,y-a/2,alvo.top-a-16,alvo.bottom+16];
+   if(area.centro){
+    columnas.push(area.centro.left-l-9,area.centro.right+9);
+    filas.push(area.centro.top-a-9,area.centro.bottom+9);
+   }
+   for(const px of columnas)for(const py of filas)incluir(px,py,0);
   }
   candidatos.sort((a,b)=>a.ancora-b.ancora||a.barra-b.barra||b.tam-a.tam||a.custo-b.custo);
   return candidatos[0];

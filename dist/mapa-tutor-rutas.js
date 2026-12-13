@@ -1,9 +1,9 @@
 // Cada respuesta se contrasta con el mapa actual. Una ruta sólo describe
 // nombres relativos: el planificador local elige los padres y valida el lote.
 import {normalizar} from './mapa-preguntas-indice.js';
-import {rutaValida} from './mapa-tutor-resposta.js?v=rutas-1';
+import {rutaValida} from './mapa-tutor-resposta.js?v=rutas-2';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=rutas-1';
+import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
 
 const frases=s=>s.split(/(?:[.;!]\s+|\s+·\s+)/u).map(v=>v.trim().replace(/[.!]$/u,'')).filter(Boolean);
 const clave=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[−–]/gu,'-').replace(/[^\p{L}\p{N}+-]+/gu,' ').trim();

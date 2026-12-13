@@ -1,7 +1,7 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=rutas-1';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=rutas-2';
 
 import {categoriaTitulo} from './mapa-estructura-temas.js';
-import {pideNodosRespuesta,listaDeRespuesta} from './mapa-nodos-respuesta.js?v=rutas-1';
+import {pideNodosRespuesta,listaDeRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
 
 // La respuesta se trata como texto. Solo un pedido explícito puede convertir su lista en títulos.
 function entradasDeLista(texto) {

@@ -1,5 +1,5 @@
-import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-1';
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rutas-1';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-2';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rutas-2';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Somente a fala digitada pelo aluno pode abrir uma revisão. Uma dúvida, um

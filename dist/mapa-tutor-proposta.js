@@ -1,10 +1,10 @@
-import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-1';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=rutas-2';
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=rutas-1';
-import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-1';
-import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=rutas-1';
-import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js?v=rutas-1';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=rutas-2';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=rutas-2';
+import {pedidoEdicao,lerProposta} from './mapa-tutor-pedido.js?v=rutas-2';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
