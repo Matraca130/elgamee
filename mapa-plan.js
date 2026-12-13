@@ -241,7 +241,7 @@ export function ofrecerPlan(box,{local,backup,setup,detener}){
   <button data-ap="download" class="mc-primary" ${local?'hidden':''}>Descargar ZIP con mis mapas</button>
   <p data-ap="info" role="status" ${local?'hidden':''}>Esta copia contiene tus apuntes. Guardala en privado. Los PDF quedan aparte.</p>
   <a class="mc-border" href="${base+descarga}" download>Descargar ZIP sin apuntes</a>
-  <p>Si ya tenés una versión anterior, cerrala con Ctrl+C y usá el mismo perfil del navegador. Atlas prepara Node.js si hace falta y verifica la firma de las actualizaciones al abrir.</p>
+  <p>Para actualizar con el mapa abierto, usá el mismo acceso directo y el mismo perfil del navegador. Si todavía está funcionando el iniciador anterior, cerralo una sola vez con Ctrl+C al terminar y volvé a abrirlo. Atlas prepara Node.js si hace falta y verifica la firma de las actualizaciones al abrir.</p>
  </details>`;
  const info=box.querySelector('[data-ap=info]'),btn=box.querySelector('[data-ap=download]');
  box.querySelector('details').ontoggle=e=>{if(e.target.open)detener()};
