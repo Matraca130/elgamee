@@ -1,18 +1,18 @@
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
-import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=temas-2';
+import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=centro-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
-import {intencaoTutor} from './mapa-tutor-resposta.js?v=temas-2';
+import {intencaoTutor} from './mapa-tutor-resposta.js?v=centro-1';
 import {listaDeRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=errores-1';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=centro-1';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
-import {repetida} from './mapa-tutor-rotacao.js?v=temas-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=errores-1';
+import {repetida} from './mapa-tutor-rotacao.js?v=centro-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=centro-1';
 import {esContenedorMeses,mesesEn,ubicarMeses,ventanaMeses} from './mapa-vacunas-meses.js?v=rutas-2';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;

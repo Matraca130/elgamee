@@ -1,7 +1,7 @@
-import {preguntaEco} from './mapa-tutor-resposta.js?v=temas-2';
+import {preguntaEco} from './mapa-tutor-resposta.js?v=centro-1';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {objetivo} from './mapa-tutor-rotacao.js?v=temas-2';
-import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=temas-2';
+import {objetivo} from './mapa-tutor-rotacao.js?v=centro-1';
+import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=centro-1';
 
 const comunes=new Set(('que como para cual cuales cuando por del las los son con una uno sus este esta ese esa misma mismo esto entre '+
  'sobre seria otra otro dato hace puede podes podrias explicar explica caso tema respuesta pregunta ejemplo primer '+

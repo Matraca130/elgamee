@@ -1,16 +1,16 @@
 // O contexto é uma leitura da página. A associação não muda a ficha, o livro ou o progresso.
-import {orientarParcial,pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=temas-2';
-import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=errores-1';
+import {orientarParcial,pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=centro-1';
+import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=centro-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {entradas} from './mapa-curso-indice.js';
 import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-preguntas-indice.js';
-import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=temas-2';
+import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=centro-1';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=errores-1';
+import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=centro-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=errores-1';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=centro-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -25,6 +25,7 @@ function apelidos(id,...itens){
 for(const [id,nome] of Object.entries(generales))apelidos(id,id,nome);
 for(const [id,x] of entradas)apelidos(id,x.titulo);
 apelidos('chagas','Chagas','Tripa','Trypa','T. cruzi','Tripanosoma cruzi','Tripanossoma cruzi','Tripanossomíase','Tripanossomíase americana','Tripanosomiasis','Tripanosomiasis americana','Trypanosomiasis','Trypanosomiasis americana','Doença de Chagas','Enfermedad de Chagas');
+apelidos('protozoos','Protozoa','Protozoo','Protozoario','Protozoarios','Protozoários');
 apelidos('vih','HIV','VIH');
 apelidos('hidatidosis','Hidatidose','Hidatidosis','Equinococose');
 apelidos('toxoplasma-gondii-taquizoito','Toxoplasmose','Toxoplasmosis','T. gondii','Toxo');
