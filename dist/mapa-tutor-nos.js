@@ -1,5 +1,6 @@
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
+import {preguntaEnFoco} from './mapa-tutor-foco.js';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
@@ -23,12 +24,16 @@ export function perguntaDoNo(t){
  const termo=normalizar(t.pendente||'');
  if(t.vacunas)return s;
  if(t.lacuna)return '¿Qué término falta en el fragmento del PDF?';
+ const enFoco=preguntaEnFoco(t);
+ if(!t.q&&enFoco)return enFoco;
  if(!t.q)return ['¿Cómo explicarías '+nome(t.titulo)+'?','¿Cómo se conecta con la rama anterior?','¿Podés dar un ejemplo?'][t.vez%3];
- const q=normalizar(s);
+ const q=normalizar(t.inciso||s);
  if(q.includes('lisosomas')&&q.includes('cruzi')&&q.includes('entrada'))return '¿Qué papel cumplen los lisosomas en la entrada del parásito?';
+ if(t.foco?.detalle&&enFoco)return enFoco;
  if(q.includes('cinetoplasto')&&q.includes('nucleo'))return '¿Dónde está el cinetoplasto con respecto al núcleo?';
  if(q.includes('formas evolutivas')&&/\btres\b/.test(q))return '¿Cuáles son las tres formas evolutivas?';
- if(s.length<=74)return s;
+ if(enFoco)return enFoco;
+ if(s.length<=74&&!s.includes('? ¿'))return s;
  const parte=s.match(/¿[^?]{9,71}\?/u)?.[0];
  if(parte&&parte===s.slice(0,parte.length)&&!/\b(esto|este|esta|ese|esa|anterior|caso|paciente)\b/i.test(parte))return parte;
  if(termo&&t.pendente!==eixo)return '¿Qué relación tiene esta rama con '+nome(t.pendente)+'?';

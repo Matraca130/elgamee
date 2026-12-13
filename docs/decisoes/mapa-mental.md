@@ -604,6 +604,16 @@ O ChatGPT recebe os títulos próximos, o caminho do nó, sua nota, a questão e
 
 A prática de recuperação, as pistas em etapas e o feedback após a tentativa seguem princípios do [estudo de Kestin e colegas em Harvard](https://doi.org/10.1038/s41598-025-97652-6). O experimento avaliou aulas de física. A eficácia desta adaptação no Atlas ainda não foi medida.
 
+### Foco do Tutor
+
+Em qualquer tema, a iniciativa parte do ramo selecionado, da pergunta escrita pelo aluno ou de um pedido de prática em espanhol ou português. Experimente **Preguntame solo sobre el diagnóstico de dengue** e depois **Ahora solo NS1**. O Tutor procura o ramo existente. Se não houver um destino inequívoco, mantém o recorte na conversa e não oferece inserir conceitos em outro ramo.
+
+O Tutor compara o trecho da questão com o conceito específico, inclusive siglas curtas. O balão mostra um ponto de cada vez. O original continua disponível em **…**. Ao encontrar uma questão com vários pontos, pode priorizar um deles que ainda não aparece naquele ramo. A ausência no mapa não conta como erro. A busca do PDF exige menção ao conceito sinalizado. Sem trecho compatível, a prática continua sem atribuir uma página ao PDF.
+
+Depois da resposta ou correção, **Seguir** pede outra pergunta sobre o mesmo ponto. **Otra** e “seguí” também avançam. A troca de foco descarta a conversa anterior da consulta e conserva as preferências de estudo disponíveis. O pedido fica na sessão temporária. A validação da pergunta do plano é textual e pode recusar uma paráfrase. Nesse caso, o balão conserva a pergunta local.
+
+Verifique com `node --test tests/mapa-tutor*.test.mjs`.
+
 ### Vacinação no Tutor
 
 Em 13 de dezembro de 2026, a revisão passou a priorizar o subtema do nó. O Tutor reconhece “Vacina”, “Vacunación” e os descendentes do ramo inclusive em fichas de vírus. Em **Responder**, um pedido como “Quero estudar vacinas” inicia o recorte. Nomes digitados como tentativa continuam ligados à pergunta. Em outros temas, a seleção verifica se a questão e o trecho do PDF correspondem ao ramo escolhido.

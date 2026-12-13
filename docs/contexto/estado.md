@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Foco do Tutor](../decisoes/mapa-mental.md#foco-do-tutor)**. Selecione um conceito ou peça “Preguntame solo sobre el diagnóstico de dengue”. O Tutor procura um ponto do ramo no material e no banco. Depois da correção, **Seguir** mantém o mesmo recorte.
+
 - **[Estudo na mesma aba](../decisoes/mapa-mental.md#estudo-na-mesma-aba)**. Abra o mapa na pausa, leia o texto dos PDFs vinculados e revise com a conexão ativa do ChatGPT. O modo manual copia ao pressionar Enter. Abrir o ChatGPT requer um clique separado.
 
 - **[Conversa do Tutor](../../dist/mapa-mental.html?tutor=1)**. Escreva a dúvida ou a tentativa em **Responder**. O painel lateral abre com **Modo proactivo** ligado. Clique em um nó claro da prévia para incluir todo o ramo. O × descarta a proposta e Ctrl+Z desfaz uma inclusão. Para sugestões de vários conceitos da IA, **Elegir algunos** abre a seleção. Volte ao nó para retomar ou abra **… → Ver conversación**. A aba guarda a troca por até 30 minutos de inatividade.

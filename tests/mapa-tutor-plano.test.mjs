@@ -212,6 +212,34 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.equal(ideia.hidden,true);
  anterior();
  assert.deepEqual(p,antes);
+ // Pedir otro eje sale del calendario. El plan simulado insiste en
+ // lisosomas, pero el globo, el PDF y «Seguir» conservan el nuevo punto.
+ const esperarTurno=async numero=>esperar(()=>pedidos.length===numero&&!tutor.ocupacao());
+ responder('Preguntame sobre el diagnóstico de dengue');
+ await esperarTurno(8);
+ assert.equal(el('calendario').hidden,true);
+ assert.equal(JSON.parse(pedidos.at(-1).contexto).foco.rama,'Diagnóstico');
+ assert.doesNotMatch(texto(),/lisosomas|vacuna/i);
+ responder('Ahora solo NS1');
+ await esperarTurno(9);
+ assert.match(texto(),/NS1/);
+ assert.match(el('resumo').title,/Dengue › Diagnóstico › NS1/i);
+ assert.deepEqual(JSON.parse(pedidos.at(-1).contexto).camino.slice(-2),['Diagnóstico','NS1']);
+ responder('seguí');
+ await esperarTurno(10);
+ assert.match(texto(),/NS1/);
+ const captura=JSON.parse(JSON.stringify(tutor.capturar()));
+ tutor.ligar(false);tutor.ligar(true,false,captura);
+ await esperar(()=>!tutor.ocupacao()&&/NS1/.test(texto()));
+ assert.equal(pedidos.length,10);
+ responder('¿Qué detecta NS1?');
+ await esperarTurno(11);
+ assert.match(pedidos.at(-1).pregunta,/respuesta directa/);
+ assert.equal(el('continuar').hidden,false);
+ el('continuar').onclick();
+ await esperarTurno(12);
+ assert.match(texto(),/NS1/);
+ assert.equal(el('continuar').hidden,true);
  obter('#tutor-toggle').onclick();
  assert.deepEqual(p,antes);
 
@@ -219,7 +247,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  auto.checked=false;auto.onchange();
  obter('#tutor-toggle').onclick();
  await esperar(()=>!tutor.ocupacao()&&el('responder').textContent==='Consultar');
- assert.equal(pedidos.length,7,'no hay pregunta automática al entrar');
+ assert.equal(pedidos.length,12,'no hay pregunta automática al entrar');
  proativo.checked=false;proativo.onchange();
  responder('Quais as vacinas do recém-nascido?');
  await esperar(()=>texto()==='La respuesta a tu pregunta.');
@@ -233,7 +261,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.deepEqual(p.nodes.slice(-3).map(n=>n.title),['Recién nacido','BCG','Hepatitis B']);
  assert.equal(texto(),'La respuesta a tu pregunta.');
  assert.equal(ideia.hidden,true);
- assert.equal(pedidos.length,8);
+ assert.equal(pedidos.length,13);
  obter('#tu-desligar').onclick();
  assert.equal(obter('#tu-menu').hidden,true);
 });
