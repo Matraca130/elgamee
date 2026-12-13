@@ -2,8 +2,8 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {focoDelCamino} from './mapa-tutor-foco.js?v=rutas-2';
 import {lecturaTutor,temaTutor} from './mapa-tutor-estudo.js?v=rutas-2';
-import {objetivo} from './mapa-tutor-rotacao.js?v=aporte-1';
-import {querExplicacao} from './mapa-tutor-resposta.js?v=aporte-1';
+import {objetivo} from './mapa-tutor-rotacao.js?v=temas-1';
+import {querExplicacao} from './mapa-tutor-resposta.js?v=temas-1';
 
 // Las marcas sobreviven al cierre de la pestaña. No incluyen títulos, textos,
 // respuestas, material del PDF ni siquiera los identificadores originales.

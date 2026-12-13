@@ -1,5 +1,5 @@
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
-import {indicioRelacion,relacionLocal} from './mapa-tutor-relaciones.js';
+import {indicioRelacion,relacionLocal} from './mapa-tutor-relaciones.js?v=temas-1';
 import {inferirRelacion} from './mapa-tutor-inferencia.js';
 import {dibujarRelacion} from './mapa-tutor-trazo-visual.js';
 
@@ -112,12 +112,12 @@ export function trazoTutor({page,board,caixa,vista,estado,contexto,aplicar,refre
  }
  function iniciar(op){
   cancelar();
-  if(!op||!estado().activo||!indicioRelacion(op.texto))return false;
+  if(!op||!estado().activo||!op.temas&&!indicioRelacion(op.texto))return false;
   const p=page();
   const s=actual={...op,pagina:p.id};
   const preparar=()=>{
    if(!vigente(s)){if(actual===s)cancelar();return false}
-   const local=relacionLocal(page(),s.focoId,s.texto);
+   const local=op.temas?op.temas():relacionLocal(page(),s.focoId,s.texto);
    if(!local&&!estado().plan){cancelar();return false}
    s.firma=assinaturaEdicaoTutor(page());
    if(local)mostrar(s,local,'Atlas');
