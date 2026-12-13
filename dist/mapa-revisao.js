@@ -203,7 +203,7 @@ export function palavrasPendentes(page,explanation){
  }
  return [...pending];
 }
-export function prepararRevisao({docs=[],page,explanation=''}) {
+export function prepararRevisao({docs=[],page,explanation='',tema=''}) {
  const nodes = page.nodes, weights = new Map();
  function add(text,weight) {
   for (const k of termos(text).keys()) {
@@ -211,7 +211,7 @@ export function prepararRevisao({docs=[],page,explanation=''}) {
    weights.set(k,Math.max(weight,weights.get(k)||0));
   }
  }
- const main = nodes[0]?.title||'';
+ const main = tema||nodes[0]?.title||'';
  add(main,4);
  const focus = new Set(weights.keys());
  for (const key of ['doenca','virus','parasito','parasita','sindrome','ciclo','biologic','morfologia','hepatite']) {

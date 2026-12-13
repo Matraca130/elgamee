@@ -1,19 +1,26 @@
-import {buscar} from './mapa-revisao.js';
+import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
+const equivalentes=new Map([
+ ['transmissao','transmision'],['hospedeiro','hospedador'],['hospedeiro definitivo','hospedador definitivo'],
+ ['hospedeiro intermediario','hospedador intermediario'],['prevencao','prevencion'],['vetor','vector'],
+ ['vacina','vacuna'],['vacinacao','vacunacion'],['infeccao','infeccion'],['imunidade','inmunidad'],
+ ['sangue','sangre'],['resposta imune','respuesta inmune'],['fezes','heces'],['ovo','huevo']
+]);
+for(const [pt,es] of [...equivalentes])equivalentes.set(es,pt);
 const inclui=(s,k)=>k&&(' '+normal(s)+' ').includes(' '+k+' ');
 export function pistas(docs,palavra,tema,pai){
  const chave=normal(palavra);
  if(!chave)return [];
  const contexto=[...new Set([tema,pai].filter(Boolean).map(normal))].filter(x=>x&&x!==chave);
- return buscar(docs,palavra,24).filter(r=>inclui(r.snippet,chave)).map(r=>{
+ return buscar(docs,palavra,24).filter(r=>inclui(r.snippet,chave)||inclui(r.snippet,equivalentes.get(chave))).map(r=>{
   const d=docs.find(d=>d.id===r.id);
   const texto=d.title+' '+d.pages[r.page-1];
   return {...r,pdf:d.pdf,afinidade:contexto.filter(k=>inclui(texto,k)).length};
  }).sort((a,b)=>b.afinidade-a.afinidade||b.score-a.score).slice(0,5);
 }
 
-export function guiaPDF({nodes,page,docs,editar,bloqueado,fontes,notify}){
+export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,notify}){
  const key='atlas-guia-pdf-1';
  const botoes=[...document.querySelectorAll('[data-guia-pdf]')];
  const card=document.createElement('aside');
@@ -33,25 +40,31 @@ export function guiaPDF({nodes,page,docs,editar,bloqueado,fontes,notify}){
  }
  try{ligar(localStorage.getItem(key)==='1')}catch{ligar(false)}
  for(const b of botoes)b.onclick=()=>{
-  ligar(!ativo);
+  const conectar=!conectado()&&b.closest('header');
+  ligar(!!conectar||!ativo);
   try{localStorage.setItem(key,ativo?'1':'0')}catch{}
-  if(ativo&&!docs().length)fontes();
-  notify(!ativo?'Guia do PDF desligado':docs().length?'Passe o mouse sobre uma palavra. Selecione um trecho para criar um subtópico.':'Conecte um PDF para começar.');
+  if(ativo&&!docs().length){
+   fontes();
+   if(conectar)document.querySelector('#connect').click();
+  }
+  notify(!ativo?'Guia do PDF desligado':docs().length?'Passe o mouse sobre uma palavra. Selecione um trecho para criar um subtópico.':conectado()?'Escolha um PDF para este tema.':'Conecte o acervo uma vez para começar.');
  };
  function mostrar(el){
   if(!ativo||!el.isConnected||bloqueado()){ocultar();return}
   const p=page(),n=p.nodes.find(x=>x.id===el.dataset.id);
   if(!n)return;
   const titulo=n.title,lista=docs(),pai=p.nodes.find(x=>x.id===n.parent);
-  const itens=pistas(lista,titulo,p.nodes.find(x=>!x.parent)?.title,pai?.title);
+  const central=tema(),raiz=n===p.nodes[0];
+  let itens=pistas(lista,raiz?central:titulo,central,pai?.title);
+  if(raiz&&!itens.length)itens=buscar(lista,central,5).map(r=>({...r,pdf:lista.find(d=>d.id===r.id)?.pdf}));
   let i=0;
   alvo=el;
-  card.querySelector('strong').textContent=titulo;
-  const valido=()=>ativo&&el.isConnected&&page()===p&&p.nodes.includes(n)&&n.title===titulo&&!bloqueado();
+  card.querySelector('strong').textContent=raiz?central:titulo;
+  const valido=()=>ativo&&el.isConnected&&page()===p&&p.nodes.includes(n)&&n.title===titulo&&tema()===central&&!bloqueado();
   function desenhar(){
    const r=itens[i];
    card.querySelector('small').textContent=r?r.title+' · pág. '+r.page+' · '+(i+1)+'/'+itens.length:'Guia do PDF';
-   trecho.textContent=r?.snippet||(lista.length?'Não encontrei essa expressão. Tente outra grafia ou escolha outro PDF.':'Conecte seus PDFs em Memória para ver pistas aqui.');
+   trecho.textContent=r?.snippet||(lista.length?'Não encontrei essa expressão. Tente outra grafia ou escolha outro PDF.':conectado()?'Sem fonte para este tema. Escolha um PDF em Memória.':'Conecte seus PDFs em Memória para ver pistas aqui.');
    link.hidden=!r?.pdf;if(r?.pdf)link.href=r.pdf+'#page='+r.page;
    mais.hidden=itens.length===1;mais.textContent=r?'Outro trecho':'Ver PDFs';
    add.hidden=!r;
