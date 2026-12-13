@@ -3,7 +3,7 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo,categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {temaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
 
 const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
 const tituloCalendario=/^calendario(?: nacional)?(?: de (?:vacunacion|vacinacao|vacunas|vacinas))?(?: argentino)?(?: 2026)?$/;
@@ -44,10 +44,23 @@ export function sugerirMapa(p,t){
  const nota=respuesta(t),v=t.vacunas;
  if(!v){
   if(nota.length<12||p.nodes.some(n=>n.note&&normalizar(n.note)===normalizar(nota)))return null;
+  const lectura=lecturaTutor(p,actual,t.pedidoFoco);
+  if(lectura.virtual){
+   // Un pedido puede cambiar de tema sin cambiar de página. Ofrecer la
+   // parte que falta sólo si el destino pertenece a este mapa y es único.
+   if(!lectura.mismaPagina)return null;
+   let padre=raiz.id;
+   for(const n of lectura.p.nodes.slice(1)){
+    const existe=p.nodes.find(real=>real===n);
+    padre=existe?existe.id:crear(padre,n.title,n===lectura.no?nota:'');
+   }
+   return sugerir(lectura.no.title,'Podés guardar este punto en su rama junto con la explicación.');
+  }
+  if(t.pedidoFoco&&lectura.no.id!==actual.id)return null;
   // Preferir el término del ejercicio si realmente aparece en la explicación.
   const palabra=[t.lacuna?.palavra,t.pendente].find(s=>s&&normalizar(nota).split(' ').includes(normalizar(s)));
   const sujeto=nota.match(/^(?:(?:El|La|Los|Las) )?([\p{L}\d-]+(?: [\p{L}\d-]+){0,3}?) (?:es|son|tiene|tienen|se |permite|produce|presenta|aparece|forma|contiene|puede|pueden|está|están)\b/u)?.[1];
-  const eje=categoriaConcepto(t.eixo?.[0]||nota);
+  const eje=t.foco?.eje||categoriaConcepto(t.eixo?.[0]||nota);
   const rama=actual.parent?actual:hijo(raiz.id,n=>eje&&(n.ejeEstudio||categoriaTitulo(n.title))===eje)||raiz;
   const titulo=[palabra,sujeto,etiquetaCategoria(eje),'Clave de repaso'].find(s=>s&&!/\bno$/iu.test(s)&&normalizar(s)!==nombre(rama));
   if(!titulo||titulo.length>52||hijo(rama.id,n=>nombre(n)===normalizar(titulo)))return null;

@@ -38,7 +38,9 @@ function resumen(t){
  const pendenteIA=accion(t.pendenteIA);
  const sugestoes=!pendenteIA&&Array.isArray(t.sugestoes)?t.sugestoes
   .filter(s=>typeof s==='string'&&s.trim()&&s.length<=120).slice(0,3):[];
- return {pergunta:pregunta,perguntaVisivel:visible,falas,pedidoVacunal:texto(t.pedidoVacunal,650)||undefined,
+ const f=t.pedidoFoco;
+ const pedidoFoco=f&&typeof f.tema==='string'?{tema:texto(f.tema,100),eje:texto(f.eje,32),detalle:texto(f.detalle,120)}:undefined;
+ return {pedidoFoco,pergunta:pregunta,perguntaVisivel:visible,falas,pedidoVacunal:texto(t.pedidoVacunal,650)||undefined,
   qid:texto(t.q?.id??t.qid,160),vez:Number.isSafeInteger(t.vez)&&t.vez>=0?t.vez:0,
   pistas:[1,2].includes(t.pistas)?t.pistas:0,respondido:t.respondido===true,
   rotulo:t.rotulo==='ChatGPT'?'ChatGPT':'Pregunta',exibido:texto(t.exibido,1200)||visible,
@@ -135,7 +137,7 @@ export function microSessao(storage=almacen(),alExpirar){
  function ultimo(p){
   const nodos=new Map(p.nodes.map(n=>[n.id,n]));
   const r=vigentes().find(r=>r.pagina===p.id&&ubicacion(nodos,p.nodes[0],r.id)?.firma===r.firma);
-  if(r)return {id:r.id,tema:r.tema,pedidoVacunal:r.turno.pedidoVacunal};
+  if(r)return {id:r.id,tema:r.tema,pedidoVacunal:r.turno.pedidoVacunal,...(r.turno.pedidoFoco?{pedidoFoco:r.turno.pedidoFoco}:{})};
  }
  function retomar(p,no,tema=''){
   const r=vigentes().find(r=>r.pagina===p.id&&r.id===no.id&&r.tema===tema);
