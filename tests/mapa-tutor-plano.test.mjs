@@ -23,7 +23,7 @@ class Elemento extends EventTarget{
  focus(){}
 }
 
-test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um retorno em curso',{timeout:8000},async t=>{
+async function prepararTutor(t){
  const doc=new Elemento(),board=new Elemento();
  const globais={document:doc,window:Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'}}),
   requestAnimationFrame:()=>1,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
@@ -35,11 +35,20 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  const obter=s=>doc.querySelector(s);
  obter('#map-title-editor').hidden=true;
  obter('#tu-proativo').checked=obter('#tu-auto').checked=true;
- const p=mapaLibre('Tripa'),n=makeNode(p,p.nodes[0],'Lisossomos');
- const antes=structuredClone(p);
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
  const {cargarPreguntas}=await import('../dist/mapa-preguntas-indice.js');
  await cargarPreguntas();
+ return {board,obter,tutorMapa};
+}
+async function esperar(ok){
+ for(let i=0;i<200&&!ok();i++)await pausa(10);
+ assert.ok(ok());
+}
+
+test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um retorno em curso',{timeout:8000},async t=>{
+ const {board,obter,tutorMapa}=await prepararTutor(t);
+ const p=mapaLibre('Tripa'),n=makeNode(p,p.nodes[0],'Lisossomos');
+ const antes=structuredClone(p);
  let confirmacoes=0,pendente;
  const pedidos=[];
  let aceitar=false;
@@ -66,10 +75,6 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   const texto=['¿Qué función cumplen los lisosomas?','Respuesta parcial.','Explicación directa.'][numero-1]||'¿Qué función cumplen los lisosomas?';
   return new Response(JSON.stringify({delta: texto.slice(0,4)})+'\n'+JSON.stringify({texto})+'\n');
  });
- const esperar=async ok=>{
-  for(let i=0;i<200&&!ok();i++)await pausa(10);
-  assert.ok(ok());
- };
  const {aplicarEdicaoTutor}=await import('../dist/mapa-tutor-edicao.js');
  let aplicados=0;
  const tutor=tutorMapa({board,autorizar,page:()=>p,editar(plano){
@@ -268,4 +273,75 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.equal(pedidos.length,13);
  obter('#tu-desligar').onclick();
  assert.equal(obter('#tu-menu').hidden,true);
+});
+
+async function tutorConIndicePendiente(t,texto){
+ const {board,obter,tutorMapa}=await prepararTutor(t);
+ const p=mapaLibre('Vacunas'),n=makeNode(p,p.nodes[0],'Componentes');
+ const relleno='Texto de prueba para simular un párrafo largo. '.repeat(4);
+ const seccion='Componentes de las vacunas. 1. Antígeno. '+relleno+'2. Diluyente. '+relleno+
+  '3. Estabilizantes. '+relleno+'4. Adyuvantes. Fin de la enumeración.';
+ assert.ok(seccion.indexOf('4. Adyuvantes')>480);
+ const doc={id:'modulo-8-inmunoprofilaxis',title:'Módulo ficticio de vacunas',
+  pages:['Índice. Componentes de las vacunas.', '', 'Actividad. Mencione los componentes de las vacunas.',seccion]};
+ let liberar;
+ const fontesProntas=new Promise(resolve=>{liberar=resolve});
+ const pedidos=[],aperturas=[];
+ t.mock.method(globalThis,'fetch',async(url,opciones)=>{
+  if(url==='/plan/estado')return Response.json({active:'conta-teste',enabled:true});
+  if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo-do-plano'}]});
+  assert.equal(url,'/plan/responder');
+  pedidos.push(JSON.parse(opciones.body));
+  return new Response(JSON.stringify({texto})+'\n');
+ });
+ const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>n,
+  vista:()=>({graph:{map:new Map()}}),fontesProntas,docs:()=>[doc],conectado:()=>true,
+  abrirPagina:(...args)=>aperturas.push(args),permitido:()=>true,notify(){}});
+ const el=k=>board.caixa.querySelector('.tu-'+k);
+ obter('#tutor-toggle').onclick();
+ await esperar(()=>el('resumo').querySelector('span').textContent?.includes('componentes')&&
+  obter('#tu-conexao').textContent==='Desconectar ChatGPT');
+ return {tutor,el,liberar,pedidos,aperturas,doc,seccion};
+}
+
+test('La primera consulta espera los PDF y conserva la lista completa y la página al enviarla y abrirla',{timeout:6000},async t=>{
+ const {tutor,el,liberar,pedidos,aperturas,doc,seccion}=await tutorConIndicePendiente(t,'¿Qué componentes de las vacunas describe el apunte?');
+ try{
+  assert.equal(pedidos.length,0,'el plan ya está conectado pero el índice todavía no se cargó');
+  assert.ok(tutor.ocupacao());
+  liberar();
+  await esperar(()=>pedidos.length&&!tutor.ocupacao());
+  assert.equal(pedidos.length,1);
+  const {fuente,extracto}=JSON.parse(pedidos[0].contexto);
+  assert.equal(fuente.titulo,doc.title);
+  assert.equal(fuente.pagina,4);
+  assert.equal(extracto,seccion);
+  el('pdf').onclick();
+  const panel=el('fonte');
+  assert.equal(panel.hidden,false);
+  assert.equal(panel.querySelector('strong').textContent,doc.title+' · p. 4');
+  assert.equal(panel.querySelector('p').textContent,extracto);
+  assert.equal(panel.querySelector('.ler-pdf').hidden,false);
+  panel.querySelector('.ler-pdf').onclick();
+  assert.deepEqual(aperturas,[[doc.id,4,'es',extracto]]);
+ }finally{tutor.ligar(false);liberar()}
+});
+
+test('Un intento escrito mientras carga el índice genera una sola corrección con el PDF',{timeout:6000},async t=>{
+ const respuesta='Revisá el cuarto elemento del ejemplo.';
+ const {tutor,el,liberar,pedidos,seccion}=await tutorConIndicePendiente(t,respuesta);
+ try{
+  el('responder').onclick();
+  el('tentativa').querySelector('input').value='El agente';
+  el('tentativa').onsubmit({preventDefault(){}});
+  await pausa(0);
+  assert.equal(pedidos.length,0);
+  liberar();
+  await esperar(()=>!tutor.ocupacao()&&el('resumo').querySelector('span').textContent===respuesta);
+  assert.equal(pedidos.length,1);
+  const {fuente,extracto,dialogo}=JSON.parse(pedidos[0].contexto);
+  assert.deepEqual(dialogo.at(-1),['Vos','El agente']);
+  assert.equal(fuente.pagina,4);
+  assert.equal(extracto,seccion);
+ }finally{tutor.ligar(false);liberar()}
 });

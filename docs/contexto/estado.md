@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[PDF no Tutor](../decisoes/mapa-mental.md#tutor-no-mapa)**. O balão mostra as páginas vinculadas à pergunta, inclusive ao retomar **Olvidos**. A primeira consulta aguarda o índice local. A seleção manual de PDF e o recorte de capítulos são preservados.
+
 - **[Perguntas do tutor](../decisoes/mapa-mental.md#perguntas-do-tutor)**. No balão, **Otra** pede um dado novo sobre o assunto em estudo. Com o plano conectado, **… → Reformular con ChatGPT** muda a redação e mantém o que a questão pede. **No me acuerdo** explica a pergunta visível.
 
 - **[Foco do Tutor](../decisoes/mapa-mental.md#foco-do-tutor)**. Selecione um conceito ou peça “Preguntame solo sobre el diagnóstico de dengue”. O Tutor procura um ponto do ramo no material e no banco. Depois da correção, **Seguir** mantém o mesmo recorte.

@@ -1,6 +1,6 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=par-1';
-import {alternativasTutor} from './mapa-tutor-alternativas.js?v=par-1';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=fontes-3';
+import {alternativasTutor} from './mapa-tutor-alternativas.js?v=fontes-3';
 
 // El ID del parcial no identifica lo que hay que recordar. En un mismo
 // concepto, «qué papel cumple» y «para qué sirve» piden el mismo dato.

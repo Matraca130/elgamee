@@ -3,7 +3,7 @@ import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
-import {tutorMapa} from './mapa-tutor.js?v=par-1';
+import {tutorMapa} from './mapa-tutor.js?v=fontes-3';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
@@ -75,7 +75,7 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
 import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
-import {memoria} from './mapa-memoria.js?v=tutor-1';
+import {memoria} from './mapa-memoria.js?v=fontes-3';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
@@ -2802,7 +2802,7 @@ tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({
   if(n.collapsed)commit(()=>n.collapsed=false,false);
   choose(n.id);subtema(n);
  },
- docs:memory.fontesTutor,abrirPagina:memory.abrirPagina,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
+ docs:memory.fontesTutor,fontesProntas:memory.fontesProntas,abrirPagina:memory.abrirPagina,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
  configurar:configurarIA,confirmar:(title,content,submit,accept)=>modal(title,content,submit,accept,false,'es-AR'),notify,
  planejar:(pai,titulo,nota,eixo)=>proponerTutor(page(),pai,titulo,nota,eixo,book.pages),
  editar(plano){

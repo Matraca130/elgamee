@@ -17,11 +17,18 @@ async function database(mode,apply){
   open.onupgradeneeded=()=>open.result.createObjectStore('docs');
   open.onerror=()=>reject(open.error);
   open.onsuccess=()=>{
-   const db=open.result,tx=db.transaction('docs',mode),q=apply(tx.objectStore('docs'));
-   tx.oncomplete=()=>{resolve(q.result);db.close()};
-   tx.onabort=tx.onerror=()=>{reject(tx.error);db.close()};
+   const db=open.result;
+   try{
+    const tx=db.transaction('docs',mode),q=apply(tx.objectStore('docs'));
+    tx.oncomplete=()=>{resolve(q.result);db.close()};
+    tx.onabort=tx.onerror=()=>{reject(tx.error);db.close()};
+   }catch(e){db.close();reject(e)}
   };
  });
+}
+function juntar(anteriores,novos){
+ const docs=[...new Map([...anteriores,...novos].map(d=>[d.id,d])).values()];
+ return validate({type:'atlas-fontes-v1',docs});
 }
 function validate(raw){
  if(raw?.type!=='atlas-fontes-v1'||!Array.isArray(raw.docs)||!raw.docs.length||raw.docs.length>100)throw Error();
@@ -144,7 +151,8 @@ export function memoria(options){
    out.append(result);
   }
  }
- function menu(){
+ const selecaoAtual=()=>source.value==='*'?'*':source.value&&docs[Number(source.value)]?.id;
+ function menu(manter=''){
   $('#doc-count').textContent=docs.length||'';
   $('#doc-options').hidden=!docs.length;
   $('#connect span').textContent=docs.length?'Adicionar PDFs ↗':'Conectar PDFs ↗';
@@ -153,6 +161,11 @@ export function memoria(options){
   source.replaceChildren(new Option('Automático · tema central',''),new Option('Todos os PDFs','*'));
   docs.forEach((d,i)=>source.add(new Option(d.title,String(i))));
   contexto=null;sincronizar();
+  if(manter){
+   const pos=docs.findIndex(d=>d.id===manter);
+   source.value=manter==='*'?'*':pos<0?'':String(pos);
+   apresentar();
+  }
  }
  let contexto;
  const conectado=()=>docs.length>0;
@@ -178,8 +191,12 @@ export function memoria(options){
  // Respeitar o PDF selecionado e o mesmo recorte de capítulos da guia.
  function fontesTutor(titulo){
   const escopo=scopeDocs();
-  if(!titulo||titulo===contexto.titulo&&!source.value)return escopo;
-  return vincular(source.value?escopo:docs,titulo).fontes;
+  if(!titulo)return escopo;
+  if(!source.value)return titulo===contexto.titulo?escopo:vincular(docs,titulo).fontes;
+  // Um PDF escolhido pelo aluno pode não repetir o título do tema. Só
+  // limitar as páginas se conhecemos a faixa física desse capítulo.
+  const curso=identificar(titulo);
+  return escopo.flatMap(d=>curso?.faixas.has(d.id)?vincular([d],titulo).fontes:[d]);
  }
  const temaPDF=()=>{sincronizar();return contexto.titulo};
  function apresentar(){
@@ -219,13 +236,40 @@ export function memoria(options){
    docs.length?'Adicione o PDF no acervo e clique em “Usar no mapa mental”.':
    'Conectando ao acervo privado… Se precisar, entre na sua conta. Se a conexão não concluir, baixe o índice e importe pelo botão ao lado.';
  };
+ // O tutor espera o índice local antes de montar a primeira consulta. Se
+ // a abertura travar, liberar a conversa e ainda aceitar a leitura tardia.
+ let lido=false,descartado=false,revisao=0,timerFontes;
+ const leitura=database('readonly',s=>s.get('indice')).then(value=>{
+  if(value&&!descartado){
+   const manter=selecaoAtual();
+   const anteriores=validate({type:'atlas-fontes-v1',docs:value});
+   docs=docs.length?juntar(anteriores,docs):anteriores;
+   menu(manter);
+  }
+  lido=true;
+ }).catch(()=>{if(!docs.length)status.textContent='Conecte seus PDFs para esta sessão.'});
+ const fontesProntas=Promise.race([leitura,new Promise(resolve=>{timerFontes=setTimeout(resolve,2000)})])
+  .finally(()=>clearTimeout(timerFontes));
  async function importDocs(payload){
-  const batch=validate(payload);
-  docs=validate({type:'atlas-fontes-v1',docs:[...new Map([...docs,...batch].map(d=>[d.id,d])).values()]});
-  menu();toggle(true,'refs');lookup();
+  const batch=validate(payload),manter=selecaoAtual();
+  docs=juntar(docs,batch);
+  const atual=++revisao;
+  menu(manter);toggle(true,'refs');lookup();
   status.textContent=docs.length===1?'1 fonte pronta neste navegador.':docs.length+' fontes prontas neste navegador.';
   notify('PDFs conectados ao mapa.');
-  try{await database('readwrite',s=>s.put(docs,'indice'))}catch{status.textContent='PDFs prontos apenas nesta aba. Não foi possível salvar no navegador.'}
+  // Nunca substituir uma coleção ainda não lida por um lote parcial.
+  const salvar=async()=>{
+   if(atual!==revisao||!lido)return;
+   try{await database('readwrite',s=>s.put(docs,'indice'))}
+   catch{if(atual===revisao)status.textContent='PDFs prontos apenas nesta aba. Não foi possível salvar no navegador.'}
+  };
+  await fontesProntas;
+  if(atual!==revisao)return;
+  if(lido)await salvar();
+  else{
+   status.textContent='PDFs prontos nesta aba. Salvamento local ainda não confirmado.';
+   leitura.then(salvar);
+  }
  }
  window.addEventListener('message',async e=>{
   if(e.origin!==PRIVATE||!e.source||e.source!==windowRef&&e.source!==window.opener)return;
@@ -247,10 +291,15 @@ export function memoria(options){
  };
  $('#disconnect').onclick=async()=>{
   if(!await confirmarNoMapa({titulo:'Desconectar os PDFs?',texto:'Os textos serão removidos deste navegador. Os originais serão mantidos.',aceitar:'Desconectar',perigo:true}))return;
-  try{await database('readwrite',s=>s.delete('indice'));leitor.fechar();windowRef=null;received=false;docs=[];menu();status.textContent='Índice removido deste navegador.'}
+  const atual=++revisao;
+  try{
+   await database('readwrite',s=>s.delete('indice'));
+   descartado=lido=true;
+   if(atual!==revisao)return;
+   leitor.fechar();windowRef=null;received=false;docs=[];menu();status.textContent='Índice removido deste navegador.';
+  }
   catch{status.textContent='Não foi possível remover os textos.'}
  };
- database('readonly',s=>s.get('indice')).then(value=>{if(value&&!docs.length){docs=validate({type:'atlas-fontes-v1',docs:value});menu()}}).catch(()=>{status.textContent='Conecte seus PDFs para esta sessão.'});
  function saveAnswer(){page().explanation=speech.value;rapida.textoCambiado();$('#check-words').hidden=true;msg.textContent='';save()}
  speech.oninput=saveAnswer;
  function stop(){
@@ -301,5 +350,5 @@ export function memoria(options){
   toggle(true,'rapida','#fast-words');
   rapida.fijar(n.id);
  }
- return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,fontesTutor,conectado,temaPDF,prever,abrirPagina:leitor.abrirPagina};
+ return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,fontesTutor,fontesProntas,conectado,temaPDF,prever,abrirPagina:leitor.abrirPagina};
 }
