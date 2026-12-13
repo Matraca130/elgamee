@@ -275,3 +275,19 @@ test('el chat directo no activa el micrófono al abrir ni abre ventanas al envia
  ui.mic.onclick();
  assert.equal(inicios,1);
 });
+
+for(const bloqueada of [false,true])test('Enter en modo manual mantiene la pestaña con el portapapeles '+(bloqueada?'bloqueado':'disponible'),async t=>{
+ const ui=revisar(t,{consulta:true});
+ if(bloqueada)navigator.clipboard.writeText=async()=>{throw Error('bloqueado')};
+ ui.question.value='Explicame este punto';
+ ui.question.oninput();
+ ui.open.click=ui.relay.click=()=>assert.fail('No debe seguir un enlace');
+ ui.question.onkeydown({key:'Enter',preventDefault(){}});
+ await turno();
+ assert.equal(ui.question.value,'Explicame este punto');
+ assert.equal(ui.manual.hidden,bloqueada);
+ if(bloqueada){
+  assert.equal(ui.preview.open,true);
+  assert.match(ui.message.seleccion,/Explicame este punto/);
+ }else assert.match(ui.copiado,/Explicame este punto/);
+});

@@ -2,6 +2,8 @@ import {explicacionRapida} from './mapa-explicar.js?v=seleccion-1';
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar,vincular} from './mapa-fontes-curso.js';
 import {icon} from './mapa-icones.js';
+import {leitorPDF} from './mapa-leitor.js';
+import {confirmarNoMapa} from './mapa-aviso.js';
 import {rootOf} from './mapa-modelo.js';
 import {olvidos} from './mapa-olvidos.js?v=termos-1';
 import {caderno} from './mapa-caderno.js?v=termos-1';
@@ -40,6 +42,14 @@ export function memoria(options){
  for(const b of document.querySelectorAll('#rec-nav button'))b.onclick=()=>show(b.dataset.section);
  let docs=[],recording=null,termTimer,active,windowRef,received=false;
  const status=$('#doc-status'),term=$('#term');
+ const leitor=leitorPDF(()=>docs,notify);
+ const lerFonte=label('button','Ler no mapa','ler-pdf');
+ lerFonte.type='button';lerFonte.setAttribute('aria-haspopup','dialog');
+ source.after(lerFonte);
+ lerFonte.onclick=()=>{
+  const [d]=scopeDocs();
+  if(d)leitor.abrirPagina(d.id,Math.max(1,d.pages.findIndex(p=>p?.trim())+1));
+ };
  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
  const target=()=>selected()||rootOf(page());
  // A seleção é local ao parágrafo. A palavra vira um subtópico sem copiar o texto do PDF.
@@ -125,14 +135,21 @@ export function memoria(options){
    const result=document.createElement('details');const summary=label('summary',r.title+' · pág. '+r.page);
    result.append(summary,label('p',r.snippet));
    enablePin(result.querySelector('p'));
-   if(d?.pdf){const a=label('a','Abrir página no PDF');a.target='_blank';a.rel='noopener noreferrer';a.href=d.pdf+'#page='+Number(r.page);result.append(a)}
+   if(d){
+    const ler=label('button','Ler página no mapa','ler-pdf');
+    ler.type='button';ler.setAttribute('aria-haspopup','dialog');
+    ler.onclick=()=>leitor.abrirPagina(d.id,r.page,'pt',r.snippet);
+    result.append(ler);
+   }
    out.append(result);
   }
  }
  function menu(){
   $('#doc-count').textContent=docs.length||'';
   $('#doc-options').hidden=!docs.length;
-  $('#connect span').textContent=docs.length?'Abrir ou adicionar PDFs':'Conectar PDFs';
+  $('#connect span').textContent=docs.length?'Adicionar PDFs ↗':'Conectar PDFs ↗';
+  $('#connect').title='Abrir o acervo privado em uma janela separada';
+  $('#bring').title='Importar índice de PDFs neste navegador';
   source.replaceChildren(new Option('Automático · tema central',''),new Option('Todos os PDFs','*'));
   docs.forEach((d,i)=>source.add(new Option(d.title,String(i))));
   contexto=null;sincronizar();
@@ -155,11 +172,8 @@ export function memoria(options){
   status.textContent='';
   apresentar();
  }
- const scopeDocs=()=>{
-  sincronizar();
-  if(!source.value)return contexto.fontes;
-  return source.value==='*'?docs:[docs[Number(source.value)]].filter(Boolean);
- };
+ const selecionadas=()=>!source.value?contexto.fontes:source.value==='*'?docs:[docs[Number(source.value)]].filter(Boolean);
+ const scopeDocs=()=>{sincronizar();return selecionadas()};
  // O tutor pode reconhecer um apelido ou um ramo de um mapa livre.
  // Respeitar o PDF selecionado e o mesmo recorte de capítulos da guia.
  function fontesTutor(titulo){
@@ -170,9 +184,10 @@ export function memoria(options){
  const temaPDF=()=>{sincronizar();return contexto.titulo};
  function apresentar(){
   const {titulo,fontes}=contexto;
+  lerFonte.hidden=selecionadas().length!==1;
   const qtd=fontes.length+' PDF'+(fontes.length===1?'':'s');
   if(source.options.length)source.options[0].text='Automático · '+qtd;
-  const resumo=!docs.length?'Conecte uma vez neste navegador de confiança. Ao trocar o tema central, os PDFs mudam junto.':
+  const resumo=!docs.length?'Importe seu índice pelo botão de envio ou abra o acervo privado. Depois, leia as páginas aqui no mapa.':
    source.value?'Seleção manual nesta página. Escolha Automático para acompanhar o tema.':
    !fontes.length?'Sem PDF identificado para “'+titulo+'”. Escolha uma fonte ou pesquise em Todos os PDFs.':
    titulo+' · '+qtd+' · '+fontes.map(d=>d.title).join(' · ');
@@ -192,7 +207,14 @@ export function memoria(options){
  source.onchange=()=>{apresentar();lookup()};
  menu();
  $('#connect').onclick=()=>{
-  received=false;windowRef=window.open(PRIVATE+(docs.length?'/#adicionar':'/#conectar'),'_blank');
+  received=false;
+  if(windowRef&&!windowRef.closed){
+   windowRef.focus();
+   windowRef.postMessage({type:'atlas-fontes-pedido',auto:!docs.length},PRIVATE);
+  }else{
+   // O acervo confere a origem e o opener na entrega do índice.
+   windowRef=window.open(PRIVATE+(docs.length?'/#adicionar':'/#conectar'),'_blank','popup,width=780,height=720');
+  }
   status.textContent=!windowRef?'Janela bloqueada. Permita a janela do acervo ou importe o índice pelo botão ao lado.':
    docs.length?'Adicione o PDF no acervo e clique em “Usar no mapa mental”.':
    'Conectando ao acervo privado… Se precisar, entre na sua conta. Se a conexão não concluir, baixe o índice e importe pelo botão ao lado.';
@@ -224,8 +246,8 @@ export function memoria(options){
   catch{status.textContent='Escolha o arquivo de índice baixado da área privada.'}
  };
  $('#disconnect').onclick=async()=>{
-  if(!confirm('Desconectar os textos dos PDFs deste navegador? Os originais serão mantidos.'))return;
-  try{await database('readwrite',s=>s.delete('indice'));windowRef=null;received=false;docs=[];menu();status.textContent='Índice removido deste navegador.'}
+  if(!await confirmarNoMapa({titulo:'Desconectar os PDFs?',texto:'Os textos serão removidos deste navegador. Os originais serão mantidos.',aceitar:'Desconectar',perigo:true}))return;
+  try{await database('readwrite',s=>s.delete('indice'));leitor.fechar();windowRef=null;received=false;docs=[];menu();status.textContent='Índice removido deste navegador.'}
   catch{status.textContent='Não foi possível remover os textos.'}
  };
  database('readonly',s=>s.get('indice')).then(value=>{if(value&&!docs.length){docs=validate({type:'atlas-fontes-v1',docs:value});menu()}}).catch(()=>{status.textContent='Conecte seus PDFs para esta sessão.'});
@@ -279,5 +301,5 @@ export function memoria(options){
   toggle(true,'rapida','#fast-words');
   rapida.fijar(n.id);
  }
- return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,fontesTutor,conectado,temaPDF,prever};
+ return {draw,toggle,stop,lists,missed,palabrasEn,scopeDocs,fontesTutor,conectado,temaPDF,prever,abrirPagina:leitor.abrirPagina};
 }

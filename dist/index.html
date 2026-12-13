@@ -6,6 +6,7 @@
  <title>Atlas Viral · Meus cursos</title>
 <link rel="stylesheet" href="./jogo.css?v=mapa-mental">
 <link rel="stylesheet" href="./tela-cheia.css">
+<link rel="stylesheet" href="./pausa-mapa.css">
 </head>
 <body>
 <section id="lobulo-game" lang="pt-BR">
@@ -241,7 +242,7 @@
    <h2>Pausa</h2>
    <label class="pause-control">Controle de ataque<select id="pauseControl"></select></label>
    <p class="mut">Seus espaços nesta partida</p><ul class="codex" id="ctr"></ul>
-   <div class="btns"><button class="arena-button" id="resumeBtn">Continuar</button><a class="arena-button ghost" target="_blank" rel="noopener" href="./mapa-mental.html">Mapa mental</a><button class="arena-button ghost" id="crewPause">Base dos auxiliares</button><button class="arena-button ghost" id="restartBtn">Nova partida</button></div>
+   <div class="btns"><button class="arena-button" id="resumeBtn">Continuar</button><button type="button" class="arena-button ghost" id="pausa-estudar" aria-haspopup="dialog" aria-controls="pausa-mapa">Mapa mental</button><button class="arena-button ghost" id="crewPause">Base dos auxiliares</button><button class="arena-button ghost" id="restartBtn">Nova partida</button></div>
   </div>
  </div>
  <div class="ov dim" id="end" hidden>
@@ -255,6 +256,13 @@
  </div>
 </main>
 </div>
+<dialog id="pausa-mapa" aria-label="Mapa mental com a partida pausada">
+ <div class="pausa-topo">
+  <button type="button" id="pausa-retorno" autofocus><span aria-hidden="true">←</span> Voltar à pausa</button>
+  <span id="pausa-aviso" role="status"></span>
+  <a id="pausa-conta" target="_blank" rel="noopener noreferrer" hidden>Entrar em outra aba ↗</a>
+ </div>
+</dialog>
 <section id="crewHub" aria-labelledby="crewTitle" hidden>
   <header class="crew-top">
     <div class="crew-frame crew-top-inner">
@@ -298,6 +306,7 @@
 <script defer src="./progresso.js?v=hepatites"></script>
 <script defer src="./perguntas.js"></script>
 <script defer src="./controles-arena.js"></script>
+<script type="module" src="./pausa-mapa.js"></script>
 <script type="module" src="./tela-cheia.js"></script>
 <script type="module" src="./jogo.js"></script>
 </body>

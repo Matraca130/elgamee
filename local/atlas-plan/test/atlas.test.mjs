@@ -307,7 +307,7 @@ test('la lista de modelos se reutiliza solo para la cuenta vigente y permite rec
  assert.equal(llamadas.modelos.length,3);
 });
 
-test('chat directo en la misma pestaña transmite dos preguntas, sin exponer cuenta ni aceptar repeticiones',async t=>{
+test('chat, edición y revisión directa comparten pestaña sin exponer la cuenta ni aceptar repeticiones',async t=>{
  const {iniciarDirecto,recibirDirecto,consultarDirecto,cerrarDirecto,hayDirecto}=await import('../../../dist/mapa-chat-direto.js');
  const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
  const {post,origin,llamadas}=await preparar(t);
@@ -368,7 +368,18 @@ test('chat directo en la misma pestaña transmite dos preguntas, sin exponer cue
  const ajeno=await enviar(site+'.example',body);
  assert.equal(ajeno.status,403);
  assert.equal(ajeno.headers.get('Access-Control-Allow-Origin'),null);
+ // La revisión no hereda la orden de edición ni el historial de la pregunta.
+ assert.equal(await consultarDirecto({...pedido,revisao:true,tutor:true,acao:'editar',anterior:'otra consulta',
+  contexto:'{"itens":[]}',signal:AbortSignal.timeout(3000),parcial(){}}),'Tu respuesta 🌱');
+ const revision=llamadas.preguntas.at(-1);
+ assert.equal(revision.revisao,true);
+ assert.equal(revision.tutor,false);
+ assert.equal(revision.acao,undefined);
+ assert.equal(revision.anterior,'');
+ assert.equal(revision.model,'modelo');
+ assert.equal(llamadas.modelos.length,1);
+ assert.equal((await enviar(site,body)).status,403);
  cerrarDirecto();await fin.promise;
  assert.equal(hayDirecto(),false);
- assert.equal(llamadas.preguntas.length,2);
+ assert.equal(llamadas.preguntas.length,3);
 });

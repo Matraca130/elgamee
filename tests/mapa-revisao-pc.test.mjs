@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {setImmediate as turno} from 'node:timers/promises';
-import {receberNoPC,revisarNoPC,consultarNoPC,modeloPC,desconectarPC} from '../dist/mapa-revisao-pc.js';
+import {receberNoPC,revisarNoPC,consultarNoPC,modeloPC,desconectarPC,revisaoVinculadaPC} from '../dist/mapa-revisao-pc.js';
 
 const site='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
 const pc='http://127.0.0.1:47831';
@@ -50,7 +50,7 @@ function montar(t,{conta=true,chat=false}={}){
    return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
   }
   if(chat&&consultas.at(-1).tutor)return new Response('{"delta":"Son "}\n{"delta":"4."}\n{"texto":"Son 4."}\n');
-  if(chat)return new Response('{"delta":"São "}\n{"delta":"4."}\n{"texto":"São 4."}\n');
+  if(chat&&!consultas.at(-1).revisao)return new Response('{"delta":"São "}\n{"delta":"4."}\n{"texto":"São 4."}\n');
   const texto=JSON.stringify({resultados:[{id:'1',estado:'erro',motivo:'A soma é quatro.',trocas:[{de:'3',para:'4'}]}]});
   return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
  });
@@ -366,4 +366,61 @@ test('o ChatGPT já conectado aceita o tutor na mesma sessão, transmite a expli
  assert.equal(app.consultas.at(-1).tutor,undefined);
  assert.equal(app.consultas.at(-1).acao,undefined);
  desconectarPC();
+});
+
+test('o plano já vinculado recebe a revisão sem abrir uma janela e continua disponível para o chat',{timeout:4000},async t=>{
+ const a=montar(t,{chat:true});
+ t.after(desconectarPC);
+ const pergunta=a.pedido();
+ a.abrir();await a.abriu;a.conectar.onclick();
+ await pergunta;
+ globalThis.window=a.pai;
+ a.pai.open=()=>assert.fail('não deve abrir outra janela');
+ assert.equal(revisaoVinculadaPC(),true);
+ const antes=structuredClone(item),progresso=[];
+ const [resposta]=await revisarNoPC([item],{signal:a.controle.signal,progresso:n=>progresso.push(n)});
+ assert.deepEqual(item,antes);
+ assert.equal(resposta.item,item);
+ assert.equal(resposta.correcao,'2+2=4');
+ assert.equal(progresso.at(-1),1);
+ const lote=a.consultas.at(-1);
+ assert.equal(lote.revisao,true);
+ assert.equal(lote.model,'gpt-teste');
+ assert.equal(lote.anterior,'');
+ assert.equal(lote.tutor,undefined);
+ assert.doesNotMatch(lote.contexto,/privad|interno|Nota privada|Troca anterior/);
+ assert.equal(a.mensagens.length,2);
+ assert.equal(revisaoVinculadaPC(),true);
+ assert.equal(await a.pedido(),'São 4.');
+ assert.equal(a.consultas.at(-1).revisao,false);
+ assert.equal(revisaoVinculadaPC(),true);
+ desconectarPC();
+ await assert.rejects(revisarNoPC([item],{signal:a.controle.signal,vinculado:true}),/conexão terminou/);
+ assert.equal(a.consultas.length,3);
+});
+
+test('cancelar uma revisão na aba preserva o vínculo persistente',{timeout:4500},async t=>{
+ const a=montar(t,{chat:true}),pedido=a.pedido();
+ t.after(desconectarPC);
+ a.abrir();await a.abriu;a.conectar.onclick();
+ await pedido;
+ globalThis.window=a.pai;
+ a.pai.open=()=>assert.fail('não deve abrir outra janela');
+ const iniciado=Promise.withResolvers(),cancelado=Promise.withResolvers();
+ const normal=globalThis.fetch;
+ t.mock.method(globalThis,'fetch',async(url,opcoes)=>{
+  if(!JSON.parse(opcoes.body).revisao)return normal(url,opcoes);
+  iniciado.resolve();
+  return new Promise((_,rejeitar)=>opcoes.signal.addEventListener('abort',()=>{
+   cancelado.resolve();rejeitar(opcoes.signal.reason);
+  },{once:true}));
+ });
+ const controle=new AbortController();
+ const revisao=revisarNoPC([item],{signal:controle.signal,vinculado:true,progresso(){}});
+ await iniciado.promise;
+ controle.abort();
+ await assert.rejects(revisao,{name:'AbortError'});
+ await cancelado.promise;
+ assert.equal(revisaoVinculadaPC(),true);
+ assert.equal(await a.pedido(),'São 4.');
 });

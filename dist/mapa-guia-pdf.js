@@ -26,33 +26,30 @@ export function fragmentosChat(docs,tema,pergunta,ramo=''){
  return buscar(docs,consulta,3).map(r=>r.title+' · pág. '+r.page+'\n'+r.snippet).join('\n\n');
 }
 
-export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,notify}){
+export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,abrirPagina,notify}){
  const key='atlas-guia-pdf-1';
  const botoes=[...document.querySelectorAll('[data-guia-pdf]')];
  const card=document.createElement('aside');
  card.id='guia-pdf';card.hidden=true;
  card.setAttribute('aria-label','Guia do PDF');
  card.innerHTML=`<header><strong></strong><button title="Fechar" aria-label="Fechar">×</button></header>
- <small></small><p></p><a target="_blank" rel="noopener noreferrer">Abrir página</a>
+ <small></small><p></p><button class="ler-pdf" aria-haspopup="dialog">Ler página no mapa</button>
  <footer><button>Outro trecho</button><button>Editar</button><button>+ Subtópico</button></footer>`;
  document.body.append(card);
- const [fechar,mais,edit,add]=card.querySelectorAll('button');
- const trecho=card.querySelector('p'),link=card.querySelector('a');
+ const [fechar,ler,mais,edit,add]=card.querySelectorAll('button');
+ const trecho=card.querySelector('p');
  let ativo=false,timer,alvo;
- function ocultar(){clearTimeout(timer);card.hidden=true;alvo=null}
+ function ocultar(){clearTimeout(timer);card.hidden=true;alvo=null;ler.onclick=null}
+ function dispensar(){if(!document.querySelector('#leitor-pdf[open]'))ocultar()}
  function ligar(on){
   ativo=on;ocultar();
   for(const b of botoes)b.setAttribute('aria-pressed',String(on));
  }
  try{ligar(localStorage.getItem(key)==='1')}catch{ligar(false)}
  for(const b of botoes)b.onclick=()=>{
-  const conectar=!conectado()&&b.closest('header');
-  ligar(!!conectar||!ativo);
+  ligar(!ativo||!conectado()&&!!b.closest('header'));
   try{localStorage.setItem(key,ativo?'1':'0')}catch{}
-  if(ativo&&!docs().length){
-   fontes();
-   if(conectar)document.querySelector('#connect').click();
-  }
+  if(ativo&&!docs().length)fontes();
   notify(!ativo?'Guia do PDF desligado':docs().length?'Passe o mouse sobre uma palavra. Selecione um trecho para criar um subtópico.':conectado()?'Escolha um PDF para este tema.':'Conecte o acervo uma vez para começar.');
  };
  function mostrar(el){
@@ -71,7 +68,8 @@ export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,
    const r=itens[i];
    card.querySelector('small').textContent=r?r.title+' · pág. '+r.page+' · '+(i+1)+'/'+itens.length:'Guia do PDF';
    trecho.textContent=r?.snippet||(lista.length?'Não encontrei essa expressão. Tente outra grafia ou escolha outro PDF.':conectado()?'Sem fonte para este tema. Escolha um PDF em Memória.':'Conecte seus PDFs em Memória para ver pistas aqui.');
-   link.hidden=!r?.pdf;if(r?.pdf)link.href=r.pdf+'#page='+r.page;
+   ler.hidden=!r;
+   ler.onclick=r?()=>{if(valido())abrirPagina(r.id,r.page,'pt',r.snippet)}:null;
    mais.hidden=itens.length===1;mais.textContent=r?'Outro trecho':'Ver PDFs';
    add.hidden=!r;
    card.hidden=false;
@@ -98,7 +96,7 @@ export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,
   clearTimeout(timer);
   if(el!==alvo)timer=setTimeout(()=>mostrar(el),480);
  }
- const sair=()=>{clearTimeout(timer);timer=setTimeout(ocultar,360)};
+ const sair=()=>{clearTimeout(timer);timer=setTimeout(dispensar,360)};
  nodes.addEventListener('pointerover',entrar);
  nodes.addEventListener('focusin',entrar);
  nodes.addEventListener('pointerout',e=>{
@@ -108,8 +106,8 @@ export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,
  card.onpointerenter=()=>clearTimeout(timer);
  card.onpointerleave=sair;
  card.onfocusin=()=>clearTimeout(timer);
- document.addEventListener('pointerdown',e=>{if(!card.contains(e.target))ocultar()},true);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')ocultar()},true);
- window.addEventListener('resize',ocultar);
+ document.addEventListener('pointerdown',e=>{if(!card.contains(e.target))dispensar()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')dispensar()},true);
+ window.addEventListener('resize',dispensar);
  document.querySelector('#source-choice').addEventListener('change',ocultar);
 }

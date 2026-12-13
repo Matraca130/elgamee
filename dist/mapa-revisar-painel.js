@@ -1,4 +1,5 @@
-import {revisarNoPC} from './mapa-revisao-pc.js';
+import {revisarNoPC,revisaoVinculadaPC} from './mapa-revisao-pc.js';
+import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {consultarConversa} from './mapa-revisao-chatgpt.js';
 import {itensDaFicha} from './mapa-revisao-sessao.js';
 import {revisarItens} from './mapa-revisao-ia.js?v=gpt-1';
@@ -58,7 +59,7 @@ export async function avaliarSessao(itens,opcoes){
  return avaliados.map((resultado,i)=>({...resultado,item:itens[i]}));
 }
 
-export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
+export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup,escopoInicial}){
  const dialog=elem('dialog',undefined,'rs-painel');
  dialog.setAttribute('aria-labelledby','rs-titulo');
  const topo=elem('div',undefined,'rs-topo');
@@ -200,6 +201,10 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
   opcoes.querySelector('summary').textContent='Como instalar o Atlas no computador';
   painel.append(opcoes);
  }
+ function conectar(){
+  dialog.close();
+  configurar({revisao:escopo});
+ }
  function escolher(itens){
   if(!itens.length){
    const sessaoVazia=escopo==='sessao';
@@ -218,13 +223,20 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
   // A sincronização pode mudar o livro entre a prévia e o clique.
   const usar=modo=>iniciar(escopo,modo,false,itens);
   painel.append(lista);
-  if(pc)painel.append(botao('Usar meu plano pelo computador',()=>usar('pc'),'primary'),
-   elem('p','Com o iniciador aberto neste computador, confirme na janela do Atlas. A revisão volta direto ao mapa.','rs-ajuda'));
-  painel.append(botao('Revisar com ChatGPT',()=>usar(estatico?'manual':'conversa'),pc?'rs-repetir':'primary'));
-  painel.append(elem('p',estatico?'Envie o texto no ChatGPT e cole a resposta aqui.':
-   'Envie a mensagem na sua conversa do ChatGPT. O complemento Lóbulo hepático substitui a última consulta salva e traz a resposta para cá.','rs-ajuda'));
   const outras=elem('details',undefined,'rs-outras');
   outras.append(elem('summary','Outras opções'));
+  if(pc){
+   const modo=hayDirecto()?'direto':revisaoVinculadaPC()?'vinculado':null;
+   if(modo)painel.append(botao('Revisar com o ChatGPT conectado',()=>usar(modo),'primary'),
+    elem('p','Ao revisar, você envia os textos e os caminhos acima ao ChatGPT pelo seu plano. Só o seu OK aplica uma correção.','rs-ajuda'));
+   else painel.append(botao('Conectar o ChatGPT nesta aba',conectar,'primary'),
+    elem('p','Com o Atlas aberto no computador, conecte esta aba. Você decide quando enviar a revisão.','rs-ajuda'));
+   outras.append(botao('Confirmar revisão em outra janela do Atlas',()=>usar('pc')));
+  }
+  const opcoes=pc?outras:painel;
+  opcoes.append(botao(pc?'Revisar pela conversa no ChatGPT':'Revisar com ChatGPT',()=>usar(estatico?'manual':'conversa'),pc?'rs-repetir':'primary'));
+  opcoes.append(elem('p',estatico?'Envie o texto no ChatGPT e cole a resposta aqui.':
+   'Envie a mensagem na sua conversa do ChatGPT. O complemento Lóbulo hepático substitui a última consulta salva e traz a resposta para cá.','rs-ajuda'));
   if(!estatico)outras.append(botao('Copiar para o ChatGPT sem complemento',()=>usar('manual')));
   outras.append(botao('Usar a IA do navegador',()=>usar('navegador')));
   painel.append(outras);
@@ -241,8 +253,9 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
   titulo.textContent=tipo==='sessao'?'Revisão da sessão':'Revisão da ficha';
   corpo.scrollTop=0;painel.replaceChildren();rodape.replaceChildren();totais.textContent='';
   const conversa=modo==='conversa'||modo==='manual';
-  const peloPC=modo==='pc';
-  origem.textContent=modo==='navegador'?'IA do navegador':conPlan||peloPC?'ChatGPT · Computador':conversa?'ChatGPT · Conversa':'ChatGPT';
+  const direto=modo==='direto',vinculado=modo==='vinculado';
+  const peloPC=modo==='pc'||vinculado;
+  origem.textContent=modo==='navegador'?'IA do navegador':direto?'ChatGPT · Nesta aba':conPlan||peloPC?'ChatGPT · Computador':conversa?'ChatGPT · Conversa':'ChatGPT';
   if(!conPlan&&(modo==='escolher'||!itens.length)){escolher(itens);return}
   const barra=elem('progress');
   barra.max=itens.length||1;
@@ -282,17 +295,18 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
    const indicarModelo=modelo=>{if(modelo)origem.textContent='ChatGPT · '+modelo};
    if(peloPC){
     const estado=(msg,modelo)=>{indicarModelo(modelo);progresso(msg)};
-    finalizar(await revisarNoPC(itens,{signal,estado,progresso:contar}));
+    finalizar(await revisarNoPC(itens,{signal,estado,progresso:contar,vinculado}));
     return;
    }
-   progresso(conPlan?'Verificando o ChatGPT…':'Verificando disponibilidade…');
+   progresso(conPlan||direto?'Verificando o ChatGPT…':'Verificando disponibilidade…');
    let plano,estado;
    if(conPlan){
     plano=await comPrazo(signal,s=>prepararRevisaoPlano(s),30000);
     if(signal.aborted||!dialog.open)return;
     indicarModelo(plano.modelo);
-   }
-   else{
+   }else if(direto){
+    plano=({pergunta,contexto,signal,parcial})=>consultarDirecto({pregunta:pergunta,contexto,revisao:true,signal,parcial});
+   }else{
     estado=await comPrazo(signal,()=>estadoIA(),30000);
     if(signal.aborted||!dialog.open)return;
     if(estado==='unavailable'||estado==='downloadable'&&!baixar){
@@ -326,21 +340,22 @@ export function abrirRevisao({sessao,livro,pagina,alterar,configurar,backup}){
     return responderIA({pregunta:pergunta,contexto,signal:s,revisao:true,descargar:baixar,parcial,
      progreso:p=>indicar(p<100?'Baixando a IA · '+p+'%':'Preparando a IA…')});
    });
-   finalizar(await avaliarSessao(itens,{consultar,signal,pequeno:!conPlan,progresso:contar}));
+   finalizar(await avaliarSessao(itens,{consultar,signal,pequeno:!plano,progresso:contar}));
   }catch(e){
    if(signal.aborted||!dialog.open)return;
-   const falha=peloPC||conversa?
+   const falha=peloPC||direto||conversa?
     {tipo:'falha',titulo:peloPC?'Revisão pelo computador interrompida':'Revisão interrompida',detalhe:e.message}:
     falhaRevisao(e,conPlan);
    mostrar(falha.tipo,falha.titulo,falha.detalhe);
    painel.replaceChildren(elem('p',itens.length?conteudo(itens)+' sem avaliação.':vazio,'rs-texto'));
-   if(falha.conectar)painel.append(botao('Conectar ChatGPT',()=>{dialog.close();configurar()},'primary'));
+   if(direto&&!hayDirecto()||vinculado&&!revisaoVinculadaPC())painel.append(botao('Reconectar esta aba',conectar,'primary'));
+   else if(falha.conectar)painel.append(botao('Conectar ChatGPT',conectar,'primary'));
    else painel.append(botao('Tentar de novo',()=>iniciar(tipo,modo,baixar,itens),'primary'));
    if(!conPlan)painel.append(botao('Voltar às opções de revisão',()=>iniciar(tipo),'rs-link'));
-   if(peloPC)oferta();
+   if(modo==='pc')oferta();
    rodapePadrao();
   }finally{clearInterval(relogio)}
  }
- void iniciar('sessao');
+ void iniciar(escopoInicial==='ficha'?'ficha':'sessao');
  return dialog;
 }

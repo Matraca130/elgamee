@@ -13,11 +13,12 @@ export function hayDirecto(){
 
 // Solo viajan las claves públicas. El navegador conserva la parte privada
 // durante el viaje de ida y vuelta en esta misma pestaña.
-export async function iniciarDirecto(){
+export async function iniciarDirecto(vigente=()=>true){
  if(window.top!==window||location.origin!==sitioAtlas)return;
  const par=await crypto.subtle.generateKey(curva,true,['deriveKey']);
  const publica=hex(await crypto.subtle.exportKey('raw',par.publicKey));
  const privada=await crypto.subtle.exportKey('jwk',par.privateKey);
+ if(!vigente())throw Error("La consulta cambió");
  sessionStorage.setItem(pendiente,JSON.stringify({privada,hasta:Date.now()+300000}));
  location.assign(pc+'/mapa-mental.html?plan=site#atlas-aba='+publica);
 }
@@ -64,11 +65,12 @@ export function cerrarDirecto(){
  sesion=null;
  if(actual)void enviar(actual,{fin:true},AbortSignal.timeout(3000)).catch(()=>{});
 }
-export async function consultarDirecto({pregunta,contexto,anterior,tutor,acao,signal,parcial}){
+export async function consultarDirecto({pregunta,contexto,anterior,tutor,acao,revisao,signal,parcial}){
  if(!hayDirecto())throw Error('Conectá el PC en esta pestaña.');
  const actual=sesion;
  try{
-  const datos=acao==='editar'?{pregunta,contexto,anterior:'',tutor,acao}:{pregunta,contexto,anterior,tutor};
+  const datos=revisao===true?{pregunta,contexto,anterior:'',revisao:true}:
+   acao==='editar'?{pregunta,contexto,anterior:'',tutor,acao}:{pregunta,contexto,anterior,tutor};
   const res=await enviar(actual,datos,signal);
   if(!res.ok){
    if(res.status===403)sesion=null;

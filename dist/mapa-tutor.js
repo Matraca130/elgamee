@@ -7,7 +7,8 @@ import {cargarPreguntas,nombreTema,secciones} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
 import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
-import {tutorNoPC,tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
+import {confirmarNoMapa} from './mapa-aviso.js';
+import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
 import {prioridadesTutor} from './mapa-tutor-prioridade.js';
 import {observarNos} from './mapa-tutor-presenca.js?v=gestos-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=proactivo-1';
@@ -27,7 +28,7 @@ function errorDelTutor(e){
  return e.message||'Volvé a conectarte a ChatGPT.';
 }
 
-export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,abrirPDF,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,permitido,notify}){
+export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vista,revelar,docs,conectado,abrirPDF,abrirPagina,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,permitido,notify}){
  const $=s=>document.querySelector(s),botao=$('#tutor-toggle'),editor=$('#map-title-editor');
  const caixa=document.createElement('aside');
  caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nodo temporal del tutor');
@@ -79,7 +80,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    <button class="tu-tema" aria-label="Elegir el tema del tutor" title="Elegir tema"></button>
 
   </div>
-  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><a target="_blank" rel="noopener noreferrer">Abrir página del PDF</a></div>`;
+  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><button class="ler-pdf" aria-haspopup="dialog" hidden>Leer página en el mapa</button><a target="_blank" rel="noopener noreferrer" title="Abrir en otra pestaña" hidden>Abrir fuente oficial ↗</a></div>`;
  const obter=s=>caixa.querySelector(s),el=k=>obter('.tu-'+k);
  const painel=obter('#tu-acoes'),opcoes=obter('#tu-opcoes'),fonte=el('fonte'),texto=el('resumo').querySelector('span');
  const fio=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -189,7 +190,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   el('tentativa').querySelector('button').disabled=!!pedido;
   mostrarSugestoes();
   botao.title=ativo?'Desactivar el tutor · '+status.title:'Activar el tutor con ChatGPT';
-  const conectar=conPlan||podePC?'Conectar':'Abrir Atlas';
+  const conectar=conPlan||podePC?'Conectar':'Ver opciones';
   el('ia').hidden=!!plano&&!problema;
   el('ia').textContent=sessao?(plano?'Reintentar':'Cancelar'):conectar;
   $('#tu-conexao').textContent=plano?'Desconectar ChatGPT':sessao?'Cancelar conexión':conectar+' · ChatGPT';
@@ -242,7 +243,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!on){geral.checked=false;if(gesto)memoria.limpar();autorizado=false;notify('Tutor desactivado.');return}
   observador??=new MutationObserver(atualizarFontes);
   observador.observe($('#source-choice'),{childList:true});
-  if(conPlan&&volta){
+  if((conPlan||podePC)&&volta){
    const no=page().nodes.find(n=>n.id===volta.no);
    if(no){
     hover.checked=volta.hover;geral.checked=volta.geral;ordem.value=volta.ordem;
@@ -251,7 +252,8 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
     for(const id of volta.usadas)usadas.add(id);
     // Retomar na mesma aba não repete a consulta que já terminou.
     agendar(no.id,0,volta.vez,null,{direto:true,volta,pedidoVacunal:volta.pedidoVacunal});
-    if(volta.ligado){autorizado=true;conectar()}
+    if(conPlan&&volta.ligado){autorizado=true;conectar()}
+    else if(gesto&&podePC&&hayDirecto())conectar();
     return;
    }
   }
@@ -686,16 +688,27 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    if(propicia&&t.vacunas)sugerir(t,true);
   }finally{if(pedido===job){pedido=null;mostrarMotor()}else if(valido(t)&&!pedido)mostrarMotor()}
  }
+ let solicitando=false;
  async function conectar(){
-  if(!ativo)return;
+  if(!ativo||solicitando)return;
   if(sessao){autorizado=false;desconectar();return}
-  if(!conPlan&&!podePC){
-   window.open(sitioAtlas+'/mapa-mental.html?tutor=1','_blank','noopener,noreferrer');return;
-  }
   const direto=podePC&&hayDirecto(),vinculado=podePC&&!direto&&modeloPC();
-  if((conPlan||direto||vinculado)&&!autorizado){
-   autorizado=confirm('¿Activás el tutor con tu plan de ChatGPT en esta pestaña? Cuando editás o seleccionás un nodo o dejás el puntero sobre él durante un segundo, Atlas envía a OpenAI la rama, la conversación reciente, tus preferencias de estudio, la pregunta y un fragmento del PDF relacionado. Esta pestaña recuerda cada conversación hasta 30 minutos sin actividad. Si elegís analizar el mapa completo, también envía un resumen de los títulos. Si pedís una edición con IA, se envía la estructura de esta página. Solo se aplica lo que confirmes. Las consultas cuentan para el límite de tu plan hasta que desactives el tutor.');
-   if(!autorizado)return;
+  if(!conPlan&&!direto&&!vinculado){
+   configurar({tutor:true});return;
+  }
+  if(!autorizado){
+   solicitando=true;
+   try{
+    const sim=await autorizar({titulo:'¿Activás el tutor con tu plan de ChatGPT?',idioma:'es-AR',aceitar:'Activar tutor',
+     texto:'Al editar, seleccionar o mantener el puntero 1 s sobre un nodo, se envían a OpenAI la rama, la pregunta, la conversación reciente, tus preferencias de estudio y un fragmento del PDF si lo hay. La conversación se guarda en esta pestaña hasta 30 min sin actividad. Las consultas usan tu plan hasta que desactives el tutor.',
+     extra:area=>{
+      const detalles=document.createElement('details');
+      detalles.innerHTML='<summary>Mapa completo y edición</summary><p>El análisis del mapa incluye un resumen de los títulos. Si pedís una edición con IA, se envía la estructura de esta página. Solo se aplica lo que confirmes.</p>';
+      area.append(detalles);
+     }});
+    if(!sim||!ativo||sessao)return;
+    autorizado=true;
+   }finally{solicitando=false}
   }
   viaDireta=direto;
   const atual=sessao=new AbortController();
@@ -709,7 +722,6 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    if(conPlan)pronto(await prepararConsultaPlano(atual.signal,{tutor:true}));
    else if(direto)pronto(({pergunta,contexto,acao,signal,parcial})=>consultarDirecto({pregunta:pergunta,contexto,anterior:'',acao,tutor:true,signal,parcial}));
    else if(vinculado)await tutorVinculadoPC({signal:atual.signal,pronto});
-   else await tutorNoPC({signal:atual.signal,estado:msg=>{if(!atual.signal.aborted)mostrarMotor(msg)},pronto});
   }catch(e){
    if(atual.signal.aborted)return;
    desconectar();problema=errorDelTutor(e);mostrarMotor();
@@ -846,12 +858,16 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  };
  el('origem').onclick=()=>{if(valido(turno))turno.q?abrirBanco(turno.tema,'',turno.q.id):agendar(turno.no.id)};
  el('tema').onclick=assunto;
- function detalhe(titulo,conteudo,link){
+ function detalhe(titulo,conteudo,link,referencia){
   mostrarPainel('fonte');
   fonte.querySelector('strong').textContent=titulo;
   fonte.querySelector('p').textContent=conteudo;
   const a=fonte.querySelector('a');a.hidden=!link;
-  a.textContent='Abrir página del PDF';
+  const ler=fonte.querySelector('.ler-pdf');
+  ler.hidden=!referencia;
+  ler.onclick=referencia?()=>{
+   if(valido(turno)&&turno.fonte===referencia)abrirPagina(referencia.id,referencia.pagina,'es',referencia.snippet);
+  }:null;
   if(link)a.href=link;else a.removeAttribute('href');
   fonte.scrollTop=0;posicionar();
  }
@@ -860,13 +876,12 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const v=turno.vacunas;
   const contenido=v.calendario.map(f=>f.nombre+' · '+f.esquema).join('\n\n');
   detalhe('Argentina 2026 · Ministerio de Salud',contenido||'Consultá el calendario nacional y el apunte de la cursada.',v.enlace);
-  fonte.querySelector('a').textContent='Abrir fuente oficial';
  };
  el('pdf').onclick=()=>{
   if(!valido(turno))return;
   const hit=turno.fonte;
   if(!hit){abrirPDF();return}
-  detalhe(hit.titulo+' · p. '+hit.pagina+(hit.trechoOCR?' · OCR':''),hit.snippet,hit.link);
+  detalhe(hit.titulo+' · p. '+hit.pagina+(hit.trechoOCR?' · OCR':''),hit.snippet,null,hit);
  };
  el('historia').onclick=()=>{
   if(!valido(turno))return;

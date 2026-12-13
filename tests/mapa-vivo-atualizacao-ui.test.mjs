@@ -28,7 +28,8 @@ test('o painel de atualização mantém a versão ativa e separa conexão, mapa 
  await painelComputador(box);
  assert.deepEqual(chamadas,['/sincronizar/estado','/atualizacao/estado']);
  const [sync,secao]=box.filhos,{p,small,a,button}=secao.campos;
- assert.match(secao.innerHTML,/plan=descargar/);
+ assert.match(secao.innerHTML,/\/Atlas-Plan\.zip" download="Atlas-Plan\.zip"/);
+ assert.doesNotMatch(secao.innerHTML,/target="_blank"/);
  assert.match(p.textContent,/atualizado/);
  assert.ok(small.textContent.includes(new Date(atual).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})));
  assert.equal(a.hidden,true);
@@ -187,4 +188,52 @@ test('o painel do novo iniciador orienta a clicar no atalho sem encerrar o termi
  const aviso=box.filhos[1].campos.p.textContent;
  assert.match(aviso,/Clique no atalho Atlas Viral/);
  assert.doesNotMatch(aviso,/Ctrl\+C|próxima abertura/);
+});
+
+test('a atualização pronta usa o mesmo botão e só fecha o painel original após confirmar a edição',async t=>{
+ const atual='a'.repeat(64),nova='b'.repeat(64),chamadas=[],box=elemento();
+ let resposta={estado:'offline'};
+ const dialogo={open:true,contains:e=>e===box.filhos[1],close(){this.open=false}};
+ const info={estado:'pronta',iniciador:'atual',aplicarNaAba:true};
+ simular(t,{document:{querySelector:s=>s==='meta[name="atlas-edicao-pc"]'?{content:atual}:null,
+  createElement:()=>({...elemento(),closest:()=>dialogo})},fetch:async(url,op)=>{
+  chamadas.push([url,op.method,op.headers['X-Atlas']]);
+  if(url==='/sincronizar/estado')return Response.json({conectado:false});
+  if(url==='/atualizacao/aplicar')return Response.json(resposta);
+  return Response.json(info);
+ }});
+ await painelComputador(box);
+ const {p,button}=box.filhos[1].campos;
+ assert.equal(button.textContent,'Atualizar nesta aba');
+ assert.doesNotMatch(p.textContent,/atalho|terminal/i);
+ const tentativa=button.onclick();
+ assert.equal(button.disabled,true);
+ await button.onclick();await tentativa;
+ assert.equal(chamadas.filter(([path])=>path==='/atualizacao/aplicar').length,1);
+ assert.equal(dialogo.open,true);
+ assert.match(p.textContent,/Sem conexão/);
+ resposta={estado:'erro'};
+ await button.onclick();
+ assert.equal(dialogo.open,true);
+ assert.match(p.textContent,/continua aberto/);
+ resposta={estado:'atual',codigo:nova};
+ await button.onclick();
+ assert.deepEqual(chamadas.at(-1),['/atualizacao/aplicar','POST','mapa']);
+ assert.equal(button.disabled,false);
+ assert.equal(dialogo.open,false);
+});
+
+test('uma atualização restrita ao iniciador preserva a aba e o painel',async t=>{
+ const codigo='e'.repeat(64),box=elemento();
+ const dialogo={open:true,contains:()=>true,close(){this.open=false}};
+ simular(t,{document:{querySelector:()=>({content:codigo}),createElement:()=>({...elemento(),closest:()=>dialogo})},
+  fetch:async url=>Response.json(url==='/sincronizar/estado'?{conectado:false}:url==='/atualizacao/aplicar'?
+   {estado:'atual',codigo}:{estado:'atual',iniciador:'pronto',aplicarNaAba:true})});
+ await painelComputador(box);
+ const {button,p}=box.filhos[1].campos;
+ assert.equal(button.textContent,'Atualizar nesta aba');
+ await button.onclick();
+ assert.equal(dialogo.open,true);
+ assert.equal(button.textContent,'Verificar agora');
+ assert.match(p.textContent,/Atlas atualizado/);
 });
