@@ -257,3 +257,24 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
 #tutor-mapa .tu-saltar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tutor-mapa .tu-fin{margin:0 9px 9px;color:#a2ede1;font-size:14px;text-align:center}
 #tutor-mapa.tu-sinal :is(.tu-proxima,.tu-fin){display:none}
+
+/* El contador de parciales permanece visible con el panel plegado. */
+#tu-menu #tu-ronda{margin:5px 0 9px;padding:10px;border:1px solid #548589;border-radius:12px;background:#153341}
+#tu-ronda strong{display:block;font-size:.9rem;color:#edfffb;overflow-wrap:anywhere}
+#tu-menu #tu-cuenta{font-size:.8125rem;color:#c6dae4;font-variant-numeric:tabular-nums}
+#tu-avance{display:block;width:100%;height:5px;border:0;border-radius:4px;margin-top:7px;overflow:hidden;accent-color:#85efd8;background:#304f5b}
+#tu-avance::-webkit-progress-bar{background:#304f5b}
+#tu-avance::-webkit-progress-value{background:#85efd8;border-radius:4px}
+#tu-ronda>div{display:flex;gap:4px;margin-top:8px}
+#tu-menu #tu-parciales,#tu-menu #tu-cero{font-size:.875rem;padding:5px}
+#tu-menu #tu-parciales{background:#a0f2dc;color:#102c37;font-weight:630}
+#tu-menu #tu-parciales:hover{background:#d6fff5}
+#tu-menu #tu-cero{color:#deecf9;border:1px solid #598296}
+#tutor-mapa.tu-parcial-activo{width:min(308px,100% - 14px)}
+#tutor-mapa .tu-indice{margin:6px 10px 1px;display:flex;align-items:center;gap:5px;color:#a3f3df;font-size:.8125rem;line-height:1.3;font-variant-numeric:tabular-nums}
+#tutor-mapa .tu-indice span{flex:1}
+#tutor-mapa .tu-indice button{padding:3px 6px;background:#a5ebdf12;color:#d5e4ff}
+#tutor-mapa.tu-parcial-activo .tu-resumo span{font-size:.9375rem;line-height:1.4}
+#tutor-mapa.tu-parcial-activo .tu-proxima span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#tutor-mapa .tu-contar{display:block;margin:0 7px 7px;width:calc(100% - 14px);background:#204656;color:#a3f3df;font-size:.875rem}
+#tutor-mapa.tu-sinal :is(.tu-indice,.tu-contar){display:none}
