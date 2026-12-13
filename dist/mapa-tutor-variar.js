@@ -1,8 +1,8 @@
-import {textoParcial} from './mapa-tutor-parciales.js?v=aporte-1';
-import {objetivo} from './mapa-tutor-rotacao.js?v=aporte-1';
+import {textoParcial} from './mapa-tutor-parciales.js?v=temas-1';
+import {objetivo} from './mapa-tutor-rotacao.js?v=temas-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {varianteLocal} from './mapa-tutor-variantes-locales.js';
-import {hiloRepaso} from './mapa-tutor-hilo.js?v=aporte-1';
+import {hiloRepaso} from './mapa-tutor-hilo.js?v=temas-1';
 
 const palabras=s=>new Set(normalizar(s).split(' ').filter(w=>w.length>2&&!/^(que|como|para|del|una|las|los|cual|cuales|son|por|con|sobre|podrias|podes|explica|describi)$/.test(w)));
 export function repeticionReciente(s,anteriores){

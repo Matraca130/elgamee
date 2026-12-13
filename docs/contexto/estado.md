@@ -6,6 +6,8 @@ Revisado em 13 de dezembro de 2026.
 
 - **[Tutor orientado pelos parciais](../decisoes/mapa-mental.md#perguntas-do-tutor)**. No mapa, escolha um ramo para praticar o que já caiu. No repaso de VIH, mencione o algoritmo em menores de 18 meses. Confira a próxima consigna e a fonte depois de uma eventual repregunta. **Idea libre** permite mudar o assunto sem perder a pergunta pendente.
 
+- **[Temas sugeridos no Tutor](../decisoes/mapa-mental.md#relações-durante-a-escrita)**. Em Uncinarias, peça “Sugerime temas” durante o repaso, confira a origem e volte à mesma pergunta. Em **Anemia ferropénica**, pause ao comparar dentes e placas. A prévia oferece a correção e as setas antes de guardar.
+
 - **[Relações durante a escrita](../decisoes/mapa-mental.md#relações-durante-a-escrita)**. Ative **Tutor** e **Modo proactivo**. Faça uma pausa ao comparar duas ideias em um nó. Confira as setas, use **Corregir** e toque em **Aceptar** para guardar a seleção. A revisão por prova continua independente.
 
 - **[Repaso continuo](../decisoes/mapa-mental.md#repaso-desde-cero)**. Abra **Tutor → Repasar desde cero**. A cada tentativa, confira o número de respostas e as pendências de prova. A correção pode propor uma pergunta nova sobre o que você respondeu. Os erros voltam depois de outros pontos. Em Dengue e Uncinarias, passe pelas 15 questões originais e use **Fuente** para conferir os **Parciales afines**. A prática continua até você pausar.

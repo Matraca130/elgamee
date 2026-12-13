@@ -3,8 +3,8 @@
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {generales,normalizar} from './mapa-preguntas-indice.js';
 import {focoVacunal} from './mapa-tutor-vacunas.js';
-import {pesoParcial} from './mapa-tutor-orientar.js?v=aporte-1';
-import {temaTutor} from './mapa-tutor-estudo.js?v=aporte-1';
+import {pesoParcial} from './mapa-tutor-orientar.js?v=temas-1';
+import {temaTutor} from './mapa-tutor-estudo.js?v=temas-1';
 
 const ignorar=new Set('como para entre cuando cuales qual quais onde sobre este esta essa esse caso forma formas presente explique explica mencione menciona cite cita nombre datos agente enfermedad'.split(' '));
 function palavras(s){

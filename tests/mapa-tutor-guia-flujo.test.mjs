@@ -173,3 +173,23 @@ test('desactivar el tutor cancela el recorrido y los botones de una sugerencia a
  assert.equal(pedidos.length,2);
  assert.deepEqual(p,antes);
 });
+
+test('en un mapa libre, elegir un tema sigue la rama sin exigir banco, modo proactivo ni otra llamada',async t=>{
+ const {p,antes,pedidos,tutor,el,control}=await escenario(t);
+ control('proativo').checked=false;control('proativo').onchange();
+ const n=pedidos.length;
+ const form=el('tentativa');
+ el('responder').onclick();
+ form.querySelector('input').value='Me sugere assuntos para estudar';
+ form.onsubmit({preventDefault(){}});
+ assert.equal(el('temas').hidden,false);
+ const opciones=el('lista-temas').children;
+ assert.ok(opciones.length>0&&opciones.length<=3);
+ const op=opciones[0];
+ assert.match(op.title,/Tierra/);
+ op.onclick();
+ await esperar(()=>tutor.capturar()?.conversa.perguntaVisivel===op.title);
+ assert.equal(form.hidden,false);
+ assert.equal(pedidos.length,n);
+ assert.deepEqual(p,antes);
+});

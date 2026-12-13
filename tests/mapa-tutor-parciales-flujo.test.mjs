@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
 import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
 import {cargarPreguntas,filtrarPreguntas} from '../dist/mapa-preguntas-indice.js';
+import {registroParciales} from '../dist/mapa-tutor-parciales.js';
 
 class Elemento extends EventTarget{
  partes=new Map();style={};value='';children=[];dataset={};
@@ -13,7 +14,8 @@ class Elemento extends EventTarget{
   if(!this.partes.has(k))this.partes.set(k,new Elemento());
   return this.partes.get(k);
  }
- after(fio,caixa){this.caixa=caixa}
+ after(fio,caixa){this.caixa=caixa;this.anexo=fio}
+ cloneNode(){return new Elemento()}
  setAttribute(k,v){this[k]=v}
  removeAttribute(k){delete this[k]}
  replaceChildren(...els){this.children=els}
@@ -37,13 +39,14 @@ function pagina(titulo='VIH'){
  return p;
 }
 
-async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{simulaciones=[],docs=[]}={}){
+async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{preparar,simulaciones=[],docs=[]}={}){
  const doc=new Elemento(),control=k=>doc.querySelector('#tu-'+k);
  const localStorage=almacen(),sessionStorage=almacen();
  const window=Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'},localStorage,sessionStorage});
- const globals={document:doc,window,localStorage,sessionStorage,requestAnimationFrame:()=>1,
+ const globals={document:doc,window,localStorage,sessionStorage,requestAnimationFrame:()=>1,cancelAnimationFrame(){},
   ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
  const pedidos=[],fuentes=[],original=pagina(titulo),ediciones=[];
+ preparar?.(original);
  const vinculo=conNodos?['Gag','p24']:[];
  for(const nombre of vinculo)makeNode(original,original.nodes[0],nombre);
  const antes=structuredClone(original);
@@ -55,7 +58,8 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{simulaciones=
   t.after(()=>previo?Object.defineProperty(globalThis,k,previo):delete globalThis[k]);
  }
  doc.createElement=doc.createElementNS=()=>new Elemento();
- doc.querySelector('#map-title-editor').hidden=true;
+ const editor=doc.querySelector('#map-title-editor');
+ editor.hidden=true;
  // Se puede pedir la ronda aunque no se quiera una pregunta con cada clic en un nodo.
  control('auto').checked=false;
  control('proativo').checked=true;
@@ -86,6 +90,8 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{simulaciones=
  async function encender(){
   board=new Elemento();
   tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>p.nodes[1],
+   edicion:()=>editor.hidden?null:{id:'borrador',focoId:p.nodes[1].id,nuevo:true},
+   cerrarBorrador(){editor.hidden=true;editor.value=''},
    vista:()=>({graph:{map:new Map(p.nodes.map(n=>[n.id,{el:{isConnected:true}}]))}}),
    docs:()=>docs,conectado:()=>!!docs.length,permitido:()=>true,notify(){},abrirBanco:(...args)=>fuentes.push(args),
    editar(plan){
@@ -150,9 +156,41 @@ async function escenario(t,conNodos=false,tema='vih',titulo='VIH',{simulaciones=
  cuenta(0);
  assert.equal(pedidos.length,0);
  return {ocupado:()=>tutor.ocupacao(),primera,porId,pedidos,fuentes,cuenta,el,control,pregunta,captura,consultar,enviar,escribir,continuar,
+  editor,trazo:()=>board.caixa.anexo,
   original,antes,cambiar,encender,ediciones,actualizar:()=>tutor.atualizar(),fallo:()=>{fallar=true},evaluar:estado=>{veredicto=estado},proponer:s=>{nueva=s},
   cerrarCampo:()=>board.caixa.onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}})};
 }
+
+test('al pausar un borrador sobre uncinarias durante el parcial, el tutor sugiere la relación sin responder la consigna',async t=>{
+ const {editor,trazo,primera,captura,cuenta,original,antes,ediciones,pedidos}=await escenario(t,false,'uncinarias','Uncinarias',{preparar:p=>{
+  const anemia=p.nodes[1];
+  anemia.title='Anemia ferropénica';
+  makeNode(p,anemia,'Ambas especies provocan sangrado persistente por los anticoagulantes');
+  makeNode(p,anemia,'La pérdida crónica de sangre agota las reservas de hierro');
+ }});
+ const texto='Ese se relaciona con morfología cuando pensamos en que el *Necator americanus* tiene pares de dientes y el otro tiene el';
+ assert.equal(captura().parciales,'uncinarias');
+ editor.hidden=false;editor.focus();editor.value=texto;
+ editor.dispatchEvent(new Event('input'));
+ await esperar(()=>trazo()?.id==='tu-trazo'&&!trazo().hidden,'aparece la vista previa al dejar de escribir, sin pulsar Enter');
+ const propuestas=trazo().querySelector('.tt-lista').children.filter(b=>b.onclick).map(b=>b.querySelector('span').textContent);
+ assert.ok(propuestas.includes('Morfología'));
+ assert.ok(!propuestas.includes('Fijación intestinal y pérdida de sangre'),'reutiliza el nodo de sangrado de la rama');
+ assert.ok(propuestas.some(s=>/Necator americanus.*placas cortantes/i.test(s)));
+ assert.ok(propuestas.some(s=>/Ancylostoma duodenale.*dos pares de dientes/i.test(s)));
+ assert.equal(trazo().querySelector('.tt-aceptar').disabled,false);
+ assert.deepEqual(original,antes);
+ trazo().querySelector('.tt-cerrar').onclick();
+ assert.equal(trazo().hidden,true);
+ assert.equal(editor.hidden,false);
+ assert.equal(editor.value,texto);
+ assert.equal(document.activeElement,editor);
+ assert.equal(ediciones.length,0);
+ assert.deepEqual(original,antes);
+ assert.equal(pedidos.length,0);
+ assert.equal(captura().q,primera);
+ cuenta(0);
+});
 
 test('el tutor recorre todas las consignas, recupera la aplazada y sigue practicando',async t=>{
  const {primera,porId,pedidos,cuenta,el,pregunta,enviar,original,antes,continuar,control,encender}=await escenario(t);
@@ -240,6 +278,60 @@ test('el pedido desde cero reinicia solo la ronda sin enviar la orden como respu
  assert.equal(await pregunta(segunda),primera);
  cuenta(0);
  assert.equal(pedidos.length,1);
+ assert.deepEqual(original,antes);
+});
+
+test('pedir temas o relaciones y cerrar la lista conserva la consigna y el diálogo sin evaluar',async t=>{
+ const {primera,porId,pedidos,cuenta,el,captura,escribir,original,antes}=await escenario(t,false,'uncinarias','Uncinarias');
+ const charla=structuredClone(captura().conversa),sesion=()=>registroParciales().leer(original.id,'uncinarias');
+ const inicio=sesion();
+ for(const pedido of ['Sugerime temas','¿Qué más puedo relacionar?']){
+  escribir(pedido);
+  await esperar(()=>el('temas').hidden===false,'se mostraron sugerencias para «'+pedido+'»');
+  const opciones=el('lista-temas').children.map(b=>b.title);
+  assert.ok(opciones.length>0&&opciones.length<=3);
+  assert.equal(new Set(opciones).size,opciones.length);
+  for(const texto of opciones)assert.ok(inicio.cola.some(id=>id!==primera&&porId.get(id)===texto),'ofrece otro parcial pendiente');
+  assert.equal(captura().q,primera);
+  el('cerrar-temas').onclick();
+  assert.equal(el('temas').hidden,true);
+  assert.equal(captura().q,primera);
+  assert.deepEqual(captura().conversa,charla);
+  assert.deepEqual(sesion(),inicio);
+  assert.equal(pedidos.length,0);
+  cuenta(0);
+ }
+ assert.deepEqual(original,antes);
+});
+
+test('el botón de temas permite elegir un parcial sin conexión y conserva el avance y las demás pendientes',async t=>{
+ const {primera,porId,pedidos,fuentes,cuenta,el,control,pregunta,escribir,original,antes,encender}=await escenario(t,false,'uncinarias','Uncinarias');
+ control('conexao').onclick();
+ escribir('Mi respuesta al primer parcial.');
+ await esperar(()=>el('contar').hidden===false,'se puede autoevaluar');
+ el('contar').onclick();
+ cuenta(1);
+ el('proxima').onclick();
+ const pendiente=await pregunta(primera);
+ const sesion=()=>registroParciales().leer(original.id,'uncinarias'),previo=sesion();
+ el('sugerir-temas').onclick();
+ await esperar(()=>el('temas').hidden===false,'se abrió la lista sin ChatGPT');
+ const opciones=el('lista-temas').children;
+ assert.ok(opciones.length>0&&opciones.length<=3);
+ const elegida=opciones.at(-1),id=previo.cola.find(q=>porId.get(q)===elegida.title);
+ assert.ok(id&&id!==pendiente,'la elegida es otra pregunta sin resolver');
+ elegida.onclick();
+ assert.equal(await pregunta(pendiente),id);
+ assert.equal(el('temas').hidden,true);
+ el('indice').querySelector('button').onclick();
+ assert.deepEqual(fuentes,[['uncinarias','',id]]);
+ assert.deepEqual(sesion(),{...previo,cola:[id,...previo.cola.filter(q=>q!==id)]},'solo cambia la prioridad');
+ cuenta(1);
+ control('desligar').onclick();
+ await encender();
+ assert.equal(await pregunta(),id);
+ cuenta(1);
+ assert.equal(pedidos.length,0);
  assert.deepEqual(original,antes);
 });
 
@@ -596,4 +688,41 @@ test('dos copias seguidas conservan la consigna pendiente y no generan nodos',as
  cuenta(0);
  await enviar('Otro intento distinto.');
  cuenta(1);
+});
+
+test('elegir una comparación de práctica no le presta el crédito ni la fuente del parcial',async t=>{
+ const {el,primera,porId,escribir,captura,cuenta,enviar,pregunta,pedidos}=await escenario(t,false,'uncinarias','Uncinarias');
+ escribir('Sugerime temas relacionados con los dientes de las uncinarias');
+ const b=el('lista-temas').children.find(op=>/dientes/i.test(op.title));
+ assert.ok(b);
+ assert.match(b.children[0].textContent,/Práctica/);
+ b.onclick();
+ await esperar(()=>captura()?.conversa.perguntaVisivel.startsWith(b.title),'se abrió la comparación');
+ assert.equal(el('indice').querySelector('button').hidden,true);
+ assert.equal(pedidos.length,0);
+ cuenta(0);
+ const datos=await enviar('Identificaría la especie por la cápsula bucal.');
+ assert.ok(datos.repaso.practica&&!datos.origen&&!datos.solucion);
+ cuenta(0);
+ el('proxima').onclick();
+ assert.equal(await pregunta(),primera);
+ assert.equal(captura().conversa.perguntaVisivel,porId.get(primera));
+});
+
+test('un pedido de temas en el borrador sólo añade las opciones confirmadas y mantiene la consigna',async t=>{
+ const {editor,trazo,captura,primera,cuenta,ediciones,pedidos,original,antes}=await escenario(t,false,'uncinarias','Uncinarias');
+ editor.hidden=false;editor.value='Sugerime temas';
+ editor.dispatchEvent(new Event('input'));
+ await esperar(()=>trazo()&&!trazo().hidden,'propuestas de temas junto al nodo');
+ assert.deepEqual(original,antes);
+ const opciones=trazo().querySelector('.tt-lista').children.filter(b=>b.onclick);
+ assert.ok(opciones.length>1);
+ opciones[0].onclick();
+ trazo().querySelector('.tt-aceptar').onclick();
+ assert.equal(ediciones.length,1);
+ assert.equal(original.nodes.length,antes.nodes.length+opciones.length-1);
+ assert.equal(editor.hidden,true);
+ assert.equal(captura().q,primera);
+ assert.equal(pedidos.length,0);
+ cuenta(0);
 });
