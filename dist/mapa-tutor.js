@@ -7,12 +7,14 @@ import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {tutorNoPC,tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js';
 import {prioridadesTutor} from './mapa-tutor-prioridade.js';
-import {observarNos} from './mapa-tutor-presenca.js?v=compacto-1';
+import {observarNos} from './mapa-tutor-presenca.js?v=gestos-1';
+import {editarComTutor} from './mapa-tutor-proposta.js';
+import {querEditarMapa} from './mapa-tutor-pedido.js';
 import {querExplicacao} from './mapa-tutor-resposta.js';
 import {comPrazo} from './mapa-revisao-estado.js';
 import {tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
 
-export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,abrirPDF,abrirBanco,configurar,confirmar,planejar,fixar,escrever,permitido,notify}){
+export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,abrirPDF,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,permitido,notify}){
  const $=s=>document.querySelector(s),botao=$('#tutor-toggle'),editor=$('#map-title-editor');
  const caixa=document.createElement('aside');
  caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nó temporário do tutor');
@@ -30,13 +32,14 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   <div id="tu-acoes">
    <button class="tu-responder" title="Escrever sem criar um nó">Responder</button>
    <button class="tu-explicar" title="Pedir ao ChatGPT uma explicação direta">Não lembro</button>
-   <button class="tu-mais" aria-label="Mais opções do tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Pista, resposta no mapa, fontes e outras opções">${icon('more')}</button>
+   <button class="tu-mais" aria-label="Mais opções do tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Editar mapa, pedir pista ou ver fontes">${icon('more')}</button>
   </div>
   <form class="tu-tentativa" hidden>
-   <input aria-label="Responder sem criar nó" autocomplete="off" maxlength="650" placeholder="Resposta ou dúvida…" required>
+   <input aria-label="Responder sem criar nó" autocomplete="off" maxlength="650" placeholder="Resposta, dúvida ou edição…" required>
    <button type="submit" aria-label="Enviar ao ChatGPT">↑</button>
   </form>
   <div id="tu-opcoes" hidden>
+   <button class="tu-editar" aria-haspopup="dialog">${icon('edit')} Editar mapa</button>
    <div class="tu-atalhos tu-alternativas">
     <button class="tu-novo" aria-label="Responder com um novo nó" title="Escrever uma resposta no ramo · Enter salva o nó">${icon('plus')}Nó</button>
     <button class="tu-apontar" title="Responder apontando para um nó existente" aria-pressed="false">Apontar</button>
@@ -63,6 +66,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  const podePC=!conPlan&&window.location.origin===sitioAtlas&&window.top===window;
  const ajustes=$('#tu-ajustes'),menu=$('#tu-menu'),hover=$('#tu-hover'),geral=$('#tu-geral'),ordem=$('#tu-ordem');
  const campo=el('tentativa').querySelector('input');
+ let edicao;
  let ativo=false,anterior,turno,aguarda,pedido,timer,quadro,plano,sessao;
  let roteiro=[],indice=-1,problema='',modelo='',autorizado=false,viaDireta=false;
  let temaManual='',recolhido=false,fixando=false,versao=0,observador;
@@ -76,10 +80,10 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  const usadas=new Set();
  const valido=t=>ativo&&t&&turno===t&&page().id===t.pagina&&page().nodes.some(n=>n.id===t.no.id&&n.title===t.titulo);
  const presenca=observarNos({board,botao:$('#tu-chamar'),automatico:()=>hover.checked,
-  livre:()=>ativo&&permitido()&&menu.hidden&&editor.hidden&&!apontando&&!esperaNo&&el('tentativa').hidden&&!$('.ma-menu:not([hidden])'),
+  livre:()=>ativo&&!edicao&&permitido()&&menu.hidden&&editor.hidden&&!apontando&&!esperaNo&&el('tentativa').hidden&&!$('.ma-menu:not([hidden])'),
   chamar(id,agora){
    if(!ativo||!page().nodes.some(n=>n.id===id))return;
-   presenca.limpar();
+   if(agora)presenca.limpar();
    if(turno?.no.id===id){
     recolhido=false;forcado=true;posicionar();
     if(agora&&!pedido)perguntar(turno.pendenteIA||'inicio',true);
@@ -88,9 +92,12 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    agendar(id,0,0,null,{direto:true});
   }});
  function mostrarMotor(msg){
-  const label=msg||problema||(pedido?'ChatGPT respondendo…':plano?'ChatGPT':sessao?'Conectando…':'ChatGPT desconectado');
+  const local=turno?.q?'Banco':turno?.fonte?'PDF':'Local';
+  const label=msg||problema||(pedido?'ChatGPT pensando…':sessao&&!plano?'Conectando…':
+   plano?(turno?.rotulo==='ChatGPT'?'ChatGPT respondeu':'ChatGPT conectado'):'ChatGPT desconectado');
+  edicao?.conexao(msg||problema);
   const status=el('status').querySelector('span');
-  status.textContent=label;
+  status.textContent=turno?.rotulo==='Pergunta'&&!pedido&&!plano&&!sessao&&!problema&&!msg?local+' · sem IA':label;
   status.title=modelo?label+' · '+modelo:label;
   caixa.classList.toggle('tu-pensando',!!pedido);
   caixa.classList.toggle('tu-online',!!plano);
@@ -111,7 +118,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   pararPedido();sessao?.abort();sessao=plano=null;viaDireta=false;problema=modelo='';mostrarMotor();
  }
  function limpar(){
-  clearTimeout(timer);aguarda?.abort();aguarda=null;pararPedido();
+  edicao?.desligar();clearTimeout(timer);aguarda?.abort();aguarda=null;pararPedido();
   versao++;turno=null;caixa.hidden=true;fio.style.display='none';
   clearTimeout(foco);marcacao(null);
   esperaNo=null;aguardaSelecao=null;apontando=false;forcado=false;aberto=false;
@@ -247,6 +254,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    caixa.style.maxWidth=base+'px';
    caixa.style.left=pos.left+'px';caixa.style.top=pos.top+'px';
    desenharFio(a,pos.left,pos.top,caixa.offsetWidth,caixa.offsetHeight);
+   presenca.posicionar();
   });
  }
  function apontou(n){
@@ -268,6 +276,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    if(!editor.hidden){aguardaSelecao=escolher;return}
    aguardaSelecao=null;recolhido=false;agendar(id,0,0,null,{direto:true});
   };
+  presenca.selecionar(vista().graph.map.get(id)?.el,370);
   foco=setTimeout(escolher,370);
  }
  function responderNo(n){
@@ -291,6 +300,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const valor=tentativa.trim().slice(0,650);
   if(!valor)return;
   campo.value='';forcado=true;recolhido=false;mostrarPainel();
+  if(!explicar&&querEditarMapa(valor)){abrirEdicao(valor);return}
   t.falas.push({de:'Você',texto:valor});t.respondido=true;
   perguntar(explicar||querExplicacao(valor)?'explicar':'resposta',true);
  }
@@ -299,6 +309,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   busca.then(()=>{
    if(!valido(t)||t.buscando!==busca)return;
    t.buscando=false;
+   mostrarMotor();
    if(!document.hidden&&!recolhido&&!pedido&&t.pendenteIA)perguntar(t.pendenteIA);
   });
  }
@@ -430,7 +441,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   escreverBalao(t,texto,de);
  }
  async function perguntar(acao,gesto=false){
-  const t=turno;if(!valido(t)||apontando||esperaNo)return;
+  const t=turno;if(!valido(t)||apontando||esperaNo||edicao)return;
   pararPedido();t.pendenteIA=acao;
   if(!plano){
    if(acao!=='inicio'){
@@ -448,9 +459,11 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   problema='';mostrarMotor();
   try{
    const dados=consultaTutor(page(),t.no,t,acao);
+   let iniciou=false;
    const resposta=await comPrazo(job.signal,(signal,renovar)=>consultar({...dados,acao,signal,parcial:parcial=>{
     if(!atual()||!parcial.trim())return;
     renovar();
+    if(!iniciou){iniciou=true;mostrarMotor('ChatGPT escrevendo…')}
     texto.textContent=parcial.trim().slice(0,1200);
    }}),80000);
    if(!atual())return;
@@ -474,7 +487,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   }
   const direto=podePC&&hayDirecto(),vinculado=podePC&&!direto&&modeloPC();
   if((conPlan||direto||vinculado)&&!autorizado){
-   autorizado=confirm('Ativar o tutor com seu plano do ChatGPT nesta aba? Ao editar, selecionar ou parar 1 s sobre um nó, o Atlas envia o ramo, a conversa, a questão e um trecho do PDF relacionado à OpenAI. O modo mapa inteiro inclui um resumo dos títulos. As consultas usam os limites do plano até você desligar o tutor.');
+   autorizado=confirm('Ativar o tutor com seu plano do ChatGPT nesta aba? Ao editar, selecionar ou parar 1 s sobre um nó, o Atlas envia o ramo, a conversa, a questão e um trecho do PDF relacionado à OpenAI. O modo mapa inteiro inclui um resumo dos títulos. Ao pedir uma edição à IA, você envia também a estrutura da página. Toda mudança exige sua confirmação. As consultas usam os limites do plano até você desligar o tutor.');
    if(!autorizado)return;
   }
   viaDireta=direto;
@@ -487,7 +500,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   problema='';mostrarMotor();
   try{
    if(conPlan)pronto(await prepararConsultaPlano(atual.signal));
-   else if(direto)pronto(({pergunta,contexto,signal,parcial})=>consultarDirecto({pregunta:pergunta,contexto,anterior:'',signal,parcial}));
+   else if(direto)pronto(({pergunta,contexto,acao,signal,parcial})=>consultarDirecto({pregunta:pergunta,contexto,acao,anterior:'',signal,parcial}));
    else if(vinculado)await tutorVinculadoPC({signal:atual.signal,pronto});
    else await tutorNoPC({signal:atual.signal,estado:msg=>{if(!atual.signal.aborted)mostrarMotor(msg)},pronto});
   }catch(e){
@@ -511,6 +524,30 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   for(const [id,nome] of opcoes)menu.add(new Option(nome,id));
   menu.value=temaManual;
  }
+ function abrirEdicao(inicial=''){
+  const t=turno;
+  if(!valido(t)||!permitido()||edicao||fixando||apontando)return;
+  presenca.limpar();pararPedido();mostrarMotor();mostrarPainel();
+  edicao=editarComTutor({
+   turno:t,page,inicial,conectar,
+   disponivel:()=>({consultar:plano,aguardando:!!sessao&&!plano,local:conPlan||podePC}),
+   falha(e){
+    if(e.conectar||[401,403].includes(e.status)||viaDireta&&!hayDirecto()){
+     desconectar();problema='Conexão vencida';mostrarMotor();
+    }
+   },
+   aplicar(proposta){
+    if(!valido(t)||!permitido())throw Error('O ramo mudou. Abra o tutor nele de novo.');
+    fixando=true;
+    let id;
+    try{id=editar(proposta)}finally{fixando=false}
+    notify('Mapa atualizado. Ctrl+Z desfaz o conjunto.');
+    agendar(id,280,0,null,{direto:true});
+   },
+   fechar(){edicao=null;if(valido(t)&&!fixando)el('mais').focus({preventScroll:true})}
+  });
+ }
+ el('editar').onclick=()=>abrirEdicao();
  function guardar(){
   const t=turno;
   if(!valido(t)||fixando)return;
@@ -645,7 +682,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  editor.addEventListener('blur',()=>{posicionar();requestAnimationFrame(()=>{if(editor.hidden){esperaNo=null;aguardaSelecao?.()}})});
  editor.addEventListener('focus',posicionar);
  window.addEventListener('pagehide',()=>{if(ativo)ligar(false)});
- return {atualizar,posicionar,ligar,focar,apontou,observa:()=>ativo};
+ return {atualizar,posicionar,ligar,focar,apontou,consumiu:presenca.consumiu,observa:()=>ativo};
 }
 
 // A prévia e a confirmação usam o mesmo plano. Se o usuário confirma enquanto

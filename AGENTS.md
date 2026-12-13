@@ -59,7 +59,7 @@ Preserve a [barra compacta do mapa](docs/decisoes/mapa-mental.md#barra-de-ediç�
 
 No [banco de perguntas por tema](docs/decisoes/mapa-mental.md#perguntas-por-tema), vincule cada consigna a todos os temas pertinentes e conserve as fontes, a identidade e a marca de estudo ao reunir repetições. Preserve variantes com exigências diferentes e identifique enunciados incompletos.
 
-Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres) sem conta e sem ficha prévia. Use o ID para abrir o mapa. A coincidência de títulos mantém os mapas e o progresso independentes. O [Tutor](docs/decisoes/mapa-mental.md#tutor-no-mapa) pode usar o título para localizar perguntas e PDFs. Mantenha as intervenções temporárias fora do livro e grave um nó apenas quando o aluno confirmar **Fixar no mapa**.
+Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres) sem conta e sem ficha prévia. Use o ID para abrir o mapa. A coincidência de títulos mantém os mapas e o progresso independentes. O [Tutor](docs/decisoes/mapa-mental.md#tutor-no-mapa) pode usar o título para localizar perguntas e PDFs. Mantenha a conversa temporária fora do livro. Grave uma resposta após a confirmação de **Fixar no mapa**. Em **Editar mapa**, mostre a prévia local das operações e grave apenas se o aluno confirmar o conjunto. Preserve a opção de desfazer em um passo.
 
 No modo **Tutor**, use o ChatGPT do plano conectado ao Atlas para responder junto ao nó. Mantenha visíveis o estado da conexão e o controle de desligar. Ao receber um pedido de explicação ou um “não lembro”, conserve a pergunta e peça uma resposta direta. Use o banco e o PDF para fundamentar a consulta. Sem o plano, identifique a desconexão e não simule uma resposta da IA.
 

@@ -88,8 +88,8 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   const state=await auth.estado();
   if(actual!==pareja||state.active!==actual.cuenta||!state.enabled||state.welcome)return deny();
   actual.hasta=Date.now()+vigencia;
-  const {pregunta,contexto,anterior}=datos;
-  return responderMapa(res,{pregunta,contexto,anterior,cuenta:actual.cuenta,model:actual.model},actual);
+  const {pregunta,contexto,anterior,acao}=datos;
+  return responderMapa(res,{pregunta,contexto,anterior,acao,cuenta:actual.cuenta,model:actual.model},actual);
  }
 
  const server=createServer((req,res)=>handle(req,res).catch(e=>{
@@ -242,10 +242,17 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
   const cancel=new AbortController();
   res.on('close',()=>cancel.abort());
   const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(180000)]);
-  const {pregunta,contexto,anterior,model}=data;
+  const {pregunta,contexto,anterior,model,acao}=data;
   if(typeof pregunta!=='string'||!pregunta.trim()||pregunta.length>2000||typeof contexto!=='string'||contexto.length>64000||
    typeof anterior!=='string'||anterior.length>32000||typeof model!=='string'||!model||model.length>200){
    return json(res,{error:'Revisá el modelo o elegí una rama más corta para la consulta.'},400);
+  }
+  if(acao!==undefined){
+   let pedido;
+   try{pedido=JSON.parse(contexto)?.pedido}catch{}
+   if(acao!=='editar'||data.revisao===true||anterior||typeof pedido!=='string'||!pedido.trim()){
+    return json(res,{error:'Informe o pedido de edição do mapa.'},400);
+   }
   }
   if(streaming)return json(res,{error:'Ya hay una respuesta en curso.'},409);
   streaming=cancel;
@@ -255,7 +262,7 @@ export async function abrirAtlas({port=47831,dir=root,carpeta=privado,sesiones=c
    res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
    res.flushHeaders();
    const parcial=delta=>{if(!signal.aborted)res.write(JSON.stringify({delta})+'\n')};
-   const texto=await consulta({token,model,pregunta,contexto,anterior,signal,parcial,revisao:data.revisao===true});
+   const texto=await consulta({token,model,pregunta,contexto,anterior,signal,parcial,acao,revisao:data.revisao===true});
    res.end(JSON.stringify({texto})+'\n');
   }catch(e){
    if(!res.headersSent)res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8'});
