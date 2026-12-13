@@ -2,7 +2,7 @@ import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {edicaoAberta,observarAtalho,retomarAtalho} from './mapa-reabrir.js';
 import {recibirDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
-import {tutorMapa} from './mapa-tutor.js?v=gestos-1';
+import {tutorMapa} from './mapa-tutor.js?v=vacunas-1';
 import {aplicarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';

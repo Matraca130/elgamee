@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Vacinação no Tutor](../decisoes/mapa-mental.md#vacinação-no-tutor)**. Abra um ramo de vacina ou peça “Preguntame sobre vacunas”. Em **…**, consulte a página do PDF conectado e **Calendario argentino · 2026**. **Otra** mantém o recorte da vacina ou idade selecionada.
+
 - **[Barra de edição do mapa](../decisoes/mapa-mental.md#barra-de-edição-do-mapa)**. Ao selecionar uma palavra, use a barra inferior para editar e marcar. Os três pontos abrem as demais opções. No Tutor, **Responder** e **No me acuerdo** ficam junto à pergunta.
 
 - **[Atlas aberto no computador](../decisoes/mapa-mental.md#atualizações-automáticas-do-mapa-e-do-iniciador)** recebe a atualização ao clicar novamente no atalho. A aba aguarda um momento seguro, salva e volta ao mesmo ponto do mapa. Uma instância antiga precisa ser encerrada uma vez para receber esse comportamento.

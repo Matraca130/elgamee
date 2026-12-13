@@ -582,6 +582,16 @@ O ChatGPT recebe os títulos próximos, o caminho do nó, sua nota, a questão e
 
 A prática de recuperação, as pistas em etapas e o feedback após a tentativa seguem princípios do [estudo de Kestin e colegas em Harvard](https://doi.org/10.1038/s41598-025-97652-6). O experimento avaliou aulas de física. A eficácia desta adaptação no Atlas ainda não foi medida.
 
+### Vacinação no Tutor
+
+Em 13 de dezembro de 2026, a revisão passou a priorizar o subtema do nó. O Tutor reconhece “Vacina”, “Vacunación” e os descendentes do ramo inclusive em fichas de vírus. Em **Responder**, um pedido como “Quero estudar vacinas” inicia o recorte. Nomes digitados como tentativa continuam ligados à pergunta. Em outros temas, a seleção verifica se a questão e o trecho do PDF correspondem ao ramo escolhido.
+
+O Módulo 8 de Inmunoprofilaxis da UNLP orienta a consulta ao calendário vigente na p. 33. As atividades das pp. 37–38 orientam o treino por vacina, público, idade, doses e reforços. A busca seleciona o trecho local do módulo ou do capítulo pertinente, respeitando os PDFs conectados. Sem trecho compatível, não atribua a pergunta ao PDF. Composição, tipos, contraindicações e imunização ativa e passiva dependem do tópico escolhido.
+
+O [Calendario Nacional de Vacunación 2026](https://www.argentina.gob.ar/sites/default/files/2026-03-10_calendario_nacional_vacunacion_70x50_web.pdf) e as fichas do [Ministerio de Salud da Argentina](https://www.argentina.gob.ar/salud/vacunas) são a referência para esquemas habituais. A [Resolução 339/2026](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-339-2026-423397/texto) distingue as coortes da segunda dose de tríplice viral. A edição é estática. Ao atualizar, revise as fichas, os recortes por idade e as condições especiais em mapa-calendario-ar.js e mapa-tutor-vacunas.js. O resumo de estudo não cobre todas as campanhas nem substitui uma avaliação individual.
+
+O menu **…** separa o enunciado original, o trecho do PDF e a consulta ao calendário. As respostas históricas não corrigem o calendário atual. A pergunta inicial fica restrita às formulações do recorte, inclusive durante a transmissão da resposta. O ChatGPT conectado conduz as pistas, explicações e correções. A proposta de edição continua a exigir confirmação. Testes em tests/mapa-tutor-vacunas.test.mjs, tests/mapa-tutor-plano.test.mjs e tests/mapa-revisao-pc.test.mjs.
+
 ## Estrutura de estudo compartilhada
 
 No [mapa livre](../../dist/mapa-mental.html?libre=1), dê ao centro o nome do tema. Em **Hablar con IA**, experimente “Crie ramos Amastigota, Megacólon e Tropismo”. A prévia mostra o caminho de cada palavra. O chat usa a mesma organização para **Organizar ramas** nas respostas em lista. **Completar estructura** permite montar a base antes da primeira pergunta ou recuperar seções que faltam. Uma criação confirmada corresponde a um único Desfazer.

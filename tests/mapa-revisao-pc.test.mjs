@@ -306,6 +306,10 @@ test('o Tutor tem autorização própria, aceita várias perguntas e cancela tur
  assert.ok(a.consultas.every(x=>x.tutor===true));
  assert.equal(a.consultas.at(-1).contexto,dados.contexto);
  assert.equal(a.consultas.at(-1).acao,undefined);
+ const vacunacion={acao:'inicio',contexto:JSON.stringify({calendario:{pais:'Argentina'},fuente:{pagina:37}}),signal:AbortSignal.timeout(1000)};
+ assert.equal(await responder(vacunacion),'Son 4.');
+ assert.match(a.consultas.at(-1).pregunta,/Argentina 2026/);
+ assert.match(a.consultas.at(-1).pregunta,/preguntasPermitidas/);
  const edicao={acao:'editar',contexto:'{"pedido":"Organize esta página"}',signal:AbortSignal.timeout(1000)};
  assert.equal(JSON.parse(await responder(edicao)).mensagem,'¿Qué rama?');
  assert.equal(a.consultas.at(-1).acao,'editar');

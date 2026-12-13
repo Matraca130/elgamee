@@ -47,11 +47,15 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   assert.equal(url,'/plan/responder');
   pedidos.push(JSON.parse(opcoes.body));
   const numero=pedidos.length;
+  if(JSON.parse(pedidos.at(-1).contexto).calendario){
+   const texto='¿Cómo se replica el virus?';
+   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
+  }
   if(numero===4){
    pendente=opcoes.signal;
    return new Promise((_,reject)=>pendente.addEventListener('abort',()=>reject(pendente.reason),{once:true}));
   }
-  const texto=['¿Qué función cumplen los lisosomas?','Respuesta parcial.','Explicación directa.'][numero-1];
+  const texto=['¿Qué función cumplen los lisosomas?','Respuesta parcial.','Explicación directa.'][numero-1]||'¿Qué función cumplen los lisosomas?';
   return new Response(JSON.stringify({delta: texto.slice(0,4)})+'\n'+JSON.stringify({texto})+'\n');
  });
  const esperar=async ok=>{
@@ -157,5 +161,19 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.ok(pendente.aborted);assert.ok(caixa.hidden);
  assert.equal(tutor.observa(),false);
  assert.equal(texto(),'');
+ assert.deepEqual(p,antes);
+ // Una pregunta ajena al calendario, incluso por streaming, no sustituye la
+ // consigna del parcial. Otra conserva el foco incluso en un mapa distinto.
+ obter('#tutor-toggle').onclick();
+ await esperar(()=>pedidos.length===5);
+ responder('Quero estudar vacinas');
+ await esperar(()=>pedidos.length===6&&el('status').querySelector('span').textContent==='ChatGPT conectado');
+ assert.match(texto(),/recién nacido/);
+ assert.equal(el('calendario').hidden,false);
+ el('outra').onclick();
+ await esperar(()=>pedidos.length===7&&el('status').querySelector('span').textContent==='ChatGPT conectado');
+ assert.match(texto(),/12 meses/);
+ assert.equal(JSON.parse(pedidos.at(-1).contexto).calendario.año,2026);
+ obter('#tutor-toggle').onclick();
  assert.deepEqual(p,antes);
 });
