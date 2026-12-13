@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Tutor no mapa](../../dist/mapa-mental.html?tutor=1)** acompanha o ramo recém-editado em fichas e [mapas livres](../../dist/mapa-mental.html?libre=1&tutor=1). Mostra uma questão por vez, pistas e a página do PDF conectado. **Fixar no mapa** permite editar a anotação antes de salvá-la. [Como funciona e o que é enviado](../decisoes/mapa-mental.md#tutor-no-mapa).
+
 - **[Preguntas por tema](../../dist/mapa-mental.html?preguntas=1)**. As 46 aulas e as 128 fichas dão acesso a 1.070 perguntas distintas. Use **Solo parciales** para as 309 com referência a provas ou relatos. Uma mesma resposta acompanha a pergunta em todas as fichas. [Exemplo dos cestodos](../../dist/mapa-mental.html?preguntas=cestodos&consigna=grupo-cestodos) · [Cobertura e critérios](../decisoes/mapa-mental.md#perguntas-por-tema).
 
 - **[Explicações no mapa](../decisoes/mapa-mental.md#explicações-por-palavra-e-por-ponto)**. Clique com o botão direito em uma palavra ou no fundo para ditar com seu transcritor. **Revisar todo** reúne os textos da página para conferir antes de enviar à IA.

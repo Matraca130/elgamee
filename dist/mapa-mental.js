@@ -1,4 +1,5 @@
 import {recibirDirecto} from './mapa-chat-direto.js';
+import {tutorMapa} from './mapa-tutor.js';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
@@ -69,7 +70,7 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
 import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
-import {memoria} from './mapa-memoria.js?v=pdf-curso-1';
+import {memoria} from './mapa-memoria.js?v=tutor-1';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
@@ -167,7 +168,7 @@ function updateMode(){
  btn.querySelector('span').textContent=keywords?'Palavras-chave':'Com anotações';
 }
 updateMode();
-let bolinha,paginaMarcada;
+let bolinha,paginaMarcada,tutor;
 let book,graph,chosen=null,tool='select',compact=false,view={x:0,y:0,z:1},autoFit=true;
 let originals,loadError=false,toastTimer,miniProjection,sync;
 const historyStack=[],future=[],sizes=new Map();
@@ -621,6 +622,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  bolinha?.atualizar();
  libres.actualizar();
  termos.redesenhou();
+ tutor?.atualizar();
  if(pendingFollow){
   if(!draft&&chosen===pendingFollow)followWord(pendingFollow);
   pendingFollow=null;
@@ -970,6 +972,7 @@ function transform(suave=false,continua=false){
  if($('#pct').textContent!==percentual)$('#pct').textContent=percentual;
  drawMini();positionActions(continua);titles.place();ubicarTeclas();correccion.ubicar();
  if(!continua)termos.reposicionar();
+ tutor?.posicionar();
 }
 function zoom(factor,x,y){
  const botao=x==null||y==null;
@@ -2739,6 +2742,17 @@ guiaPDF({nodes,page,notify,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:m
   $('#title').focus();
  }
 });
+tutor=tutorMapa({board,page,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
+ docs:memory.fontesTutor,conectado:memory.conectado,abrirPDF:()=>memory.toggle(true,'refs'),abrirBanco:abrirPreguntas,
+ configurar:()=>chat({setup:true}),confirmar:modal,notify,
+ fixar(pai,titulo,nota){
+  commit(()=>{
+   const filho=makeNode(page(),pai,titulo,nota,{icon:'spark'});
+   ubicarRama(filho);chosen=filho.id;
+  },false,false,pai.id);
+  followWord(chosen);
+ }
+});
 function localizarPalabra(n){
   if(!n)return;
   termos.rever(n);
@@ -3074,6 +3088,11 @@ if(location.search==='?animacoes=1'){
  if(!loadError&&!box.open)termos.abrir('pulmoes');
 }
 const consultaInicial=new URLSearchParams(location.search);
+if(consultaInicial.get('tutor')==='1'&&!loadError){
+ consultaInicial.delete('tutor');
+ window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
+ tutor.ligar(true);
+}
 const resultado=consultaInicial.get('sincronizar');
 if(conPlan&&resultado){
  window.history.replaceState(null,'',location.pathname);

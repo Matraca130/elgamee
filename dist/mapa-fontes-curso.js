@@ -17,7 +17,7 @@ function incluir(ids,gp,livro,trecho,apelidos=''){
  }
 }
 const intestinal='study-intestinales',tecido='study-tisulares',zoo='study-zoonoticos';
-incluir('chagas','267-276',zoo,'1-8','T. cruzi|Tripanosoma cruzi|Tripanossoma cruzi|Chagas|doença de Chagas|enfermedad de Chagas|cruzi');
+incluir('chagas','267-276',zoo,'1-8','T. cruzi|Tripanosoma cruzi|Tripanossoma cruzi|Chagas|doença de Chagas|enfermedad de Chagas|cruzi|tripanossomíase americana|tripanosomiasis americana|trypanosomiasis americana');
 incluir('triatoma-infestans','267-270',zoo,'1-4','vinchuca|barbeiro|triatoma');
 incluir('toxoplasma-gondii-taquizoito','277-288',zoo,'9-17','toxoplasmose|toxoplasmosis|T. gondii|toxoplasma');
 incluir('trichinella-spiralis','247-251',tecido,'6-9','triquinose|triquinosis|trichinella');
@@ -71,7 +71,8 @@ incluir(['Parasitos zoonóticos'],'267-288',zoo,'1-24','parasitas zoonóticos');
 incluir(['Vírus zoonóticos'],'212-225',arb,'1-17');
 incluir('Arboviroses','212-220',arb,'1-11','arbovirus');
 incluir('Ectoparásitos','289-299',null,null,'ectoparasitas');
-for(const [a,b] of Object.entries({hiv:'VIH',hiv1:'vih-1',hiv2:'vih-2',hsv1:'herpes-simple-1',hsv2:'herpes-simple-2',vhs1:'herpes-simple-1',vhs2:'herpes-simple-2',hhv6:'herpesvirus-humano-6',hhv7:'herpesvirus-humano-7',hhv8:'herpesvirus-humano-8',tripanaosoumacruz:'chagas'})){
+// Apelidos de Chagas identificam o centro no Atlas. Não pesquisar a palavra isolada “tripa” nos PDFs.
+for(const [a,b] of Object.entries({hiv:'VIH',hiv1:'vih-1',hiv2:'vih-2',hsv1:'herpes-simple-1',hsv2:'herpes-simple-2',vhs1:'herpes-simple-1',vhs2:'herpes-simple-2',hhv6:'herpesvirus-humano-6',hhv7:'herpesvirus-humano-7',hhv8:'herpesvirus-humano-8',tripanaosoumacruz:'chagas',tripa:'chagas',trypa:'chagas',tripanossomiase:'chagas',tripanosomiasis:'chagas',trypanosomiasis:'chagas'})){
  nomes.set(a,b);
  if(b!=='chagas')cursos.get(b).termos.push(a);
 }

@@ -544,3 +544,17 @@ A coleção reúne 1.070 enunciados distintos. O filtro **Solo parciales** abran
 O progresso das perguntas usa uma chave local por ID. Escrever um rascunho ou pular deixa a questão pendente. Depois de comparar a resposta, **Repasar** e **La sé** registram a autoavaliação. As 596 atividades com solução do jogo permitem consultar a referência. As outras 474 dependem dos apontamentos do aluno. Nos casos e nas aulas a escolha explícita registra o resultado. No simulacro, confirmar os quatro critérios registra a conclusão. Trocar a condição do simulador não registra uma resposta. Tentativas anteriores sem registro não são inferidas. O progresso e as respostas do banco ficam neste navegador, separados das fichas, dos níveis e da conta.
 
 Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a consigna de cestodos](../../dist/mapa-mental.html?preguntas=taenia&consigna=grupo-cestodos), escreva uma resposta, revele os exemplos e marque **La sé**. Escolha *Echinococcus granulosus* e filtre por **Hechas**. Confira a mesma resposta e a referência de 2024, número 3.
+
+## Tutor no mapa
+
+[Ativar no mapa atual](../../dist/mapa-mental.html?tutor=1) · [Criar um mapa livre com tutor](../../dist/mapa-mental.html?libre=1&tutor=1)
+
+O botão **Tutor** liga ou desliga a sessão. Depois de confirmar uma palavra ou anotação, faça uma pausa de cerca de um segundo. Um nó temporário acompanha o ponto editado. Arrastar e ampliar preservam a pergunta. Toque no título do tutor para recolher. Ao mudar de ramo, o tutor descarta respostas atrasadas. Ao desligar, encerra as consultas e limpa a conversa. **Fixar no mapa** permite editar o título e a anotação. Só **Adicionar nó** grava um subtópico, reversível com Desfazer.
+
+O contexto usa a ficha ou o título livre e o caminho do ramo. O apelido “Tripa” abre o conteúdo de Chagas. A tripanossomíase africana fica fora dessa associação. A escolha de assunto no cartão corrige ambiguidades durante a sessão e preserva o ID e o progresso do mapa livre. Conecte os PDFs em **Memória**. O tutor procura nos capítulos relacionados e indica a página original quando encontra um trecho. Ao clicar na referência da questão, confira a consigna no banco.
+
+O banco prioriza questões de parcial, assuntos do ramo ativo e itens marcados para rever. Um termo ausente é motivo para perguntar. Só o estudante pode confirmar se o esqueceu. **Pista** oferece ajuda gradual antes do gabarito, quando disponível. **Outra** muda a questão. Sem uma pergunta do banco, o tutor tenta montar uma lacuna com o trecho ou propor recordação livre. A comparação local de palavras não avalia a correção científica da resposta.
+
+O cartão identifica o banco local, a IA disponível no navegador ou o ChatGPT. **Usar ChatGPT** pede autorização para acompanhar edições automaticamente. No Site oficial, usa a conexão direta da aba se já estiver ativa ou abre uma janela de confirmação no Atlas do computador. Também funciona no próprio aplicativo local. O contexto enviado inclui o assunto, títulos próximos, a nota do ponto, uma questão e sua referência de resposta, um trecho curto do PDF se disponível e as últimas falas. Cada envio usa o plano autorizado. Desligar o tutor interrompe seus envios. A autorização de uso do chat normal é independente.
+
+A prática de recuperação, as pistas em etapas e o feedback após a tentativa seguem princípios do [estudo de Kestin e colegas em Harvard](https://doi.org/10.1038/s41598-025-97652-6). O experimento avaliou aulas de física. A eficácia desta adaptação no Atlas ainda não foi medida.
