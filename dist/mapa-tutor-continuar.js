@@ -1,8 +1,8 @@
-import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=percurso-1';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=percurso-1';
-import {practicaVacunas} from './mapa-tutor-vacunas.js?v=percurso-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=percurso-1';
-import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=percurso-1';
+import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=nodos-1';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=nodos-1';
+import {practicaVacunas} from './mapa-tutor-vacunas.js?v=nodos-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=nodos-1';
+import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=nodos-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // La tarjeta y el turno al abrirla deben referirse al mismo inciso. No

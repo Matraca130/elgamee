@@ -93,6 +93,10 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  assert.equal(doc.body.hijos.length,0);
  const caduca=boton.onclick;
  opciones()[1].onclick();
+ enviar('Hacé los nodos');
+ assert.equal(pedidos.length,2);
+ assert.equal(idea.hidden,false);
+ assert.equal(doc.querySelector('#tu-menu').hidden,true);
  assert.equal(boton.textContent,'Agregar 1 nodo');
  assert.deepEqual(p,antes);
  elegir=otra;tutor.focar(otra.id);
@@ -126,6 +130,11 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  idea.querySelector('.tu-omitir').onclick();aceptar();
  assert.equal(idea.hidden,true);assert.deepEqual(p,salvo);
  assert.equal(texto(),respuestas[3]);
+ enviar('Hacé los nodos de la respuesta');
+ assert.equal(idea.hidden,false);
+ assert.ok(opciones().length);
+ assert.equal(pedidos.length,4);
+ idea.querySelector('.tu-omitir').onclick();
  enviar('Creá los nodos “Eje” y “Rotación”');
  assert.equal(idea.hidden,false);
  assert.equal(doc.body.hijos.length,0,'el pedido literal de dos nodos tampoco abre un diálogo');
@@ -147,5 +156,15 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  assert.ok(!p.nodes.at(-1).note);
  assert.equal(pedidos.length,5);
  assert.equal(doc.body.hijos.length,0);
+ tutor.ligar(false,true);
+ tutor.ligar(true,false);
+ await esperar(()=>!!texto()&&!tutor.ocupacao());
+ enviar('Hacé los nodos Norte, Sur y Este');
+ assert.equal(boton.textContent,'Agregar 3 nodos');
+ doc.querySelector('#source-choice').dispatchEvent(new Event('change'));
+ await pausa(65);
+ assert.equal(idea.hidden,false);
+ assert.ok(tutor.ocupacao());
+ assert.equal(aplicados,2);
  tutor.ligar(false,true);
 });

@@ -1,6 +1,7 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=dictado-1';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=nodos-1';
 
 import {categoriaTitulo} from './mapa-estructura-temas.js';
+import {pideNodosRespuesta,listaDeRespuesta} from './mapa-nodos-respuesta.js?v=nodos-1';
 
 // La respuesta se trata como texto. Solo un pedido explícito puede convertir su lista en títulos.
 function entradasDeLista(texto) {
@@ -18,6 +19,40 @@ export function titulosDeLista(texto){
  return entradasDeLista(texto).map(e=>e.titulo);
 }
 
+// El texto de la respuesta sólo puede aportar títulos y notas. En particular,
+// nunca se pasa como una orden a proponerRamas.
+function desdeRespuesta(page,id,respuesta,opciones){
+ const texto=typeof respuesta==='string'?respuesta.trim():'';
+ if(!texto)return {error:'Todavía no hay una respuesta en esta conversación. Hacé una pregunta en esta rama primero.'};
+ const invalida={error:'No encontré conceptos para agregar en esa respuesta. Pedí una explicación o una lista breve.'};
+ if(/^(?:No (?:puedo|tengo|sé|hay datos|encontré|dispongo)|Falta (?:la fuente|el PDF)|Necesito más información|Pista\b|NODOS\s*[:=])/iu.test(texto))return invalida;
+ let entradas=entradasDeLista(texto);
+ if(!entradas.length){
+  if(!/[\p{L}\p{N}]/u.test(texto)||/[{}]|(?:^|\n)\s*(?:[-*•]|\d{1,2}[.)])\s+|^¿|\?$/iu.test(texto))return invalida;
+  entradas=listaDeRespuesta(texto).map(titulo=>({titulo,nota:''}));
+  if(!entradas.length){
+   // Una frase sin una enumeración clara conserva condiciones y negaciones.
+   if(texto.length>120||/[\n<>]/u.test(texto)){
+    const plan=proponerNota(page,id,texto,opciones);
+    const destino=plan.estructura?.altas.find(n=>n.note===texto)?.parent??plan.parentId;
+    if(destino&&page.nodes.some(n=>n.parent===destino&&n.note?.trim()===texto))return {error:'Esta respuesta ya está en la rama.'};
+    return plan;
+   }
+   entradas=[{titulo:texto.replace(/[.!]+$/u,''),nota:''}];
+  }
+ }
+ const padre=id??page.nodes[0].id;
+ const clave=t=>t.trim().normalize('NFD').replace(/[\u0300-\u0302\u0308]/gu,'').toLowerCase().replace(/\s+/gu,' ');
+ const usados=new Set(page.nodes.filter(n=>n.parent===padre||n.id===padre).map(n=>clave(n.title)));
+ const nuevas=entradas.filter(({titulo})=>{
+  const k=clave(titulo);
+  if(!k||usados.has(k))return false;
+  usados.add(k);return true;
+ });
+ if(!nuevas.length)return {error:'Estos conceptos ya están en la rama.'};
+ return proponerTitulos(page,id,nuevas.map(e=>e.titulo),nuevas.map(e=>e.nota),opciones);
+}
+
 export function propuesta(page,id,texto,respuesta,modo,opciones={}) {
  if(modo==='base')return proponerBase(page,opciones);
  if(modo==='ciclo'){
@@ -27,7 +62,8 @@ export function propuesta(page,id,texto,respuesta,modo,opciones={}) {
   return proponerCiclo(page,id,{titulos,cerrado:false,notas:entradas.map(e=>e.nota)},opciones);
  }
  if(modo==='nota')return proponerNota(page,id,texto,opciones);
- if(modo==='lista'||/^(?:cre[aá]|creame|creáme|crear|cria|crie|arm[aá])\s+(?:las?\s+|os\s+)?ram[ao]s\s+(?:con eso|com isso|con (?:esa|la|tu) respuesta|(?:de|con) (?:esa|la) lista|de eso|a partir de (?:esta|la) respuesta)[.!]?$/iu.test(texto)){
+ if(!modo&&pideNodosRespuesta(texto))return desdeRespuesta(page,id,respuesta,opciones);
+ if(modo==='lista'){
   const entradas=entradasDeLista(respuesta);
   return entradas.length?proponerTitulos(page,id,entradas.map(e=>e.titulo),entradas.map(e=>e.nota),opciones):{error:'Necesito una lista de títulos. Podés decir «Creá las ramas A y B».'};
  }

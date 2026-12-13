@@ -1,8 +1,8 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
-import {focoDelCamino} from './mapa-tutor-foco.js?v=percurso-1';
-import {lecturaTutor,temaTutor} from './mapa-tutor-estudo.js?v=percurso-1';
-import {objetivo} from './mapa-tutor-rotacao.js?v=percurso-1';
+import {focoDelCamino} from './mapa-tutor-foco.js?v=nodos-1';
+import {lecturaTutor,temaTutor} from './mapa-tutor-estudo.js?v=nodos-1';
+import {objetivo} from './mapa-tutor-rotacao.js?v=nodos-1';
 import {querExplicacao} from './mapa-tutor-resposta.js';
 
 // Las marcas sobreviven al cierre de la pestaña. No incluyen títulos, textos,

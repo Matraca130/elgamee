@@ -4,7 +4,8 @@ import {hayDirecto,iniciarDirecto,cerrarDirecto,consultarDirecto} from './mapa-c
 import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js';
 import {painelComputador} from './mapa-vivo.js';
 import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
-import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js?v=dictado-1';
+import {autorizacion,propuesta,titulosDeLista,voz} from './mapa-chat-control.js?v=nodos-1';
+import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=nodos-1';
 import {consultarMapa} from './mapa-chat-consulta.js';
 import {estadoIA,responderIA} from './mapa-chat-ia.js?v=revisao-1';
 
@@ -300,7 +301,18 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
    finally{el('connect').disabled=false}
   };
  }
+ // El pedido se resuelve en el mapa, incluso si se intenta compartir o
+ // copiar la consulta. Sólo se usa la última respuesta completa de este foco.
  function ready(){
+  if(!reviewing&&pideNodosRespuesta(input.value)){
+   const pedido=input.value.trim();
+   const vigente=last?.vigente&&last.scope===scope.value&&last.destino===target();
+   const plan=vigente?planFor(pedido):{error:'Primero hacé una pregunta en esta rama y esperá la respuesta completa.'};
+   if(!plan.error){input.value='';update()}
+   preview(plan);
+   if(plan.error)input.focus();
+   return false;
+  }
   if(input.value.trim())return true;
   status('Escribí o dictá tu pregunta.');
   input.focus();
@@ -311,7 +323,7 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   el('message').value=message();
   el('insert').disabled=!answer.value.trim();
   if(reviewing)return;
-  const data={question:input.value,answer:answer.value,scope:scope.value,branch:scope.value==='branch'?branch.title:undefined};
+  const data={question:pideNodosRespuesta(input.value)?'':input.value,answer:answer.value,scope:scope.value,branch:scope.value==='branch'?branch.title:undefined};
   if(!save(draftKey,data.question||data.answer?JSON.stringify(data):'')){status('No hay espacio para guardar el borrador.');return false}
  }
  function hidePlan(){
@@ -344,7 +356,7 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   el('reply').textContent=label==='Tus apuntes'?text.replace(/^De tus apuntes\n/,''):text;
   el('saveActions').hidden=!complete;
   // No ofrecer una lista que solo volvería a crear los mismos temas.
-  if(complete)last={prompt,text,scope:scope.value};
+  if(complete)last={prompt,text,scope:scope.value,destino:target(),vigente:true};
   const titulos=complete?titulosDeLista(text):[];
   el('list').hidden=!titulos.length||Boolean(planFor('','lista').error);
   el('cycle').hidden=titulos.length<2||
@@ -449,6 +461,9 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
    el('ask').hidden=plan.type!=='create'||!(conPlan||['pc','ventana','browser','chatgpt'].includes(motor.value));
    return;
   }
+  // El turno anterior sigue sirviendo al diálogo, pero no puede ocupar el
+  // lugar de una respuesta nueva que falle, quede a medias o se cancele.
+  if(last)last.vigente=false;
   const directo=pc&&motor.value==='pc';
   const enPC=directo||pc&&motor.value==='ventana';
   if(pc&&motor.value==='ventana'&&!modeloPC()&&!ventanaElegida){
@@ -664,6 +679,7 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
  native.hidden=!bridge;
  native.onclick=async()=>{
   if(!ready()||native.disabled)return;
+  if(last)last.vigente=false;
   mic.cancelar();native.disabled=true;
   const pedido=message();
   status('Enviando la consulta a ChatGPT…','busy');
@@ -715,6 +731,7 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   const request={method,credentials:'same-origin',cache:'no-store',signal:requestSignal};
   if(method==='POST'){
    if(!ready())return;
+   if(last)last.vigente=false;
    if(context().length>20000){
     sync.textContent='El complemento acepta hasta 20.000 caracteres. Elegí una rama más corta o copiá el mensaje.';return;
    }

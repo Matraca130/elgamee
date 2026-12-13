@@ -1,3 +1,4 @@
+import {rutaValida} from './mapa-tutor-resposta.js';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Una pestaña, hasta doce nodos recientes. Las conversaciones no se adjuntan
@@ -38,6 +39,7 @@ function resumen(t){
  const pendenteIA=accion(t.pendenteIA);
  const sugestoes=!pendenteIA&&Array.isArray(t.sugestoes)?t.sugestoes
   .filter(s=>typeof s==='string'&&s.trim()&&s.length<=120).slice(0,3):[];
+ const rutas=!pendenteIA&&Array.isArray(t.rutas)?t.rutas.filter(rutaValida).slice(0,5):[];
  const f=t.pedidoFoco;
  const pedidoFoco=f&&typeof f.tema==='string'?{tema:texto(f.tema,100),eje:texto(f.eje,32),detalle:texto(f.detalle,120)}:undefined;
  const historico=Array.isArray(t.historico)?t.historico.slice(-16).filter(h=>typeof h?.pergunta==='string')
@@ -51,7 +53,7 @@ function resumen(t){
   qid:texto(t.q?.id??t.qid,160),vez:Number.isSafeInteger(t.vez)&&t.vez>=0?t.vez:0,
   pistas:[1,2].includes(t.pistas)?t.pistas:0,respondido:t.respondido===true,
   rotulo:t.rotulo==='ChatGPT'?'ChatGPT':'Pregunta',exibido:texto(t.exibido,1200)||visible,
-  acao:pendenteIA||accion(t.acao)||'inicio',pendenteIA,sugestoes,repaso:pendenteIA?'':texto(t.repaso,80),...(t.omitida?{omitida:true}:{})};
+  acao:pendenteIA||accion(t.acao)||'inicio',pendenteIA,sugestoes,rutas,repaso:pendenteIA?'':texto(t.repaso,80),...(t.omitida?{omitida:true}:{})};
 }
 
 // Conservamos señales de estudio explícitas, no instrucciones arbitrarias

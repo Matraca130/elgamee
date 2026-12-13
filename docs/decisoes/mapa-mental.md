@@ -197,6 +197,8 @@ O navegador relê as páginas ativas para reconhecer os termos. As preferências
 
 ### Gestos e fluidez
 
+Com o Tutor ligado, o primeiro clique no texto seleciona a palavra e chama o Tutor. Clique de novo no mesmo título para editar. Sem o Tutor, um clique continua abrindo a edição. Durante o zoom, a prévia sai do caminho e volta ao fim do gesto com a seleção preservada. Em mapas grandes, o arraste reaproveita os cruzamentos entre trechos que permaneceram imóveis. Ao soltar, o mapa recalcula as rotas.
+
 Em **Efeitos → Luminosidade**, o mapa começa em **Escuro**. Experimente **Médio** e **Claro** sem mudar sua paleta. O navegador guarda a escolha para todos os mapas abertos nele. Cada dispositivo e endereço mantém sua preferência.
 
 Com **Buraco negro e galáxias**, o anel contorna a imagem no centro. As [quatro galáxias](mapa-galaxia.md) ficam no fundo, a distâncias aparentes diferentes, enquanto você move ou amplia o mapa. Desligue essa opção para voltar ao retrato original. Em pausa ou com movimento reduzido, o céu fica estático e a luminosidade continua disponível.
@@ -569,6 +571,8 @@ Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a con
 
 ## Tutor no mapa
 
+Em **Responder**, escreva “Hacé los nodos Norte, Sur y Este” ou “Creá dos nodos Brisa y Viento debajo de Norte”. O Tutor mostra os títulos no próprio mapa, inclusive sem conexão. Use aspas para manter “Norte y Sur” como um só nome. “Hacé los nodos” retoma a prévia atual sem perder sua seleção. Se houver uma resposta anterior, o Tutor pode usá-la para sugerir os títulos. A prévia permanece visível quando o PDF termina de carregar. Desmarque o que quiser, confirme em **Agregar** e use **Ctrl+Z** para desfazer o lote. Todos os caminhos que receberam palavras ficam abertos.
+
 [Ativar no mapa atual](../../dist/mapa-mental.html?tutor=1) · [Criar um mapa livre com tutor](../../dist/mapa-mental.html?libre=1&tutor=1)
 
 O Tutor conversa em espanhol rioplatense em todas as etapas. O idioma da última mensagem, do navegador e dos apontamentos não altera as perguntas, pistas, explicações nem os controles. O aluno pode escrever em espanhol ou português. Ao fixar, o Atlas conserva a fala original, as citações e os títulos existentes. Novos cabeçalhos do Tutor ficam em espanhol.
@@ -588,6 +592,10 @@ Ao ativar o Tutor, o painel lateral mostra **Modo proactivo**, **Preguntas autom
 O **Modo proactivo** começa ligado. Depois de uma resposta ou correção, inclusive um acerto breve, o Tutor propõe um conceito e uma pergunta de revisão sobre o mesmo ponto. Os dois usam a mesma consulta. Se a resposta já estiver no mapa, o Tutor evita repeti-la e pode oferecer só a pergunta. Se faltar uma pergunta nova pertinente, pode aproveitar a que o aluno acabou de resolver. Os grupos de vacinação conservam as fichas e as fontes do calendário. Ao pedir uma pista, a solução continua oculta.
 
 Os rascunhos claros aparecem junto ao ramo. Quando falta espaço, aparecem no balão. Toque neles para marcar ou desmarcar, inclusive no campo que fica vazio após Enter. **Ver notas** mostra o texto da seleção. **Agregar 2 nodos** inclui os dois e **Agregar 1 nodo** inclui só o escolhido. **Descartar** retira a proposta e mantém a conversa. Nenhuma dessas ações abre outra janela. Uma edição simultânea invalida a proposta. Ctrl+Z desfaz a inclusão inteira.
+
+Em 13 de dezembro de 2026, o criador relatou que o pedido de acrescentar os nós da resposta anterior virava uma nova tentativa. Depois da explicação, use **… → Nodos de la respuesta** ou escreva **Agregá los nodos de tu respuesta** em **Preguntar** ou **Editar mapa**. A prévia usa a última resposta concluída naquele nó. Funciona com o modo proativo desligado, sem reenviar a conversa ao plano. As sugestões de revisão ficam separadas. Se escolher apenas alguns conceitos, pode repetir o pedido para conferir os restantes. Sem resposta, com uma pista ou diante de uma dúvida sobre o destino, o Tutor avisa antes de alterar o mapa.
+
+Em **Hablar con IA**, o mesmo pedido usa a última resposta completa do chat no escopo escolhido. Listas e enumerações simples oferecem títulos. Uma explicação longa pode ficar na nota de um único nó. A confirmação continua obrigatória.
 
 Ao criar uma palavra ou tocar em **Seguir**, use **Guardar pregunta** para incluir a pergunta visível como filha do ponto atual. O atalho aparece para uma pergunta curta com destino definido e grava só o enunciado. A resposta continua a depender da tentativa do aluno.
 
@@ -640,6 +648,8 @@ Verifique com `node --test tests/mapa-tutor*.test.mjs`.
 
 ### Vacinação no Tutor
 
+Uma mesma pergunta pode reunir várias visitas, como “¿Qué vacunas corresponden a los 3 y 6 meses?”. O Tutor procura cada mês, inclusive dentro de grupos personalizados, e propõe as fichas que faltam na visita correspondente. Um mês intermediário novo entra antes do mês seguinte sem mudar a ordem dos outros. Uma janela de idade permanece uma só janela. Durante a prática, a prévia inicial não entrega a solução. Os resumos de cada visita usam o [calendário argentino para lactentes](https://www.argentina.gob.ar/salud/vacunas/vacunacion-lactantes).
+
 Em 13 de dezembro de 2026, a revisão passou a priorizar o subtema do nó. O Tutor reconhece “Vacina”, “Vacunación” e os descendentes do ramo inclusive em fichas de vírus. Em **Responder**, um pedido como “Quero estudar vacinas” inicia o recorte. Nomes digitados como tentativa continuam ligados à pergunta. Em outros temas, a seleção verifica se a questão e o trecho do PDF correspondem ao ramo escolhido.
 
 O Módulo 8 de Inmunoprofilaxis da UNLP orienta a consulta ao calendário vigente na p. 33. As atividades das pp. 37–38 orientam o treino por vacina, público, idade, doses e reforços. A busca seleciona o trecho local do módulo ou do capítulo pertinente, respeitando os PDFs conectados. Sem trecho compatível, não atribua a pergunta ao PDF. Composição, tipos, contraindicações e imunização ativa e passiva dependem do tópico escolhido.
@@ -649,6 +659,12 @@ O [Calendario Nacional de Vacunación 2026](https://www.argentina.gob.ar/sites/d
 O balão mostra as páginas encontradas. O menu **…** separa o enunciado original e a consulta ao calendário. As respostas históricas não corrigem o calendário atual. A pergunta inicial fica restrita às formulações do recorte, inclusive durante a transmissão da resposta. O ChatGPT conectado conduz as pistas, explicações e correções. A proposta de edição continua a exigir confirmação. Testes em tests/mapa-tutor-vacunas.test.mjs, tests/mapa-tutor-plano.test.mjs e tests/mapa-revisao-pc.test.mjs.
 
 ## Estrutura de estudo compartilhada
+
+Em qualquer tema, a mesma consulta que explica ou corrige pode indicar onde anotar cada ideia. O Tutor considera o texto digitado ou ditado, a conversa recente e até doze caminhos de títulos da seleção, priorizando as referências atuais. Essa amostra não contém as notas de outros nós. O panorama geral continua opcional.
+
+Em um mapa livre de astronomia, uma pergunta sobre Mercúrio e Marte pode render **Mercúrio › Caloris** e **Marte › Satélites › Fobos**. A prévia reutiliza a estrutura real mesmo quando existe um grupo intermediário. O aluno pode escolher as inclusões e desfazer o conjunto de uma vez. Uma nova pergunta sobre Fobos já encontra o ramo confirmado. Os rótulos de uma resposta não autorizam mover, apagar ou sobrescrever o material do aluno.
+
+A proposta aceita até cinco caminhos de dois a cinco títulos. O mapa resolve os destinos localmente e verifica se a resposta ou a tentativa confirmada sustenta cada folha. Se faltarem os caminhos, uma lista explícita ou frases com palavras-chave podem indicar os destinos. Em caso de homônimos sem contexto suficiente, selecione o ramo para evitar uma atribuição arbitrária. **Nodos de la respuesta** refaz a prévia com os dados do turno, sem outra consulta.
 
 No [mapa livre](../../dist/mapa-mental.html?libre=1), dê ao centro o nome do tema. Em **Hablar con IA**, experimente “Crie ramos Amastigota, Megacólon e Tropismo”. A prévia mostra o caminho de cada palavra. O chat usa a mesma organização para **Organizar ramas** nas respostas em lista. **Completar estructura** permite montar a base antes da primeira pergunta ou recuperar seções que faltam. Uma criação confirmada corresponde a um único Desfazer.
 

@@ -1,4 +1,8 @@
 /* Selección en el mapa y en la tarjeta compacta. */
+#board .node.tu-alvo:not(.selected,.center,.draft) .title-text{
+ background:#60dec622;border-radius:5px;box-shadow:0 0 0 3px #60dec622
+}
+#board:not(.hand,.linking,.dragging,.multi) .node.tu-alvo.selected .title-text{cursor:text}
 #tutor-mapa .tu-rotulo{
  color:#a0ebdc;font-weight:620;font-size:13px;line-height:1.45;margin:2px 0 6px
 }

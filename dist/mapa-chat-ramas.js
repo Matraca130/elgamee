@@ -127,13 +127,13 @@ export function aplicarRamas(copia,plan){
  return nuevas[0].id;
 }
 
-const inicio=/^[¿¡]?(?:por favor[, ]+)?(?:(?:quiero|quero|necesito|gostar[ií]a de|me gustar[ií]a) (?:que (?:me |voc[eê] )?)?|(?:me |voc[eê] )?(?:puedes|pod[eé]s|podr[ií]as|pode|poderia) (?:me )?|me )?/iu;
-const alta=/^(?:cre[aá]r?|cre[aá]me|créame|crees?|cri[ae]r?|agreg[aá]r?|agregues?|a[nñ]ad[eií]r?|a[nñ]adas?|adicion[ae]r?|inclu[ií]r?|incluye|inclua|sum[aá]r?|pon(?:er)?|haz|hac[eé]r?|fa[cç]a) /iu;
+const inicio=/^[¿¡]?(?:(?:ahora|agora|por favor)[, ]+)*(?:(?:quiero|quero|necesito|gostar[ií]a de|me gustar[ií]a) (?:que (?:me |voc[eê] )?)?|(?:me |voc[eê] )?(?:puedes|pod[eé]s|podr[ií]as|pode|poderia) (?:me )?|me )?/iu;
+const alta=/^(?:cre[aá]r?|cre[aá]me|créame|crees?|cri[ae]r?|arm[aá](?:r|me)?|gener[aá](?:r|me)?|gen[eé]rame|mont[ae]r?|agreg[aá](?:r|me)?|agrégame|agregues?|a[nñ]ad[eií]r?|a[nñ]adas?|adicion[ae]r?|inclu[ií]r?|incluye|inclua|sum[aá]r?|pon(?:er)?|haz(?:me)?|hac[eé](?:r(?:me)?|me|s)?|hagas?|faz(?:er)?|fa[cç]a) /iu;
 const baja=/^(?:borr[aá](?:r|me)?|bórrame|borremos|borres?|elimin[aá]r?|elimines?|apag[aá]r?|apagues?|quit[aá]r?|quites?|remov[ae]r?|exclu(?:ir|a|i)) /iu;
-const objeto=/^(?:(?:la|las|el|los|un[ao]?s?|uma?s?|a|as|o|os|esta|este|essa|esse) )?(?:(dos|duas|dois|tr[eê]s|cuatro|quatro|cinco|\d+) )?(?:nuev[oa]s? |nov[oa]s? )?((?:sub)?(?:ram[ao]s?|temas?|t[oó]picos?|nodos?|nós?|galhos?))(?=[\s,:]|$)[ ,:]*/iu;
+const objeto=/^(?:(?:la|las|el|los|un[ao]?s?|uma?s?|a|as|o|os|estas?|este|estos?|esas?|esos?|essas?|esses?|aquellos) )?(?:(dos|duas|dois|tr[eê]s|cuatro|quatro|cinco|\d+) )?(?:nuev[oa]s? |nov[oa]s? )?((?:sub)?(?:ram[ao]s?|temas?|t[oó]picos?|nodos?|nós?|galhos?))(?=[\s,:]|$)[ ,:]*/iu;
 const llamada=/^(?:llamad[oa]s?|chamad[oa]s?|con (?:el |los )?nombres?(?: de)?|com (?:o )?nome(?: de)?) *:? +/iu;
 const separadorPadre=/[,:]| (?:llamad[oa]s?|chamad[oa]s?|con (?:el |los )?nombres?(?: de)?|com (?:o )?nome(?: de)?) *:? +/iu;
-const lugar=/(?:^| )(?:(?:debajo|abajo|dentro|debaixo|abaixo|hijas?) del?|bajo|en|al|em|na|sob|no ramo|no t[oó]pico|no tema) (?:(?:la |el |a |o )?(?:rama|ramo|tema|t[oó]pico) )?/iu;
+const lugar=/(?:^| )(?:(?:debajo|abajo|dentro|debaixo|abaixo|hijas?) del?|bajo|en|al|em|na|sob|no ramo|no t[oó]pico|no tema) (?:(?:la |el |a |o )?(?:rama|ramo|nodo|nó|tema|t[oó]pico) )?/iu;
 const cantidades={dos:2,dois:2,duas:2,tres:3,cuatro:4,quatro:4,cinco:5};
 const seleccionado=/^(?:esta rama|este (?:ramo|tema|t[oó]pico|nodo)|essa rama|esse ramo|(?:la |el |o |a )?(?:rama|ramo|tema|t[oó]pico|nodo) selec{1,2}ionad[oa])$/iu;
 const ejemplo='Indicá un nombre. Por ejemplo, «Creá ramas A y B» o «Borrá la rama A».';
@@ -144,12 +144,33 @@ function buscar(p,nombre,padre){
  return candidatos[0];
 }
 
+// El chat y el globo deben entender el mismo pedido. Usar únicamente el
+// texto enviado por la persona, nunca una frase extraída de los apuntes.
+const limpiarPedido=texto=>limpio(texto.normalize('NFC')).replace(inicio,'').replace(/[.?!, ]+$/u,'').replace(/[, ]+por favor$/iu,'');
+export function pedidoNodos(texto){
+ if(typeof texto!=='string')return null;
+ const pedido=limpiarPedido(texto).replace(/^para /iu,'');
+ const verbo=pedido.match(alta);
+ if(!verbo)return null;
+ const resto=pedido.slice(verbo[0].length);
+ const nombre=resto.match(objeto);
+ if(!nombre){
+  if(lugar.test(resto)&&/\b(?:nodos?|ram[ao]s?|nós?)\s/iu.test(resto))return {pedido};
+  return null;
+ }
+ const parte=resto.slice(nombre[0].length);
+ const s=clave(parte);
+ const anterior=/^(?:correspondientes? a |correspondentes? a |con |com |de |da |a partir de |en base a |basad[oa]s? en )?(?:eso|esto|ello|isso|isto|(?:la |a |esa |esta |essa |tu |sua |tua |mi |minha )?(?:respuesta|resposta|lista|explicacion|explicacao|informacion|informacao|sugerencia|sugestao)(?: anterior| de mi pregunta| da minha pergunta)?|lo anterior|lo que (?:dijiste|me dijiste|me explicaste))$/.test(s);
+ const sinTitulos=!parte||/^(?:aqui|aca|ahora|agora|en esta rama|en este nodo|en (?:el|mi) mapa|no (?:meu )?mapa|sugeridos|correspondientes|que (?:sugeriste|propusiste))$/.test(s);
+ return {pedido,anterior,sinTitulos,cantidad:cantidades[clave(nombre[1]||"")]||Number(nombre[1])||0,parte};
+}
+
 export function proponerRamas(p,selectedId,texto,opciones={}){
  if(typeof texto!=='string')return null;
  if(pideEstructura(texto))return proponerBase(p,opciones);
  const ciclo=pedidoCiclo(texto);
  if(ciclo)return proponerCiclo(p,selectedId,ciclo,opciones);
- const pedido=limpio(texto.normalize('NFC')).replace(inicio,'').replace(/[.?!, ]+$/u,'').replace(/[, ]+por favor$/iu,'');
+ const pedido=limpiarPedido(texto);
  const eliminar=baja.test(pedido);
  const accion=pedido.match(eliminar?baja:alta);
  if(!accion)return null;
@@ -234,7 +255,7 @@ export function proponerRamas(p,selectedId,texto,opciones={}){
  if(nombres.some(s=>!s))return {error:ejemplo};
  if(!eliminar){
   const id=padre?.categoria?rootOf(p).id:padre?.id??selectedId;
-  return crear(p,id,nombres,'',[],{...opciones,pregunta:'',literal:literal||Boolean(padre?.id),destino:padre?.categoria});
+  return crear(p,id,nombres,'',[],{...opciones,pregunta:'',literal:opciones.literal||literal||Boolean(padre?.id),destino:padre?.categoria});
  }
  const ramas=nombres.map(nombre=>buscar(p,nombre,padre));
  return ramas.find(n=>n.error)??borrar(p,ramas);
