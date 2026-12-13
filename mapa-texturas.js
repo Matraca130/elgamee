@@ -1,5 +1,6 @@
-import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=volume-1';
-import {pintarDisco} from './mapa-galaxias-espirales.js?v=volume-1';
+import {nebulosas} from './mapa-nebulosas.js?v=orbes-1';
+import {sistemaSolar,sistemaExterior} from './mapa-galaxia-solar.js?v=orbes-1';
+import {pintarDisco} from './mapa-galaxias-espirales.js?v=orbes-1';
 
 // El giro se aplica al disco completo. La inclinación queda en la moldura.
 const espiral={semente:412,bracos:2,volta:5.41,nevoa:'#536eb6',gas:'#9bbdff',centro:'#ffe0b1'};
@@ -20,8 +21,9 @@ function pintarGalaxia(ctx,disco){
 function pintar(ctx,tipo,disco,u=0,v=0){
  const r=ctx.canvas.width/2;
  switch(tipo){
-  case 'sistema':return sistemaSolar(ctx,r,r,r*.87,-.32,32,u,v);
-  case 'planetas':return sistemaExterior(ctx,r,u,v);
+  case 'nebulosa':return nebulosas(ctx,ctx.canvas.width,ctx.canvas.height,disco.semilla,disco.variante);
+  case 'sistema':return sistemaSolar(ctx,r,r,r*.87,disco?.giro??-.32,disco?.semilla??32,u,v,disco?.variante);
+  case 'planetas':return sistemaExterior(ctx,r,u,v,disco?.variante);
   case 'espiral':return pintarGalaxia(ctx,espiral);
   case 'hermana':return pintarGalaxia(ctx,hermana);
   case 'disco':return pintarGalaxia(ctx,disco);
@@ -34,10 +36,11 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  const vistas=new Map();
  self.onmessage=({data:{id,lado,tipo,disco,u,v}})=>{
   const inicio=performance.now();
-  let c=vistas.get(tipo);
+  const clave=tipo+lado;
+  let c=vistas.get(clave);
   if(!c||c.width!==lado){
-   c=new OffscreenCanvas(lado,lado);
-   if(u!==undefined)vistas.set(tipo,c);
+   c=new OffscreenCanvas(lado,tipo==='nebulosa'?Math.round(lado*.625):lado);
+   if(u!==undefined)vistas.set(clave,c);
   }
   pintar(c.getContext('2d'),tipo,disco,u,v);
   const imagen=c.transferToImageBitmap();
@@ -47,10 +50,10 @@ if(typeof self!=='undefined'&&typeof document==='undefined'){
  };
 }
 
-const listos=new WeakMap();
+const listos=new WeakMap(),actuales=new WeakMap();
 const disponible=()=>!sinWorker&&typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&
  !!OffscreenCanvas.prototype.transferToImageBitmap;
-const nuevoWorker=()=>new Worker(new URL('./mapa-texturas.js?v=volume-1',import.meta.url),{type:'module'});
+const nuevoWorker=()=>new Worker(new URL('./mapa-texturas.js?v=orbes-1',import.meta.url),{type:'module'});
 
 const pendientes=new Map();
 let tarea,id=0,sinWorker=false;
@@ -61,9 +64,11 @@ function recibir({data:{id,imagen}}){
  const trabajo=pendientes.get(id);
  pendientes.delete(id);
  try{
-  trabajo?.ctx.drawImage(imagen,0,0);
+  if(!trabajo||actuales.get(trabajo.ctx.canvas)!==trabajo)return;
+  trabajo.ctx.drawImage(imagen,0,0);
+  trabajo.alListo?.();
   if(trabajo?.tipo==='planetas'||trabajo?.tipo==='sistema'){
-   listos.set(trabajo.ctx.canvas,{ctx:trabajo.ctx,tipo:trabajo.tipo});
+   listos.set(trabajo.ctx.canvas,trabajo);
   }
  }finally{
   imagen.close();
@@ -75,18 +80,26 @@ function recibir({data:{id,imagen}}){
 // textura por turno libre, con menos píxeles en los dispositivos antiguos.
 const cola=[];
 function siguiente(){
- const {ctx,tipo,disco}=cola.shift();
- const lado=Math.min(512,ctx.canvas.width);
- ctx.canvas.width=ctx.canvas.height=lado;
+ const {ctx,tipo,disco,alListo}=cola.shift();
+ const lado=Math.min(tipo==='nebulosa'?256:512,ctx.canvas.width);
+ ctx.canvas.width=lado;
+ ctx.canvas.height=tipo==='nebulosa'?Math.round(lado*.625):lado;
  if(cola.length)programar();
  pintar(ctx,tipo,disco);
+ alListo?.();
 }
 function programar(){
  if(typeof requestIdleCallback==='function')requestIdleCallback(siguiente,{timeout:450});
  else setTimeout(siguiente,32);
 }
 function alternativo(trabajo){
- if(typeof window==='undefined')return pintar(trabajo.ctx,trabajo.tipo,trabajo.disco);
+ if(actuales.get(trabajo.ctx.canvas)!==trabajo)return;
+ if(typeof window==='undefined'){
+  pintar(trabajo.ctx,trabajo.tipo,trabajo.disco);
+  return trabajo.alListo?.();
+ }
+ const i=cola.findIndex(t=>t.ctx===trabajo.ctx);
+ if(i!==-1){cola[i]=trabajo;return}
  if(cola.push(trabajo)===1)programar();
 }
 function recuperar(){
@@ -95,8 +108,23 @@ function recuperar(){
  for(const trabajo of pendientes.values())alternativo(trabajo);
  pendientes.clear();
 }
-export function textura(ctx,tipo,disco){
- const trabajo={ctx,tipo,disco};
+// Sólo hay un cielo en el editor. Al navegar deprisa, dejar de calcular
+// texturas que ya no se mostrarán. El trabajador de perspectiva es aparte.
+export function descartarPagina(){
+ if(tarea){
+  liberar();
+  pendientes.clear();
+ }
+}
+export function textura(ctx,tipo,disco,alListo){
+ const trabajo={ctx,tipo,disco,alListo};
+ // Al pasar de página se reutilizan los lienzos. No dejar la imagen
+ // anterior debajo de una textura transparente ni aceptar respuestas viejas.
+ if(actuales.has(ctx.canvas)){
+  listos.delete(ctx.canvas);
+  ctx.canvas.width=ctx.canvas.width;
+ }
+ actuales.set(ctx.canvas,trabajo);
  if(!disponible())return alternativo(trabajo);
  pendientes.set(++id,trabajo);
  try{
@@ -142,7 +170,7 @@ export function observador(){
    ocupado=undefined;
    lentas=coste>45?lentas+1:0;
    if(lentas>=3)return estatico();
-   if(activas.get(el)===vista)copiar(vista.ctx,imagen);
+   if(activas.get(el)===vista&&listos.get(el)===vista.origen)copiar(vista.ctx,imagen);
    enviar();
   }catch{estatico()}
   finally{imagen.close()}
@@ -163,7 +191,7 @@ export function observador(){
    worker.onerror=worker.onmessageerror=estatico;
   }
   ocupado={el,vista,id:++id};
-  worker.postMessage({id,tipo:vista.tipo,lado:el.width,u,v});
+  worker.postMessage({id,tipo:vista.tipo,disco:vista.disco,lado:el.width,u,v});
  }
  return (el,u,v)=>{
   if(fallo)return;
@@ -174,7 +202,7 @@ export function observador(){
    if(!activas.has(el)){
     const base=new OffscreenCanvas(el.width,el.height);
     base.getContext('2d').drawImage(el,0,0);
-    activas.set(el,{...listo,base});
+    activas.set(el,{...listo,origen:listo,base});
    }
    cola.set(el,{u,v});
    enviar();

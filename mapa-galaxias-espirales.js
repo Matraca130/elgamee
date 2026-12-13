@@ -94,6 +94,61 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro,forma}){
   }
  }
 
+ // Un solo brazo envuelve el centro y se deshace en una cola de marea.
+ // El paso se abre hacia la punta para que no cierre un segundo anillo.
+ function remolino(){
+  nube(0,0,115,nevoa,.51);
+  for(let j=0;j<240;j++){
+   const t=(j+azar())/240;
+   const a=fase+.83*volta*Math.log(t+.085)+.042*Math.cos(33*t+fase);
+   const r=10+126*t+2.5*Math.sin(17*t);
+   const c=Math.cos(a),s=Math.sin(a);
+   const ancho=7+10*t+2*Math.sin(21*t+fase);
+   const luz=(.67+.17*Math.sin(53*t)+.13*ruido())*(1-.71*t**3);
+   segmento(c*r,s*r,c,s,ancho,luz,azar()<.13?'#ffc6c1':gas);
+   if(j%2===0)nube(c*(r-7),s*(r-7),ancho*.62,'#080c1c',.72*luz);
+  }
+ }
+
+ // El bulbo redondeado sobresale del disco fino. Se reparten los
+ // cúmulos entre el halo y los dos bordes de la banda ecuatorial.
+ function sombrero(){
+  nube(0,0,133,nevoa,.33);
+  nube(0,0,83,centro,.86);
+  for(let j=0;j<240;j++){
+   const a=j*2.39996;
+   if(j<72){
+    const r=8+azar()*51,c=Math.cos(a),s=Math.sin(a);
+    segmento(r*c,r*s,c,s,15,.46*(1-r/75),centro);
+   }else{
+    const x=(j-156)*1.61;
+    const y=Math.sin(a)*19*Math.sqrt(1-(x/136)**2);
+    segmento(x,y,0,1,10+7*azar(),.72-.32*Math.abs(x)/136,azar()<.35?centro:gas);
+   }
+  }
+ }
+
+ // Los parches de gas comparten un sentido de giro pero cada arco
+ // tiene un nacimiento, longitud y brillo propios.
+ function floculenta(){
+  nube(0,0,135,nevoa,.45);
+  for(let i=0;i<30;i++){
+   const base=15+i*3.62+ruido()*6;
+   const inicio=fase+2.39996*i+.6*ruido();
+   const tramo=volta*(.13+azar()*.15);
+   const color=azar()<.22?'#ffd0af':gas;
+   const fuerza=(.64+.25*azar())*(1-base/310);
+   for(let j=0;j<8;j++){
+    const t=(j+azar())/8;
+    const a=inicio+tramo*t;
+    const c=Math.cos(a),s=Math.sin(a),r=base+17*t+2*ruido();
+    const luz=fuerza*(.4+.65*Math.sin(t*Math.PI));
+    segmento(c*r,s*r,c,s,8+6*azar(),luz,color);
+    nube(c*(r-6),s*(r-6),6+4*azar(),'#080c1c',.64*luz);
+   }
+  }
+ }
+
  function espiral(){
   nube(0,0,148,nevoa,.36);
   nube(0,0,109,centro,.28);
@@ -144,6 +199,9 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro,forma}){
   }
  }
  switch(forma){
+  case 'remolino':remolino();break;
+  case 'sombrero':sombrero();break;
+  case 'floculenta':floculenta();break;
   case 'barrada':barrada();break;
   case 'anular':anular();break;
   case 'irregular':marea(false);break;
@@ -171,6 +229,18 @@ export function pintarDisco(ctx,{semente,bracos,volta,nevoa,gas,centro,forma}){
    ctx.fillStyle=estrellas[k%4];
    ctx.fillRect(ex,ey,r,r);
   }
+ }
+ if(forma==='sombrero'){
+  nube(0,0,63,centro,.84);
+  nube(0,0,34,centro,.71);
+  nube(0,0,13,'#fff9e9',.93);
+  // El polvo de la cara próxima tapa la parte inferior del bulbo.
+  for(let x=-131;x<=131;x+=1.5){
+   const y=17*Math.sqrt(1-(x/132)**2)+ruido()*2.7+.8*Math.sin(.32*x);
+   nube(x,y,6+4*azar(),'#080c1c',.47+.12*ruido());
+   nube(x,y+7+2*ruido(),4+3*azar(),gas,.2);
+  }
+  return;
  }
  if(forma==='irregular'){
   nube(-29,-18,16,'#ffccc4',.75);

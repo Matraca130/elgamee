@@ -11,8 +11,13 @@ export function proyectarDisco(marco,tela,angulo,inclinacion,diametro=1,sentido=
  const board=marco.closest?.('#board');
  if(!board)return;
  const grupo=registro(board);
- grupo.discos.push({marco,tela,lejana:marco.parentElement?.id==='galaxias',cos:Math.cos(angulo),sen:Math.sin(angulo),
-  inclinacion,diametro,sentido,angulo:0});
+ const previo=grupo.discos.find(d=>d.marco===marco);
+ const disco={marco,tela,lejana:marco.parentElement?.id==='galaxias',cos:Math.cos(angulo),sen:Math.sin(angulo),
+  inclinacion,diametro,sentido,angulo:0};
+ if(previo){
+  tela.style.transform='';
+  Object.assign(previo,disco);
+ }else grupo.discos.push(disco);
  grupo.sucio=true;
 }
 
@@ -100,12 +105,13 @@ function orientar(c,t,vista){
  return seguir;
 }
 
-export function paralaje(board,{sol,planetas,vista}={}){
+export function paralaje(board,{sol,planetas,vecino,vista}={}){
  const doc=board.ownerDocument,grupo=registro(board);
  const astros=[];
  if(typeof vista==='function'){
   if(sol)astros.push(sistema(sol,-1));
   if(planetas)astros.push(sistema(planetas,1));
+  if(vecino)astros.push(sistema(vecino,-1));
  }
  const contraste=matchMedia('(prefers-contrast: more), (forced-colors: active)');
  const activo=()=>!doc.hidden&&!contraste.matches&&board.matches('.fx-universo.fx-active:not(.fx-hidden,.fx-dense,.dragging,.fx-interacting,.linking,.multi)')&&
