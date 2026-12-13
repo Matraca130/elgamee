@@ -25,6 +25,7 @@ test('no se admiten citas incompletas, páginas inventadas, texto del diálogo n
   assert.equal(validarCitas(lista,contexto),null);
  }
  for(const s of [respuesta([a])+' (pág. 88)',respuesta([b])+' Según fuentes externas',respuesta([a])+'\nCITA=[]',respuesta([b])+' https://ejemplo.com','Explicación sin cita.', 'CITA=["truncada"'])assert.equal(leerRespaldo(s,datos),null);
+ assert.equal(leerRespaldo(respuesta([a])+' Me baso en conocimientos generales.',datos),null);
  assert.equal(leerRespaldo(respuesta([a]),{...datos,fuente:{titulo:'Apunte'}}),null);
  assert.deepEqual(leerRespaldo('CITA=[]\nInútil.\nEVALUACION={"estado":"correcta","falta":""}',datos),{insuficiente:true});
 });

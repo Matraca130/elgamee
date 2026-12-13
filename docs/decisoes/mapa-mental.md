@@ -579,6 +579,14 @@ Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a con
 
 ## Tutor no mapa
 
+### Prévia automática na conversa e no Tutor
+
+Em **Hablar con IA**, o aluno pode pedir «Desarrollá el mapa con todo lo que hablamos». A proposta usa os turnos completos do mesmo mapa, canal e escopo nesta aba. Na página, reúne os ramos. No escopo de um ramo, consulta apenas a conversa desse ramo. Ao pedir o mapa inteiro, a proposta distribui os temas desde a raiz. «En esta rama» mantém o destino local. «Agregá tu respuesta» continua valendo para a última resposta.
+
+A conversa fica em memória enquanto a página está aberta. **Olvidar esta conversación** remove os turnos do escopo selecionado. Uma nota antiga com um elogio como título e tópicos estruturados pode fornecer os tópicos para a proposta local. A nota original permanece intacta. O chat separa o retorno sobre o progresso dos títulos de estudo, preserva os caminhos aninhados e distingue os mesmos termos em comparações. Se faltar um novo trecho do PDF, pode ordenar as respostas já disponíveis e avisa que usou esse material.
+
+Com o modo proativo ligado, o Tutor mostra a estrutura sugerida e a prévia dos conceitos sem exigir outro clique. Um pedido de edição já enviado inicia a análise ao abrir o editor. A prévia permanece temporária. **Descartar** conserva a resposta. A confirmação aplica o conjunto uma única vez e **Desfazer** permite voltar ao estado anterior.
+
 ### Relações durante a escrita
 
 Em 13 de dezembro de 2026, o criador pediu para visualizar relações entre ramos durante uma comparação incompleta. Em **Modo proactivo**, faça uma pausa ao escrever no próprio nó ou envie a comparação por **Responder**. Quando os extremos estão visíveis, o Atlas desenha as propostas sobre o mapa. Se faltarem espaço ou ramos visíveis, ele mostra um esquema compacto com os destinos, ou a lista de caminhos em uma tela estreita. O repaso de parciais também exibe essa prévia, inclusive ao voltar a um nó salvo. A ação **Responder con un nodo nuevo** reserva a escrita para a resposta.
@@ -638,7 +646,11 @@ Em fichas e mapas livres, a associação usa o título e o caminho, sem alterar 
 
 Com o Tutor ligado, **Hablar con IA** abre o mesmo campo de **Responder**. Escolha ES ou PT em **Dictar al Tutor**, confira a transcrição e toque em **Enviar al tutor**. Uma fala interrompida ou o fim do ditado não envia o texto.
 
+Com o Tutor desligado, **Hablar con IA** também busca automaticamente os trechos dos PDFs vinculados à página ou à rama selecionada a cada consulta. O botão **PDF automático** permite ver as páginas e os trechos antes do envio. Quando o índice ainda está carregando, a consulta espera; se a pergunta mudar, o resultado anterior é descartado. Sem fonte vinculada ou sem um trecho encontrado, a pergunta fica no campo e o painel informa o que falta. A seleção explícita **Sin apuntes** não envia o PDF. O mapa e as conversas orientam a busca, mas não substituem a fonte.
+
 Em perguntas, pistas, explicações, correções e propostas de conteúdo, o ChatGPT usa apenas os trechos vinculados ao tema. O histórico, o mapa e as provas orientam a busca. O Atlas confere de uma a três citações literais no material enviado e determina o título e a página pelo índice. **Ver cita** mostra o trecho. **Leer página en el mapa** abre o contexto. Essa conferência comprova a presença do trecho. A interpretação ainda pode conter erros.
+
+A busca amplia a janela do PDF antes de decidir se o trecho corresponde ao eixo escolhido. Assim, um título ou desenvolvimento que ficou perto da janela inicial não é descartado prematuramente. Uma resposta que declare usar conhecimento geral não passa pela validação do Tutor.
 
 Sem trecho adequado ou com citação inválida, a tentativa fica pendente, sem nota, avanço, registro de erro ou sugestão de conteúdo. Após trocar o PDF, confira a fonte e use **Revisar con este PDF**. Ainda é possível consultar enunciados do banco e editar manualmente o mapa. Para testar, execute `node --test tests/mapa-tutor-{voz,evidencia,recuperar-pdf}.test.mjs`.
 
@@ -719,6 +731,18 @@ O Módulo 8 de Inmunoprofilaxis da UNLP orienta a consulta ao calendário vigent
 O [Calendario Nacional de Vacunación 2026](https://www.argentina.gob.ar/sites/default/files/2026-03-10_calendario_nacional_vacunacion_70x50_web.pdf) e as fichas do [Ministerio de Salud da Argentina](https://www.argentina.gob.ar/salud/vacunas) fundamentam as fichas locais de consulta manual. O Tutor só usa um calendário como fonte da resposta se o trecho estiver no PDF vinculado. A [Resolução 339/2026](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-339-2026-423397/texto) distingue as coortes da segunda dose de tríplice viral. A edição é estática. Ao atualizar, revise as fichas, os recortes por idade e as condições especiais em mapa-calendario-ar.js e mapa-tutor-vacunas.js. O resumo de estudo não cobre todas as campanhas nem substitui uma avaliação individual.
 
 O balão mostra as páginas encontradas. O menu **…** separa o enunciado original e a consulta ao calendário. As respostas históricas não corrigem o calendário atual. O balão aguarda a validação das citações antes de mostrar a resposta. O ChatGPT conectado conduz as pistas, explicações e correções. A proposta de edição continua a exigir confirmação. Testes em tests/mapa-tutor-vacunas.test.mjs, tests/mapa-tutor-plano.test.mjs e tests/mapa-revisao-pc.test.mjs.
+
+## Organização adaptativa
+
+A partir de 13 de dezembro de 2026, a [estrutura compartilhada](#estrutura-de-estudo-compartilhada) se adapta ao conteúdo da página antes de cada sugestão. O aluno pode pedir um destino específico. Na ausência desse pedido, o Tutor usa o assunto, o caminho selecionado, os títulos existentes e a conversa. O PDF continua sendo a fonte do conteúdo. A estrutura auxilia na localização e não comprova uma resposta.
+
+- Em grupos de agentes, comece pelos traços comuns e continue por integrante. Em Herpes, **Herpes general** e cada um dos oito vírus são irmãos. Um detalhe de transmissão do CMV fica no ramo do Citomegalovírus. Siglas equivalentes reutilizam o mesmo ramo. Duas fichas podem ter uma seção com o mesmo título. A guia do PDF procura o trecho considerando os ancestrais da palavra.
+- Em uma ficha individual, use os eixos próprios do tema. As propostas da conversa criam apenas o caminho necessário. Uma página livre pode adotar seções que se repetem em vários exemplos, sem copiar as notas. A guia acompanha a sequência escolhida e respeita os avanços anteriores.
+- Com o mapa vazio, faça a prévia a partir do título. Em vacinação, a prévia e as perguntas usam os mesmos ramos de calendário e idade. Fora do curso, uma comparação pode ter uma parte comum e um ramo por item. Um processo sugere etapas e um tema histórico sugere períodos.
+- Ao criar um mapa livre de um tema reconhecido, o aluno vê os ramos e pode desmarcar **Incluir la estructura sugerida**. O título de um conjunto prevalece sobre a ficha individual de origem. Ao selecionar um integrante, o Tutor propõe apenas as seções que faltam e aproveita os cabeçalhos comuns a dois outros integrantes, sem copiar suas notas.
+- Em mapas existentes, a barra junto ao título oferece a organização mesmo com o Tutor desligado. **Organizar por virus** mostra os destinos antes de **Aplicar organización**. As marcas permanecem nos nós originais. Nas fichas vinculadas, a contagem de progresso considera os novos ramos principais. O Tutor preserva as etapas de ciclos, as ligações manuais e os casos ambíguos. Os lotes de até 30 operações só são aplicados após a confirmação. O aluno pode desfazer o lote inteiro. Nenhum mapa é reescrito ao abrir.
+
+Verificação em `tests/mapa-estructura-adaptativa.test.mjs`, `tests/mapa-tutor-organizar.test.mjs` e `tests/mapa-tutor-guia-familias.test.mjs`.
 
 ## Estrutura de estudo compartilhada
 

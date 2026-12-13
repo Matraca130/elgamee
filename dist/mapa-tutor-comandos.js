@@ -1,8 +1,10 @@
-import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=rutas-2';
+import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=orden-4';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=rutas-2';
+import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=orden-4';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
+import {familiaMapa} from './mapa-familias.js?v=orden-4';
+import {esPedidoOrganizar,organizarFamilia} from './mapa-tutor-organizar.js?v=orden-4';
 
 // Apenas instruções literais escritas pelo aluno. O resultado usa a mesma
 // prévia e a mesma confirmação das propostas do ChatGPT, sem alterar a página.
@@ -16,6 +18,7 @@ const complemento=/^(?:sobre|acerca|con|com|que|explicando|resumiendo|resumindo|
 export function comandoTutor(p,idFoco,pedido){
  const atual=p.nodes.find(n=>n.id===idFoco);
  if(!atual||typeof pedido!=='string'||/[\uE000\r\n]/u.test(pedido))return null;
+ if(esPedidoOrganizar(pedido))return organizarFamilia(p);
  const alta=pedidoNodos(pedido);
  if(alta){
   // «Hacé los nodos» retoma la charla. «Sobre el ciclo» pide contenido,
@@ -110,6 +113,27 @@ export function comandoTutor(p,idFoco,pedido){
  return null;
 }
 
+// Las altas de la IA pueden invertir la jerarquía (Clínica › VHS-1).
+// Reunir cada camino completo para usar el mismo plan que las respuestas.
+// Los destinos reales elegidos, permisos y notas no deben perderse.
+function altasFamilia(p,acciones,pedido){
+ const raiz=p.nodes[0],refs=new Map(),hojas=new Set();
+ for(const a of acciones){
+  const anterior=refs.get(a.pai);
+  if(a.pai!==raiz.id&&!anterior||!a.titulo.trim()||a.titulo.length>120||a.titulo.includes('›')||
+     'ref' in a&&(typeof a.ref!=='string'||!/^\$[1-9]\d?$/.test(a.ref)||refs.has(a.ref))||
+     'nota' in a&&(typeof a.nota!=='string'||a.nota.length>16000)||
+     Object.keys(a).some(k=>!['op','pai','titulo','nota','ref'].includes(k)))return acciones;
+  if(anterior?.nota)return acciones;
+  const hoja={titulo:anterior?anterior.titulo+' › '+a.titulo:a.titulo,nota:a.nota};
+  if(a.ref)refs.set(a.ref,hoja);
+  hojas.delete(anterior);hojas.add(hoja);
+ }
+ const plan=planEstructura(p,raiz.id,[...hojas],{tutor:true,auto:true,lista:true,rutasTutor:true,pregunta:pedido,contexto:{pregunta:pedido}});
+ if(plan?.error)throw Error(plan.error);
+ return plan?.estructura?accionesDeEstructura(plan.estructura):acciones;
+}
+
 // Un pedido explícito y los lotes mixtos conservan sus operaciones. En un
 // lote de creación, una referencia a un contenedor repetido puede apuntar
 // al original. Nunca se reemplazan sus notas ni se ejecuta texto del modelo.
@@ -117,6 +141,10 @@ export function ubicarAltas(p,acciones,pedido=''){
  const raiz=p.nodes[0];
  if(!acciones.every(a=>a.op==='criar'&&typeof a.titulo==='string')||
     !acciones.some(a=>a.pai===raiz.id)||/\b(?:centro|central|raiz|raíz|primer nivel|primeiro nivel|principales|principais)\b/iu.test(pedido))return acciones;
+ if(familiaMapa(p)){
+  if(/\b(?:debajo de|bajo|dentro de|abaixo de|debaixo de|sob|en (?:el nodo|la rama)|no (?:nó|ramo))\s/iu.test(pedido))return acciones;
+  if(acciones.some(a=>'ref' in a))return altasFamilia(p,acciones,pedido);
+ }
  if(acciones.every(a=>a.pai===raiz.id&&!a.ref&&Object.keys(a).every(k=>['op','pai','titulo','nota'].includes(k))&&
     (a.nota===undefined||typeof a.nota==='string'))){
   const plan=planEstructura(p,raiz.id,acciones,{auto:true,pregunta:pedido});

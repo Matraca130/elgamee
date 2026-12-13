@@ -31,8 +31,10 @@ test('em mapas grandes, o pedido cabe no canal e só usa identificadores locais 
  assert.throws(()=>lerProposta('{"operacoes": []}',envio.nomes));
 });
 
-function preparar(t,consultar,inicial='',buscarPDF){
- const {p,no,turno}=exemplo(),antes=structuredClone(p);
+function preparar(t,consultar,inicial='',buscarPDF,tema){
+ const {p,no,turno}=exemplo();
+ if(tema)p.nodes[0].title=tema;
+ const antes=structuredClone(p);
  class Campo{
   hidden=false;value='';style={};classList={toggle(){}};
   partes=new Map();
@@ -61,6 +63,21 @@ function preparar(t,consultar,inicial='',buscarPDF){
  };
  return {p,no,turno,antes,acao,enviar,$,b,d,gravados:()=>gravados};
 }
+test('Editar mapa ofrece Organizar por virus sin IA, con vista previa y una sola confirmación',async t=>{
+ const {p,no,b,$,antes,gravados}=preparar(t,undefined,'',undefined,'Herpes');
+ assert.equal(b('organizar').hidden,false);
+ assert.equal(b('organizar').textContent,'Organizar por virus');
+ await b('organizar').onclick();
+ assert.equal($('section').hidden,false);
+ assert.ok($('ol').filhos.some(li=>/Mover .+Formas.+Herpes general/.test(li.textContent)));
+ assert.deepEqual(p,antes);
+ b('ajustar').onclick();b('aplicar').onclick();
+ assert.deepEqual(p,antes);
+ await b('organizar').onclick();
+ b('aplicar').onclick();b('aplicar').onclick();
+ assert.equal(gravados(),1);
+ assert.equal(p.nodes.find(n=>n.id===no.id).parent,p.nodes.find(n=>n.title==='Herpes general').id);
+});
 test('a proposta do ChatGPT admite esclarecimento e aguarda confirmação explícita uma única vez',async t=>{
  const pedidos=[];
  const ctx=preparar(t,async x=>{
@@ -118,6 +135,7 @@ test('uma resposta antiga e um plano já exibido não sobrescrevem mudanças man
 });
 test('sem conta, a interface diferencia comandos locais de pedidos que precisam de IA',async t=>{
  const {b,enviar,$,p,antes}=preparar(t);
+ assert.equal(b('organizar').hidden,true);
  await enviar('Organize por assunto');
  assert.match($('.te-retorno').textContent,/necesitás ChatGPT/);
  assert.ok(!b('conectar').hidden);
@@ -178,4 +196,17 @@ test('una respuesta tardía con un PDF reemplazado queda fuera de la vista previ
  await enviar('Creá los nodos sobre los puntos');
  assert.match($('.te-retorno').textContent,/PDF cambió/);
  assert.ok($('section').hidden);
+});
+
+test('un pedido libre ya enviado abre la previa del Tutor sin exigir otro clic',async t=>{
+ let solicitudes=0;
+ const {p,b,$,antes,gravados}=preparar(t,async ({contexto})=>{
+  solicitudes++;
+  return JSON.stringify({mensagem:'Propuesta',operacoes:[{op:'essencial',id:JSON.parse(contexto).foco,valor:true}]});
+ },'Destacá el punto que acabamos de comentar');
+ await new Promise(setImmediate);
+ assert.equal(solicitudes,1);assert.equal($('section').hidden,false);
+ assert.deepEqual(p,antes);assert.equal(gravados(),0);
+ b('aplicar').onclick();b('aplicar').onclick();
+ assert.equal(gravados(),1);
 });

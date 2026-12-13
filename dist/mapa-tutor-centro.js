@@ -1,9 +1,11 @@
+import {familiaMapa,tituloRama} from './mapa-familias.js?v=orden-4';
+import {ordenFamilia,ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaConcepto,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=centro-1';
-import {repeticionReciente} from './mapa-tutor-variar.js?v=centro-1';
-import {textoParcial} from './mapa-tutor-parciales.js?v=centro-1';
-import {varianteLocal} from './mapa-tutor-variantes-locales.js';
+import {pesoParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=orden-4';
+import {repeticionReciente} from './mapa-tutor-variar.js?v=orden-4';
+import {textoParcial} from './mapa-tutor-parciales.js?v=orden-4';
+import {varianteLocal} from './mapa-tutor-variantes-locales.js?v=orden-4';
 
 // En el centro importa qué falta en el tema entero. Una serología no
 // cubre por sí sola las preguntas sobre la respuesta del hospedador.
@@ -83,12 +85,15 @@ export function preguntaCentro(p,tema,{banco,memoria,marca,usadas,repaso={},ante
   op.peso=(falta?45:0)+(enlace?15:0)+(refuerzo?16:reforzar.has(eje)?9:0)-(eje&&eje===previo?24:0)-
    (aplazadas.has(q.id)?20:0)+pesoParcial(q)-Math.min(8,q.temas.length);
  }
- opciones.sort((a,b)=>a.grupo-b.grupo||b.peso-a.peso||a.orden-b.orden);
+ const familia=familiaMapa(p)===tema?tema:'';
+ const orden=ordenFamilia(familia);
+ opciones.sort((a,b)=>a.grupo-b.grupo||orden(a.q)-orden(b.q)||b.peso-a.peso||a.orden-b.orden);
  if(opciones.length){
   const {q,eje}=opciones[0];
   const nombre=eje==='inmunidad'?'Inmunidad':etiquetaCategoria(eje);
   const fuente=q.parcial?q.refs?.p25?'Parcial 2025':q.refs?.p24?'Parcial 2024':'Parcial':'Práctica';
-  return {q,inciso:q.pregunta,pergunta:textoParcial(q),centro:[fuente,nombre].filter(Boolean).join(' · ')};
+  const rama=ramaDePregunta(familia,q);
+  return {q,inciso:q.pregunta,pergunta:textoParcial(q),centro:[fuente,rama&&tituloRama(familia,rama),nombre].filter(Boolean).join(' · ')};
  }
  // Sin originales nuevos, practicar otro ángulo. Nunca reutilizar la
  // solución, la fuente ni el identificador de un examen en una variante.

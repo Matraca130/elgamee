@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {autorizacion,propuesta,titulosDeLista,voz} from '../dist/mapa-chat-control.js';
+import {autorizacion,propuesta,titulosDeLista,voz,pideDesarrollo,planConversacion,notasGuardadas} from '../dist/mapa-chat-control.js';
 import {page,rootOf,makeNode} from '../dist/mapa-modelo.js';
 
 test('la voz solo entrega una transcripción final, nunca un avance ni un resultado cancelado',()=>{
@@ -122,4 +122,41 @@ test('la lista de la última respuesta reutiliza la ruta indicada, y el texto co
   assert.ok(propuesta(p,tierra.id,pedido,incompleta).error);
  }
  assert.deepEqual(propuesta(p,tierra.id,'Creá el nodo “la respuesta”',frase).titles,['la respuesta']);
+});
+
+test('desarrollar el mapa y agregar la última respuesta tienen alcances diferentes',()=>{
+ for(const q of ['Desarrollá el mapa con todo lo que hablamos','Quiero que desarrolles todos los temas que vimos',
+  'Organizá todo lo hablado','Desenvolva o mapa com todos os assuntos que falamos','Desarrollá cada una de las ramas del tema'])
+  assert.ok(pideDesarrollo(q),q);
+ for(const q of ['Agregá tu respuesta al mapa','Creá la rama Mapa','¿Qué es un mapa?','No armes el mapa','Borrá el mapa'])
+  assert.equal(pideDesarrollo(q),false,q);
+ const p=page('Ejemplos'),id=rootOf(p).id;
+ for(const texto of ['¡Estás bien encaminado!','Vas por el buen camino.','Estás bien encaminado con lo que planteaste.',
+  'Desarrollemos las ramas que hablamos.','**Estás bien encaminado.** Ahora vamos a desarrollar tu mapa.'])
+  assert.equal(propuesta(p,id,'',texto,'automatica'),undefined,texto);
+});
+
+test('recupera una nota con el elogio de la captura sólo en su ámbito y conserva el original',()=>{
+ const p=page('Ejemplos'),r=rootOf(p),prev=makeNode(p,r,'Prevención');
+ const texto='Estás bien encaminado. El mapa quedaría así:\n## Prevención\n### Barreras\n- A\n- B\n## Diagnóstico\n- C';
+ const viejo=makeNode(p,prev,'Estás bien encaminado',texto);
+ const otra=makeNode(p,r,'Otro tema');
+ makeNode(p,otra,'Estás bien encaminado','- Dato ajeno');
+ const antes=structuredClone(p);
+ const plan=planConversacion(p,r.id,notasGuardadas(p,prev.id));
+ assert.deepEqual(p,antes);
+ assert.deepEqual(plan.items,['Crear «Prevención › Barreras»','Crear «Prevención › Barreras › A»',
+  'Crear «Prevención › Barreras › B»','Crear «Diagnóstico»','Crear «Diagnóstico › C»']);
+ autorizacion(p,plan).confirmar(p,copia=>{
+  assert.deepEqual(copia.nodes.find(n=>n.id===viejo.id),viejo);
+  assert.equal(copia.nodes.filter(n=>n.title==='Prevención').length,1);
+ });
+});
+
+test('un desarrollo largo conserva los últimos apartados y los datos repetidos en destinos diferentes',()=>{
+ const p=page('Asignatura'),r=rootOf(p);
+ const text=Array.from({length:26},(_,i)=>'- Tema '+i+' > Evidencia — Detalle '+i).join('\n');
+ const plan=planConversacion(p,r.id,[{prompt:'Desarrollá el mapa',text}]);
+ assert.equal(plan.estructura.altas.length,52);
+ assert.equal(plan.estructura.altas.at(-1).note,'Detalle 25');
 });

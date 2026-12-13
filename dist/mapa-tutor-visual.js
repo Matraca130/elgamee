@@ -1,6 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=rutas-2';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=orden-4';
+import {cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=pdf-voz-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=orden-4';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
@@ -16,7 +17,8 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
  const svg=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
  let atual;
  function limpar(){
-  atual?.seleccion.cancelar();
+  atual?.seleccion?.cancelar();
+  if(atual?.plan)cancelarEdicaoTutor(atual.plan);
   atual=null;bloco.hidden=camada.hidden=true;
   camada.replaceChildren();arvore.replaceChildren();incorporar.textContent='';
   incorporar.onclick=omitir.onclick=null;
@@ -27,13 +29,36 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   atual.explicita=true;
   atual.enfocar=true;
  }
- function mostrar(pedido,explicita){
+ // Un traslado se confirma como conjunto. No ofrecer seleccionar un
+ // hijo sin el nuevo padre ni abrir otra ventana al entrar en el tema.
+ function organizar(pedido,{acciones,detalle:resumen}){
+  if(acciones.every(a=>a.op==='criar'))
+   return mostrar(pedido,{acoes:acciones,titulo:'Estructura sugerida'},true);
+  if(acciones.some(a=>!['criar','mover','renomear'].includes(a.op)))return;
+  const plan=proporEdicaoTutor(page(),acciones);
+  if(plan.error||plan.destrutivo){cancelarEdicaoTutor(plan);return}
+  limpar();
+  const modelo=atual={plan,esquema:true};
+  bloco.querySelector('.tu-rotulo').textContent='Vista previa · Organización';
+  motivo.textContent=resumen;motivo.hidden=false;
+  detalle.hidden=true;detalle.open=false;
+  for(const item of plan.items){
+   const fila=document.createElement('div');
+   fila.className='tu-cambio';fila.textContent=item;arvore.append(fila);
+  }
+  incorporar.disabled=false;incorporar.textContent='Aplicar cambios';incorporar.title=plan.summary;
+  incorporar.onclick=()=>{if(atual===modelo&&!bloco.hidden)aceitar(pedido,plan)};
+  omitir.onclick=()=>{if(atual===modelo)descartar(pedido)};
+  bloco.hidden=arvore.hidden=false;
+  return true;
+ }
+ function mostrar(pedido,explicita,esquema=false){
   limpar();
   const pagina=page(),s=explicita||sugerirEstudio(pagina,pedido,paginas());
   if(!s)return;
   const seleccion=seleccionNodos(page,s.acoes);
   if(!seleccion)return;
-  const modelo=atual={seleccion,acoes:s.acoes,elementos:[],explicita:!!explicita};
+  const modelo=atual={seleccion,acoes:s.acoes,elementos:[],esquema,explicita:!!explicita&&!esquema};
   function actualizar(){
    const cantidad=seleccion.cantidad();
    incorporar.textContent=cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
@@ -46,9 +71,8 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    notas.textContent=s.acoes.filter((a,i)=>a.nota&&seleccion.marcada(i)).map(a=>a.titulo+' · '+a.nota).join('\n\n');
    detalle.hidden=!notas.textContent;
   }
-  bloco.querySelector('.tu-rotulo').textContent=explicita?
-   (s.acoes.length===1?'Vista previa · 1 nodo':'Vista previa · Tocá para elegir'):s.acoes.length===1?
-   (pedido.proximaPregunta===''&&!pedido.vacunas?'Respuesta sugerida':'Nodo sugerido'):'Borradores · Tocá para elegir';
+  bloco.querySelector('.tu-rotulo').textContent=esquema?'Vista previa · Estructura':
+   s.acoes.length===1?'Vista previa · 1 nodo':'Vista previa · Elegí los nodos';
   incorporar.title=s.titulo;
   incorporar.onclick=()=>{
    if(atual!==modelo||bloco.hidden||incorporar.disabled)return;
@@ -107,7 +131,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   }
   actualizar();
   bloco.hidden=false;arvore.hidden=false;
-  if(explicita)destacar();
+  if(modelo.explicita)destacar();
   return true;
  }
  // La lista compacta sólo ocupa espacio cuando los nodos no caben.
@@ -117,7 +141,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   return (arvore.offsetHeight||0)+parseFloat(arvore.ownerDocument?.defaultView?.getComputedStyle(arvore).marginBottom||'0');
  }
  function reservar(espaco){
-  if(!atual||bloco.hidden)return [];
+  if(!atual||bloco.hidden||atual.plan)return [];
   const proyeccion=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
   // Reservar también el tramo de unión para que la tarjeta del Tutor
   // no se interponga entre el nodo de origen y sus borradores.
@@ -133,6 +157,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    incorporar.focus({preventScroll:true});
    incorporar.scrollIntoView?.({block:'nearest'});
   }
+  if(atual.plan){camada.hidden=true;return true}
   const resultado=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
   arvore.hidden=!!resultado;
   if(!resultado){camada.hidden=true;return true}
@@ -154,5 +179,5 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    camada.hidden=true;arvore.hidden=false;return true;
   }
  }
- return {mostrar,limpar,posicionar,destacar,alturaLista,reservar,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion.lados?.[0]};
+ return {mostrar,organizar,esquema:()=>!!atual?.esquema,limpar,posicionar,destacar,alturaLista,reservar,activa:()=>!!atual,explicita:()=>!!atual?.explicita,lado:()=>atual?.seleccion?.lados?.[0]};
 }

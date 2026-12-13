@@ -30,9 +30,9 @@ async function esperar(listo){
  assert.ok(listo(),'el Tutor terminó de responder');
 }
 
-test('en un mapa libre el Tutor distribuye una respuesta entre dos ramas y continúa dentro de lo recién agregado',async t=>{
+async function entorno(t){
  const doc=new Elemento(),board=new Elemento();
- let tutor,guardados=0;
+ let tutor;
  t.after(()=>tutor?.ligar(false,true));
  const globales={document:doc,window:Object.assign(new EventTarget(),{location:{origin:'http://127.0.0.1:47831'}}),
   requestAnimationFrame:()=>1,ResizeObserver:class {observe(){}},MutationObserver:class {observe(){} disconnect(){}}};
@@ -46,6 +46,29 @@ test('en un mapa libre el Tutor distribuye una respuesta entre dos ramas y conti
  doc.querySelector('#map-title-editor').hidden=true;
  doc.querySelector('#tu-auto').checked=doc.querySelector('#tu-proativo').checked=true;
  const {tutorMapa}=await import('../dist/mapa-tutor.js');
+ return {board,doc,abrir:op=>(tutor=tutorMapa({board,autorizar:async()=>true,
+  vista:()=>({graph:{map:new Map()}}),permitido:()=>true,notify(){},...op}))};
+}
+
+test('el Tutor ofrece la estructura inicial sin un clic y respeta Descartar',async t=>{
+ const {board,abrir}=await entorno(t);
+ const p=mapaLibre('Herpes'),antes=structuredClone(p);
+ t.mock.method(globalThis,'fetch',async()=>Response.json({enabled:false}));
+ const tutor=abrir({page:()=>p,selecionado:()=>p.nodes[0],configurar(){},editar(){assert.fail('Sin confirmar')}});
+ const idea=board.caixa.querySelector('.tu-idea');
+ tutor.ligar(true,true);
+ await esperar(()=>idea.hidden===false);
+ assert.match(idea.querySelector('.tu-rotulo').textContent,/Vista previa · Estructura/);
+ assert.match(idea.querySelector('.tu-incorporar').textContent,/9 nodos/);
+ idea.querySelector('.tu-omitir').onclick();
+ tutor.atualizar();
+ assert.equal(idea.hidden,true);
+ assert.deepEqual(p,antes);
+});
+
+test('en un mapa libre el Tutor distribuye una respuesta entre dos ramas y continúa dentro de lo recién agregado',async t=>{
+ const {board,abrir}=await entorno(t);
+ let guardados=0;
  const p=mapaLibre('Sistema solar'),raiz=p.nodes[0],rocosos=makeNode(p,raiz,'Planetas rocosos');
  const mercurio=makeNode(p,rocosos,'Mercurio'),marte=makeNode(p,rocosos,'Marte','Mi apunte');
  const tierra=makeNode(p,rocosos,'Tierra','No entra en la pregunta');
@@ -66,9 +89,8 @@ test('en un mapa libre el Tutor distribuye una respuesta entre dos ramas y conti
   consultas.push(datos);
   return new Response(JSON.stringify({delta:texto})+'\n'+JSON.stringify({texto})+'\n');
  });
- tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>raiz,
-  vista:()=>({graph:{map:new Map()}}),
-  ...conPDF('Sistema solar. Planetas rocosos. '+respuesta+' '+detalle),permitido:()=>true,notify(){},
+ const tutor=abrir({page:()=>p,selecionado:()=>raiz,
+  ...conPDF('Sistema solar. Planetas rocosos. '+respuesta+' '+detalle),
   editar(plano){guardados++;aplicarEdicaoTutor(p,plano);tutor.atualizar()}});
  const el=k=>board.caixa.querySelector('.tu-'+k),idea=el('idea'),form=el('tentativa');
  const agregar=idea.querySelector('.tu-incorporar');

@@ -305,22 +305,69 @@ test('Proponer ramas conserva la consulta y usa el plan del PC sin activar una c
  assert.equal(ui.question.value,'Proponé ramas sobre la morfo de trypa');
 });
 
-test('los fragmentos se previsualizan por pregunta, quedan fuera de la copia externa y se quitan al cambiar alcance',async t=>{
+test('los fragmentos se previsualizan por pregunta y se quitan al cambiar alcance',async t=>{
  const ui=revisar(t,{windows:true,esSitio:true,consulta:true,pdf:q=>'Página PDF 4 '+q,fetch:async()=>Response.json({thread:null})});
  ui.motor.value='ventana';ui.motor.onchange();
  ui.question.value='Morfo';
  ui.question.oninput();
  assert.equal(ui.pdfBox.hidden,false);
- ui.attach.onclick();
+ await ui.attach.onclick();
  assert.equal(ui.pdfText.textContent,'Página PDF 4 Morfo');
- assert.doesNotMatch(ui.message.value,/Página PDF/);
+ assert.match(ui.message.value,/Página PDF 4 Morfo/);
  ui.question.value='Más';
  ui.question.oninput();
  assert.equal(ui.pdfText.textContent,'');
- ui.attach.onclick();
+ await ui.attach.onclick();
  ui.scope.value='none';ui.scope.onchange();
  assert.equal(ui.pdfBox.hidden,true);
  assert.equal(ui.pdfText.textContent,'');
+});
+
+test('cada consulta busca el PDF y envía su pasaje antes de responder',async t=>{
+ const consultas=[],busquedas=[];
+ const ui=revisar(t,{consulta:true,pdf:q=>{
+  busquedas.push(q);
+  return {conectado:true,vinculado:true,texto:'Apunte de prueba · pág. 7\nDetalle comprobable de '+q};
+ },modelo:{availability:async()=>'available',create:async()=>({
+  prompt:async entrada=>{consultas.push(JSON.parse(entrada));return 'Respuesta del ejemplo.'},destroy(){}
+ })}});
+ ui.motor.value='browser';ui.motor.onchange();
+ ui.question.value='Primer tema';ui.question.oninput();ui.send.onclick();await turno();
+ assert.equal(busquedas[0],'Primer tema');
+ assert.match(consultas[0].apuntes,/Apunte de prueba · pág\. 7/);
+ assert.match(consultas[0].apuntes,/solo la información que respaldan/);
+ ui.question.value='Segundo tema';ui.question.oninput();ui.send.onclick();await turno();
+ assert.equal(busquedas[1],'Segundo tema');
+ assert.match(consultas[1].apuntes,/Detalle comprobable de Segundo tema/);
+ assert.doesNotMatch(consultas[1].apuntes,/Detalle comprobable de Primer tema/);
+ ui.scope.value='none';ui.scope.onchange();
+ ui.question.value='Sin apuntes';ui.question.oninput();ui.send.onclick();await turno();
+ assert.equal(busquedas.length,2);
+ assert.equal(consultas[2].apuntes,'');
+});
+
+test('si no hay un PDF vinculado, conserva la pregunta y no inventa una respuesta',async t=>{
+ let llamadas=0;
+ const ui=revisar(t,{consulta:true,pdf:()=>({conectado:true,vinculado:false,texto:''}),
+  modelo:{availability:async()=>{llamadas++;return 'available'},create:async()=>({})}});
+ ui.motor.value='browser';ui.motor.onchange();
+ ui.question.value='Mi pregunta';ui.question.oninput();ui.send.onclick();await turno();
+ assert.equal(llamadas,0);
+ assert.equal(ui.question.value,'Mi pregunta');
+ assert.match(ui.status.textContent,/No encontré un PDF vinculado/);
+});
+
+test('la consulta espera que se carguen los PDF y descarta una pregunta cambiada',async t=>{
+ const espera=Promise.withResolvers(),busquedas=[];
+ const ui=revisar(t,{consulta:true,chat:{fontesProntas:espera.promise},pdf:q=>{busquedas.push(q);return 'Un pasaje.'},
+  modelo:{availability:async()=>'available',create:async()=>({prompt:async()=> 'Respuesta.',destroy(){}})}});
+ ui.motor.value='browser';ui.motor.onchange();
+ ui.question.value='Anterior';ui.question.oninput();ui.send.onclick();
+ ui.question.value='Actual';ui.question.oninput();
+ espera.resolve();await turno();
+ assert.deepEqual(busquedas,[]);
+ ui.send.onclick();await turno();
+ assert.deepEqual(busquedas,['Actual']);
 });
 
 test('el chat directo no activa el micrófono al abrir ni abre ventanas al enviar',async t=>{
@@ -350,4 +397,79 @@ for(const bloqueada of [false,true])test('Enter en modo manual mantiene la pesta
   assert.equal(ui.preview.open,true);
   assert.match(ui.message.seleccion,/Explicame este punto/);
  }else assert.match(ui.copiado,/Explicame este punto/);
+});
+
+test('Hablar con IA desarrolla los turnos completos en distintas ramas aunque esté seleccionada Prevención',async t=>{
+ const mapa=page('Ejemplos'),r=mapa.nodes[0],rama=makeNode(mapa,r,'Prevención'),dx=makeNode(mapa,r,'Diagnóstico','Mi nota');
+ const antes=structuredClone(mapa),consultas=[],guardados=[];
+ const respuestas=['- Diagnóstico > Métodos > Prueba A — detalle A','- Prevención > Grupo B — detalle B',
+  'Estás bien encaminado.\n- Clínica > Signo C — detalle C\n- Prevención > Grupo B — detalle B'];
+ const ui=revisar(t,{consulta:true,chat:{page:mapa,selectedId:rama.id,current:()=>mapa,
+  branch:{title:rama.title,text:'Ejemplos'},apply:copia=>guardados.push(copia),notify(){}},
+  modelo:{availability:async()=>'available',create:async()=>({
+   prompt:async entrada=>{consultas.push(JSON.parse(entrada));return respuestas.shift()},destroy(){}
+  })}});
+ ui.motor.value='browser';ui.motor.onchange();
+ async function enviar(q){ui.question.value=q;ui.question.oninput();ui.send.onclick();await turno()}
+ await enviar('¿Cómo se diagnostica?');
+ await enviar('¿Qué sabemos de prevención?');
+ assert.equal(ui.plan.hidden,false);assert.equal(ui.result.hidden,false);
+ ui.cancel.onclick();
+ assert.equal(ui.plan.hidden,true);assert.equal(ui.result.hidden,false);
+ await enviar('Desarrollá el mapa con todas las ramas y todos los temas que hablamos');
+ assert.match(consultas.at(-1).turnoAnterior,/Prueba A[\s\S]*Grupo B/);
+ assert.equal(ui.plan.hidden,false);assert.equal(ui.result.hidden,false);
+ assert.match(ui.reply.textContent,/Estás bien encaminado/);
+ assert.match(ui.planTitle.textContent,/conversación/);
+ const lista=ui.items.hijos.map(li=>li.textContent).join(' ');
+ assert.doesNotMatch(lista,/encaminado/);
+ assert.match(lista,/Prueba A/);assert.match(lista,/Grupo B/);assert.match(lista,/Signo C/);
+ assert.deepEqual(mapa,antes);assert.equal(guardados.length,0);
+ ui.approve.onclick();ui.approve.onclick();
+ assert.equal(guardados.length,1);
+ const ns=guardados[0].nodes;
+ const nodo=t=>ns.find(n=>n.title===t);
+ assert.equal(nodo('Prueba A').parent,nodo('Métodos').id);
+ assert.equal(nodo('Métodos').parent,dx.id);
+ assert.equal(nodo('Diagnóstico').note,'Mi nota');
+ assert.equal(nodo('Grupo B').parent,rama.id);
+ assert.equal(ns.filter(n=>n.title==='Grupo B').length,1);
+ assert.equal(nodo('Signo C').parent,nodo('Clínica').id);
+ assert.equal(nodo('Clínica').parent,r.id);
+ assert.doesNotMatch(JSON.stringify(ns),/encaminado/);
+});
+
+test('una devolución sola se queda en el chat y la guía puede ordenar respuestas previas sin otra consulta',async t=>{
+ const mapa=page('Ejemplos'),respuestas=['Estás bien encaminado.','**Grupo A**\n- Concepto A\n**Grupo B**\n- Concepto B'];
+ const ui=revisar(t,{consulta:true,chat:{page:mapa},pdf:async q=>q.startsWith('Armá')?'':'Ejemplo',
+  modelo:{availability:async()=>'available',create:async()=>({prompt:async()=>respuestas.shift(),destroy(){}})}});
+ ui.motor.value='browser';ui.motor.onchange();
+ async function enviar(q){ui.question.value=q;ui.question.oninput();ui.send.onclick();await turno()}
+ await enviar('¿Cómo voy?');
+ assert.equal(ui.plan.hidden,true);assert.equal(ui.note.hidden,true);
+ await enviar('¿Qué grupos hay?');
+ assert.equal(ui.plan.hidden,false);
+ await enviar('Armá el mapa con todo lo que hablamos');
+ assert.equal(ui.plan.hidden,false);
+ assert.deepEqual(ui.items.hijos.map(li=>li.textContent),['+ Grupo A','+ Concepto A','+ Grupo B','+ Concepto B']);
+ assert.equal(mapa.nodes.length,1);
+ ui.clearContext.onclick();
+ await enviar('Armá el mapa con todo lo que hablamos');
+ assert.equal(ui.plan.hidden,true);
+});
+
+test('al pegar una respuesta con dos secciones la previa se abre sola y usa el padre común',t=>{
+ const mapa=page('Herpes'),general=makeNode(mapa,mapa.nodes[0],'Herpes general');
+ const prev=makeNode(mapa,general,'Prevención'),dx=makeNode(mapa,general,'Diagnóstico');
+ const ui=revisar(t,{consulta:true,chat:{page:mapa,selectedId:prev.id,branch:{title:prev.title,text:'Prevención'}}});
+ const antes=structuredClone(mapa);
+ ui.answer.value='Estás bien encaminado.\n- Prevención > Grupo uno > Ejemplo A — nota A\n- Diagnóstico > Grupo dos > Ejemplo B — nota B';
+ ui.answer.oninput({inputType:'insertFromPaste'});
+ assert.equal(ui.plan.hidden,false);
+ assert.deepEqual(ui.items.hijos.map(li=>li.textContent),['Herpes general','Prevención','+ Grupo uno','+ Ejemplo A — nota A','Diagnóstico','+ Grupo dos','+ Ejemplo B — nota B']);
+ ui.cancel.onclick();
+ assert.equal(ui.plan.hidden,true);
+ assert.match(ui.answer.value,/Ejemplo A/);
+ assert.equal(dx.parent,general.id);
+ assert.deepEqual(mapa,antes);
 });

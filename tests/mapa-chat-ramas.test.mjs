@@ -138,7 +138,8 @@ test('Las respuestas entran como texto, sin interpretar órdenes ni repetir nomb
  const id=aplicarRamas(p,plan);
  assert.equal(find(p,id).note,respuesta);
  assert.ok(p.nodes.some(n=>n.title==='Fértil'));
- assert.deepEqual(proponerNota(p,huevo.id,'Más información').titles,['Respuesta de la IA 2']);
+ assert.deepEqual(proponerNota(p,huevo.id,'Capa externa: información adicional.').titles,['Capa externa']);
+ assert.ok(proponerNota(p,huevo.id,'Más información').error);
  assert.ok(proponerNota(p,huevo.id,'x'.repeat(16001)).error);
  assert.deepEqual(proponerTitulos(p,huevo.id,['A y B','C']).titles,['A y B','C']);
  for(const titulos of [null,[],[''],['Fertil'],['x'.repeat(121)],['A','a'],[{title:'X'}]]){

@@ -1,5 +1,5 @@
 import {seleccionEnMapa,textoSeleccionado} from './mapa-seleccion.js';
-import {extraerClaves,sugerirClaves,entradaSugerida} from './mapa-claves.js?v=seleccion-1';
+import {extraerClaves,sugerirClaves,entradaSugerida} from './mapa-claves.js?v=orden-4';
 import {find,rootOf} from './mapa-modelo.js';
 import {tecladoRaton} from './mapa-teclado.js';
 

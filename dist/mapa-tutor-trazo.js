@@ -1,7 +1,7 @@
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {indicioRelacion,relacionLocal,comparacionLocal} from './mapa-tutor-relaciones.js?v=pdf-voz-1';
-import {inferirRelacion} from './mapa-tutor-inferencia.js?v=pdf-voz-1';
-import {dibujarRelacion} from './mapa-tutor-trazo-visual.js';
+import {inferirRelacion} from './mapa-tutor-inferencia.js?v=orden-4';
+import {dibujarRelacion} from './mapa-tutor-trazo-visual.js?v=orden-4';
 
 // Un enlace requiere sus dos extremos. Al excluir un padre también se
 // desmarcan los hijos. Una corrección nunca toca las etiquetas guardadas.

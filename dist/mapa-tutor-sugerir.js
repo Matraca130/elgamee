@@ -1,23 +1,24 @@
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
+import {familiaMapa} from './mapa-familias.js?v=orden-4';
+import {esCharla,tituloCalendario,tituloVacunas} from './mapa-estructura-adaptativa.js?v=orden-4';
 import {citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
-import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=centro-1';
+import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=orden-4';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
-import {intencaoTutor} from './mapa-tutor-resposta.js?v=centro-1';
-import {listaDeRespuesta} from './mapa-nodos-respuesta.js?v=rutas-2';
+import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=orden-4';
+import {intencaoTutor} from './mapa-tutor-resposta.js?v=orden-4';
+import {listaDeRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-voz-1';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
-import {repetida} from './mapa-tutor-rotacao.js?v=centro-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=pdf-voz-1';
+import {repetida} from './mapa-tutor-rotacao.js?v=orden-4';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=orden-4';
 import {esContenedorMeses,mesesEn,ubicarMeses,ventanaMeses} from './mapa-vacunas-meses.js?v=rutas-2';
 
-const tituloVacunas=/^(?:vacunas?|vacinas?|vacunacion|vacinacao|inmunoprofilaxis(?: y vacunas)?|imunoprofilaxia|inmunizacion|imunizacao)$/;
-const tituloCalendario=/^calendario(?: nacional)?(?: de (?:vacunacion|vacinacao|vacunas|vacinas))?(?: argentino)?(?: 2026)?$/;
 const recienNacido=/\b(?:rn|recien nacidos?|recem nascidos?|nacimiento|nascimento|neonatal|al nacer|ao nascer)\b/;
 const nombres=new Map(calendario.map(v=>[v.nombre,[v.nombre,...v.alias].map(normalizar)]));
 const nombre=n=>normalizar(n.title);
@@ -35,6 +36,7 @@ const grupos={
 // palabras del alumno. Una corrección o una pista no validan su intento.
 const acierto=/^(?:si|(?:si )?(?:correct[oa](?: asi es)?|exacto|exactamente|muy bien|bien|perfecto|asi es|tal cual|esta bien|es correcto|tu respuesta es correcta|acertaste|excelente))$/;
 const limpio=s=>typeof s==='string'&&!/[<>{}\p{Cc}\p{Cf}]|\b(?:NODOS|REPASO)\s*[:=]/iu.test(s)&&!!normalizar(s);
+const respuestaLimpia=s=>typeof s==='string'&&limpio(s.replace(/\r?\n/gu,' '));
 const clave=s=>claveTitulo(s.replace(/^(?:el|la|los|las)\s+/i,'').replace(/[.!]+$/,''));
 const sinPregunta=s=>s.trim().replace(/\s+¿[^¿?]+\?$/u,'');
 
@@ -42,7 +44,7 @@ const sinPregunta=s=>s.trim().replace(/\s+¿[^¿?]+\?$/u,'');
 // de falta de fuentes con una afirmación negativa de la materia.
 function comentario(texto){
  const s=normalizar(texto);
- return !s||acierto.test(s)||
+ return !s||esCharla(texto)||acierto.test(s)||
   /^(?:no|todavia no|incorrect[oa]|es incorrect[oa]|casi|no exactamente|no es (?:la )?respuesta correcta|falta algo|pero no del todo)$/.test(s)||
   /^(?:eso es|vas bien|vas por buen camino|buen intento|segui asi|bien hecho|muy buena respuesta|respuesta correcta|concepto clave|clave de repaso|excelente trabajo|es un buen comienzo)$/.test(s)||
   /^(?:no (?:tengo|puedo|dispongo|encontre|veo|hay datos|hay informacion)|falta (?:el|la) (?:fuente|apunte|pdf)|te (?:falto|falta)|tu respuesta|pensa|recorda|revisa|intenta|pista|compara|proba|volvamos)\b/.test(s)||
@@ -52,7 +54,7 @@ function respuesta(t){
  if(!t.respondido||t.rotulo!=='ChatGPT'||!t.exibido||t.pendenteIA)return '';
  // Quitar sólo la evaluación separada por puntuación y una eventual
  // pregunta posterior. No cambiar “No se obtiene…” ni la polaridad.
- let nota=sinPregunta(t.exibido)
+ let nota=contenidoEstudio(sinPregunta(t.exibido))
   .replace(/^¡?(?:muy bien|exact[oa]|correct[oa]|incorrect[oa]|perfecto|casi|no exactamente|sí|bien|excelente)[!.,:]+\s*/iu,'')
   .replace(/^No (?:es|son) [^,.]+, (?=(?:es|son) )/iu,'');
  if(t.acao==='resposta'){
@@ -61,7 +63,7 @@ function respuesta(t){
   // Un aviso sobre la fuente o una pista invalida la propuesta entera.
   if(partes&&/^(?:te falto|te falta|buen intento|vas bien|tu respuesta es incompleta)\b/.test(normalizar(partes[1])))nota=partes[2];
  }
- if(!limpio(nota)||/[¿?]/.test(nota)||comentario(nota))return '';
+ if(!respuestaLimpia(nota)||/[¿?]/.test(nota)||comentario(nota))return '';
  return nota;
 }
 
@@ -75,7 +77,7 @@ function concepto(t,actual,nota){
 }
 
 export function contextoRama(t){
- return {eje:t.pedidoFoco?.eje||t.foco?.eje||categoriaTitulo(t.eixo?.[0]),
+ return {tema:t.pedidoFoco?.tema||t.tema,eje:t.pedidoFoco?.eje||t.foco?.eje||categoriaTitulo(t.eixo?.[0]),
   detalle:t.pedidoFoco?.detalle||t.foco?.detalle,pregunta:focoReciente(t)};
 }
 
@@ -142,6 +144,19 @@ export function sugerirMapa(p,t){
    // Un pedido puede cambiar de tema sin cambiar de página. Ofrecer la
    // parte que falta sólo si el destino pertenece a este mapa y es único.
    if(!lectura.mismaPagina)return null;
+   const prefijo=lectura.p.nodes.slice(1).map(n=>n.title);
+   if(!familiaMapa(p)){
+    const propuesta=propuestaRutas(p,raiz,t,nota,{...contextoRama(t),prefijo},[],
+     titulo=>limpio(titulo)&&!comentario(titulo));
+    if(propuesta!==undefined)return propuesta;
+   }
+   if(familiaMapa(p)){
+    const titulo=lectura.p.nodes.slice(1).map(n=>n.title).join(' › ');
+    const plan=planEstructura(p,raiz.id,[{titulo,nota}],{tutor:true,lista:true,rutasTutor:true,contexto:contextoRama(t)});
+    if(!plan.estructura)return null;
+    acoes.push(...accionesDeEstructura(plan.estructura));
+    return sugerir(lectura.no.title,'Revisá el destino y la nota.');
+   }
    let padre=raiz.id;
    for(const n of lectura.p.nodes.slice(1)){
     const existe=p.nodes.find(real=>real===n);
@@ -308,14 +323,25 @@ export function nodosDeRespuesta(p,t,paginas=[]){
  const intento=t.falas?.findLast(f=>f.de==='Vos')?.texto||t.ultimaTentativa||'';
  const acerto=t.acao==='resposta'&&acierto.test(visto);
  const dato=acerto&&limpio(intento)?respuestaConfirmada(intento):respuesta(turno);
- if(!dato||!limpio(texto))return {error:'No encontré una respuesta concreta para guardar. Pedime una explicación en este nodo.'};
+ if(!dato||!respuestaLimpia(texto))return {error:'No encontré una respuesta concreta para guardar. Pedime una explicación en este nodo.'};
  const lectura=lecturaTutor(p,actual,t.pedidoFoco);
+ const familia=familiaMapa(p);
+ if(familia&&!t.vacunas&&(!lectura.virtual&&lectura.no.id===actual.id||lectura.mismaPagina)){
+  const resultado=proponerRamas(p,actual,turno,dato,contextoRama(t),paginas,visto,intento);
+  if(resultado!==undefined)return resultado||{error:'Revisá si el dato ya existe o elegí la rama del agente.'};
+ }
  if(lectura.virtual)return sugerirMapa(p,turno)||sinRama;
- if(lectura.no.id!==actual.id)return sinRama;
+ if(lectura.no.id!==actual.id){
+  if(!t.pedidoFoco||t.vacunas)return sinRama;
+  // La conversación puede cambiar a otra rama de la misma página sin
+  // que el usuario deba seleccionar su encabezado antes de continuar.
+  return nodosDeRespuesta(p,{...turno,no:lectura.no,titulo:lectura.no.title,pedidoFoco:null,
+   foco:{...t.foco,...t.pedidoFoco}},paginas);
+ }
 
  const repetida={error:'Estos conceptos ya están en la rama. Se conservaron tus notas.'};
  if(t.vacunas&&(t.marcasPDF||t.vacunas.visitas))return sugerirMapa(p,turno)||repetida;
- const porRamas=proponerRamas(p,actual,turno,dato,contextoRama(t),paginas,visto,intento);
+ const porRamas=familia&&!t.vacunas?undefined:proponerRamas(p,actual,turno,dato,contextoRama(t),paginas,visto,intento);
  if(porRamas!==undefined)return porRamas||repetida;
  const indice=indiceRamas(p);
  const ficha=t.vacunas?.calendario?.length===1?t.vacunas.calendario[0]:null;
@@ -344,6 +370,7 @@ export function nodosDeRespuesta(p,t,paginas=[]){
  if(!entradas.length)return repetida;
  // Planificar sin la nota compartida. Mencionar todos los elementos de
  // una lista en cada nota no convierte un hermano ya guardado en su padre.
+ if(familia&&!t.vacunas&&entradas.length===1)entradas[0].nota=dato;
  const plan=planEstructura(p,padre.id,entradas,{tutor:true,paginas,contexto});
  if(plan.error)return {error:plan.error};
  const acoes=accionesDeEstructura(plan.estructura);
@@ -362,7 +389,7 @@ export function sugerirEstudio(p,t,paginas=[]){
  if(!t||t.omitida||t.acao==='pista')return null;
  // El calendario conoce las fichas, sus fuentes y las etapas que faltan.
  if(t.vacunas)return sugerirMapa(p,t);
- if(!t.respondido||t.pendenteIA||t.rotulo!=='ChatGPT'||!['resposta','explicar'].includes(t.acao)||!limpio(t.exibido))return null;
+ if(!t.respondido||t.pendenteIA||t.rotulo!=='ChatGPT'||!['resposta','explicar'].includes(t.acao)||!respuestaLimpia(t.exibido))return null;
  const actual=p.nodes.find(n=>n.id===t.no?.id);
  if(!actual||t.pagina&&t.pagina!==p.id||t.titulo&&t.titulo!==actual.title)return null;
  const lectura=lecturaTutor(p,actual,t.pedidoFoco);
@@ -370,6 +397,12 @@ export function sugerirEstudio(p,t,paginas=[]){
  const correcto=t.acao==='resposta'&&acierto.test(visto);
  const nota=correcto?'':respuesta(t);
  if(!correcto&&!nota)return null;
+ if(familiaMapa(p)||!lectura.virtual&&(lectura.no.id!==actual.id||listaDeRespuesta(nota).length>1)){
+  // La misma ruta y las mismas dependencias al sugerir, pedir o volver a
+  // abrir la respuesta. Las preguntas de práctica siguen en el globo.
+  const propuesta=nodosDeRespuesta(p,{...t,pagina:p.id,titulo:actual.title},paginas);
+  return propuesta?.acoes?propuesta:null;
+ }
  if(lectura.virtual)return sugerirMapa(p,t);
  if(lectura.no.id!==actual.id)return null;
 

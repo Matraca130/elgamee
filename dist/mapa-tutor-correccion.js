@@ -16,7 +16,7 @@ export function instruccionesRepaso(acao,modo){
   'Si repaso.practica, evaluá solo preguntaEnElMapa. Atendé la dificultad repaso.punto. Nunca califiques contra repaso.siguiente.',
   tarea,
   'No repitas su frase. Explicá una relación nueva. Verificá enlacesDelMapa.',
-  'Después, opcional NODOS=["Rama › Concepto","Dato"]. Reutilizá rutas y títulos exactos, hasta 5 rutas o 2 títulos de hasta 80 caracteres sin preguntas.',
+  'Después de explicar, proponé NODOS=["Rama › Aspecto › Concepto"]. Separá los datos según organizacion. Reutilizá títulos exactos, hasta 10 rutas o 2 títulos de hasta 80 caracteres sin preguntas.',
   'Última línea EVALUACION={"estado":"duda","falta":"","vinculo":[],"nueva":"","repregunta":""}. Dejá vacíos los campos que no correspondan.',
   'Solo si el alumno relacionó bien dos títulos de repaso.nodos, ponelos exactos en vinculo.',
   'Si repaso.enlazar, usá repaso.hilo y la última respuesta. En nueva preguntá por el nexo con repaso.siguiente sin adelantarlo, solo si aporta. Sin siguiente, explorá un contraste. Evitá repetir el intento, recientes, pistas y soluciones. Entre ¿ y ?, hasta 240 caracteres.'

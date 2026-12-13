@@ -1,11 +1,14 @@
+import {apartadosRespuesta,gruposRespuesta} from './mapa-respuesta-esquema.js?v=previa-1';
+import {familiaMapa,ramasMencionadas,tituloRama,esCabeceraFamilia} from './mapa-familias.js?v=orden-4';
 // Cada respuesta se contrasta con el mapa actual. Una ruta sólo describe
 // nombres relativos: el planificador local elige los padres y valida el lote.
+import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {rutaValida} from './mapa-tutor-resposta.js?v=centro-1';
+import {rutaValida} from './mapa-tutor-resposta.js?v=orden-4';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=rutas-2';
+import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=orden-4';
 
-const frases=s=>s.split(/(?:[.;!]\s+|\s+·\s+)/u).map(v=>v.trim().replace(/[.!]$/u,'')).filter(Boolean);
+const frases=s=>s.split(/(?:[.;!]\s+|\s+·\s+|\n+)/u).map(v=>v.trim().replace(/[.!]$/u,'')).filter(Boolean);
 const clave=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[−–]/gu,'-').replace(/[^\p{L}\p{N}+-]+/gu,' ').trim();
 const menciona=(s,t)=>(' '+clave(s)+' ').includes(' '+clave(t)+' ');
 // Una ruta no aporta hechos por sí sola. La hoja debe poder leerse en la
@@ -28,29 +31,20 @@ export function focoReciente(t){
   t.perguntaVisivel||t.pergunta||'';
 }
 
-// Si falta el formato opcional de la IA, una enumeración explícita aporta
-// su propia estructura. No usar la pregunta ni el texto de un intento fallido.
-function enumeraciones(dato){
- const grupos=frases(dato).map(s=>s.match(/^([^:;]{1,60}?)\s*(?::| (?:incluyen?|contienen?|se dividen? en|inclui|contém|se divide em) )\s*(.+)$/iu));
- if(!grupos.length||grupos.some(g=>!g))return [];
- const rutas=[];
- for(const [,grupo,contenido] of grupos){
-  if(/^(?:respuesta|resposta|clave|ejemplo|exemplo|solucion|recorda|correcto|nota|dato|importante|no)\b/.test(normalizar(grupo)))return [];
-  const partes=contenido.split(/,\s+(?!\d)|\s+(?:y|e)\s+/iu);
-  if(partes.some(t=>t.split(/\s+/).length>7||/\b(?:pero|porque|aunque|sin embargo|no|excepto|ni|nao)\b/u.test(normalizar(t))))return [];
-  for(const titulo of partes)rutas.push(grupo+' › '+titulo);
- }
- return rutas.length<=5&&rutas.every(rutaValida)?rutas:[];
-}
-
 // Una respuesta anterior al formato de rutas puede traer sólo palabras
 // clave. Resolver cada una en su propia oración evita mezclar comparaciones.
-function distribuir(indice,actual,fragmentos,titulos){
+function distribuir(indice,actual,fragmentos,titulos,familia){
  if(fragmentos.length<2||!Array.isArray(titulos)||titulos.length<2)return [];
  const rutas=[],padres=new Set();
  for(const hoja of titulos){
   const textos=fragmentos.filter(s=>menciona(s,hoja));
   if(textos.length!==1)return [];
+  const ids=familia&&ramasMencionadas(familia,textos[0]);
+  if(ids?.length===1){
+   const ruta=tituloRama(familia,ids[0])+' › '+hoja;
+   if(!rutaValida(ruta))return [];
+   rutas.push(ruta);padres.add(ids[0]);continue;
+  }
   const {padre}=indice.destino(actual,{titulo:hoja,pregunta:textos[0]});
   if(!padre||padre===actual)return [];
   const camino=indice.camino(padre);
@@ -62,27 +56,61 @@ function distribuir(indice,actual,fragmentos,titulos){
 }
 
 export function propuestaRutas(p,actual,t,dato,contexto,paginas,aceptable){
- const sugeridas=Array.isArray(t.rutas)?t.rutas.filter(rutaValida).slice(0,5):[];
  if(!dato)return;
+ const sugeridas=Array.isArray(t.rutas)?t.rutas.filter(rutaValida).slice(0,10):[];
  const fragmentos=frases(dato),entradas=[];
- let rutas=sugeridas.length?sugeridas:enumeraciones(dato);
- if(!rutas.length&&(fragmentos.length<2||!t.sugestoes?.length))return;
- const indice=indiceRamas(p);
- if(!rutas.length)rutas=distribuir(indice,actual,fragmentos,t.sugestoes);
- if(!rutas.length)return;
+ const indice=indiceRamas(p),familia=familiaMapa(p);
  const foco=indice.destino(actual,{pregunta:contexto.pregunta,detalle:contexto.detalle});
+ const reconocida=s=>!!(familia&&esCabeceraFamilia(familia,s)||indice.exacto(actual,s));
+ const lista=apartadosRespuesta(dato);
+ const leidas=lista.length?lista:gruposRespuesta(dato,reconocida);
+ // Las viñetas conservan su sección aunque el modelo haya devuelto una
+ // lista parcial de palabras. Una ruta más precisa puede completar el padre.
+ const porRuta=new Map(leidas.map(e=>[e.titulo,e]));
+ const estructuradas=leidas.filter(e=>rutaValida(e.titulo));
+ let rutas=sugeridas;
+ if(!rutas.length||estructuradas.length>rutas.length&&lista.length)
+  rutas=estructuradas.map(e=>e.titulo);
+ if(!rutas.length)rutas=distribuir(indice,actual,fragmentos,t.sugestoes,familia);
+ if(!rutas.length&&lista.length){
+  if(foco.error)return null;
+  for(const e of lista)if(aceptable(e.titulo)&&respaldada(dato,e.titulo))entradas.push(e);
+ }
+ if(!rutas.length&&!entradas.length)return;
  for(const titulo of rutas){
   const partes=titulo.split('›').map(s=>s.trim()),hoja=partes.at(-1);
   if(!partes.every(aceptable)||new Set(partes.map(clave)).size<partes.length||!respaldada(dato,hoja))continue;
   // En un lote, una nota sólo acompaña al dato que le corresponde.
   const propias=fragmentos.filter(s=>respaldada(s,hoja));
-  const nota=rutas.length===1?dato:propias.length===1&&
+  if(familia&&propias.length===1){
+   // Un padre propuesto no puede contradecir la frase que avala la hoja.
+   const ids=ramasMencionadas(familia,propias[0]);
+   const sugeridos=ramasMencionadas(familia,titulo);
+   if(ids.length===1&&sugeridos.length===1&&ids[0]!==sugeridos[0])continue;
+  }
+  const fila=porRuta.get(titulo);
+  const nota=fila?fila.nota:rutas.length===1?dato:propias.length===1&&
    !rutas.some(r=>r!==titulo&&!r.startsWith(partes[0]+' ›')&&menciona(propias[0],r.split('›').at(-1)))?propias[0]:'';
-  entradas.push({titulo,nota:normalizar(nota)===normalizar(hoja)?'':nota});
+  entradas.push({titulo,nota:clave(nota)===clave(hoja)?'':nota});
  }
- if(!entradas.length)return;
- const plan=planEstructura(p,actual.id,entradas,{paginas,tutor:true,lista:true,rutasTutor:true,
-  contexto:{padre:foco.padre?.id}});
+ if(!entradas.length)return familia?null:undefined;
+ if(contexto.prefijo?.length){
+  // Si todavía falta la rama pedida, conservar también sus conceptos.
+  // Quitar el prefijo repetido cuando el modelo haya dado la ruta entera.
+  for(const e of entradas){
+   const partes=e.titulo.split('›').map(v=>v.trim());
+   if(clave(partes[0])===clave(actual.title))partes.shift();
+   for(const nombre of contexto.prefijo){
+    if(!partes.length)break;
+    const seccion=categoriaTitulo(partes[0]);
+    if(clave(nombre)===clave(partes[0])||seccion&&seccion===categoriaTitulo(nombre))partes.shift();
+    else if(seccion&&categoriaTitulo(nombre))return null;
+   }
+   e.titulo=[...contexto.prefijo,...partes].join(' › ');
+  }
+ }
+ const plan=planEstructura(p,actual.id,entradas,{paginas,tutor:true,lista:true,rutasTutor:!!(rutas.length||contexto.prefijo),
+  contexto:{...contexto,padre:contexto.prefijo?undefined:foco.padre?.id}});
  if(!plan?.estructura)return null;
  const acoes=accionesDeEstructura(plan.estructura);
  if(!acoes.length||acoes.length>30)return null;

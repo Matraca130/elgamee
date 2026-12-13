@@ -302,3 +302,27 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
  background:#ff8d8220;color:#ffc0b6;font-size:14px;font-weight:600
 }
 #tutor-mapa.tu-sinal .tu-error-memoria{display:none}
+
+#tutor-mapa .tu-cambio{
+ font-size:14px;line-height:1.4;color:#e5efff;padding:3px 7px;overflow-wrap:anywhere
+}
+#tutor-mapa .tu-cambio+.tu-cambio{border-top:1px solid #91d6db29}
+
+/* Una sola entrada junto al título cuando falta organizar un conjunto. */
+main #pages #map-esquema{flex:none;min-height:34px;gap:6px;padding:5px 11px;border-radius:12px;
+ background:#153334f5;border:1px solid #397471;color:#9bf2df;font-size:.85rem;font-weight:600}
+#map-esquema svg{height:17px;width:17px}
+main #pages #map-esquema:is(:hover,:focus-visible){border-color:#8ef0df;background:#1c4747}
+#map-esquema[hidden],#inicio-esquema[hidden],#inicio-esquema ul[hidden]{display:none!important}
+@container (max-width:740px){
+ main #pages #map-esquema{width:36px;padding:6px}
+ #map-esquema span{display:none}
+}
+#box #inicio-esquema{margin:12px 0 6px;padding:12px 14px;border-radius:13px;background:#10272e;border:1px solid #325657}
+#box #inicio-esquema label{display:flex;align-items:center;gap:9px;margin:0;color:#a9f7e6;cursor:pointer}
+#box #inicio-esquema input{width:16px;height:16px;flex:none;padding:0;margin:0;accent-color:#87e4cf}
+#box #inicio-esquema ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0}
+#box #inicio-esquema li{border-radius:8px;font-size:.82rem;line-height:1.35;color:#e0f4f6;padding:4px 8px;background:#214047;overflow-wrap:anywhere}
+#box .revision-esquema ol{padding:0 8px 0 24px;max-height:44dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#box .revision-esquema li{font-size:.88rem;padding:6px 0;overflow-wrap:anywhere;border-bottom:1px solid #313852}
+#box .revision-esquema li::marker{color:#91ecdb}

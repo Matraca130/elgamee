@@ -1,6 +1,7 @@
 import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=dictado-1';
 
-import {aplicarEstructura,pideEstructura,planEstructura} from './mapa-estructura.js';
+import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=orden-4';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {pedidoCiclo} from './mapa-estructura-ciclo.js';
 
@@ -27,7 +28,7 @@ function crear(p,id,nombres,note='',notas=[],opciones={}){
  for(let n=padre;n?.parent;n=find(p,n.parent)){
   if(++nivel>=150)return {error:'Elegí un tema menos profundo del mapa.'};
  }
- if(!Array.isArray(nombres)||!nombres.length||nombres.some(s=>typeof s!=='string'||!s.trim()||limpio(s).length>120)){
+ if(!Array.isArray(nombres)||!nombres.length||nombres.some(s=>typeof s!=='string'||!s.trim()||limpio(s).length>(opciones.rutasTutor?260:120))){
   return {error:'Cada rama necesita un nombre de hasta 120 caracteres.'};
  }
  const titles=nombres.map(limpio);
@@ -65,13 +66,11 @@ export function proponerCiclo(p,id,ciclo,opciones={}){
  return plan.error?plan:propuesta(p,plan);
 }
 export function proponerNota(p,selectedId,texto,opciones={}){
- const note=typeof texto==='string'?texto.trim():'';
+ const note=contenidoEstudio(texto);
  if(!note||note.length>16000)return {error:'Elegí una respuesta de hasta 16.000 caracteres.'};
  const padre=seleccionar(p,selectedId);
- const usados=new Set(p.nodes.filter(n=>n.parent===padre?.id).map(n=>clave(n.title)));
- const base='Respuesta de la IA';
- let nombre=base;
- for(let i=2;usados.has(clave(nombre));i++)nombre=base+' '+i;
+ const nombre=tituloDeRespuesta(note,opciones.pregunta,padre?.title);
+ if(!nombre)return {error:'No pude identificar un concepto breve. Elegí una rama y precisá el tema de la respuesta.'};
  return crear(p,selectedId,[nombre],note,[],opciones);
 }
 
@@ -185,6 +184,7 @@ export function proponerRamas(p,selectedId,texto,opciones={}){
   return actual?borrar(p,[actual]):{error:'Seleccioná la rama que querés borrar.'};
  }
  const destinoNombrado=nombre=>{
+  if(!eliminar&&/^(?:(?:la|a|el|o) )?(?:raiz|centro|nucleo)(?: (?:del|do) mapa)?$/.test(clave(nombre)))return rootOf(p);
   const nodo=buscar(p,nombre);
   const categoria=!eliminar&&categoriaTitulo(nombre);
   return nodo.error&&categoria?{categoria}:nodo;
@@ -255,7 +255,7 @@ export function proponerRamas(p,selectedId,texto,opciones={}){
  if(nombres.some(s=>!s))return {error:ejemplo};
  if(!eliminar){
   const id=padre?.categoria?rootOf(p).id:padre?.id??selectedId;
-  return crear(p,id,nombres,'',[],{...opciones,pregunta:'',literal:opciones.literal||literal||Boolean(padre?.id),destino:padre?.categoria});
+  return crear(p,id,nombres,'',[],{...opciones,pregunta:'',literal:opciones.literal||literal||Boolean(padre?.id),destino:padre?.categoria,desde:actual?.id});
  }
  const ramas=nombres.map(nombre=>buscar(p,nombre,padre));
  return ramas.find(n=>n.error)??borrar(p,ramas);

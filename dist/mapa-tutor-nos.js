@@ -1,10 +1,13 @@
+import {familiaMapa} from './mapa-familias.js?v=orden-4';
+import {cabeceraFamilia,ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4';
+import {indiceRamas} from './mapa-estructura-destino.js';
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
-import {preguntaEnFoco} from './mapa-tutor-foco.js?v=pdf-voz-1';
+import {preguntaEnFoco} from './mapa-tutor-foco.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=pdf-voz-1';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=orden-4';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';
@@ -64,7 +67,19 @@ export function previstoComoResposta(t,n,forcado=false){
 }
 // Sem seleção, leve a primeira pergunta ao ramo correspondente, se já existe.
 export function ramoDaPergunta(p,t,visivel){
- if(!t.eixo||!t.q)return p.nodes[0];
+ if(!t.q)return p.nodes[0];
+ const familia=familiaMapa(p);
+ if(familia){
+  const rama=ramaDePregunta(familia,t.q);
+  if(!rama)return p.nodes[0];
+  const indice=indiceRamas(p);
+  const base=cabeceraFamilia(p,familia,rama,indice);
+  if(!base||base.error||!visivel(base.id))return p.nodes[0];
+  const categoria=t.eixo&&(categoriaTitulo(t.eixo[0])||normalizar(t.eixo[0]));
+  const eje=categoria&&indice.cabecera(base,categoria);
+  return eje&&!eje.error&&!base.collapsed&&!eje.collapsed&&visivel(eje.id)?eje:base;
+ }
+ if(!t.eixo)return p.nodes[0];
  const categoria=categoriaTitulo(t.eixo[0])||normalizar(t.eixo[0]);
  const alvos=p.nodes.filter(n=>n.parent&&!n.collapsed&&
   (n.ejeEstudio||categoriaTitulo(n.title))===categoria&&visivel(n.id));
