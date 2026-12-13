@@ -39,7 +39,7 @@ test('prioriza Olvidos e estrelas mesmo recolhidos, com visibilidade apenas no d
  const pontos=pontuar(p,op);
  assert.deepEqual(pontos.map(x=>x.id),[esquecido.id,favorito.id,visivel.id,pai.id,memoria.id]);
  assert.match(pontos[0].motivo,/Olvidos/);
- assert.match(pontos[1].motivo,/essencial/);
+ assert.match(pontos[1].motivo,/esencial/);
  assert.equal(pontos[2].peso,pontos.at(-1).peso);
  assert.deepEqual(pontuar(p,{...op,modo:'todos'}).map(x=>x.id),p.nodes.map(n=>n.id));
  assert.deepEqual(p,antes);
@@ -55,7 +55,7 @@ test('lacunas distingue o ramo vazio de uma explicação, uma nota e um ramo con
  assert.equal(pontuar(p)[0].id,anotado.id);
  const ordem=pontuar(p,{modo:'lacunas'});
  assert.deepEqual(ordem.map(x=>x.id),[vazio.id,anotado.id,explicado.id,pronto.id]);
- assert.match(ordem[0].motivo,/sem detalhes/);
+ assert.match(ordem[0].motivo,/sin detalles/);
 });
 
 test('o parcial real acompanha o subtópico e respeita as perguntas usadas sem alterar a sessão',()=>{
@@ -99,7 +99,7 @@ test('uma revisão de prova usa as marcas pertinentes e evita duplicatas, afins 
  const lista=pontuar(p,{banco:base,modo:'parciais',marca});
  assert.equal(lista[0].id,a.id);
  assert.equal(lista[0].questao,rever);
- assert.match(lista[0].motivo,/rever/);
+ assert.match(lista[0].motivo,/repasar/);
  assert.deepEqual(lista.filter(x=>x.questao).map(x=>x.questao.id),[rever.id,q.id]);
  assert.deepEqual(consultas,[q.id,rever.id]);
  assert.deepEqual(base,antes);

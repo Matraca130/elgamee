@@ -14,49 +14,58 @@ import {querExplicacao} from './mapa-tutor-resposta.js';
 import {comPrazo} from './mapa-revisao-estado.js';
 import {tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
 
+function errorDelTutor(e){
+ if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
+ if(e.name==='TimeoutError')return 'ChatGPT tardó demasiado. Volvé a intentarlo.';
+ if(e instanceof TypeError)return 'No pude conectar con Atlas. Verificá que esté abierto en tu computadora.';
+ if(e instanceof SyntaxError)return 'La respuesta llegó incompleta. Volvé a intentarlo.';
+ if(e instanceof DOMException)return 'No pude establecer la conexión. Volvé a intentarlo.';
+ return e.message||'Volvé a conectarte a ChatGPT.';
+}
+
 export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,abrirPDF,abrirBanco,configurar,confirmar,planejar,fixar,editar,escrever,permitido,notify}){
  const $=s=>document.querySelector(s),botao=$('#tutor-toggle'),editor=$('#map-title-editor');
  const caixa=document.createElement('aside');
- caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nó temporário do tutor');
- caixa.lang='pt-BR';
+ caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nodo temporal del tutor');
+ caixa.lang='es-AR';
  caixa.innerHTML=`
   <div class="tu-status"><span role="status"></span><button class="tu-ia"></button></div>
   <div class="tu-roteiro" hidden>
-   <button class="tu-anterior" aria-label="Ponto anterior">‹</button>
-   <span></span><button class="tu-seguinte" aria-label="Próximo ponto">›</button>
+   <button class="tu-anterior" aria-label="Punto anterior">‹</button>
+   <span></span><button class="tu-seguinte" aria-label="Punto siguiente">›</button>
   </div>
   <div class="tu-linha">
    <button class="tu-resumo" aria-expanded="false" aria-controls="tu-opcoes">${icon('spark')}<span aria-live="polite" dir="auto"></span></button>
-   <button class="tu-mini" aria-label="Recolher pergunta" title="Recolher pergunta">${icon('close')}</button>
+   <button class="tu-mini" aria-label="Ocultar pregunta" title="Ocultar pregunta">${icon('close')}</button>
   </div>
   <div id="tu-acoes">
-   <button class="tu-responder" title="Escrever sem criar um nó">Responder</button>
-   <button class="tu-explicar" title="Pedir ao ChatGPT uma explicação direta">Não lembro</button>
-   <button class="tu-mais" aria-label="Mais opções do tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Editar mapa, pedir pista ou ver fontes">${icon('more')}</button>
+   <button class="tu-responder" title="Escribir sin crear un nodo">Responder</button>
+   <button class="tu-explicar" title="Pedirle una explicación directa a ChatGPT">No me acuerdo</button>
+   <button class="tu-mais" aria-label="Más opciones del tutor" aria-expanded="false" aria-controls="tu-opcoes" title="Editar mapa, pedir pistas o ver fuentes">${icon('more')}</button>
   </div>
   <form class="tu-tentativa" hidden>
-   <input aria-label="Responder sem criar nó" autocomplete="off" maxlength="650" placeholder="Resposta, dúvida ou edição…" required>
-   <button type="submit" aria-label="Enviar ao ChatGPT">↑</button>
+   <input aria-label="Responder sin crear un nodo" autocomplete="off" maxlength="650" placeholder="Respuesta, duda o edición…" required>
+   <button type="submit" aria-label="Enviar a ChatGPT">↑</button>
   </form>
   <div id="tu-opcoes" hidden>
    <button class="tu-editar" aria-haspopup="dialog">${icon('edit')} Editar mapa</button>
    <div class="tu-atalhos tu-alternativas">
-    <button class="tu-novo" aria-label="Responder com um novo nó" title="Escrever uma resposta no ramo · Enter salva o nó">${icon('plus')}Nó</button>
-    <button class="tu-apontar" title="Responder apontando para um nó existente" aria-pressed="false">Apontar</button>
+    <button class="tu-novo" aria-label="Responder con un nodo nuevo" title="Escribí en la rama y presioná Enter para guardar el nodo">${icon('plus')}Nodo</button>
+    <button class="tu-apontar" title="Elegí un nodo del mapa como respuesta" aria-pressed="false">Señalar</button>
     <button class="tu-pista">Pista</button>
    </div>
    <div class="tu-atalhos">
-    <button class="tu-outra">${icon('cycle')}Outra</button>
-    <button class="tu-fixar" aria-haspopup="dialog">${icon('plus')}Fixar no mapa</button>
+    <button class="tu-outra">${icon('cycle')}Otra</button>
+    <button class="tu-fixar" aria-haspopup="dialog">${icon('plus')}Fijar en el mapa</button>
    </div>
-   <button class="tu-voltar" hidden>Rever pergunta</button>
-   <button class="tu-inteira">Ler por inteiro</button>
+   <button class="tu-voltar" hidden>Volver a la pregunta</button>
+   <button class="tu-inteira">Leer todo</button>
    <button class="tu-origem" aria-haspopup="dialog"></button>
    <button class="tu-pdf">${icon('book')}<span></span></button>
-   <button class="tu-tema" aria-label="Escolher assunto do tutor" title="Escolher assunto"></button>
+   <button class="tu-tema" aria-label="Elegir el tema del tutor" title="Elegir tema"></button>
 
   </div>
-  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><a target="_blank" rel="noopener noreferrer">Abrir página no PDF</a></div>`;
+  <div class="tu-fonte" hidden><strong></strong><p dir="auto"></p><a target="_blank" rel="noopener noreferrer">Abrir página del PDF</a></div>`;
  const obter=s=>caixa.querySelector(s),el=k=>obter('.tu-'+k);
  const painel=obter('#tu-acoes'),opcoes=obter('#tu-opcoes'),fonte=el('fonte'),texto=el('resumo').querySelector('span');
  const fio=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -94,18 +103,18 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  function mostrarMotor(msg){
   const local=turno?.q?'Banco':turno?.fonte?'PDF':'Local';
   const label=msg||problema||(pedido?'ChatGPT pensando…':sessao&&!plano?'Conectando…':
-   plano?(turno?.rotulo==='ChatGPT'?'ChatGPT respondeu':'ChatGPT conectado'):'ChatGPT desconectado');
+   plano?(turno?.rotulo==='ChatGPT'?'ChatGPT respondió':'ChatGPT conectado'):'ChatGPT desconectado');
   edicao?.conexao(msg||problema);
   const status=el('status').querySelector('span');
-  status.textContent=turno?.rotulo==='Pergunta'&&!pedido&&!plano&&!sessao&&!problema&&!msg?local+' · sem IA':label;
+  status.textContent=turno?.rotulo==='Pregunta'&&!pedido&&!plano&&!sessao&&!problema&&!msg?local+' · sin IA':label;
   status.title=modelo?label+' · '+modelo:label;
   caixa.classList.toggle('tu-pensando',!!pedido);
   caixa.classList.toggle('tu-online',!!plano);
-  botao.title=ativo?'Desligar tutor · '+status.title:'Ativar o Tutor com ChatGPT';
+  botao.title=ativo?'Desactivar el tutor · '+status.title:'Activar el tutor con ChatGPT';
   const conectar=conPlan||podePC?'Conectar':'Abrir Atlas';
   el('ia').hidden=!!plano&&!problema;
-  el('ia').textContent=sessao?(plano?'Tentar':'Cancelar'):conectar;
-  $('#tu-conexao').textContent=plano?'Desconectar ChatGPT':sessao?'Cancelar conexão':conectar+' · ChatGPT';
+  el('ia').textContent=sessao?(plano?'Reintentar':'Cancelar'):conectar;
+  $('#tu-conexao').textContent=plano?'Desconectar ChatGPT':sessao?'Cancelar conexión':conectar+' · ChatGPT';
   $('#tu-conexao').title=status.title;
  }
  function pararPedido(){
@@ -124,7 +133,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   esperaNo=null;aguardaSelecao=null;apontando=false;forcado=false;aberto=false;
   board.classList.remove('tu-apontando');
   el('apontar').setAttribute('aria-pressed','false');
-  el('apontar').textContent='Apontar';
+  el('apontar').textContent='Señalar';
   el('resumo').setAttribute('aria-expanded','false');
   el('mais').setAttribute('aria-expanded','false');
   painel.hidden=false;opcoes.hidden=fonte.hidden=el('tentativa').hidden=el('roteiro').hidden=true;
@@ -149,23 +158,23 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   roteiro=[];indice=-1;ajustes.hidden=!on;exibirMenu(false);
   observador?.disconnect();
   botao.setAttribute('aria-pressed',String(on));
-  if(!on){autorizado=false;notify('Tutor desligado.');return}
+  if(!on){autorizado=false;notify('Tutor desactivado.');return}
   observador??=new MutationObserver(atualizarFontes);
   observador.observe($('#source-choice'),{childList:true});
   // Um link externo jamais autoriza consultas automáticas.
   if(gesto&&(conPlan||podePC&&(hayDirecto()||modeloPC())))conectar();
   atualizar();
  }
- function escreverBalao(t,s,rotulo='Pergunta'){
+ function escreverBalao(t,s,rotulo='Pregunta'){
   if(!valido(t))return;
   t.exibido=s;t.rotulo=rotulo;texto.scrollTop=0;
-  if(rotulo==='Pergunta')t.perguntaVisivel=s;
+  if(rotulo==='Pregunta')t.perguntaVisivel=s;
   if(!apontando)texto.textContent=rotulo==='ChatGPT'?s:resumoNo(s);
-  el('resumo').title=rotulo+' · '+t.titulo+' · Mais opções';
+  el('resumo').title=rotulo+' · '+t.titulo+' · Más opciones';
   el('voltar').hidden=!t.perguntaVisivel||s===t.perguntaVisivel;
   el('inteira').hidden=texto.textContent===s&&t.pergunta===s;
-  el('inteira').textContent=texto.textContent!==s?'Ler por inteiro':t.lacuna?'Ver lacuna no trecho':'Ver enunciado';
-  caixa.classList.toggle('tu-retorno',rotulo!=='Pergunta');
+  el('inteira').textContent=texto.textContent!==s?'Leer todo':t.lacuna?'Ver el fragmento para completar':'Ver consigna';
+  caixa.classList.toggle('tu-retorno',rotulo!=='Pregunta');
   posicionar();
  }
  // A pergunta e as duas respostas ficam estáveis sob o ponteiro. Só um
@@ -187,8 +196,8 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   board.classList.toggle('tu-apontando',sim);
   caixa.classList.toggle('tu-escolha',sim);
   el('apontar').setAttribute('aria-pressed',String(sim));
-  el('apontar').textContent=sim?'Cancelar':'Apontar';
-  texto.textContent=sim?'Qual nó responde? Toque nele.':turno.rotulo==='ChatGPT'?turno.exibido:resumoNo(turno.exibido);
+  el('apontar').textContent=sim?'Cancelar':'Señalar';
+  texto.textContent=sim?'¿Qué nodo responde la pregunta? Tocá ese nodo.':turno.rotulo==='ChatGPT'?turno.exibido:resumoNo(turno.exibido);
   if(sim){pararPedido();mostrarMotor()}
   mostrarPainel();
  }
@@ -248,7 +257,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    const pos=posicaoTutor(alvo,sinal?32:base,sinal?32:altura,limites,outros,aberto||forcado||apontando);
    const mini=!!(sinal||pos.compacto);
    caixa.classList.toggle('tu-sinal',mini);
-   if(mini)el('resumo').setAttribute('aria-label','Ver pergunta sobre '+turno.titulo);
+   if(mini)el('resumo').setAttribute('aria-label','Ver pregunta sobre '+turno.titulo);
    else el('resumo').removeAttribute('aria-label');
    caixa.style.maxHeight=(pos.altura||fim-topo)+'px';
    caixa.style.maxWidth=base+'px';
@@ -259,7 +268,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  }
  function apontou(n){
   if(!ativo||!apontando||!valido(turno))return false;
-  if(n?.id===turno.no.id){texto.textContent='Escolha outro nó para responder.';return true}
+  if(n?.id===turno.no.id){texto.textContent='Elegí otro nodo para responder.';return true}
   apontar(false);
   if(n)responderNo(n);
   return true;
@@ -284,7 +293,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!valido(t))return;
   const tentativa=[n.title,n.note].filter(Boolean).join(' — ').slice(0,650);
   const dados={...t,anterior:{tema:t.tema,no:t.titulo,pergunta:(t.perguntaVisivel||t.pergunta).slice(0,300)},
-   ancora:null,no:n,titulo:n.title,respondido:true,falas:[...t.falas.slice(-5),{de:'Você',texto:tentativa}]};
+   ancora:null,no:n,titulo:n.title,respondido:true,falas:[...t.falas.slice(-5),{de:'Vos',texto:tentativa}]};
   limpar();turno=dados;recolhido=false;forcado=true;
   caixa.hidden=false;caixa.style.visibility='hidden';
   if(geral.checked){
@@ -301,7 +310,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   if(!valor)return;
   campo.value='';forcado=true;recolhido=false;mostrarPainel();
   if(!explicar&&querEditarMapa(valor)){abrirEdicao(valor);return}
-  t.falas.push({de:'Você',texto:valor});t.respondido=true;
+  t.falas.push({de:'Vos',texto:valor});t.respondido=true;
   perguntar(explicar||querExplicacao(valor)?'explicar':'resposta',true);
  }
  function carregarFonte(t){
@@ -369,19 +378,19 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
     t.pergunta=t.lacuna?.texto||perguntaLivre(t.no,t.vez);
     escreverBalao(t,perguntaDoNo(t));
    }
-   legenda.textContent=hit?'PDF · p. '+hit.pagina:conectado()?'Sem trecho':'Conectar PDF';
-   b.title=hit?hit.titulo+' · p. '+hit.pagina:conectado()?'Nenhum trecho do assunto. Ver fontes':'Conectar seus PDFs';
+   legenda.textContent=hit?'PDF · p. '+hit.pagina:conectado()?'Sin fragmento':'Conectar PDF';
+   b.title=hit?hit.titulo+' · p. '+hit.pagina:conectado()?'No encontré un fragmento sobre este tema. Ver fuentes':'Conectar tus PDF';
    posicionar();return true;
-  }catch{if(!controle.signal.aborted)legenda.textContent='Ver PDFs'}
+  }catch{if(!controle.signal.aborted)legenda.textContent='Ver PDF'}
   finally{if(!controle.signal.aborted)b.disabled=false}
  }
  function referencias(t){
   const {tema,total,q,falhou}=t;
-  el('tema').textContent=(tema?nombreTema(tema):'Tema livre')+(total?' · '+total:'');
-  el('tema').title='Trocar assunto · '+el('tema').textContent;
-  el('origem').textContent=q?origemTutor(q):falhou?'Tentar abrir o banco':'';
+  el('tema').textContent=(tema?nombreTema(tema):'Tema libre')+(total?' · '+total:'');
+  el('tema').title='Cambiar de tema · '+el('tema').textContent;
+  el('origem').textContent=q?origemTutor(q):falhou?'Reintentar abrir el banco':'';
   el('origem').hidden=!q&&!falhou;
-  el('origem').title=q?'Abrir a questão completa no banco':'Tentar novamente';
+  el('origem').title=q?'Abrir la pregunta completa en el banco':'Volver a intentar';
   el('pista').textContent='Pista';el('fixar').disabled=false;
  }
  function navegar(delta){
@@ -398,7 +407,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const ancora=caminho.slice().reverse().find(n=>vista().graph.map.get(n.id)?.el?.isConnected);
   t.ancora=ancora?.id;
   const prefixo=t.ancora!==t.no.id?t.titulo+' · ':'';
-  const msg=item?(indice+1)+'/'+roteiro.length+' · '+item.motivo:'Mapa · '+roteiro.length+' pontos';
+  const msg=item?(indice+1)+'/'+roteiro.length+' · '+item.motivo:'Mapa · '+roteiro.length+(roteiro.length===1?' punto':' puntos');
   linha.querySelector('span').textContent=prefixo+msg;
   linha.title=caminho.map(n=>n.title).join(' › ')+' · '+msg;
   el('anterior').disabled=el('seguinte').disabled=roteiro.length<=1&&!!item;
@@ -445,14 +454,14 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   pararPedido();t.pendenteIA=acao;
   if(!plano){
    if(acao!=='inicio'){
-    escreverBalao(t,'Conecte o ChatGPT para responder a esta dúvida.','Conexão');
+    escreverBalao(t,'Conectá ChatGPT para que pueda responderte.','Conexión');
     if(gesto&&!sessao&&(conPlan||podePC))conectar();
    }
    if(gesto&&acao==='inicio'&&!sessao&&(conPlan||podePC))conectar();
    if(!sessao)mostrarMotor();return;
   }
   if(viaDireta&&!hayDirecto()){
-   desconectar();problema='Conexão vencida';mostrarMotor();return;
+   desconectar();problema='Conexión vencida';mostrarMotor();return;
   }
   const job=pedido=new AbortController(),consultar=plano;
   const atual=()=>valido(t)&&!job.signal.aborted&&pedido===job;
@@ -460,23 +469,23 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   try{
    const dados=consultaTutor(page(),t.no,t,acao);
    let iniciou=false;
-   const resposta=await comPrazo(job.signal,(signal,renovar)=>consultar({...dados,acao,signal,parcial:parcial=>{
+   const resposta=await comPrazo(job.signal,(signal,renovar)=>consultar({...dados,acao,tutor:true,signal,parcial:parcial=>{
     if(!atual()||!parcial.trim())return;
     renovar();
-    if(!iniciou){iniciou=true;mostrarMotor('ChatGPT escrevendo…')}
+    if(!iniciou){iniciou=true;mostrarMotor('ChatGPT escribiendo…')}
     texto.textContent=parcial.trim().slice(0,1200);
    }}),80000);
    if(!atual())return;
    const curto=resposta.trim().slice(0,1200);
-   if(!curto)throw Error('ChatGPT não enviou texto.');
+   if(!curto)throw Error('ChatGPT no envió una respuesta.');
    if(acao==='inicio')t.perguntaVisivel=curto;
    t.pendenteIA=null;
    fala(t,'ChatGPT',curto);
   }catch(e){
    if(!atual())return;
    if(e.conectar||e.status===401||e.status===403||viaDireta&&!hayDirecto())desconectar();
-   problema=e.limit||e.status===429?'Limite do plano atingido':e.name==='TimeoutError'?'ChatGPT demorou demais':'ChatGPT sem resposta';
-   escreverBalao(t,e.message||'Tente conectar novamente.','Conexão');
+   problema=e.limit||e.status===429?'Alcanzaste el límite del plan':e.name==='TimeoutError'?'ChatGPT tardó demasiado':'ChatGPT no respondió';
+   escreverBalao(t,errorDelTutor(e),'Conexión');
   }finally{if(pedido===job){pedido=null;mostrarMotor()}else if(valido(t)&&!pedido)mostrarMotor()}
  }
  async function conectar(){
@@ -487,7 +496,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   }
   const direto=podePC&&hayDirecto(),vinculado=podePC&&!direto&&modeloPC();
   if((conPlan||direto||vinculado)&&!autorizado){
-   autorizado=confirm('Ativar o tutor com seu plano do ChatGPT nesta aba? Ao editar, selecionar ou parar 1 s sobre um nó, o Atlas envia o ramo, a conversa, a questão e um trecho do PDF relacionado à OpenAI. O modo mapa inteiro inclui um resumo dos títulos. Ao pedir uma edição à IA, você envia também a estrutura da página. Toda mudança exige sua confirmação. As consultas usam os limites do plano até você desligar o tutor.');
+   autorizado=confirm('¿Activás el tutor con tu plan de ChatGPT en esta pestaña? Cuando editás o seleccionás un nodo o dejás el puntero sobre él durante un segundo, Atlas envía a OpenAI la rama, la conversación, la pregunta y un fragmento del PDF relacionado. Si elegís analizar el mapa completo, también envía un resumen de los títulos. Si pedís una edición con IA, se envía la estructura de esta página. Solo se aplica lo que confirmes. Las consultas cuentan para el límite de tu plan hasta que desactives el tutor.');
    if(!autorizado)return;
   }
   viaDireta=direto;
@@ -499,14 +508,14 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   };
   problema='';mostrarMotor();
   try{
-   if(conPlan)pronto(await prepararConsultaPlano(atual.signal));
-   else if(direto)pronto(({pergunta,contexto,acao,signal,parcial})=>consultarDirecto({pregunta:pergunta,contexto,acao,anterior:'',signal,parcial}));
+   if(conPlan)pronto(await prepararConsultaPlano(atual.signal,{tutor:true}));
+   else if(direto)pronto(({pergunta,contexto,acao,signal,parcial})=>consultarDirecto({pregunta:pergunta,contexto,anterior:'',acao,tutor:true,signal,parcial}));
    else if(vinculado)await tutorVinculadoPC({signal:atual.signal,pronto});
    else await tutorNoPC({signal:atual.signal,estado:msg=>{if(!atual.signal.aborted)mostrarMotor(msg)},pronto});
   }catch(e){
    if(atual.signal.aborted)return;
-   desconectar();problema=e.message||'ChatGPT indisponível';mostrarMotor();
-   if(valido(turno)&&turno.pendenteIA&&turno.pendenteIA!=='inicio')escreverBalao(turno,'Conecte o ChatGPT para retomar esta dúvida.','Conexão');
+   desconectar();problema=errorDelTutor(e);mostrarMotor();
+   if(valido(turno)&&turno.pendenteIA&&turno.pendenteIA!=='inicio')escreverBalao(turno,'Volvé a conectar ChatGPT para retomar tu pregunta.','Conexión');
    if(conPlan&&e.conectar)configurar();
   }
  }
@@ -515,11 +524,11 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const t=turno,auto=temaTutor(page(),t.no);
   const lista=new Map();
   for(const [,ids] of secciones)for(const id of ids)lista.set(id,nombreTema(id));
-  const opcoes=[['','Automático'+(auto?' · '+nombreTema(auto):'')],['-','Treino livre'],...[...lista].sort((a,b)=>a[1].localeCompare(b[1]))];
-  confirmar('Assunto do tutor','<p>Esta escolha vale apenas para a página aberta nesta sessão.</p><label for="tu-assunto">Banco de questões</label><select id="tu-assunto"></select>',()=>{
+  const opcoes=[['','Automático'+(auto?' · '+nombreTema(auto):'')],['-','Práctica libre'],...[...lista].sort((a,b)=>a[1].localeCompare(b[1]))];
+  confirmar('Tema del tutor','<p>Esta elección se aplica solo a la página abierta durante esta sesión.</p><label for="tu-assunto">Banco de preguntas</label><select id="tu-assunto"></select>',()=>{
    if(!valido(t))return;
    temaManual=$('#tu-assunto').value;usadas.clear();agendar(t.no.id);
-  },'Usar assunto');
+  },'Usar este tema');
   const menu=$('#tu-assunto');
   for(const [id,nome] of opcoes)menu.add(new Option(nome,id));
   menu.value=temaManual;
@@ -533,15 +542,15 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
    disponivel:()=>({consultar:plano,aguardando:!!sessao&&!plano,local:conPlan||podePC}),
    falha(e){
     if(e.conectar||[401,403].includes(e.status)||viaDireta&&!hayDirecto()){
-     desconectar();problema='Conexão vencida';mostrarMotor();
+     desconectar();problema='Conexión vencida';mostrarMotor();
     }
    },
    aplicar(proposta){
-    if(!valido(t)||!permitido())throw Error('O ramo mudou. Abra o tutor nele de novo.');
+    if(!valido(t)||!permitido())throw Error('La rama cambió. Volvé a abrir el tutor ahí.');
     fixando=true;
     let id;
     try{id=editar(proposta)}finally{fixando=false}
-    notify('Mapa atualizado. Ctrl+Z desfaz o conjunto.');
+    notify('Mapa actualizado. Ctrl+Z deshace todos los cambios.');
     agendar(id,280,0,null,{direto:true});
    },
    fechar(){edicao=null;if(valido(t)&&!fixando)el('mais').focus({preventScroll:true})}
@@ -559,16 +568,16 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   const corpo=`<div role="status">
    <p id="tu-pai" class="origin"></p><p id="tu-novos" hidden></p><p id="tu-aviso" hidden></p>
   </div>
-  <label for="tu-titulo">Título do nó</label><input type="text" id="tu-titulo" maxlength="120" required autocomplete="off" aria-describedby="tu-pai tu-novos tu-aviso">
-  <label for="tu-nota">Anotação que ficará no mapa</label><textarea id="tu-nota" rows="6" maxlength="16000"></textarea>`;
+  <label for="tu-titulo">Título del nodo</label><input type="text" id="tu-titulo" maxlength="120" required autocomplete="off" aria-describedby="tu-pai tu-novos tu-aviso">
+  <label for="tu-nota">Nota que se guardará en el mapa</label><textarea id="tu-nota" rows="6" maxlength="16000"></textarea>`;
   let aplicar;
-  confirmar('Fixar no mapa',corpo,()=>{
-   if(!valido(t)||!page().nodes.includes(pai)){notify('O ramo mudou. Tente novamente.');return}
+  confirmar('Fijar en el mapa',corpo,()=>{
+   if(!valido(t)||!page().nodes.includes(pai)){notify('La rama cambió. Volvé a intentarlo.');return}
    fixando=true;
    try{if(!aplicar())return false}finally{fixando=false}
-   el('fixar').disabled=true;notify('Nó fixado. Use Ctrl+Z para desfazer.');
+   el('fixar').disabled=true;notify('Nodo guardado. Usá Ctrl+Z para deshacer.');
    agendar(pai.id,400,t.vez+1);
-  },'Adicionar nó');
+  },'Agregar nodo');
   $('#tu-titulo').value=titulo.slice(0,120);
   $('#tu-titulo').select();
   $('#tu-nota').value=linhas.join('\n\n').slice(0,16000);
@@ -585,7 +594,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  el('pista').onclick=()=>{
   if(!valido(turno))return;
   forcado=true;mostrarPainel();
-  if(turno.pistas>=2){turno.pistas=0;responderTexto('Pode explicar?',true)}
+  if(turno.pistas>=2){turno.pistas=0;responderTexto('¿Me lo explicás?',true)}
   else{turno.pistas++;perguntar('pista',true)}
   el('pista').textContent=turno.pistas>=2?'Explicar':turno.pistas?'Pista 2':'Pista';
  };
@@ -597,7 +606,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
   campo.focus({preventScroll:true});posicionar();
  };
  el('tentativa').onsubmit=e=>{e.preventDefault();responderTexto(campo.value)};
- el('explicar').onclick=()=>responderTexto('Não lembro.',true);
+ el('explicar').onclick=()=>responderTexto('No me acuerdo.',true);
  el('outra').onclick=()=>{
   if(!valido(turno))return;
   if(turno.q)usadas.add(turno.q.id);
@@ -626,7 +635,7 @@ export function tutorMapa({board,page,selecionado,vista,revelar,docs,conectado,a
  el('inteira').onclick=()=>{
   if(!valido(turno))return;
   if(texto.textContent!==turno.exibido)detalhe(turno.rotulo,turno.exibido);
-  else detalhe(turno.q?origemTutor(turno.q):'Pergunta',turno.pergunta);
+  else detalhe(turno.q?origemTutor(turno.q):'Pregunta',turno.pergunta);
  };
  el('ia').onclick=()=>plano&&problema?perguntar(turno?.pendenteIA||'inicio',true):conectar();
  $('#tu-conexao').onclick=()=>{exibirMenu(false);conectar()};
@@ -698,13 +707,13 @@ export function previaFixacao(dialogo,planejar,fixar){
  function atualizar(){
   clearTimeout(espera);
   nome=titulo.value.trim();texto=nota.value.trim();
-  try{plano=nome?planejar(nome,texto):{error:'Digite um título para o nó.'}}
-  catch{plano={error:'Não consegui localizar o ramo. Confira o mapa e tente novamente.'}}
+  try{plano=nome?planejar(nome,texto):{error:'Escribí un título para el nodo.'}}
+  catch{plano={error:'No encontré la rama. Revisá el mapa y volvé a intentarlo.'}}
   const ramos=plano.cabeceras||[];
   pai.hidden=!!plano.error;
-  pai.textContent=plano.error?'':'O nó ficará em '+plano.destino+'.';
+  pai.textContent=plano.error?'':'El nodo se guardará en '+plano.destino+'.';
   novos.hidden=!ramos.length;
-  novos.textContent=ramos.length?'Ramos a criar · '+ramos.join(' · '):'';
+  novos.textContent=ramos.length?'Ramas nuevas · '+ramos.join(' · '):'';
   avisar(plano.error);
  }
  titulo.oninput=nota.oninput=()=>{
@@ -720,7 +729,7 @@ export function previaFixacao(dialogo,planejar,fixar){
    const destino=pai.textContent,ramos=novos.textContent;
    atualizar();
    if(!plano.error&&(destino!==pai.textContent||ramos!==novos.textContent)){
-    avisar('O destino ou os ramos mudaram. Confira a prévia antes de adicionar.');
+    avisar('Cambió el destino o la lista de ramas. Revisá la vista previa antes de agregar el nodo.');
     return false;
    }
   }
@@ -728,7 +737,7 @@ export function previaFixacao(dialogo,planejar,fixar){
   try{concluido=fixar(plano)!==false}catch{concluido=false}
   if(!concluido){
    atualizar();
-   if(!plano.error)avisar('O mapa mudou. Confira a nova prévia antes de adicionar.');
+   if(!plano.error)avisar('El mapa cambió. Revisá la vista previa antes de agregar el nodo.');
   }
   return concluido;
  };

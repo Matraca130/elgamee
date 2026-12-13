@@ -34,7 +34,7 @@ export function comandoTutor(p,idFoco,pedido){
   const termos=entreAspas?[aspas[entreAspas[1]]]:[nome,alvo];
   const nomes=new Set(termos.map(chave));
   const candidatos=p.nodes.filter(n=>nomes.has(chave(n.title)));
-  if(candidatos.length>1)erro={error:'Há mais de um nó com esse nome. Selecione o desejado e use “este nó”.'};
+  if(candidatos.length>1)erro={error:'Hay más de un nodo con ese nombre. Seleccioná el que querés y escribí “este nodo”.'};
   return candidatos.length===1?candidatos[0]:null;
  }
  let m=s.match(/^(?:cri[ae]r?|cre[aá]r?|adicion[ae]r?|agreg[aá]r?) (?:(?:uma?|una?|os?|as?|los|las?|el) )?(?:n[oó]s?|nodos?|ram[oa]s?|subram[oa]s?) (?:((?:chamad|llamad)[oa]s?) )?(.+)$/iu);
@@ -56,7 +56,7 @@ export function comandoTutor(p,idFoco,pedido){
   if(/^m/iu.test(m[1]))return [{op:'mover',id:de,pai:para}];
   return [{op:/^des/iu.test(m[1])?'desconectar':'conectar',de,para}];
  }
- m=s.match(/^(des)?mar(?:que|c[aá]r?) (.+?) (?:como |na |en la |para )?(ess?encial|mem[oó]ria)$/iu);
+ m=s.match(/^(des)?mar(?:que|c[aá]r?) (.+?) (?:como |na |en (?:la )?|para )?(ess?encial|mem[oó]ria)$/iu);
  if(m){
   const id=resolver(m[2])?.id;
   return id?[{op:/^m/iu.test(m[3])?'memoria':'essencial',id,valor:!m[1]}]:erro;

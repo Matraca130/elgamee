@@ -39,7 +39,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  await cargarPreguntas();
  let confirmacoes=0,pendente;
  const pedidos=[];
- globalThis.confirm=()=>{confirmacoes++;return true};
+ globalThis.confirm=aviso=>{assert.match(aviso,/¿Activás el tutor con tu plan de ChatGPT/);confirmacoes++;return true};
  t.after(()=>{delete globalThis.confirm});
  t.mock.method(globalThis,'fetch',async(url,opcoes)=>{
   if(url==='/plan/estado')return Response.json({active:'conta-teste',enabled:true});
@@ -51,7 +51,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
    pendente=opcoes.signal;
    return new Promise((_,reject)=>pendente.addEventListener('abort',()=>reject(pendente.reason),{once:true}));
   }
-  const texto=['Papel dos lisossomos?','Tentativa parcial.','Explicação direta.'][numero-1];
+  const texto=['¿Qué función cumplen los lisosomas?','Respuesta parcial.','Explicación directa.'][numero-1];
   return new Response(JSON.stringify({delta: texto.slice(0,4)})+'\n'+JSON.stringify({texto})+'\n');
  });
  const esperar=async ok=>{
@@ -67,11 +67,15 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
   el('tentativa').onsubmit({preventDefault(){}});
  };
  tutor.ligar(true);
- await esperar(()=>texto()?.includes('lisossomos'));
+ await esperar(()=>texto()?.includes('lisosomas'));
  assert.equal(pedidos.length,0,'abrir um link não ativa envios');
  tutor.ligar(false);
  obter('#tutor-toggle').onclick();
- await esperar(()=>texto()==='Papel dos lisossomos?');
+ await esperar(()=>texto()==='¿Qué función cumplen los lisosomas?');
+ assert.equal(caixa.lang,'es-AR');
+ assert.match(caixa.innerHTML,/>No me acuerdo</);
+ assert.match(caixa.innerHTML,/Fijar en el mapa/);
+ assert.match(el('resumo').title,/Más opciones/);
  const chamar=obter('#tu-chamar');
  const alvo=new Elemento();
  alvo.isConnected=true;
@@ -83,6 +87,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  alvo.getBoundingClientRect=()=>({left:125,right:210,top:180,bottom:204});
  board.dispatchEvent(new Event('pointerover'));
  assert.equal(chamar.hidden,false);
+ assert.match(chamar['aria-label'],/^Consultar al tutor sobre /);
  assert.ok(parseFloat(chamar.style.left)+28<=125,'a estrela não ocupa a esquina da corrente');
  alvo.getBoundingClientRect=()=>({left:5,right:90,top:180,bottom:204});
  alvo.querySelector('.wire-shortcut').getBoundingClientRect=()=>({bottom:188});
@@ -107,6 +112,7 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  el('apontar').onclick();
  assert.equal(respostas.hidden,true);
  assert.equal(el('apontar').textContent,'Cancelar');
+ assert.match(texto(),/^¿Qué nodo responde/);
  el('apontar').onclick();
  assert.equal(opcoes.hidden,true);
  assert.equal(respostas.hidden,false);
@@ -118,9 +124,9 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.equal(respostas.hidden,false);
  assert.equal(pedidos.length,1,'abrir e fechar controles não consulta o plano');
  responder('ayudar a la entrada');
- await esperar(()=>texto()==='Tentativa parcial.');
+ await esperar(()=>texto()==='Respuesta parcial.');
  responder('qual seria n lembro');
- await esperar(()=>texto()==='Explicação direta.');
+ await esperar(()=>texto()==='Explicación directa.');
  assert.equal(confirmacoes,1);
  assert.equal(pedidos.length,3);
  assert.ok(pedidos.every(x=>x.model==='modelo-do-plano'&&x.cuenta==='conta-teste'));
@@ -128,10 +134,15 @@ test('o plano do PC recebe a tentativa e o pedido direto. Desligar corta um reto
  assert.match(pedidos[2].pregunta,/respuesta directa/);
  const enviado=JSON.parse(pedidos[2].contexto);
  assert.equal(enviado.origen,'Parcial 2025 · 40');
- assert.equal(enviado.preguntaEnElMapa,'Papel dos lisossomos?');
- assert.deepEqual(enviado.dialogo.slice(-3),[['Você','ayudar a la entrada'],['ChatGPT','Tentativa parcial.'],['Você','qual seria n lembro']]);
+ assert.equal(enviado.preguntaEnElMapa,'¿Qué función cumplen los lisosomas?');
+ assert.deepEqual(enviado.dialogo.slice(-3),[['Vos','ayudar a la entrada'],['ChatGPT','Respuesta parcial.'],['Vos','qual seria n lembro']]);
  el('explicar').onclick();
  await esperar(()=>!!pendente);
+ for(const pedido of pedidos){
+  assert.equal(pedido.tutor,true);
+  assert.match(pedido.pregunta,/siempre en español/i);
+ }
+ assert.deepEqual(JSON.parse(pedidos[3].contexto).dialogo.at(-1),['Vos','No me acuerdo.']);
  obter('#tutor-toggle').onclick();
  assert.ok(pendente.aborted);assert.ok(caixa.hidden);
  assert.equal(tutor.observa(),false);

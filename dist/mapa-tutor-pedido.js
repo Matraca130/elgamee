@@ -14,7 +14,7 @@ export function pedidoEdicao(p,t,pedido,anterior){
  const {pergunta,contexto}=consultaTutor(p,t.no,{...t,panorama:undefined},'editar');
  const ids=new Map(p.nodes.map((n,i)=>[n.id,'n'+(i+1)])),nomes=new Map();
  const foco=p.nodes.find(n=>n.id===t.no.id);
- if(!foco)throw Error('O nó mudou. Abra o tutor nele de novo.');
+ if(!foco)throw Error('El nodo cambió. Volvé a abrir el tutor ahí.');
  const dados={pedido,foco:ids.get(foco.id),estudo:JSON.parse(contexto),nos:[],conexoes:[],sequencias:[],parcial:false,anterior};
  // Reserva espaço para atribuir referências a operações em mapas extensos.
  let disponivel=63500-JSON.stringify(dados).length;
@@ -29,7 +29,7 @@ export function pedidoEdicao(p,t,pedido,anterior){
   const id=ids.get(n.id);
   if(incluir(dados.nos,[id,ids.get(n.parent)??null,n.title,!!n.pulse,!!n.forgot]))nomes.set(id,n.id);
  }
- if(!nomes.has(dados.foco))throw Error('O pedido ficou muito extenso. Tente uma mudança de cada vez.');
+ if(!nomes.has(dados.foco))throw Error('El pedido es muy largo. Probá con un cambio por vez.');
  function ligar(lista,refs){
   const linha=refs.map(id=>ids.get(id));
   if(linha.every(id=>nomes.has(id)))incluir(lista,linha);
@@ -41,7 +41,7 @@ export function pedidoEdicao(p,t,pedido,anterior){
 }
 
 export function lerProposta(texto,nomes){
- const invalido=()=>Error('A resposta do ChatGPT não trouxe uma proposta válida. Tente de novo ou reformule o pedido.');
+ const invalido=()=>Error('ChatGPT no devolvió una propuesta válida. Intentá de nuevo o reformulá el pedido.');
  if(typeof texto!=='string'||texto.length>32000)throw invalido();
  let r;
  try{r=JSON.parse(texto.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1'))}catch{throw invalido()}
@@ -49,7 +49,7 @@ export function lerProposta(texto,nomes){
    (!r.operacoes.length&&!r.mensagem.trim()))throw invalido();
  function resolver(id){
   if(typeof id==='string'&&/^\$[1-9]\d?$/.test(id))return id;
-  if(!nomes.has(id))throw Error('Um dos nós propostos não foi reconhecido. Tente indicar o ramo pelo nome.');
+  if(!nomes.has(id))throw Error('No reconocí uno de los nodos. Indicá el nombre de la rama.');
   return nomes.get(id);
  }
  const operacoes=r.operacoes.map(op=>{

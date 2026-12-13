@@ -51,8 +51,8 @@ export function proponerTitulos(p,selectedId,titles,notas,opciones={}){
  return crear(p,selectedId,titles,'',notas,{...opciones,lista:true});
 }
 export function proponerTutor(p,pai,titulo,nota,eixo,paginas){
- const plan=crear(p,pai.id,[titulo],'',[nota],{pregunta:eixo,idioma:'pt',tutor:true,paginas});
- if(plan.error)return {error:plan.error.includes('ya están')?'Este nó já está no mapa.':'Confira o nome e selecione um ramo sem ambiguidade.'};
+ const plan=crear(p,pai.id,[titulo],'',[nota],{pregunta:eixo,idioma:'es',tutor:true,paginas});
+ if(plan.error?.includes('ya están'))return {error:'Este nodo ya está en el mapa.'};
  return plan;
 }
 export function proponerBase(p,opciones={}){

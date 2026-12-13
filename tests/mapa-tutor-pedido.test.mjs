@@ -107,18 +107,18 @@ test('uma resposta antiga e um plano já exibido não sobrescrevem mudanças man
  });
  const pedido=enviar('Reorganize o mapa');
  no.note='texto novo';terminar();await pedido;
- assert.match($('.te-retorno').textContent,/mudou/);
+ assert.match($('.te-retorno').textContent,/cambió/);
  assert.ok($('section').hidden);
  await enviar('Apague este ramo');
  assert.ok(!$('section').hidden);
  no.title='Outro título';b('aplicar').onclick();
- assert.match($('.te-retorno').textContent,/mudou/);
+ assert.match($('.te-retorno').textContent,/cambió/);
  assert.equal(gravados(),0);assert.equal(p.nodes.length,3);
 });
 test('sem conta, a interface diferencia comandos locais de pedidos que precisam de IA',async t=>{
  const {b,enviar,$,p,antes}=preparar(t);
  await enviar('Organize por assunto');
- assert.match($('.te-retorno').textContent,/precisa do ChatGPT/);
+ assert.match($('.te-retorno').textContent,/necesitás ChatGPT/);
  assert.ok(!b('conectar').hidden);
  await enviar('Marque este nó como essencial');
  assert.equal($('.te-retorno').textContent,'Comando local');

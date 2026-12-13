@@ -213,3 +213,16 @@ test('El editor deja las animaciones de palabras activas al salir del título de
  edit.start(rootOf(p));
  assert.ok(!Object.hasOwn(input,'data-titulo-libre'));
 });
+
+test('el campo de respuesta del tutor usa español y la siguiente edición recupera el idioma del mapa',t=>{
+ const {edit,node,input,press}=setup(t);
+ edit.start(node,false,()=>{},true);
+ assert.equal(input.lang,'es-AR');
+ assert.equal(input.placeholder,'Palabra clave');
+ assert.equal(input['aria-label'],'Palabra clave');
+ assert.match(input.title,/Enter crea otro nodo/);
+ press('Escape');
+ edit.start(node,false,()=>{});
+ assert.equal(input.lang,'pt-BR');
+ assert.equal(input.placeholder,'Palavra-chave');
+});

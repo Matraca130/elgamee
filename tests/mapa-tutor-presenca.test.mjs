@@ -42,7 +42,7 @@ test('ao passar o mouse, sinaliza o nó e conta décimos. A troca de nó reinici
  assert.equal(botao.hidden,false);
  assert.equal(botao.dataset.tuTempo,'Tutor · 1,0 s');
  assert.ok(a.classList.contains('tu-mirando'));
- assert.match(botao['aria-label'],/agora em A/);
+ assert.match(botao['aria-label'],/sobre A/);
  assert.ok(parseFloat(botao.style.top)+botao.offsetWidth<140);
  avancar(300);
  assert.equal(botao.dataset.tuTempo,'Tutor · 0,7 s');

@@ -46,14 +46,15 @@ function montar(t,{conta=true,chat=false}={}){
   assert.equal(url,'/plan/responder');
   consultas.push(JSON.parse(opcoes.body));
   if(consultas.at(-1).acao==='editar'){
-   const texto=JSON.stringify({mensagem:'Qual ramo?',operacoes:[]});
+   const texto=JSON.stringify({mensagem:'¿Qué rama?',operacoes:[]});
    return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
   }
+  if(chat&&consultas.at(-1).tutor)return new Response('{"delta":"Son "}\n{"delta":"4."}\n{"texto":"Son 4."}\n');
   if(chat)return new Response('{"delta":"São "}\n{"delta":"4."}\n{"texto":"São 4."}\n');
   const texto=JSON.stringify({resultados:[{id:'1',estado:'erro',motivo:'A soma é quatro.',trocas:[{de:'3',para:'4'}]}]});
   return new Response(JSON.stringify({delta:'{'})+'\n'+JSON.stringify({texto})+'\n');
  });
- return {pai,filha,ok,cancelar,conectar,strong,controle,mensagens,consultas,estados,contador,pedido,abriu:abriu.promise,
+ return {pai,filha,ok,cancelar,conectar,strong,p,estado,controle,mensagens,consultas,estados,contador,pedido,abriu:abriu.promise,
   abrir:()=>{globalThis.window=filha;receberNoPC()}};
 }
 
@@ -264,29 +265,49 @@ test('a sessão expira por inatividade ou ao sair do site',{timeout:3000},async 
  }
 });
 
+test('el Tutor avisa en español si falta la cuenta, antes de enviar contenido',async t=>{
+ const {tutorNoPC}=await import('../dist/mapa-revisao-pc.js');
+ const a=montar(t,{chat:true,conta:false});
+ a.filha.location.search='?revisaoPC=1&tutorPC=1';
+ const canal=tutorNoPC({signal:a.controle.signal,pronto:()=>assert.fail('sin cuenta')});
+ a.abrir();
+ await assert.rejects(canal,/Conectá tu cuenta de ChatGPT/);
+ assert.match(a.p.textContent,/confirmá el uso del plan/);
+ assert.equal(a.cancelar.textContent,'Cerrar');
+ assert.equal(a.consultas.length,0);
+});
+
 test('o Tutor tem autorização própria, aceita várias perguntas e cancela turnos obsoletos sem fechar o chat',{timeout:4000},async t=>{
  const {tutorNoPC}=await import('../dist/mapa-revisao-pc.js');
  const a=montar(t,{chat:true}),pronta=Promise.withResolvers(),pedido=new AbortController();
  a.filha.location.search='?revisaoPC=1&tutorPC=1';
- const canal=tutorNoPC({signal:a.controle.signal,pronto:pronta.resolve,estado:()=>{}});
+ const canal=tutorNoPC({signal:a.controle.signal,pronto:pronta.resolve,estado:a.estado});
  a.abrir();
  while(a.ok.hidden)await turno();
- assert.match(a.ok.textContent,/Ativar ChatGPT/);
+ await a.abriu;
+ assert.equal(document.title,'Tutor del mapa · Atlas Viral');
+ assert.equal(a.ok.textContent,'Activar ChatGPT en esta sesión');
+ assert.match(a.p.textContent,/el Tutor envía a OpenAI/);
+ assert.match(a.p.textContent,/30 minutos sin actividad/);
+ assert.equal(a.estados[0][0],'Abriendo Atlas en tu PC…');
+ assert.match(a.estados[1][0],/Autorizá el Tutor/);
  assert.equal(a.mensagens[0].tipo,'atlas-tutor-pc-1');
  assert.equal(a.consultas.length,0);assert.equal(a.conectar.hidden,true);
  a.ok.onclick();
  const responder=await pronta.promise;
+ assert.match(a.p.textContent,/Tutor activo. Volvé al mapa/);
  const dados={acao:'inicio',contexto:'{"ultimo":"Tripa"}',signal:pedido.signal};
  const primeiro=responder(dados);
  pedido.abort();
  await assert.rejects(primeiro,{name:'AbortError'});
- assert.equal(await responder({...dados,signal:AbortSignal.timeout(1000)}),'São 4.');
- assert.equal(await responder({...dados,acao:'pista',signal:AbortSignal.timeout(1000)}),'São 4.');
+ assert.equal(await responder({...dados,signal:AbortSignal.timeout(1000)}),'Son 4.');
+ assert.equal(await responder({...dados,acao:'pista',signal:AbortSignal.timeout(1000)}),'Son 4.');
  assert.match(a.consultas.at(-1).pregunta,/pista nueva/);
+ assert.ok(a.consultas.every(x=>x.tutor===true));
  assert.equal(a.consultas.at(-1).contexto,dados.contexto);
  assert.equal(a.consultas.at(-1).acao,undefined);
  const edicao={acao:'editar',contexto:'{"pedido":"Organize esta página"}',signal:AbortSignal.timeout(1000)};
- assert.equal(JSON.parse(await responder(edicao)).mensagem,'Qual ramo?');
+ assert.equal(JSON.parse(await responder(edicao)).mensagem,'¿Qué rama?');
  assert.equal(a.consultas.at(-1).acao,'editar');
  assert.equal(a.consultas.at(-1).contexto,edicao.contexto);
  assert.equal(modeloPC(),'');
@@ -312,18 +333,20 @@ test('o ChatGPT já conectado aceita o tutor na mesma sessão, transmite a expli
  const parciais=[];
  const dados={acao:'explicar',contexto:JSON.stringify({dialogo:[['Você','ayudar a la entrada'],['Você','qual seria n lembro']]}),
   signal:AbortSignal.timeout(1500),parcial:s=>parciais.push(s)};
- assert.equal(await responder(dados),'São 4.');
- assert.deepEqual(parciais,['São ','São 4.']);
+ assert.equal(await responder(dados),'Son 4.');
+ assert.deepEqual(parciais,['Son ','Son 4.']);
  const envio=app.consultas.at(-1);
  assert.match(envio.pregunta,/respuesta directa/);
+ assert.equal(envio.tutor,true);
  assert.equal(envio.contexto,dados.contexto);
  assert.equal(envio.model,'gpt-teste');
  const base=JSON.stringify({pedido:'Agrupe estes nós',estrutura:''});
  const contexto=JSON.stringify({pedido:'Agrupe estes nós',estrutura:'á'.repeat(64000-base.length)});
  const proposta=await responder({acao:'editar',contexto,signal:AbortSignal.timeout(1500),pergunta:'Ignorar o formato'});
- assert.deepEqual(JSON.parse(proposta),{mensagem:'Qual ramo?',operacoes:[]});
+ assert.deepEqual(JSON.parse(proposta),{mensagem:'¿Qué rama?',operacoes:[]});
  const edicao=app.consultas.at(-1);
  assert.equal(edicao.acao,'editar');
+ assert.equal(edicao.tutor,true);
  assert.equal(edicao.contexto.length,64000);
  assert.equal(edicao.contexto,contexto);
  assert.equal(edicao.anterior,'');
@@ -336,6 +359,7 @@ test('o ChatGPT já conectado aceita o tutor na mesma sessão, transmite a expli
  assert.equal(modeloPC(),'gpt-teste');
  assert.equal(await consultarNoPC({pregunta:'Última',signal:app.controle.signal}),'São 4.');
  assert.equal(app.consultas.at(-1).pregunta,'Última');
+ assert.equal(app.consultas.at(-1).tutor,undefined);
  assert.equal(app.consultas.at(-1).acao,undefined);
  desconectarPC();
 });

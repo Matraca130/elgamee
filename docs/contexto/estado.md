@@ -2,9 +2,9 @@
 
 Revisado em 13 de dezembro de 2026.
 
-- **[Barra de edição do mapa](../decisoes/mapa-mental.md#barra-de-edição-do-mapa)**. Ao selecionar uma palavra, use a barra inferior para editar e marcar. Os três pontos abrem as demais opções. No Tutor, **Responder** e **Não lembro** ficam junto à pergunta.
+- **[Barra de edição do mapa](../decisoes/mapa-mental.md#barra-de-edição-do-mapa)**. Ao selecionar uma palavra, use a barra inferior para editar e marcar. Os três pontos abrem as demais opções. No Tutor, **Responder** e **No me acuerdo** ficam junto à pergunta.
 
-- **[Tutor no mapa](../../dist/mapa-mental.html?tutor=1)** chama o ChatGPT do plano conectado no Atlas do computador. Passe o mouse ou mantenha o toque por um segundo. O anel mostra quanto falta. Em **… → Editar mapa**, peça mudanças, confira os caminhos e ajuste ou confirme a prévia. **Responder** e **Não lembro** mantêm a troca temporária no ramo. A seta ao lado de **Tutor** dá acesso às prioridades no mapa inteiro. [Como conectar e o que é enviado](../decisoes/mapa-mental.md#tutor-no-mapa).
+- **[Tutor no mapa](../../dist/mapa-mental.html?tutor=1)** usa o espanhol nas perguntas, pistas, respostas e controles. O ChatGPT do plano conectado no Atlas do computador responde em espanhol também quando a tentativa está em português. Passe o mouse ou mantenha o toque por um segundo. O anel mostra quanto falta. Em **… → Editar mapa**, peça mudanças, confira os caminhos e ajuste ou confirme a prévia. **Responder** e **No me acuerdo** mantêm a troca temporária no ramo. A seta ao lado de **Tutor** dá acesso às prioridades no mapa inteiro. [Como conectar e o que é enviado](../decisoes/mapa-mental.md#tutor-no-mapa).
 
 - **[Preguntas por tema](../../dist/mapa-mental.html?preguntas=1)**. As 46 aulas e as 128 fichas dão acesso a 1.070 perguntas distintas. Use **Solo parciales** para as 309 com referência a provas ou relatos. Uma mesma resposta acompanha a pergunta em todas as fichas. [Exemplo dos cestodos](../../dist/mapa-mental.html?preguntas=cestodos&consigna=grupo-cestodos) · [Cobertura e critérios](../decisoes/mapa-mental.md#perguntas-por-tema).
 
