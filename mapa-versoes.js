@@ -1,5 +1,5 @@
-import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=puntos-1';
-import {readBook} from './mapa-modelo.js?v=niveles-1';
+import {indiceFichas,personajes,progreso} from './mapa-estudio.js?v=dictado-1';
+import {readBook} from './mapa-modelo.js?v=dictado-1';
 
 // Uma aba por forma do catálogo. Páginas livres e cópias intencionais
 // sem personagem continuam independentes, mesmo com o mesmo título.
@@ -24,10 +24,13 @@ export function resumoVersao(p){
  const notas=p.nodes.filter(n=>n.note).length;
  const memoria=(p.memory?.length||0)+p.nodes.filter(n=>n.forgot).length;
  const puntos=p.puntosLibres?.length;
+ const explicaciones=p.explicaciones?.length;
  return [hechos+'/'+total+' temas',palavras+' '+(palavras===1?'palabra':'palabras'),
   notas&&notas+' '+(notas===1?'nota':'notas'),memoria&&memoria+' en Memoria',
   puntos&&puntos+' '+(puntos===1?'punto libre':'puntos libres'),
-  p.explanation&&'Con explicación',p.study?.session&&'Sesión en curso'].filter(Boolean).join(' · ');
+  explicaciones&&explicaciones+' '+(explicaciones===1?'explicación':'explicaciones'),
+  p.explanation&&(explicaciones?'Explicación general':'Con explicación'),
+  p.study?.session&&'Sesión en curso'].filter(Boolean).join(' · ');
 }
 
 // Só a revisão manual permite ignorar a disposição e os ramos recolhidos.

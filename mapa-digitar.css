@@ -132,3 +132,43 @@ button.dg-vivo:focus-visible,button.dg-vivo:hover:enabled{background:#121e39;box
  #dg-practica[open]{animation:dg-entrar .22s ease-out}
  @keyframes dg-entrar{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 }
+
+/* Las láminas comparten la miniatura del editor y su espacio lateral al guardar. */
+.dg-vivo .lamina-mini,.mt-canto .lamina-mini,.lamina-nodo .lamina-mini{
+ display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;
+}
+.dg-vivo[data-encontrado=lamina] .dg-signo{padding:4px;border-color:#6de3cbba}
+.dg-vivo[data-encontrado=lamina] i{color:#122935;background:#85ecd4;border-color:#c6fff1}
+.dg-vivo[data-encontrado=lamina]:is(:hover,:focus-visible) .lamina-mini{transform:scale(1.12)}
+.mt-previa .lamina-mini{height:auto;max-height:min(112px,18dvh);margin:2px auto 6px}
+.mt-canto .mt-mini[data-lamina]{border-color:#70e0cbb5}
+.mt-canto .mt-mini[data-lamina] .lamina-mini{width:38px;height:38px}
+#selection [data-do=laminas],.node .lamina-nodo{
+ gap:5px;padding-inline:8px;font-size:.82rem;font-weight:650;
+ border:1px solid #43867f;border-radius:9px;background:#173b41;color:#a2f8e8;white-space:nowrap;
+}
+.node .lamina-nodo{
+ display:flex;align-items:center;justify-content:center;margin-top:5px;padding:1px 8px 1px 4px;
+ align-self:center;min-height:33px;line-height:1.05;max-width:100%;
+}
+.node .lamina-nodo :is(.lamina-mini,svg){width:30px;height:30px;flex:none}
+#selection [data-do=laminas]:is(:hover,:focus-visible),.node .lamina-nodo:is(:hover,:focus-visible){background:#205b5d;color:#fff}
+@media(max-width:560px){
+ #selection [data-do=laminas] span{display:none}
+ .node .lamina-nodo{min-height:38px}
+}
+main>.mt-canto.mt-junto{width:var(--mt-tam);height:var(--mt-tam)}
+main>.mt-canto.mt-junto .mt-mini[data-lamina] .lamina-mini{width:100%;height:100%}
+.dg-vivo[data-tam=icono] .dg-signo,.mt-junto[data-tam=icono] .mt-mini .lamina-mini{display:none}
+.dg-vivo[data-tam=icono] i{inset:0;width:100%;height:100%;font-size:0}
+.dg-vivo[data-tam=icono] i::before,.mt-junto[data-tam=icono] .mt-mini::before{content:"✎";font-size:20px}
+.dg-vivo[data-encontrado=lamina] i{font-size:0}
+.dg-vivo[data-encontrado=lamina] i::before{content:"✎";font-size:15px}
+.dg-vivo[data-encontrado=lamina] .lamina-mini{transform-origin:center}
+@media(hover:hover) and (min-width:670px){
+ .dg-vivo[data-lado=derecha] .lamina-mini{transform-origin:left center}
+ .dg-vivo[data-lado=izquierda] .lamina-mini{transform-origin:right center}
+ .dg-vivo[data-lado=arriba] .lamina-mini{transform-origin:center bottom}
+ .dg-vivo[data-lado=abajo] .lamina-mini{transform-origin:center top}
+ .dg-vivo[data-encontrado=lamina]:hover .lamina-mini{transform:scale(1.56);background:#101932;border-radius:24%;box-shadow:0 0 0 1px #72d9c8}
+}

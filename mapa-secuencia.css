@@ -75,8 +75,10 @@
 #tramo-bar .tr-detalle{display:flex;align-items:center;justify-content:center;min-width:0;flex-basis:100%;gap:5px}
 #tramo-bar .tr-detalle button{min-height:34px;font-size:.875rem;padding:4px 6px;color:#bcd3ef}
 #tramo-bar .tr-detalle button:hover{background:#284059;color:white}
+#tramo-bar .tr-detalle .tr-rama,#selection .se-rama{color:#e4d8ff;background:#352d52;border:1px solid #695894}
+#tramo-bar .tr-detalle .tr-rama:hover,#selection .se-rama:hover{background:#504278;color:#fff}
 #tramo-bar .tr-detalle .tr-borrar:hover{background:#552d40;color:#ffc3cd}
-#tramo-bar output{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;font-size:.875rem;color:#e1f4ff}
+#tramo-bar output{min-width:0;white-space:normal;padding:2px 5px;font-size:.875rem;color:#e1f4ff}
 #tramo-bar .tr-estado{font-size:.81rem;white-space:nowrap;color:#91e4c8;margin-right:auto}
 #tramo-bar .tr-estado.tr-error{color:#ffaf89}
 #board.tr-activo,#board.tr-activo .node,#board.tr-activo .node .title-text{cursor:crosshair}

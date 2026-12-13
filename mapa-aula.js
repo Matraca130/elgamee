@@ -1,3 +1,9 @@
+import {registrarIntento,claveAula} from './mapa-preguntas-progreso.js';
+import {abrirPreguntas,grupoPreguntas} from './mapa-preguntas.js';
+import {practicarLaminas} from './mapa-laminas.js';
+import {catalogo as laminas} from './mapa-laminas-datos.js';
+import {abrirParcial} from './mapa-parcial.js';
+import {mezclar} from './mapa-parcial-banco.js';
 import {temaPersonaje} from './mapa-curso-indice.js';
 import {aulas,consignas,buscarAula,normalizar,pasoInicial} from './mapa-aulas.js';
 import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
@@ -31,6 +37,7 @@ export function abrirAula(entrada='temas',{animar=true,repaso}={}){
   const resumen=texto(bloque,'summary','Nombrá '+p.cantidad+' '+p.titulo+'.');
   texto(resumen,'small',p.fuente);texto(bloque,'strong','Respuestas posibles');
   texto(bloque,'p',p.nombres.map(n=>n.nombre).join(' · '));texto(bloque,'small',p.nota);
+  boton(bloque,'Responder en el banco','aa-enlace',()=>grupoPreguntas(p.id));
   if(!enlaces)return;
   bloque.open=aberturas.has(p.id);
   bloque.ontoggle=()=>bloque.open?aberturas.add(p.id):aberturas.delete(p.id);
@@ -43,16 +50,19 @@ export function abrirAula(entrada='temas',{animar=true,repaso}={}){
   volver.hidden=true;
   montar(`<div class="aa-intro"><h2 tabindex="-1" id="aa-titulo"></h2>
    <p>Elegí un tema o practicá las consignas de parciales anteriores.</p></div>
-   <div class="aa-selector"><button>Animaciones · ${aulas.length}</button><button>Parciales · ${consignas.length}</button></div>
+   <div class="aa-selector"><button>Animaciones · ${aulas.length}</button><button>Parciales</button></div>
    <input type="search" class="aa-buscar" aria-label="Buscar tema o especie" placeholder="Buscar tema o especie">
    <div class="aa-lista"></div>`,'Repaso interactivo');
   const lista=$('.aa-lista'),busca=$('.aa-buscar'),pestanas=[...d.querySelectorAll('.aa-selector button')];
+  boton($('.aa-intro'),'Dibujar de memoria','aa-enlace',()=>practicarLaminas(busca.value));
   busca.value=filtro;
   function actualizar(){
    lista.replaceChildren();
    pestanas.forEach((b,i)=>b.setAttribute('aria-pressed',String(examen===!!i)));
    const palabras=normalizar(filtro).split(' ');
    if(examen){
+    boton(lista,filtro?'Buscar en las preguntas':'Preguntas por tema','aa-enlace',()=>abrirPreguntas('',filtro));
+    if(!filtro)boton(lista,'Simulacro de parcial · 5 preguntas','aa-enlace',abrirParcial);
     for(const p of consignas){
      const s=normalizar([p.titulo,...p.nombres.map(n=>n.nombre)].join(' '));
      if(palabras.every(k=>s.includes(k)))consigna(p,lista,true);
@@ -76,6 +86,13 @@ export function abrirAula(entrada='temas',{animar=true,repaso}={}){
   busca.oninput=()=>{filtro=busca.value;actualizar()};
   actualizar();cuerpo.scrollTop=alto;
   if(origen)lista.querySelector('[data-aula="'+origen+'"]')?.focus({preventScroll:true});
+ }
+ function reconstruir(a){
+  const primero={'genes-vih':'vih1-genes',vih:'vih-virion',hidatide:'hidatide-corte',taenia:'taenia-anatomia',
+   platelmintos:'grupo-cestodos',amebas:'grupo-libres',apicomplejos:'grupo-apicomplejos',inmunidad:'inmunidad-tipos',
+   ebv:'veb-serologia',loffler:'loffler-helmintos',oculares:'cmp-oculares',herpesvirus:'herpes-subfamilias','toxo-serologia':'cmp-toxo-serologia'};
+  const ids=new Set([primero[a.id],...laminas.filter(l=>a.fichas.includes(l.tema)).map(l=>l.id),...a.exames.map(p=>'grupo-'+p.id)].filter(Boolean));
+  return practicarLaminas('','',[...ids]);
  }
  const controles=`<div class="aa-controles"><button class="aa-play"></button>
   <input type="range" class="aa-tiempo" aria-label="Posición de la animación" min="0" max="100" value="100">
@@ -149,20 +166,25 @@ export function abrirAula(entrada='temas',{animar=true,repaso}={}){
   const nav=$('.aa-pasos'),siguiente=$('.aa-primario'),modos=[...d.querySelectorAll('.aa-selector button')];
   let i=paso,quiz=false,respondida=false;
   const reloj=reproductor(v=>{svg.innerHTML=a.desenho(i,v)});
+  boton($('.aa-selector'),'Dibujar','aa-dibujar',()=>{reloj.detener();reconstruir(a)});
+  $('.aa-selector').classList.add('aa-tres');
   const tabs=a.passos.map((p,j)=>boton(nav,p.nome,'',()=>elegir(j)));
   function preguntar(p){
    const k=a.id+'/'+i;
    texto(reto,'h3',p.pergunta);
    const opciones=texto(reto,'div','');opciones.className='aa-opciones';
    const comentario=texto(reto,'p','');comentario.setAttribute('role','status');
-   p.opcoes.forEach((op,j)=>{
+   const orden=mezclar(p.opcoes.map((_,j)=>j));
+   orden.forEach(j=>{
+    const op=p.opcoes[j];
     const b=boton(opciones,op,'',()=>{
      if(respondida)return;
      respondida=true;
      const acerto=j===p.correta;
+     registrarIntento(claveAula(a.id,i),acerto);
      if(acerto)aciertos.add(k);
      for(const e of opciones.children)e.disabled=true;
-     opciones.children[p.correta].classList.add('aa-bien');
+     opciones.children[orden.indexOf(p.correta)].classList.add('aa-bien');
      if(!acerto)b.classList.add('aa-mal');
      comentario.textContent=(acerto?'¡Correcto! ':'La respuesta es «'+p.opcoes[p.correta]+'». ')+p.porque;
      if(!acerto)boton(reto,'Volver a intentar','aa-enlace',()=>{elegir(i);reto.querySelector('button').focus()});
@@ -186,6 +208,7 @@ export function abrirAula(entrada='temas',{animar=true,repaso}={}){
    modos.forEach((b,n)=>b.setAttribute('aria-pressed',String(quiz===!!n)));
    tabs.forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
    if(quiz){
+    svg.replaceChildren();svg.removeAttribute('aria-label');
     texto(reto,'small','PREGUNTA '+(i+1)+' DE '+a.passos.length);
     preguntar(p);
    }else{

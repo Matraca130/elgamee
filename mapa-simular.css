@@ -84,7 +84,7 @@
 .si-ejes{flex-wrap:wrap;row-gap:0}
 .si-ejes button{flex:0 1 auto;line-height:1.18}
 .si-modelo,.si-panel,.si-elegir button,.si-elegir span,.si-flecha b,.si-caso>div{min-width:0;overflow-wrap:anywhere}
-.si-caso{width:100%}
+.si-caso{width:100%;aspect-ratio:auto}
 .si-entradas button{overflow-wrap:anywhere}
 @media(max-width:745px){
  .si-ejes{flex-wrap:nowrap}

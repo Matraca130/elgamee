@@ -9,34 +9,34 @@ const faseB=['HBsAg','IgM anti-HBc'];
 const vha=['Total VHA','IgM VHA'];
 const vhc=['anti-VHC','ARN'];
 const vca=['VCA IgM','VCA IgG','EBNA IgG'];
-const accesorias=['Gen VIH-1','Gen VIH-2'];
-// Los signos son los del enunciado de mapa-casos-*. Se deja en interrogación
-// un resultado pendiente. No se dibuja la interpretación del perfil.
+// Solo se resaltan datos explícitos en las consignas de mapa-casos-*.
+// Las condiciones usan sus títulos actuales, sin recurrir a la solución,
+// la hipótesis elegida ni las explicaciones que aparecen tras el intento.
 const paneles={
  'hepatitis-a':{
-  'Ictericia reciente':panel(vha,'++',1),
-  'Control de rutina':panel(vha,'+-',0),
-  'Sin antecedentes':panel(vha,'--')
+  'Caso índice':panel(vha,'++',1),
+  'Conviviente A':panel(vha,'+-',0),
+  'Conviviente B':panel(vha,'--')
  },
  'hepatitis-b':{
-  'Personal de salud':panel(vhb,'-+-',1),
-  'Dos anticuerpos':panel(vhb,'-++',2),
-  'Panel negativo':panel(vhb,'---'),
-  'Primer episodio':panel(faseB,'++',1),
-  'En recuperación':panel(faseB,'-+',0),
-  'Control a los 7 meses':panel(faseB,'+-',0)
+  'Control laboral':panel(vhb,'-+-',1),
+  'Control prenatal':panel(vhb,'-++',2),
+  'Estudio de ingreso':panel(vhb,'---'),
+  'Consulta inicial':panel(faseB,'++',1),
+  'Consulta de seguimiento':panel(faseB,'-+',0),
+  'Control anual':panel(faseB,'+-',0)
  },
  'hepatitis-c':{
-  'ARN indetectable':panel(vhc,'+-',1),
-  'ARN detectable':panel(vhc,'++',1),
-  'ARN pendiente':panel(vhc,'+?',1)
+  'Control tras el alta':panel(vhc,'+-',1),
+  'Chequeo laboral':panel(vhc,'++',1),
+  'Donante':panel(vhc,'+?',1)
  },
  'vih-2':{
-  'Solo se buscó VIH-1':panel(['ARN VIH-1'],'-'),
-  'Pruebas discordantes':panel(['Dif. VIH-2','ARN VIH-2'],'+-',1),
-  'Pruebas concordantes':panel(['Dif. VIH-1','ARN VIH-1'],'++',1),
-  'Accesoria del VIH-1':panel(accesorias,'+-',0),
-  'Accesoria del VIH-2':panel(accesorias,'-+',1)
+  'Primer informe':panel(['ARN VIH-1'],'-'),
+  'Segundo informe':panel(['Dif. VIH-2','ARN VIH-2'],'+-',1),
+  'Tercer informe':panel(['Dif. VIH-1','ARN VIH-1'],'++',1),
+  'Genoma A':panel(['VIH-2','Predominante'],'+-',0),
+  'Genoma B':panel(['Curso más lento','Predominante'],'-+',1)
  },
  'epstein-barr':{
   'Perfil A':panel(vca,'++-',0),
@@ -44,20 +44,15 @@ const paneles={
   'Perfil C':panel(vca,'---')
  }
 };
-const dias={
- 'dengue-1':{valores:[2,5,7],entradas:['Día 2','Día 5','Día 7']},
- citomegalovirus:{valores:[8,12,40],entradas:['Saliva · día 8','Orina · día 12','Orina · día 40']}
-};
+const dias={'dengue-1':[2,5,7],citomegalovirus:[8,12,40]};
 
 // Variantes que comparten el mismo icono de origen o necesitan dos datos.
 // Para las demás se usa directamente la viñeta de entrada del curso.
 const detalles={
- 'dengue-1':{
-  'Mala perfusión':['globulo','gotas']
- },
+ 'dengue-1':{'Mala perfusión':['globulo','gotas']},
  'fiebre-amarilla':{
   'Recaída':['fiebre','higado'],'Primeros síntomas':['picadura','fiebre'],
-  'Zona urbana':['mosquito','cabeza'],'Fiebre reciente':['fiebre']
+  'Casos locales':['mosquito','cabeza'],'Fiebre reciente':['fiebre']
  },
  zika:{
   'Artralgias':['articulacion'],'ARN indetectable':['reloj','pcr']
@@ -67,76 +62,76 @@ const detalles={
   'Hematocrito en alza':['globulo'],'Hipotensión':['vasos','gotas'],'Dos sueros':['muestra','muestra']
  },
  'influenza-a':{
-  'Entre temporadas':['mutacion','anticuerpo'],'Subtipo nuevo':['antigeno','alerta'],'Más consultas':['calendario','cabeza'],
-  'Brotación':['salida'],'Nueva partícula':['proteina','envoltura'],'Síntesis de NP':['nucleo','arn']
+  'Dos inviernos':['mutacion','anticuerpo'],'Primeros casos':['antigeno','alerta'],'Pico de consultas':['calendario','cabeza'],
+  'Salida del epitelio':['salida'],'Nueva partícula':['proteina','envoltura'],'Síntesis de NP':['proteina','arn']
  },
  'influenza-b':{
-  'Anticuerpos previos':['anticuerpo','mutacion'],'Árboles distintos':['arn','arn'],
+  'Reinfección':['anticuerpo','mutacion'],'Árboles distintos':['arn','arn'],
   'Comparación con A':['antigeno','alerta']
  },
  'influenza-c':{
-  'Registro de linajes':['calendario','arn'],'Registro de subtipos':['antigeno','arn'],
-  'Separación':['proteina','receptor'],'Entrada':['fusion']
+  'Informe histórico':['calendario','arn'],'Boletín de invierno':['antigeno','arn'],
+  'Partícula liberada':['proteina','receptor'],'Después de la unión':['envoltura','receptor']
  },
  'virus-sincicial-respiratorio':{
-  'Vía aérea pequeña':['bebe','pulmon'],'Recién nacido':['bebe','anticuerpo'],
-  'Gestante vacunada':['embarazo','vacuna']
+  'Primer episodio':['bebe','pulmon'],'Recién nacido':['bebe','anticuerpo'],
+  'Gestante':['embarazo','vacuna']
  },
  'parainfluenza-1':{
-  'Bronquiolos':['pulmon'],'Crup infantil':['cabeza','garganta'],
-  'Vía baja en bebés':['bebe','pulmon'],'Paso de membranas':['fusion']
+  'Primer episodio':['pulmon'],'Brote en el jardín':['cabeza','garganta'],
+  'Sala de lactantes':['bebe','pulmon'],'Tras la adhesión':['fusion']
  },
  'metapneumovirus-humano':{
-  'Una hebra':['envoltura','arn'],'Mensajero listo':['celula','arn'],
-  'Inmunofluorescencia':['proteina','anticuerpo']
+  'Informe B':['envoltura','arn'],'Informe C':['arn','proteina'],
+  'Primera lectura':['celula','arn'],'Fluorescencia':['proteina','anticuerpo']
  },
  rinovirus:{
-  'Dolor localizado':['oido'],'Molde negativo':['arn','arn']
+  'Irritabilidad':['oido'],'Hebra intermedia':['arn','arn']
  },
  adenovirus:{
-  'Pileta compartida':['agua','ojo'],'Vejiga':['orina','globulo'],
-  'Caras del icosaedro':['capsula'],'ADN ya copiado':['nucleo','capsula']
+  'Pileta compartida':['agua','ojo'],'Guardia pediátrica':['orina','globulo'],
+  'Distribución':['capsula'],'Etapa B':['nucleo','capsula']
  },
  'sars-cov-2':{
-  'Inflamación pulmonar':['pulmon','gotas'],'Microcirculación':['trombo'],
-  'IgG frente a S':['igg','antigeno']
+  'Compromiso pulmonar':['pulmon','gotas'],'Hallazgo vascular':['trombo'],
+  'Control serológico':['igg','antigeno']
  },
- 'hepatitis-a':{'Adulto sintomático':['orina','ojo']},
- 'hepatitis-b':{'Copia del genoma':['arn','adn']},
+ 'hepatitis-a':{'Primera consulta':['orina','ojo']},
+ 'hepatitis-b':{'Intermediario':['arn','adn']},
  'hepatitis-c':{
   'Piel y riñón':['piel','rinon'],'Hígado':['higado'],
-  'Empaquetar el ARN':['arn','capsula'],'Entrar al hepatocito':['envoltura','higado']
+  'Partícula madura':['arn','capsula'],'Primer contacto':['envoltura','anticuerpo']
  },
  'vih-1':{
-  'Lactante expuesto':['bebe','anticuerpo'],'Adulto sin estudios':['cabeza'],
-  'Matriz y cápside':['envoltura','capsula'],'Unión y fusión':['receptor','fusion'],
-  'Tras la entrada':['arn','adn'],'En el núcleo':['nucleo','adn']
+  'Consulta pediátrica':['bebe','anticuerpo'],'Control de ingreso':['cabeza'],
+  'Tamizaje precoz':['test','capsula'],'Reconocimiento':['receptor','fusion'],
+  'Primera etapa':['arn','adn'],'Persistencia':['nucleo','adn']
  },
  'herpes-simple-1':{
-  'Entre brotes':['latencia'],'Desde el labio':['boca','nervio'],
-  'Hacia la piel':['nervio','piel'],'Pródromo focal':['boca','erupcion'],
-  'Primer episodio':['fiebre','boca']
+  'Intervalo':['nervio','adn'],'Primoinfección':['boca','nervio'],
+  'Recidiva':['nervio','piel'],'Brote focal':['boca','erupcion'],
+  'Infancia':['fiebre','boca']
  },
  'herpes-simple-2':{
-  'Primoinfección':['embarazo','calendario'],'Historia de años':['embarazo','reloj'],
-  'Sin antecedentes':['embarazo']
+  'Final del embarazo':['embarazo','calendario'],'Nuevo brote':['embarazo','reloj'],
+  'Entrevista':['embarazo']
  },
  'varicela-zoster':{
-  'Frente y párpado':['nervio','ojo'],'Inmunodepresión':['linfocito','erupcion']
+  'Dolor facial':['nervio','ojo'],'Trasplante':['linfocito','erupcion']
  },
- citomegalovirus:{'Dos consultas':['calendario','igg'],'Proteína viral':['globulo','antigeno']},
+ citomegalovirus:{'Episodio A':['calendario','igg'],'Informe sin título':['globulo','antigeno']},
  'herpesvirus-humano-6':{
-  'Cae la fiebre':['fiebre','erupcion'],'VHH-6B':['linfocito','receptor'],
-  'Patrón familiar':['cabeza','adn'],'Cuadro neurológico':['cerebro','adn']
+  'Curso de la fiebre':['fiebre','erupcion'],'Virus A':['linfocito','receptor'],
+  'Dos generaciones':['cabeza','adn'],'Cuadro neurológico':['cerebro','adn']
  },
  'herpesvirus-humano-7':{
-  'Glándula salival':['boca','gotas'],'Máculas en tronco':['erupcion'],
-  'Ardor localizado':['boca','piel'],'PCR en saliva':['boca','pcr']
+  'Conviviente sano':['boca','gotas'],'Caso A':['erupcion'],
+  'Caso B':['boca','piel'],'Sin lesiones':['boca','pcr']
  },
  'herpesvirus-humano-8':{
-  'Piel y paladar':['piel','boca'],'Ganglios y bazo':['ganglio','bazo'],
-  'Núcleo infectado':['nucleo','adn'],'Lesión cutánea':['piel','vasos'],
-  'Biopsia':['tejido','lupa'],'Inspección':['piel','ojo'],'Saliva':['boca','pcr']
+  'Lesiones mucosas':['piel','boca'],'Fiebre recurrente':['ganglio','bazo'],
+  'División celular':['nucleo','adn'],'Histología':['piel','vasos'],
+  'Hallazgo A':['tejido','lupa'],'Hallazgo B':['piel','ojo'],'Hallazgo C':['boca','pcr']
  }
 };
 
@@ -144,10 +139,12 @@ export function detalleVirus(id,caso){
  if(!caso?.origen||caso.oral||!caso.entrada)return;
  const nombre=caso.entrada,registro=paneles[id]?.[nombre];
  if(registro)return {panel:registro};
- const calendario=dias[id],indice=calendario?.entradas.indexOf(nombre);
- if(indice>=0)return {dias:calendario.valores,indice};
- if(id==='metapneumovirus-humano'&&['Ocho genes','Diez genes'].includes(nombre))
-  return {genes:nombre==='Ocho genes'?8:10};
+ const calendario=dias[id],dia=calendario&&nombre.match(/(?:^| )día (\d+)$/iu);
+ if(dia){
+  const indice=calendario.indexOf(Number(dia[1]));
+  if(indice>=0)return {dias:calendario,indice};
+ }
+ if(id==='metapneumovirus-humano'&&nombre==='Informe A')return {genes:8};
  return {iconos:detalles[id]?.[nombre]||[caso.origen]};
 }
 
@@ -216,7 +213,7 @@ function cronologia(c,t,{dias,indice}){
  circulo(c,posicion,23,10,oro,noche,3);
  linea(c,posicion,11,posicion,16,oro,5);
 }
-// Los bloques ocupan una única hebra. El barrido distingue ocho y diez genes
+// Los bloques ocupan una única hebra. El barrido muestra los ocho genes
 // incluso con el reproductor detenido y sin escribir una respuesta.
 function hebra(c,t,n){
  const dx=140/n;

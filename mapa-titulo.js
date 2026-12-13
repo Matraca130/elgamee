@@ -78,7 +78,7 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild,finDeEd
   if(!active)board.focus({preventScroll:true});
  };
  // Efeitos e a marca de memória do rascunho não interrompem a digitação.
- const effects=el=>el?.closest?.('.mt-canto,[data-digitar],#ba-area,#tramo-bar .tr-escribir,#tramo-bar .tr-conectar,#bar-more,#bar-options,#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo],#teclas-nodo');
+ const effects=el=>el?.closest?.('.mt-canto,[data-digitar],#ba-area,#tramo-bar .tr-escribir,#tramo-bar .tr-rama,#tramo-bar .tr-conectar,#bar-more,#bar-options,#fx-open,#fx-panel,[data-do=pin-draft],[data-do=memory-draft],[data-do=otra],[data-do=teclas-nodo],[data-do=laminas],#teclas-nodo');
  input.onblur=e=>{if(!active?.pausa&&!effects(e?.relatedTarget))finish(true)};
  input.oninput=()=>{if(active)active.touched=true;place()};
  // Salve antes da ação seguinte, mantendo os botões e as abas sob o ponteiro.
@@ -100,5 +100,5 @@ export function tituloDireto({page,board,tabs,scale,save,notify,addChild,finDeEd
    input.focus({preventScroll:true});input.setSelectionRange(inicio,fin,direccion);
   };
  }
- return {start,place,finish,seleccionInicial,suspender};
+ return {start,place,finish,seleccionInicial,suspender,id:()=>active?.pageId===page().id?active.id:null};
 }

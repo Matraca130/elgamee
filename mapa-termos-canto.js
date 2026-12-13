@@ -3,7 +3,7 @@ import {arteTermo} from './mapa-termos-arte.js?v=aulas-1';
 
 // A miniatura pertence à interface, fora do plano que recebe zoom e arraste.
 // No ciclo, reutilizamos o lugar do ícone no cabeçalho do próprio diálogo.
-export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.rever,vista,ilustrarPista,simular}){
+export function cantoTermos({dibujar,board,indice,no,podeEspiar,expandir,rever=indice.rever,vista,ilustrarPista,simular}){
  const caixa=document.createElement('div');
  caixa.className='mt-canto';
  caixa.hidden=true;
@@ -38,10 +38,17 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
  function ampliar(){
   if(caixa.hidden||!atual||!previa.hidden)return;
   const nome=document.createElement('span');
-  nome.textContent=atual.nome;
-  previa.innerHTML=arteTermo(atual.tipo,atual.id);
-  finGrande=ilustrarPista?.(previa,atual,movimento());
+  nome.textContent=atual.lamina?.titulo||atual.nome;
+  previa.innerHTML=atual.lamina?.imagen?.replaceAll('mini-'+atual.lamina.opciones[0].id+'-','vista-'+atual.lamina.opciones[0].id+'-')||arteTermo(atual.tipo,atual.id);
+  if(!atual.lamina)finGrande=ilustrarPista?.(previa,atual,movimento());
   previa.append(nome);
+  if(atual.lamina){
+   const reto=document.createElement('button');
+   reto.type='button';reto.lang='es';reto.textContent='Dibujar';
+   reto.onclick=()=>{recolher();dibujar(atual,botao)};
+   previa.append(reto);
+   if(!atual.aula&&!atual.hallazgo)return abrirPrevia();
+  }
   if(expandir){
    const estudar=document.createElement('button');estudar.type='button';estudar.textContent='Estudar';
    estudar.onclick=()=>{recolher();expandir(atual)};
@@ -80,9 +87,13 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
   ciclo=dialogo;referencia=origem;
   atual=t;
   caixa.classList.toggle('mt-estatico',!movimento());
-  botao.setAttribute('aria-label','Miniatura · '+t.nome);
-  finMini?.();botao.innerHTML=arteTermo(t.tipo,t.id);
-  finMini=ilustrarPista?.(botao,t,movimento());
+  botao.setAttribute('aria-label',t.lamina?'Dibujar de memoria · '+t.lamina.titulo:'Miniatura · '+t.nome);
+  const alternativa=t.lamina&&(t.hallazgo?'Simular':t.aula?'Explorar':'');
+  botao.title=alternativa?'Dibujar de memoria · '+alternativa+' con Mayús + clic o Mayús + Enter':'';
+  if(t.lamina)botao.dataset.lamina=t.lamina.opciones[0].id;
+  else delete botao.dataset.lamina;
+  finMini?.();botao.innerHTML=t.lamina?.imagen||arteTermo(t.tipo,t.id);
+  finMini=t.lamina?null:ilustrarPista?.(botao,t,movimento());
   caixa.hidden=false;
   lateral.mostrar(origem);
  }
@@ -98,6 +109,7 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
  });
  botao.onclick=e=>{
   if(lateral.consumir(e))return;
+  if(atual?.lamina&&!(e.shiftKey&&(atual.hallazgo||atual.aula))){recolher();dibujar(atual,botao);return}
   if(atual?.hallazgo&&simular){recolher();simular(atual);return}
   if(expandir&&atual){recolher();expandir(atual);return}
   if(!previa.hidden&&e.pointerType!=='mouse'){recolher();return}
@@ -105,11 +117,19 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
  };
  botao.onblur=e=>{if(!caixa.contains(e.relatedTarget))recolher()};
  botao.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.shiftKey&&atual?.lamina){
+   e.preventDefault();e.stopPropagation();if(!e.repeat)botao.onclick(e);return;
+  }
   lateral.teclado(e);
   if(e.key==='Enter'||e.key===' ')e.stopPropagation();
  });
  document.addEventListener('keydown',e=>{
   cancelar();
+  if(e.target.closest?.('#lm-panel'))return;
+  if(e.altKey&&e.key==='Enter'&&!e.isComposing&&!caixa.hidden&&atual?.lamina&&podeEspiar()&&
+    (caixa.contains(e.target)||e.target.closest?.('.node')?.dataset.id===atual.lamina.nodo||e.target===board)){
+    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)botao.onclick(e);return;
+  }
   if(expandir&&caixa.contains(e.target)&&e.key!=='Escape')return;
   if(e.key==='Escape'&&(!previa.hidden||lateral.arrastando())){
    lateral.cancelar();
@@ -134,7 +154,7 @@ export function cantoTermos({board,indice,no,podeEspiar,expandir,rever=indice.re
   espera=setTimeout(()=>{
    if(alvo!==el||!el.isConnected||!podeEspiar())return;
    const t=rever(no(el.dataset.id));
-   if(t&&((t.id!==atual?.id||t.aula!==atual?.aula||t.passo!==atual?.passo||t.hallazgo?.clave!==atual?.hallazgo?.clave)||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
+   if(t&&((t.id!==atual?.id||t.lamina?.opciones[0].id!==atual?.lamina?.opciones[0].id||t.aula!==atual?.aula||t.passo!==atual?.passo||t.hallazgo?.clave!==atual?.hallazgo?.clave)||referencia?.id!==el.dataset.id))mostrar(t,null,{id:el.dataset.id});
   },260);
  });
  board.addEventListener('pointerout',e=>{

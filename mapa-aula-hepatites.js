@@ -1,3 +1,4 @@
+import {clavesVIH} from './mapa-laminas-vih.js';
 // Las escenas representan perfiles didácticos. No reciben datos clínicos del alumno.
 const menta='#79edd0',oro='#ffca72',azul='#8cbeff',coral='#ff8993',claro='#eef6ff',gris='#afc7de';
 const fondo='#152c45',noche='#101e34';
@@ -47,17 +48,17 @@ const hepatitisB={
  urls:[cdc('b'),'https://www.cdc.gov/mmwr/volumes/72/rr/rr7201a1.htm'],
  passos:[
   {nome:'Perfil A',texto:'Vacunación completa con respuesta. El anti-HBs aparece sin anti-HBc porque la vacuna contiene el antígeno de superficie.',
-   pergunta:'Con esquema completo y sin inmunoglobulina reciente, ¿qué sugiere el perfil A?',opcoes:['Infección resuelta','Respuesta a la vacuna','Infección aguda'],correta:1,
-   porque:'El anti-HBs aislado es típico de la respuesta vacunal. Tras una infección natural suele quedar anti-HBc total.'},
+   pergunta:'Dos personas tienen HBsAg negativo y anti-HBs positivo. Solo la segunda tiene anti-HBc total. Sin inmunoglobulina reciente, ¿qué antecedentes encajan mejor?',opcoes:['La primera resolvió la infección y la segunda se vacunó','La primera se vacunó y la segunda resolvió la infección','Ambas resolvieron una infección natural'],correta:1,
+   porque:'El anti-HBs puede aparecer en ambos casos. El anti-HBc de la segunda indica contacto con el virus. La vacuna solo aporta HBsAg.'},
   {nome:'Perfil B',texto:'Infección aguda típica. El HBsAg indica infección actual y la IgM anti-HBc orienta a un episodio reciente.',
-   pergunta:'En un primer episodio sintomático, ¿qué dato de B orienta a infección reciente?',opcoes:['IgM anti-HBc positiva','Anti-HBs negativo','HBsAg positivo por sí solo'],correta:0,
-   porque:'La IgM anti-HBc suele aparecer en la fase aguda. También puede reaparecer en una exacerbación de hepatitis B crónica.'},
+   pergunta:'Tras una hepatitis con HBsAg positivo, este ya es negativo y aún no hay anti-HBs. ¿Qué resultado apoya que esté en la ventana serológica?',opcoes:['IgM anti-HBc positiva','Anti-HBc total negativo','IgG anti-HBc aislada sin IgM'],correta:0,
+   porque:'En esta ventana, el HBsAg desapareció antes de aparecer el anti-HBs. La IgM anti-HBc puede seguir detectable y orienta a infección reciente.'},
   {nome:'Perfil C',texto:'Patrón crónico típico. El HBsAg persiste, con anti-HBc total positivo e IgM anti-HBc habitualmente negativa.',
-   pergunta:'Con el perfil C, ¿qué antecedente confirma la cronicidad?',opcoes:['Anti-HBs negativo hoy','IgM anti-HBc negativa hoy','HBsAg persistente por 6 meses o más'],correta:2,
-   porque:'La persistencia de HBsAg durante al menos seis meses establece cronicidad. La ausencia de IgM aislada no mide la duración.'},
+   pergunta:'HBsAg y anti-HBc total positivos, anti-HBs e IgM anti-HBc negativos. ¿Qué dato permite sostener cronicidad y no solo sospecharla?',opcoes:['Transaminasas elevadas en dos controles','ADN del VHB detectable en la muestra actual','HBsAg positivo documentado también hace siete meses'],correta:2,
+   porque:'La persistencia de HBsAg por al menos seis meses establece cronicidad. La carga viral y las transaminasas no fechan la infección.'},
   {nome:'Perfil D',texto:'Infección resuelta. El HBsAg desapareció y coexisten anti-HBs y anti-HBc total.',
-   pergunta:'¿Qué marcador distingue D de la inmunidad por vacuna en A?',opcoes:['Anti-HBs','Anti-HBc total','HBsAg'],correta:1,
-   porque:'Ambos perfiles tienen anti-HBs. El anti-HBc total en D es la huella del contacto previo con el virus.'}
+   pergunta:'Un año después de una hepatitis B resuelta, sin vacuna, ¿qué perfil esperás en el orden HBsAg, anti-HBs y anti-HBc total?',opcoes:['Negativo, positivo, negativo','Negativo, positivo, positivo','Positivo, negativo, positivo'],correta:1,
+   porque:'Se pierde el antígeno de superficie y aparece anti-HBs. El anti-HBc suele persistir y distingue este perfil del vacunal.'}
  ],desenho:serologia
 };
 
@@ -84,14 +85,14 @@ const hepatitisAC={
  urls:[cdc('a'),cdc('b'),cdc('c')],
  passos:[
   {nome:'Hepatitis A',texto:'Ante un cuadro compatible, la IgM anti-VHA orienta a infección reciente. La IgG puede persistir tras infección o vacunación.',
-   pergunta:'En una persona sintomática sin vacunación reciente, ¿qué marcador apoya hepatitis A aguda?',opcoes:['IgG anti-VHA aislada','Anti-VHA total aislado','IgM anti-VHA'],correta:2,
-   porque:'La IgM aporta información temporal. La IgG y el anticuerpo total aislados no permiten fechar el cuadro.'},
+   pergunta:'Una persona con ictericia, sin vacunación reciente, tiene anti-VHA total positivo. ¿Qué dato serológico apoya que el VHA explique el episodio actual?',opcoes:['IgG anti-VHA positiva con IgM negativa','Anti-VHA total positivo también hace dos años','IgM anti-VHA positiva en el cuadro actual'],correta:2,
+   porque:'El anti-VHA total incluye IgG e IgM. Puede reflejar inmunidad previa. En un cuadro compatible, la IgM apoya una infección reciente.'},
   {nome:'Hepatitis B',texto:'Tras la vacuna contra el VHB se espera anti-HBs en quien responde. El anti-HBc total sugiere contacto con el virus.',
-   pergunta:'¿Qué componente de la vacuna explica el anti-HBs?',opcoes:['Antígeno de superficie','Antígeno de la cápside','Anticuerpos ya formados'],correta:0,
-   porque:'La vacuna aporta HBsAg. El sistema inmunitario de la persona vacunada produce el anti-HBs.'},
+   pergunta:'Tras completar la vacunación contra el VHB, aparece anti-HBs sin anti-HBc. ¿Qué componente y qué mecanismo explican el resultado?',opcoes:['HBsAg que induce anticuerpos propios','HBcAg que induce anticuerpos de superficie','Anti-HBs que induce memoria de larga duración'],correta:0,
+   porque:'El antígeno de superficie vacunal genera una respuesta activa contra HBsAg. La vacuna no contiene el antígeno del núcleo.'},
   {nome:'Hepatitis C',texto:'El anti-VHC puede persistir tras la recuperación. El ARN del VHC detectable indica infección actual.',
-   pergunta:'Anti-VHC reactivo y ARN indetectable. ¿Qué interpretación se ajusta a este resultado?',opcoes:['Infección activa confirmada','Sin evidencia de infección actual','Inmunidad por vacunación'],correta:1,
-   porque:'Un anti-VHC reactivo puede corresponder a una infección resuelta o ser un falso positivo. Por sí solo no confirma infección actual.'}
+   pergunta:'Tras tratarse por VHC, una persona conserva anti-VHC reactivo y tiene ARN indetectable. ¿Qué conclusión admite este control?',opcoes:['La persistencia del anticuerpo demuestra recaída','No hay evidencia de viremia en esta muestra','La presencia de anticuerpos descarta reinfección futura'],correta:1,
+   porque:'El anti-VHC puede persistir tras resolverse la infección y no garantiza protección. El ARN detectable indica infección actual.'}
  ],desenho:hepatograma
 };
 
@@ -120,25 +121,25 @@ const vih={
  urls:['https://clinicalinfo.hiv.gov/es/glossary/lentivirus','https://clinicalinfo.hiv.gov/es/glossary/vih-1','https://clinicalinfo.hiv.gov/es/glossary/vih-2','https://clinicalinfo.hiv.gov/es/glossary/retrovirus','https://www.ncbi.nlm.nih.gov/mesh/68017977'],
  passos:[
   {nome:'VIH-1',texto:'El VIH-1 es el tipo más frecuente a nivel mundial. Tanto el VIH-1 como el VIH-2 pertenecen al género Lentivirus.',
-   pergunta:'¿Qué par cumple la consigna «nombrá dos lentivirus humanos»?',opcoes:['VIH-1 y VIH-2','VIH-1 y HTLV-1','HTLV-1 y HTLV-2'],correta:0,
-   porque:'VIH-1 y VIH-2 son lentivirus. HTLV-1 y HTLV-2 también son retrovirus y pertenecen al género Deltaretrovirus.'},
+   pergunta:'Un compañero agrupa VIH-1, VIH-2, HTLV-1 y HTLV-2 como retrovirus. Si le piden solo lentivirus humanos, ¿qué par debe conservar y por qué?',opcoes:['VIH-1 y VIH-2, porque HTLV pertenece a Deltaretrovirus','VIH-1 y HTLV-1, porque ambos afectan linfocitos T','HTLV-1 y HTLV-2, porque tienen evolución prolongada'],correta:0,
+   porque:'El tipo de célula afectada o la duración del cuadro no definen el género. VIH-1 y VIH-2 son lentivirus y los HTLV son deltaretrovirus.'},
   {nome:'VIH-2',texto:'El VIH-2 es endémico en África occidental. En general, su progresión clínica es más lenta que la del VIH-1.',
-   pergunta:'¿Qué significa el número 2 en VIH-2?',opcoes:['Una etapa clínica','Una segunda exposición','Otro tipo de VIH'],correta:2,
-   porque:'El número identifica el tipo de virus. Una persona con VIH-1 no pasa a tener VIH-2 por progresión de la enfermedad.'},
+   pergunta:'Dos pacientes tienen VIH-1 y VIH-2, respectivamente. ¿Qué comparación epidemiológica y clínica es válida?',opcoes:['El VIH-2 predomina en el mundo y progresa más rápido','El VIH-2 es una fase tardía del VIH-1, frecuente en África occidental','El VIH-2 es otro tipo, endémico en África occidental y de progresión usualmente más lenta'],correta:2,
+   porque:'VIH-1 predomina a escala mundial. VIH-2 es un tipo distinto que también puede causar sida, aunque en promedio progresa más lentamente.'},
   {nome:'ARN y ADN',texto:'Los dos tipos de VIH tienen genoma de ARN. La transcriptasa inversa permite obtener una copia de ADN a partir del ARN.',
-   pergunta:'¿Cuál es el sentido de la retrotranscripción?',opcoes:['ADN a ARN','ARN a ADN','ARN a proteína'],correta:1,
-   porque:'El molde es ARN y el producto es ADN. La síntesis de proteínas a partir del ARN se llama traducción.'}
+   pergunta:'El VIH contiene ARN, pero el provirus de la célula infectada es ADN. ¿Qué secuencia explica esa diferencia?',opcoes:['Integración del ARN y posterior transcripción','Retrotranscripción a ADN e integración de ese ADN','Traducción del ARN e integración de la proteína'],correta:1,
+   porque:'La transcriptasa inversa genera ADN a partir del ARN. La integrasa incorpora ese ADN al genoma celular.'}
  ],desenho:lentivirus
 };
 
 
 // Corte esquemático del VIH-1. Las líneas identifican regiones, sin representar una secuencia temporal.
-function proteinasVIH(i,t){
+function proteinasVIH(i,t,rotulos=true){
  const tintas=[menta,oro,azul],c=tintas[i],tenue='#547694';
- const menu=['gag','pol','env'].map((gen,j)=>{
+ const menu=clavesVIH.map(({gen},j)=>{
   const y=25+66*j;
   return zona(j,panel(8,y,77,53,i===j?'#22465a':fondo,i===j?c:'#365169')+
-   etiqueta(46,y+33,gen,i===j?c:claro,20));
+   etiqueta(46,y+33,rotulos?gen:j+1,i===j?c:claro,20));
  }).join('');
  const estructura=i===0?menta:tenue,envoltura=i===2?azul:tenue;
  const cono='M-15 -34Q-1 -41 10 -34L27 25Q7 44 -24 30Z';
@@ -154,12 +155,10 @@ function proteinasVIH(i,t){
   linea('M-7 -24Q-13 -14 -6 -7T-8 9T-8 25M1 -23Q-5 -13 1 -7T1 8T1 25',gris,2)+
   lista(3,k=>mover(8+k*4,-8+14*k,i===1?fase(t,.03+.12*k,.42+.12*k):1,
    '<path d="M-5 3Q-7-6 1-5L0 0L5-2Q7 6-5 3" fill="'+(i===1?oro:tenue)+'"/>')));
- const pistas=[
-  [[217,79,'p17','Matriz'],[202,122,'p24','Cápside']],
-  [[189,110,'Transcriptasa','inversa'],[193,124,'Integrasa'],[197,138,'Proteasa']],
-  [[246,81,'gp120','Unión a CD4'],[233,148,'gp41','Fusión']]
- ][i];
- const claves=pistas.map(([x,y,nombre,funcion],j)=>{
+ const puntos=[[[217,79],[202,122]],[[189,110],[193,124],[197,138]],[[246,81],[233,148]]][i];
+ const claves=puntos.map(([x,y],j)=>{
+  const producto=clavesVIH[i].productos[j];
+  const [nombre,funcion]=!rotulos?[j+1]:i===1?producto[0].split(' '):producto;
   const h=i===1?[68,136,195][j]:78+j*82;
   const p=fase(t,.24+.13*j,.7+.13*j);
   return linea('M'+x+' '+y+'L265 '+h+'H291',c,2.5,p)+disco(x,y,4*p,c)+
@@ -167,24 +166,26 @@ function proteinasVIH(i,t){
    etiqueta(381,h+(funcion?-6:6),nombre,c,18)+
    (funcion?etiqueta(381,h+19,funcion,i===1?c:claro,i===1?18:17):'')+'</g>';
  }).join('');
- return menu+etiqueta(181,24,'VIH-1',gris,17)+particula+etiqueta(381,24,['Estructura','Enzimas','Envoltura'][i],gris,17)+claves;
+ const encabezado=rotulos?etiqueta(181,24,'VIH-1',gris,17)+etiqueta(381,24,clavesVIH[i].grupo,gris,17):'';
+ return menu+encabezado+particula+claves;
 }
 const genesVIH={
  id:'genes-vih',titulo:'VIH-1 · del gen a la proteína',tipos:[],
  termos:['genes del vih','genes do hiv','gag','pol','env','p17','p24','antígeno p24','antígeno do hiv','gp160','gp120','gp41','gp 120','gp 41','transcriptasa inversa','transcriptase reversa','integrasa','integrase','proteasa','protease','matriz del vih','cápside del vih','envoltura del vih'],
  fichas:['vih-1','vih-2'],prova:[],fonte:'GP Cursada, pp. 165–192 · NIH, Glosario del VIH/SIDA',
  urls:[...['gag','pol','env','gp120','gp41'].map(k=>'https://clinicalinfo.hiv.gov/es/glossary/'+k),
-  'https://ntp.niehs.nih.gov/sites/default/files/ntp/roc/monographs/hiv_final201608_508.pdf#page=21'],
+  'https://ntp.niehs.nih.gov/sites/default/files/ntp/roc/monographs/hiv_final201608_508.pdf#page=21',
+  'https://clinicalinfo.hiv.gov/es/glossary/prueba-combinada-de-deteccion-de-antigenos-y-anticuerpos'],
  passos:[
-  {nome:'gag',texto:'En el VIH-1, el gen gag codifica un precursor de proteínas estructurales. Entre ellas están la p17 de la matriz y la p24 de la cápside.',
-   pergunta:'Si en el parcial leés «antígeno p24 del VIH-1», ¿qué estructura reconocés?',opcoes:['Matriz','Envoltura','Cápside'],correta:2,
-   porque:'La p24 forma la cápside cónica que rodea al ARN. La p17 forma la matriz bajo la envoltura. Ambas derivan de Gag.'},
-  {nome:'pol',texto:'El gen pol codifica enzimas, entre ellas la transcriptasa inversa, la integrasa y la proteasa. Distinguí cada una por su función.',
-   pergunta:'¿Qué producto de pol permite copiar ARN en ADN?',opcoes:['Integrasa','Transcriptasa inversa','Proteasa'],correta:1,
-   porque:'La transcriptasa inversa sintetiza ADN a partir del ARN. La integrasa participa en la integración y la proteasa corta proteínas.'},
-  {nome:'env',texto:'En el VIH-1, el gen env codifica la gp160. De ella derivan dos glucoproteínas de la envoltura, gp120 y gp41.',
-   pergunta:'¿Qué par corresponde, en ese orden, a la unión a CD4 y a la fusión de membranas?',opcoes:['gp120 y gp41','gp41 y gp120','p17 y p24'],correta:0,
-   porque:'La gp120 reconoce el receptor CD4. La gp41 atraviesa la envoltura y participa en la fusión de las membranas.'}
+  {nome:clavesVIH[0].gen,texto:'En el VIH-1, el gen gag codifica un precursor de proteínas estructurales. Entre ellas están la p17 de la matriz y la p24 de la cápside.',
+   pergunta:'El tamizaje combinado para VIH-1 detecta un antígeno derivado de Gag antes de que haya anticuerpos detectables. ¿A qué estructura pertenece ese antígeno?',opcoes:['Matriz','Envoltura','Cápside'],correta:2,
+   porque:'El antígeno buscado es p24, de la cápside. También deriva de Gag la p17, que forma la matriz y no es el blanco de ese tamizaje.'},
+  {nome:clavesVIH[1].gen,texto:'El gen pol codifica enzimas, entre ellas la transcriptasa inversa, la integrasa y la proteasa. Distinguí cada una por su función.',
+   pergunta:'De las tres enzimas principales codificadas por pol, ¿cuál explica que el genoma de ARN dé lugar a una copia de ADN antes de la integración?',opcoes:['Integrasa','Transcriptasa inversa','Proteasa'],correta:1,
+   porque:'La transcriptasa inversa origina el ADN. La integrasa lo incorpora al genoma celular y la proteasa procesa poliproteínas.'},
+  {nome:clavesVIH[2].gen,texto:'En el VIH-1, el gen env codifica la gp160. De ella derivan dos glucoproteínas de la envoltura, gp120 y gp41.',
+   pergunta:'Un alumno atribuye a Gag la unión a CD4 y la fusión de membranas. ¿Qué productos de Env, derivados de gp160, cumplen esas funciones en ese orden?',opcoes:['gp120 y gp41','gp41 y gp120','p17 y p24'],correta:0,
+   porque:'La gp120 reconoce CD4 y la gp41 interviene en la fusión. La p17 de la matriz y la p24 de la cápside derivan de Gag.'}
  ],desenho:proteinasVIH
 };
 
@@ -218,17 +219,17 @@ const inmunidad={
  id:'inmunidad',titulo:'Inmunidad activa y pasiva',tipos:['anticorpo'],
  termos:['anticuerpo','anticorpos','anticuerpos','anticorpo','inmunidad activa','inmunidad pasiva','inmunización','imunização','imunidade ativa','imunidade passiva','inmunoprofilaxis','imunoprofilaxia','vacunación','vacinação','vacunas','vacuna','vacina','inmunoglobulinas','inmunoglobulina','imunoglobulina','igg materna'],
  fichas:[],prova:[],fonte:'CDC · Pink Book, cap. 1. Principios de vacunación.',
- urls:['https://www.cdc.gov/pinkbook/hcp/table-of-contents/chapter-1-principles-of-vaccination.html','https://www.cdc.gov/vaccines/basics/explaining-how-vaccines-work.html'],
+ urls:['https://www.cdc.gov/pinkbook/hcp/table-of-contents/chapter-1-principles-of-vaccination.html','https://www.cdc.gov/vaccines/basics/explaining-how-vaccines-work.html','https://www.cdc.gov/hepatitis-b/hcp/perinatal-provider-overview/index.html'],
  passos:[
   {nome:'Vacuna',texto:'En la inmunización activa, el organismo reconoce el antígeno y desarrolla su propia respuesta. Puede formar células de memoria.',
-   pergunta:'¿Qué permite responder más rápido al volver a encontrar el antígeno?',opcoes:['Anticuerpos maternos','Una dosis de inmunoglobulina','Células de memoria'],correta:2,
-   porque:'La memoria inmunitaria surge de la respuesta propia y permite reconocer el mismo antígeno en el futuro.'},
+   pergunta:'Dos personas tienen anticuerpos contra el mismo antígeno. Una fue vacunada y otra solo recibió inmunoglobulina. ¿Qué dato distingue una respuesta activa previa?',opcoes:['Anticuerpos detectables inmediatamente tras la primera dosis','Descenso gradual de anticuerpos en sangre','Respuesta propia acelerada ante una nueva exposición'],correta:2,
+   porque:'Una vacuna puede generar células de memoria. Detectar anticuerpos en una sola muestra no permite saber quién los produjo.'},
   {nome:'Inmunoglobulina',texto:'La inmunización pasiva artificial aporta anticuerpos ya formados. La protección es inmediata y disminuye con el tiempo.',
-   pergunta:'¿Qué caracteriza al aporte de inmunoglobulina específica?',opcoes:['Protección rápida y temporal','Respuesta inicial más lenta','Memoria propia duradera'],correta:0,
-   porque:'Los anticuerpos transferidos se degradan. Recibirlos no genera por sí mismo memoria en quien los recibe.'},
+   pergunta:'Un recién nacido expuesto al VHB recibe inmunoglobulina específica y vacuna. ¿Qué aporta cada una, respectivamente?',opcoes:['Protección inmediata transitoria y respuesta propia con memoria','Memoria propia y anticuerpos de acción inmediata','Dos fuentes de anticuerpos ya formados, sin memoria'],correta:0,
+   porque:'La inmunoglobulina transfiere anti-HBs que se degradan con el tiempo. El HBsAg vacunal estimula la respuesta del recién nacido.'},
   {nome:'Placenta',texto:'La IgG materna atraviesa la placenta. El feto recibe protección pasiva natural por anticuerpos producidos por la madre.',
-   pergunta:'¿Qué clase de anticuerpo materno pasa normalmente al feto por la placenta?',opcoes:['IgM','IgG','IgA secretora'],correta:1,
-   porque:'La IgG pasa de la madre al feto. Esta protección temporal es pasiva porque el feto recibe los anticuerpos ya formados.'}
+   pergunta:'Una madre vacunada tiene IgG específica. Su bebé también tiene esa IgG al nacer, antes de vacunarse. ¿Qué interpretás?',opcoes:['Demuestra inmunización activa del bebé durante la gestación','Puede reflejar transferencia placentaria sin memoria propia del bebé','Indica que la IgA de la leche se convirtió en IgG fetal'],correta:1,
+   porque:'La IgG materna atraviesa la placenta. Es inmunidad pasiva natural y su detección aislada no demuestra producción propia del bebé.'}
  ],desenho:proteccion
 };
 export default [hepatitisB,hepatitisAC,vih,inmunidad,genesVIH];

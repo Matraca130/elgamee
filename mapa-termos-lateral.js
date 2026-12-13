@@ -1,3 +1,4 @@
+import {posicionLamina} from './mapa-digitar-posicion.js?v=laminas-1';
 import {posicaoMiniatura} from './mapa-termos-posicao.js?v=lateral-1';
 
 const chave='atlas-miniatura-lateral-1';
@@ -73,6 +74,17 @@ export function lateralTermo({board,caixa,botao,vista,recolher}){
  function colocar(){
   if(!disponivel()||gesto)return;
   const d=medir();
+  const anclar=!fixa&&botao.dataset?.lamina&&d.alvo&&ancora?.id;
+  const p=anclar&&posicionLamina({campo:d.alvo,limites:{left:6,right:d.largura-6,top:d.topo,bottom:d.base},
+   obstaculos:d.obstaculos,...vista()});
+  caixa.classList.toggle('mt-junto',!!p);
+  if(p){
+   caixa.style.setProperty('--mt-tam',p.tam+'px');
+   caixa.dataset.tam=p.tam<42?'icono':'normal';
+   aplicar({...p,lado:p.x<d.largura/2?'esquerda':'direita'},d);
+   caixa.style.setProperty('--mt-recuo','0px');
+   return;
+  }
   aplicar(posicaoMiniatura({...d,fixa}),d);
  }
  function reposicionar(){

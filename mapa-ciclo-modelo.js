@@ -1,7 +1,14 @@
-import {find,makeNode,removeBranch} from './mapa-modelo.js';
+import {find,makeNode,removeBranch} from './mapa-modelo.js?v=dictado-1';
 
 function validarAncla(p,ancla){
  if(!Array.isArray(p?.nodes)||!ancla||find(p,ancla.id)!==ancla)throw Error('Elegí un tema de esta página.');
+}
+export function validarNivel(p,origen){
+ // El lector del mapa admite hasta 150 niveles bajo el tema raíz.
+ let nivel=0;
+ for(let nodo=origen;nodo?.parent;nodo=find(p,nodo.parent)){
+  if(++nivel>=150)throw Error('Elegí un tema menos profundo del mapa.');
+ }
 }
 function campo(valor=''){
  if(typeof valor!=='string'||valor.length>120)throw Error('Usá hasta 120 caracteres por campo.');
@@ -39,6 +46,16 @@ export function desconectarEtapas(ancla,de,a){
  lista.splice(i,1);
 }
 
+// Los hijos libres no participan en el orden, los eventos ni el cierre.
+// Validar el lote entero antes de añadir el primer hijo al mapa.
+export function agregarRamasLibres(p,origen,titulos){
+ validarAncla(p,origen);
+ validarNivel(p,origen);
+ const nombres=Array.from(titulos,campo);
+ if(!nombres.length||nombres.some(t=>!t))throw Error('Escribí un nombre para cada rama.');
+ return nombres.map(t=>makeNode(p,origen,t));
+}
+
 // Las etapas se dibujan en el orden del ciclo. El orden del árbol original se conserva.
 // Cada fila describe el evento de salida, incluso cuando se intercala en una flecha.
 export function agregarEtapas(p,ancla,filas,desde='',modo='insertar'){
@@ -54,11 +71,7 @@ export function agregarEtapas(p,ancla,filas,desde='',modo='insertar'){
  const siguiente=n?ciclo.etapas[(i+1)%n].id:null;
  const puente=modo==='insertar'&&n?enlace(ciclo,origen,siguiente):null;
 
- // El lector del mapa admite hasta 150 niveles bajo el tema raíz.
- let nivel=0;
- for(let nodo=ancla;nodo?.parent;nodo=find(p,nodo.parent)){
-  if(++nivel>=150)throw Error('Elegí un tema menos profundo del mapa.');
- }
+ validarNivel(p,ancla);
  // Validar el lote completo antes de crear subtemas.
  const usados=new Set(ciclo.etapas.map(e=>e.id));
  const nuevas=Array.from(filas,fila=>{
