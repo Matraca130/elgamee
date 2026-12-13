@@ -276,5 +276,9 @@ body[data-luz=claro] #tu-proyeccion>svg{stroke:#247776}
 #tutor-mapa .tu-indice button{padding:3px 6px;background:#a5ebdf12;color:#d5e4ff}
 #tutor-mapa.tu-parcial-activo .tu-resumo span{font-size:.9375rem;line-height:1.4}
 #tutor-mapa.tu-parcial-activo .tu-proxima span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#tutor-mapa .tu-contar{display:block;margin:0 7px 7px;width:calc(100% - 14px);background:#204656;color:#a3f3df;font-size:.875rem}
 #tutor-mapa.tu-sinal :is(.tu-indice,.tu-contar){display:none}
+#tutor-mapa :is(.tu-autoevaluar,.tu-relacion){display:flex;flex-wrap:wrap;gap:5px;margin:3px 8px 8px}
+#tutor-mapa :is(.tu-autoevaluar,.tu-relacion) button{flex:auto;padding:6px;background:#234457;color:#e4f0fa;font-size:.8125rem}
+#tutor-mapa :is(.tu-autoevaluar,.tu-relacion) :is(.tu-contar,.tu-conectar-flecha){background:#aaefda;color:#16383b;font-weight:650}
+#tutor-mapa .tu-relacion span{flex-basis:100%;overflow-wrap:anywhere;padding:6px;border:1px dashed #80dece;border-radius:9px;color:#cdfff6;font-size:.875rem;text-align:center}
+#tutor-mapa.tu-sinal :is(.tu-autoevaluar,.tu-relacion){display:none}

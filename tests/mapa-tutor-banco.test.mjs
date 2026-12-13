@@ -107,12 +107,49 @@ test('un tema ambiguo, el almacenamiento denegado o una copia dañada no produce
  assert.equal((await bancoTutor('dengue',{...sinDatos,almacen:bloqueado})).fuente,'sin-datos');
  const almacen=memoria();
  await bancoTutor('dengue',{almacen});
- const [[clave,datos]]=almacen.datos;
- const copia=JSON.parse(datos);
- copia[0].opciones='dato dañado';
- for(const dato of ['{','[{}]',JSON.stringify(copia)]){
+ const [clave]=almacen.datos.keys();
+ const copia=[{...r.preguntas[0],opciones:'dato dañado'}];
+ for(const dato of ['{','[{}]','gz:!!!!',JSON.stringify(copia)]){
   almacen.setItem(clave,dato);
   assert.equal((await bancoTutor('dengue',{...sinDatos,almacen})).fuente,'sin-datos');
   assert.equal((await bancoTutor('dengue',{cargar:fallar,almacen})).fuente,'reconstruido');
  }
+});
+
+test('la práctica continua abre sin red todas las consignas, opciones y referencias de la misma edición',async()=>{
+ const almacen=memoria(),sinRed={almacen,cargar:fallar,rearmar:fallar};
+ const coleccion=new Set();
+ assert.equal((await bancoTutor('vih',{almacen})).guardado,true);
+ for(const tema of temas){
+  const r=await bancoTutor(tema,sinRed);
+  const originales=filtrarPreguntas(banco,{tema});
+  assert.equal(r.fuente,'local');
+  assert.deepEqual(ids(r.practica),ids(originales.filter(q=>!q.parcial)),tema);
+  const todas=[...r.historicas,...r.practica];
+  assert.deepEqual(ids(todas),ids(originales),tema);
+  for(const [i,q] of todas.entries()){
+   coleccion.add(q.id);
+   const {busqueda,...original}=originales[i];
+   const {afin,incompleta,...guardada}=q;
+   assert.deepEqual(guardada,original,q.id);
+  }
+ }
+ assert.deepEqual(coleccion,new Set(ids(banco)));
+});
+
+test('una copia anterior en JSON sigue sirviendo y un fallo de cuota no borra preguntas ni avances',async()=>{
+ const almacen=memoria(),primera=filtrarPreguntas(banco,{tema:'chagas',origen:'parcial'})[0];
+ almacen.setItem('atlas-tutor-banco-v1',JSON.stringify([primera]));
+ almacen.setItem('progreso','mis marcas');
+ const antiguo={almacen,cargar:fallar,rearmar:fallar};
+ const previa=await bancoTutor('chagas',antiguo);
+ assert.equal(previa.fuente,'local');
+ assert.deepEqual(ids(previa.preguntas),[primera.id]);
+ const sinCupo={...almacen,setItem:fallar};
+ const normal=await bancoTutor('chagas',{almacen:sinCupo});
+ assert.ok(!normal.guardado&&normal.practica.length);
+ assert.deepEqual(ids((await bancoTutor('chagas',antiguo)).preguntas),[primera.id]);
+ assert.ok((await bancoTutor('chagas',{almacen})).guardado);
+ assert.deepEqual(ids((await bancoTutor('chagas',antiguo)).practica),ids(normal.practica));
+ assert.equal(almacen.getItem('progreso'),'mis marcas');
 });
