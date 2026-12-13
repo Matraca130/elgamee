@@ -60,3 +60,39 @@ main #pages .tiny-shelf #tutor-toggle:hover{border-color:#a5ebdf}
  #tutor-mapa.tu-pensando .tu-resumo svg{animation:tu-estrela .7s ease-in-out infinite alternate}
  @keyframes tu-estrela{from{opacity:.45;transform:scale(.8)}to{opacity:1;transform:none}}
 }
+
+/* O ponteiro e o tutor ficam em coordenadas da tela, independentes do zoom. */
+main #pages .tiny-shelf #tu-ajustes{
+ order:-1;color:#adf5e8;background:#153337;min-width:25px;width:25px;padding:2px;
+ border:1px solid #337569;border-radius:10px;margin-left:-4px
+}
+main #pages .tiny-shelf #tu-ajustes[aria-expanded=true]{background:#29534f}
+main #pages .tiny-shelf #tu-ajustes[hidden],#tu-menu[hidden],#tu-chamar[hidden]{display:none!important}
+#tu-menu{
+ position:absolute;z-index:22;box-sizing:border-box;width:min(245px,100% - 12px);
+ background:#101d30fa;border:1px solid #40635f;box-shadow:0 8px 30px #03071388;
+ border-radius:16px;padding:12px;color:#e8fffb;font-size:13px;max-height:calc(100% - 80px);overflow:auto
+}
+#tu-menu label{display:flex;align-items:center;gap:9px;padding:5px 0;line-height:1.4;cursor:pointer;color:inherit}
+#tu-menu input[type=checkbox]{accent-color:#82ecd6;width:17px;height:17px;margin:0}
+#tu-menu select,#tu-menu button{width:100%;font-size:13px;background:#1c3442;color:#c3fff2;border:1px solid #395d6c;padding:7px;border-radius:9px}
+#tu-menu p{line-height:1.4;color:#abc2d1;font-size:12px;margin:8px 1px}
+#tu-chamar{
+ position:absolute;z-index:5;width:28px;height:28px;min-width:28px;padding:5px;color:#acffed;
+ background:#153b47;border-radius:50%;border:1px solid #67bba9;box-shadow:0 1px 6px #00141faa
+}
+#tu-chamar:hover,#tu-chamar:focus-visible{color:#10232c;background:#9df8e2}
+#tu-chamar svg{height:16px;width:16px}
+#tutor-mapa .tu-status{margin:0;padding:5px 9px 0 11px;line-height:1.3;border:0;color:#e6cfaa;font-size:11.5px}
+#tutor-mapa .tu-status span{flex:1;min-width:85px}
+#tutor-mapa .tu-status button{padding:2px 5px;min-height:23px;font-size:11.5px;background:#b9acf718}
+#tutor-mapa.tu-online .tu-status{color:#99eddb}
+#tutor-mapa.tu-online .tu-status span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 6px 1px 1px}
+#tutor-mapa .tu-reagir,#tutor-mapa .tu-tentativa,#tutor-mapa .tu-roteiro{display:flex;align-items:center;gap:3px;padding:0 6px 5px}
+#tutor-mapa .tu-roteiro{font-size:11.5px;color:#bfbbe7;text-align:center;justify-content:space-between;line-height:1.3;padding:1px 4px}
+#tutor-mapa .tu-roteiro button{font-size:20px;width:24px;flex:none;min-height:26px;padding:0}
+#tutor-mapa .tu-reagir button{flex:1;background:#c4dfff0c;color:#e2e1fc;font-size:12.5px}
+#tutor-mapa .tu-tentativa input{flex:1;min-width:0;border:1px solid #85b7bd6b;font:inherit;font-size:13px;background:#0e1628;color:#e8fffa;border-radius:10px;padding:7px}
+#tutor-mapa .tu-tentativa button{width:32px;background:#a0f2dc;color:#121d27;font-size:18px}
+#tutor-mapa .tu-resumo span{max-height:min(172px,27dvh);overflow:auto;scrollbar-width:thin;white-space:pre-line}
+#tutor-mapa.tu-escolha :is(.tu-reagir,.tu-tentativa),#tutor-mapa.tu-sinal :is(.tu-reagir,.tu-tentativa,.tu-status,.tu-roteiro){display:none}

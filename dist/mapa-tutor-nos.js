@@ -63,23 +63,6 @@ export function ramoDaPergunta(p,t,visivel){
  return alvos.length===1?alvos[0]:p.nodes[0];
 }
 
-export function retornoDoNo(t,n){
- const v=normalizar([n.title,n.note].join(' '));
- const referencia=normalizar(t.pergunta+' '+(t.q?.respuesta||''));
- if(t.lacuna){
-  if(normalizar(n.title)===normalizar(t.lacuna.palavra))return 'É o termo do PDF. Como ele se liga ao ramo?';
-  return 'Confira a palavra no PDF. '+t.lacuna.palavra.length+' letras.';
- }
- const resposta=new Set(v.split(' '));
- if(t.escopo&&normalizar(t.escopo)!==v&&!referencia.split(' ').some(w=>w.length>=5&&resposta.has(w))){
-  return 'Como '+nome(n.title)+' se liga a '+nome(t.escopo)+'?';
- }
- if(v.includes('cinetoplasto')&&referencia.includes('nucleo')&&!v.includes('nucleo'))return 'E a posição em relação ao núcleo em cada forma?';
- if(t.pendente&&t.pendente!==t.eixo?.[0]&&!v.includes(normalizar(t.pendente)))return 'E a relação com '+nome(t.pendente)+'?';
- if(t.eixo&&eixos[t.eixo[0]])return eixos[t.eixo[0]][1];
- return 'O que liga '+nome(n.title)+' ao ponto anterior?';
-}
-
 // Retângulos no plano visível, em pixels da tela. Só há candidatos vizinhos.
 // Se nenhum couber, um sinal pequeno fica junto à palavra até ser chamado.
 export function posicaoTutor(alvo,w,h,area,outros=[],forcar=false){

@@ -59,6 +59,8 @@ No [banco de perguntas por tema](docs/decisoes/mapa-mental.md#perguntas-por-tema
 
 Preserve a criação de [mapas livres](docs/decisoes/mapa-mental.md#mapas-livres) sem conta e sem ficha prévia. Use o ID para abrir o mapa. A coincidência de títulos mantém os mapas e o progresso independentes. O [Tutor](docs/decisoes/mapa-mental.md#tutor-no-mapa) pode usar o título para localizar perguntas e PDFs. Mantenha as intervenções temporárias fora do livro e grave um nó apenas quando o aluno confirmar **Fixar no mapa**.
 
+No modo **Tutor**, use o ChatGPT do plano conectado ao Atlas para responder junto ao nó. Mantenha visíveis o estado da conexão e o controle de desligar. Ao receber um pedido de explicação ou um “não lembro”, conserve a pergunta e peça uma resposta direta. Use o banco e o PDF para fundamentar a consulta. Sem o plano, identifique a desconexão e não simule uma resposta da IA.
+
 Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o movimento, mantenha os controles estáveis e respeite a pausa e a preferência de movimento reduzido. Confira a [fluidez do mapa](docs/decisoes/mapa-mental.md#gestos-e-fluidez) também em mapas grandes.
 
 Na [bolinha de atalhos](docs/decisoes/mapa-mental.md#bolinha-de-atalhos), mantenha **Juntar** disponível no modo foco e permita agrupar palavras de ramos diferentes sem uma ligação prévia. Preserve os subtópicos e registre o agrupamento inteiro em uma ação de Desfazer.

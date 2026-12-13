@@ -1,6 +1,6 @@
 import {recibirDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=dictado-1';
-import {tutorMapa} from './mapa-tutor.js?v=nos-1';
+import {tutorMapa} from './mapa-tutor.js?v=plano-2';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-curso-1';
 import {prepararSinRed} from './mapa-cache.js';
 import {sugerir,abrirLamina,fichaLamina,opcionesDePalabra,miniatura} from './mapa-laminas.js';
@@ -2740,7 +2740,7 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
  fit:()=>{if(!alterandoTela)requestAnimationFrame(()=>render(true))},
  choose:localizarPalabra,review:text=>chat(text)});
 guiaPDF({nodes,page,notify,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:memory.conectado,fontes:()=>memory.toggle(true,'refs'),
- bloqueado:()=>draft||tool!=='select'||ocupado(),
+ bloqueado:()=>draft||tool!=='select'||ocupado()||tutor?.observa(),
  editar(n,r,nome){
   if(!r){editNode(n);return}
   editNode(null,n);
@@ -2749,7 +2749,7 @@ guiaPDF({nodes,page,notify,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:m
   $('#title').focus();
  }
 });
-tutor=tutorMapa({board,page,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
+tutor=tutorMapa({board,page,revelar:followWord,selecionado:selected,vista:()=>({graph,view,frame:frame()}),
  permitido:()=>tool==='select'&&!memory.lists.isPicking(),
  escrever(pai){
   titles.finish(true);flushTitle();

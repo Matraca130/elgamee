@@ -2,7 +2,7 @@
 
 Revisado em 13 de dezembro de 2026.
 
-- **[Tutor no mapa](../../dist/mapa-mental.html?tutor=1)** acompanha o ramo recém-editado em fichas e [mapas livres](../../dist/mapa-mental.html?libre=1&tutor=1). O balão curto acompanha a palavra. Use **+ Nó** para escrever uma resposta ou **Apontar** para escolher uma já existente. **…** reúne PDF, parcial, IA e **Fixar no mapa**. [Como funciona e o que é enviado](../decisoes/mapa-mental.md#tutor-no-mapa).
+- **[Tutor no mapa](../../dist/mapa-mental.html?tutor=1)** chama o ChatGPT do plano conectado no Atlas do computador. Passe o mouse por um segundo ou toque na estrela ao lado do nó. **Responder** e **Não lembro** mantêm a troca temporária no ramo. A seta ao lado de **Tutor** dá acesso às prioridades no mapa inteiro. [Como conectar e o que é enviado](../decisoes/mapa-mental.md#tutor-no-mapa).
 
 - **[Preguntas por tema](../../dist/mapa-mental.html?preguntas=1)**. As 46 aulas e as 128 fichas dão acesso a 1.070 perguntas distintas. Use **Solo parciales** para as 309 com referência a provas ou relatos. Uma mesma resposta acompanha a pergunta em todas as fichas. [Exemplo dos cestodos](../../dist/mapa-mental.html?preguntas=cestodos&consigna=grupo-cestodos) · [Cobertura e critérios](../decisoes/mapa-mental.md#perguntas-por-tema).
 
