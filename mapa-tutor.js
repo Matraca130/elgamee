@@ -1,10 +1,12 @@
-import {previaProativa} from './mapa-tutor-visual.js?v=foco-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=foco-2';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=foco-2';
+import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
+import {pediuReformular,reformulacionValida,siguienteTurno,preguntaBancoNueva,repetida,variarPergunta} from './mapa-tutor-rotacao.js?v=rotacao-1';
+import {previaProativa} from './mapa-tutor-visual.js?v=rotacao-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=rotacao-1';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=rotacao-1';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=foco-2';
+import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=rotacao-1';
 export {posicaoTutor};
-import {cargarPreguntas,nombreTema,secciones} from './mapa-preguntas-indice.js';
+import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
 import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
@@ -15,10 +17,10 @@ import {observarNos} from './mapa-tutor-presenca.js?v=gestos-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=proactivo-1';
 import {querEditarMapa} from './mapa-tutor-pedido.js';
 import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js';
-import {microSessao} from './mapa-tutor-sessao.js?v=foco-2';
+import {microSessao} from './mapa-tutor-sessao.js?v=rotacao-1';
 import {previaNodos,titulosNovos} from './mapa-tutor-previa.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=foco-2';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=rotacao-1';
 
 function errorDelTutor(e){
  if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
@@ -35,7 +37,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
  caixa.id='tutor-mapa';caixa.hidden=true;caixa.setAttribute('aria-label','Nodo temporal del tutor');
  caixa.lang='es-AR';
  caixa.innerHTML=`
-  <div class="tu-status"><span role="status"></span><button class="tu-ia"></button></div>
+  <div class="tu-status"><span role="status"></span><button class="tu-ia"></button>
+   <button class="tu-outra" title="Otra pregunta sobre este punto" aria-label="Otra pregunta sobre este punto">Otra</button></div>
   <div class="tu-roteiro" hidden>
    <button class="tu-anterior" aria-label="Punto anterior">‹</button>
    <span></span><button class="tu-seguinte" aria-label="Punto siguiente">›</button>
@@ -69,10 +72,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
     <button class="tu-apontar" title="Elegí un nodo del mapa como respuesta" aria-pressed="false">Señalar</button>
     <button class="tu-pista">Pista</button>
    </div>
-   <div class="tu-atalhos">
-    <button class="tu-outra">${icon('cycle')}Otra</button>
-    <button class="tu-fixar" aria-haspopup="dialog">${icon('plus')}Fijar en el mapa</button>
-   </div>
+   <button class="tu-fixar" aria-haspopup="dialog">${icon('plus')}Fijar en el mapa</button>
+   <button class="tu-reformular" hidden>Reformular con ChatGPT</button>
    <button class="tu-voltar" hidden>Volver a la pregunta</button>
    <button class="tu-historia" hidden>Ver conversación</button>
    <button class="tu-inteira">Leer todo</button>
@@ -167,9 +168,14 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
  function mostrarSugestoes(){
   const seguir=el('continuar');
   const resuelto=turno?.rotulo==='ChatGPT'&&['resposta','explicar'].includes(turno.acao)&&!turno.pendenteIA;
-  seguir.hidden=!resuelto;
-  el('explicar').hidden=!!resuelto;
-  if(resuelto){
+  seguir.hidden=!resuelto&&!turno?.esgotado;
+  el('reformular').hidden=!plano||!turno||turno.manual||turno.esgotado||!!turno.buscando||!!turno.respondido||
+   !!pedido||apontando||!!(turno.vacunas&&turno.vacunas.variantes.length<2);
+  el('outra').hidden=!turno||!!resuelto||!!turno.esgotado||turno.manual||apontando||!el('tentativa').hidden;
+  el('explicar').hidden=!!resuelto||!!turno?.esgotado;
+  if(turno?.esgotado){
+   seguir.textContent='Repasar';seguir.title='Volver a practicar este punto';
+  }else if(resuelto){
    const ponto=turno.foco?.detalle||turno.foco?.etiqueta||(turno.tema?nombreTema(turno.tema):turno.titulo);
    seguir.textContent=ponto&&ponto.length<=7?'Seguir · '+ponto:'Seguir';
    seguir.title='Otra pregunta sobre '+ponto;
@@ -188,7 +194,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   const local=turno?.vacunas&&!turno.vacunas.extra&&!turno.vacunas.fuera?'Argentina 2026':turno?.q?'Banco':turno?.fonte?'PDF':'Local';
   const tipo={resposta:'Corrección',explicar:'Respuesta',pista:'Pista',inicio:'Pregunta'}[turno?.acao];
   const label=msg||problema||(pedido?'ChatGPT pensando…':sessao&&!plano?'Conectando…':
-   plano?(turno?.rotulo==='ChatGPT'?'ChatGPT · '+(tipo||'Respuesta'):'ChatGPT conectado'):'ChatGPT desconectado');
+   plano?(turno?.rotulo==='ChatGPT'?'ChatGPT · '+(tipo||'Respuesta'):turno?.repetiu?'Atlas · ChatGPT listo':'ChatGPT conectado'):'ChatGPT desconectado');
   edicao?.conexao(msg||problema);
   const status=el('status').querySelector('span');
   status.textContent=turno?.rotulo==='Pregunta'&&!pedido&&!plano&&!sessao&&!problema&&!msg?local+' · sin IA':label;
@@ -281,8 +287,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   if(!valido(t))return;
   if(rotulo==='Pregunta'&&t.manual)s='Elegí «Consultar» para hacer una pregunta.';
   el('responder').textContent=t.manual?'Consultar':'Responder';
-  el('alternativas').hidden=t.manual;
-  el('fixar').hidden=t.manual;
+  el('alternativas').hidden=t.manual||!!t.esgotado;
+  el('fixar').hidden=t.manual||!!t.esgotado;
   el('explicar').textContent=t.manual?'Preguntame':'No me acuerdo';
   el('explicar').title=t.manual?'Pedir una pregunta sobre este nodo':'Pedirle una explicación directa a ChatGPT';
   t.exibido=s;t.rotulo=rotulo;texto.scrollTop=0;
@@ -441,17 +447,22 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   campo.value='';forcado=true;recolhido=false;mostrarPainel();
   if(!explicar&&querEditarMapa(valor)){abrirEdicao(valor);return}
   sugerir(t,false);
-  if(t.manual){
-   t.manual=false;t.pergunta=t.perguntaVisivel=valor;explicar=true;
-   escreverBalao(t,valor);
-  }
-  const acao=explicar?'explicar':intencaoTutor(valor);
+  const acao=explicar||t.manual||t.esgotado?'explicar':intencaoTutor(valor);
   const foco=pedidoDeFoco(valor,t,acao);
   if(foco?.seguir){outra();return}
+  if(!explicar&&pediuReformular(valor)&&!t.manual&&!t.esgotado){reformular();return}
+  if(t.manual||t.esgotado){
+   t.esgotado=false;t.manual=false;t.pergunta=t.perguntaVisivel=valor;
+   escreverBalao(t,valor);
+  }
   const accion=acao!=='pista'&&!foco?.eje&&pedidoVacunas(valor,t.vacunas);
   if(!accion&&foco){
    const lectura=lecturaTutor(page(),t.no,foco);
    const alvo=lectura.virtual?t.no:lectura.no;
+   if(foco.accion==='inicio'&&foco.tema===t.tema&&alvo.id===t.no.id&&
+      (foco.eje||'')===(t.foco?.eje||'')&&normalizar(foco.detalle||'')===normalizar(t.foco?.detalle||'')){
+    outra();return;
+   }
    agendar(alvo.id,0,0,null,{direto:true,nova:true,solicitado:true,pedidoFoco:foco,valor});
    return;
   }
@@ -459,7 +470,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    pararPedido();
    const camino=caminhoTutor(page(),t.no);
    const opcion=practicaVacunas([...camino,{title:valor,pedido:true}]);
-   Object.assign(t,opcion,{tema:'vacunas',falas:[{de:'Vos',texto:valor}],pistas:0,vez:0,
+   if(accion==='inicio'&&t.vacunas&&normalizar(valor)===normalizar(t.pedidoVacunal||'')){outra();return}
+   Object.assign(t,opcion,{base:null,reformuladas:[],historico:[],objetivo:'',ultimaTentativa:'',tema:'vacunas',falas:[{de:'Vos',texto:valor}],pistas:0,vez:0,
     lacuna:null,anterior:null,pendente:null,paso:null,vistos:[],pedidoFoco:null,foco:null,inciso:null,respondido:accion!=='inicio',sugestoes:[],acao:accion,pendenteIA:accion,pedidoVacunal:valor});
    if(accion==='explicar')t.pergunta=valor;
    referencias(t);escreverBalao(t,t.pergunta);memoria.guardar(page(),t);carregarFonte(t);
@@ -493,7 +505,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    responderNo(no);return;
   }
   const contexto=!trocou&&turno?.no.parent&&no.parent&&(turno.no.id===no.parent||turno.no.parent===no.parent||turno.no.id===no.id)?
-   {tema:turno.tema,no:turno.titulo,pergunta:turno.pergunta.slice(0,300),troca:turno.falas.slice(-2).map(f=>[f.de,f.texto.slice(0,300)])}:null;
+   {tema:turno.tema,no:turno.titulo,pergunta:(turno.perguntaVisivel||turno.pergunta).slice(0,300),troca:turno.falas.slice(-2).map(f=>[f.de,f.texto.slice(0,300)])}:null;
   if(trocou&&!geral.checked&&!selecionado()){
    const ultimo=memoria.ultimo(page());
    const salvo=ultimo&&page().nodes.find(n=>n.id===ultimo.id);
@@ -502,7 +514,10 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
     return;
    }
   }
-  agendar(no.id,trocou?80:680,0,contexto,{priorizar:trocou&&geral.checked});
+  // Una nota nueva cambia la consigna aun si el título y el ID siguen iguales.
+  const edito=!trocou&&turno?.no.id===no.id&&!turno.manual&&!turno.pedidoFoco&&!turno.pedidoVacunal&&
+   (turno.titulo===no.title||normalizar(no.title).startsWith(normalizar(turno.titulo)+' '));
+  agendar(no.id,trocou?80:680,edito?turno.vez+1:0,contexto,{priorizar:trocou&&geral.checked,...(edito?siguienteTurno(turno):{})});
  }
  function agendar(id,atraso=0,vez=0,contexto=null,op={}){
   limpar();
@@ -542,13 +557,15 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   b.disabled=true;legenda.textContent=fontes.length?'Buscando…':'Conectar PDF';
   try{
    const lectura=lecturaTutor(page(),t.no,t.pedidoFoco);
-   const hit=await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.q,controle.signal,t.vacunas);
+   const hit=await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.q,controle.signal,t.vacunas,t.vez,t.base?.eje);
    if(!valido(t)||controle.signal.aborted)return;
    t.fonte=hit;
    if(!t.q&&!t.vacunas&&!t.respondido&&!retomando){
-    t.lacuna=!t.foco?.eje&&!t.foco?.detalle?lacunaPDF(hit,lectura.no,t.vez):null;
-    t.pergunta=t.lacuna?.texto||perguntaDoNo(t);
-    escreverBalao(t,perguntaDoNo(t));
+    const lacuna=!t.foco?.eje&&!t.foco?.detalle?lacunaPDF(hit,lectura.no,t.vez):null;
+    if(lacuna&&!repetida(lacuna.breve,t.historico,false)){
+     t.lacuna=lacuna;t.pergunta=lacuna.texto;t.esgotado=false;t.objetivo='completar el fragmento';
+     escreverBalao(t,lacuna.breve);
+    }
    }
    legenda.textContent=hit?'PDF · p. '+hit.pagina:conectado()?'Sin fragmento':'Conectar PDF';
    b.title=hit?hit.titulo+' · p. '+hit.pagina:conectado()?'No encontré un fragmento sobre este tema. Ver fuentes':'Conectar tus PDF';
@@ -562,8 +579,9 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   el('tema').title='Cambiar de tema · '+assuntoVisivel(t);
   el('calendario').hidden=!t.vacunas;
   el('origem').textContent=q?(t.vacunas?'Original · ':'')+origemTutor(q):falhou?'Reintentar abrir el banco':'';
-  el('origem').hidden=!q&&!falhou;
-  el('origem').title=q?'Abrir la pregunta completa en el banco':'Volver a intentar';
+  if(!q&&t.base?.qid)el('origem').textContent='Base · '+t.base.origen;
+  el('origem').hidden=!q&&!falhou&&!t.base?.qid;
+  el('origem').title=q||t.base?.qid?'Abrir la pregunta completa en el banco':'Volver a intentar';
   el('pista').textContent=t.pistas>=2?'Explicar':t.pistas?'Pista 2':'Pista';el('fixar').disabled=!!pedido;
  }
  function navegar(delta){
@@ -603,7 +621,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   if(enfoque)tema=enfoque.tema;
   if(op.pedidoVacunal)tema='vacunas';
   const lectura=lecturaTutor(p,no,enfoque);
-  const params={p:lectura.p,no:lectura.no,tema,banco,vez,usadas,marca,vistos:op.vistos};
+  const params={p:lectura.p,no:lectura.no,tema,banco,vez,usadas,marca,ejeInicial:op.base?.eje,vistos:op.vistos,historico:op.historico};
+  if(op.historico?.length)params.aceitar=item=>preguntaBancoNueva(params,item);
   let opcao=escolherPergunta(params);
   const especifica=op.volta?banco.find(q=>q.id===op.volta.q):!enfoque&&!vez&&roteiro[indice]?.questao;
   if(especifica&&!opcao.vacunas&&(op.volta||!usadas.has(especifica.id))){
@@ -612,9 +631,11 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   }
   if(op.pedidoVacunal)opcao=practicaVacunas([...caminhoTutor(p,no),{title:op.pedidoVacunal,pedido:true}],banco,vez,usadas);
   if(!opcao.q&&opcao.revisadas?.length){
-   // Reiniciar sólo las consignas pertinentes al agotarse este recorte.
-   for(const id of opcao.revisadas)usadas.delete(id);
-   opcao=escolherPergunta(params);
+   // Un mismo parcial puede contener varios incisos. Sólo recuperar uno
+   // usado si el nuevo objetivo y la pregunta visible son distintos.
+   const nueva=escolherPergunta({...params,usadas:new Set(),aceitar:item=>
+    !params.aceitar||item.paso?.pendiente&&params.aceitar(item)});
+   if(nueva.q)opcao=nueva;
   }
   if(!opcao.vacunas&&!enfoque&&!no.parent&&!selecionado()&&!op.direto&&!geral.checked&&!vez){
    const destino=ramoDaPergunta(p,opcao,visivel);
@@ -638,7 +659,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   }
   const {q}=opcao;
   if(q)usadas.add(q.id);
-  const t=turno={...opcao,vistos:op.vistos||[],no,falhou,anterior:contexto?.tema===tema?contexto:undefined,pagina:p.id,titulo:no.title,tema,vez,
+  const t=turno={...opcao,base:op.base,historico:op.historico||[],ultimaTentativa:op.ultimaTentativa,vistos:op.vistos||[],
+   no,falhou,anterior:contexto?.tema===tema?contexto:undefined,pagina:p.id,titulo:no.title,tema,vez,
    pedidoFoco:enfoque,pedidoVacunal:op.pedidoVacunal,pergunta:opcao.pergunta||q?.pregunta||perguntaLivre(no,vez),falas:[],pistas:0,pendenteIA:'inicio',
    panorama:geral.checked?panoramaTutor(p,roteiro,ordem.value):undefined};
   if(op.valor){
@@ -665,10 +687,10 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    if(!t.omitida&&(t.sugerir||t.rotulo==='ChatGPT'&&['explicar','resposta'].includes(t.acao)))sugerir(t,true);
   }
   else{
-   const visivel=t.respondido?t.pergunta:perguntaDoNo(t);
+   const visivel=t.respondido?t.pergunta:variarPergunta(lectura.p,lectura.no,t);
    if(!q&&!t.vacunas)t.pergunta=visivel;
    escreverBalao(t,visivel);
-   if(op.valor||vez>0)memoria.guardar(p,t);
+   if(t.respondido)memoria.guardar(p,t);
   }
   mostrarMotor();carregarFonte(t,!!op.volta||!!previo);
  }
@@ -680,8 +702,19 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
  }
  async function perguntar(acao,gesto=false){
   const t=turno;if(!valido(t)||apontando||esperaNo||edicao||pedido)return;
+  if(acao==='resposta')t.ultimaTentativa=t.falas.findLast(f=>f.de==='Vos')?.texto.slice(0,350);
   t.acao=t.pendenteIA=acao;t.sugestoes=[];t.omitida=false;
   t.micro=memoria.contexto(page(),t.no,t.tema);
+  // El inciso pertinente es el punto de partida. El enunciado completo
+  // sigue en el banco. Una variante nueva nunca hereda su clave de solución.
+  if(!t.base&&!t.vacunas&&!t.esgotado&&!t.manual){
+   const original=t.inciso||t.q?.pregunta||t.perguntaVisivel;
+   const eje=t.foco?.eje||(!t.foco?.detalle&&t.q&&(categoriaTitulo(t.eixo?.[0]||'')||categoriaConcepto(original)))||'';
+   t.base={texto:original.slice(0,550),eje,qid:t.q?.id,origen:t.q?origemTutor(t.q):undefined};
+  }
+  if(acao==='inicio'&&t.esgotado&&(!plano||t.vacunas)){
+   t.pendenteIA=null;memoria.guardar(page(),t);mostrarMotor();return;
+  }
   if(acao!=='inicio'){
    if(t.rotulo==='Conexión')escreverBalao(t,t.perguntaVisivel||t.pergunta);
    memoria.guardar(page(),t);
@@ -690,6 +723,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   const propicia=acao==='explicar'||acao==='resposta'||(acao==='inicio'&&!!t.pedidoVacunal&&!t.vez);
   sugerir(t,false);
   if(!plano){
+   if(acao==='inicio'&&(t.vez||t.pedidoFoco||t.pedidoVacunal))memoria.guardar(page(),t);
    if(acao!=='inicio'){
     escreverBalao(t,'Conectá ChatGPT para que pueda responderte.','Conexión');
     if(gesto&&!sessao&&(conPlan||podePC))conectar();
@@ -718,14 +752,24 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
    if(!atual())return;
    const {fala:curto,titulos}=separarRetorno(resposta,acao);
    if(!curto)throw Error('ChatGPT no envió una respuesta.');
-   if(acao==='inicio'&&(t.vacunas?!t.vacunas.variantes.includes(curto):!preguntaPertinente(t,curto))){
+   if(acao==='inicio'&&((t.vacunas?!t.vacunas.variantes.includes(curto):!preguntaPertinente(t,curto))||
+      (t.reformular?!reformulacionValida(t,curto):repetida(curto,t.historico,!t.vacunas)))){
+    if(t.reformular)notify('No encontré otra formulación que conserve la pregunta.');
+    else t.repetiu=repetida(curto,t.historico,!t.vacunas);
     t.pendenteIA=null;
     escreverBalao(t,t.perguntaVisivel||t.pergunta);
     memoria.guardar(page(),t);
     if(propicia)sugerir(t,true);
     return;
    }
-   if(acao==='inicio')t.perguntaVisivel=curto;
+   if(acao==='inicio'){
+    if(t.reformular){
+     t.reformuladas=[...(t.reformuladas||[]),t.perguntaVisivel].slice(-5);
+     t.pistas=0;t.respondido=false;
+    }
+    if(t.esgotado){t.pergunta=curto;t.esgotado=false}
+    t.perguntaVisivel=curto;
+   }
    const rama=lecturaTutor(page(),t.no,t.pedidoFoco);
    t.sugestoes=rama.virtual||rama.no.id!==t.no.id?[]:titulosNovos(page(),t.no.id,titulos);
    t.pendenteIA=null;
@@ -899,17 +943,34 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
  };
  el('tentativa').onsubmit=e=>{e.preventDefault();responderTexto(campo.value)};
  el('explicar').onclick=()=>{
-  if(turno?.manual)agendar(turno.no.id,0,turno.vez,null,{direto:true,solicitado:true});
+  if(turno?.manual)outra();
   else responderTexto('No me acuerdo.',true);
  };
+ async function reformular(){
+  const t=turno;
+  if(!valido(t)||pedido||edicao||apontando||t.buscando||t.esgotado||t.manual)return;
+  mostrarPainel();
+  if(!plano){notify('Conectá ChatGPT para reformular la pregunta.');return}
+  if(t.vacunas&&t.vacunas.variantes.length<2){notify('No hay otra versión de esta pregunta del calendario.');return}
+  t.reformular=true;
+  try{await perguntar('inicio',true)}finally{t.reformular=false}
+ }
+ el('reformular').onclick=reformular;
  function outra(){
-  if(!valido(turno)||pedido||edicao)return;
+  if(!valido(turno)||pedido||edicao||apontando)return;
   if(turno.q)usadas.add(turno.q.id);
-  const vistos=[...(turno.vistos||[]),turno.paso?.nombre].filter(Boolean).slice(-4);
-  agendar(turno.no.id,0,turno.vez+1,null,{direto:true,solicitado:true,vistos,pedidoFoco:turno.pedidoFoco,pedidoVacunal:turno.pedidoVacunal});
+  const seguir=!turno.esgotado&&!turno.manual;
+  const contexto=seguir?{tema:turno.tema,no:turno.titulo,pergunta:turno.perguntaVisivel,
+   troca:turno.falas.slice(-2).map(f=>[f.de,f.texto.slice(0,260)])}:null;
+  agendar(turno.no.id,0,seguir?turno.vez+1:0,contexto,{direto:true,nova:true,solicitado:true,
+   ...(seguir?siguienteTurno(turno):{}),pedidoFoco:turno.pedidoFoco,pedidoVacunal:turno.pedidoVacunal});
  }
  el('continuar').onclick=el('outra').onclick=outra;
- el('origem').onclick=()=>{if(valido(turno))turno.q?abrirBanco(turno.tema,'',turno.q.id):agendar(turno.no.id)};
+ el('origem').onclick=()=>{
+  if(!valido(turno))return;
+  const id=turno.q?.id||turno.base?.qid;
+  if(id)abrirBanco(turno.tema,'',id);else agendar(turno.no.id);
+ };
  el('tema').onclick=assunto;
  function detalhe(titulo,conteudo,link,referencia){
   mostrarPainel('fonte');
@@ -1042,7 +1103,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,selecionado,vist
   const {no,q,vez,pergunta,perguntaVisivel,exibido,rotulo,pistas,respondido,falas,lacuna,acao,sugestoes}=turno;
   return {no:no.id,q:q?.id,vez,temaManual,pedidoFoco:turno.pedidoFoco,pedidoVacunal:turno.pedidoVacunal,recolhido,usadas:[...usadas],ligado:!!plano&&autorizado,
    hover:hover.checked,geral:geral.checked,ordem:ordem.value,painelRecolhido:menu.hidden,
-   conversa:{pergunta,perguntaVisivel,exibido,rotulo,pistas,respondido,falas,lacuna,acao,sugestoes,omitida:!!turno.omitida,manual:!!turno.manual,sugerir:!!turno.sugerir}};
+   conversa:{base:turno.base,reformuladas:turno.reformuladas,historico:turno.historico,objetivo:turno.objetivo,vistos:turno.vistos,esgotado:turno.esgotado,
+    ultimaTentativa:turno.ultimaTentativa,pergunta,perguntaVisivel,exibido,rotulo,pistas,respondido,falas,lacuna,acao,sugestoes,omitida:!!turno.omitida,manual:!!turno.manual,sugerir:!!turno.sugerir}};
  }
  return {atualizar,posicionar,ligar,focar,apontou,consumiu:presenca.consumiu,observa:()=>ativo,ocupacao,capturar};
 }
