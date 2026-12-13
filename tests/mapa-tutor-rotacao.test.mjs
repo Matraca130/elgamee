@@ -5,7 +5,7 @@ import {pedidoDeFoco,escolherPergunta,consultaTutor,lacunaPDF} from '../dist/map
 import {perguntaDoNo} from '../dist/mapa-tutor-nos.js';
 import {microSessao} from '../dist/mapa-tutor-sessao.js';
 import {practicaVacunas} from '../dist/mapa-tutor-vacunas.js';
-import {repetida,pediuReformular,siguienteTurno,variarPergunta} from '../dist/mapa-tutor-rotacao.js';
+import {preguntaBancoNueva,repetida,pediuReformular,siguienteTurno,variarPergunta} from '../dist/mapa-tutor-rotacao.js';
 
 test('distingue pedidos de avance, cambio de consigna y dudas',()=>{
  const t={tema:'chagas'};
@@ -87,4 +87,35 @@ test('la pestaña conserva las consignas y los objetivos recientes y descarta da
  assert.deepEqual(previo.vistos,t.vistos);
  assert.doesNotMatch(JSON.stringify(previo),/privado/);
  memoria.limpar(p);assert.equal(datos.size,0);
+});
+
+test('las consignas de la raíz y de una rama no vuelven a preguntar lo mismo con otro orden',()=>{
+ for(const [a,b] of [
+  ['¿Qué alteración aparece primero?','¿Cuál es el primer cambio que produce?'],
+  ['¿Qué mecanismo explica el daño?','¿Cómo explica esa alteración el daño?'],
+  ['¿Cómo reconocerías cada forma en un dibujo?','¿Qué rasgo morfológico permite reconocerlo?'],
+  ['¿Qué estructura marcarías en un dibujo?','¿Qué estructuras rotularías en un dibujo de este agente?'],
+  ['¿Qué buscarías en esa fase?','¿Qué buscarías en la muestra?'],
+  ['¿Cuál es la vía de entrada?','¿Cómo llega al hospedador?'],
+  ['¿Cuál es la primera etapa del ciclo?','¿Cómo empieza el ciclo?'],
+  ['¿Qué cambia de una etapa a otra?','¿Qué cambia en la siguiente etapa del ciclo?'],
+  ['¿Qué signo o síntoma destacarías?','¿Qué manifestación orienta más en este cuadro?']
+ ]){
+  assert.ok(repetida(b,[{pergunta:a}]),b);
+  assert.ok(repetida(a,[{pergunta:b}]),a);
+ }
+ assert.ok(!repetida('¿Qué mecanismo explica el daño?',[{pergunta:'¿Qué alteración aparece primero?'}]));
+ assert.ok(!repetida('¿Qué muestra elegirías?',[{pergunta:'¿Qué buscarías en la muestra?'}]));
+});
+
+test('Toxoplasma gondii desde el centro conserva la patogenia y descarta el primer cambio ya preguntado',()=>{
+ const p=mapaLibre('Toxoplasma gondii'),no=p.nodes[0],tema='toxoplasma',vez=1;
+ const historico=[{pergunta:'¿Qué alteración aparece primero?'}];
+ const params={p,no,tema,vez,historico,usadas:new Set(),ejeInicial:'patogenia',
+  banco:[{id:'variante',temas:[tema],refs:{},pregunta:'Explicá la patogenia.'}]};
+ const t=escolherPergunta({...params,aceitar:item=>preguntaBancoNueva(params,item)});
+ assert.equal(t.q,undefined);
+ const proxima=variarPergunta(p,no,{...t,no,vez,tema,historico});
+ assert.doesNotMatch(proxima,/primer cambio|primero/);
+ assert.match(proxima,/patogenia/);
 });

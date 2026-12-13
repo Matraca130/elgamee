@@ -4,9 +4,9 @@ import {normalizar,nombreTema,temaSolicitado,generales,fuentes} from './mapa-pre
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js';
 
-import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=rotacao-1';
+import {focoDelCamino,inciso,proximoPunto,menciona,delEje} from './mapa-tutor-foco.js?v=rotacao-2';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=rotacao-1';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=rotacao-2';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};

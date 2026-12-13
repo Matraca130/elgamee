@@ -1,10 +1,21 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=rotacao-1';
-import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rotacao-1';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=rotacao-2';
+import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rotacao-2';
 
 // El ID del parcial no identifica lo que hay que recordar. En un mismo
 // concepto, «qué papel cumple» y «para qué sirve» piden el mismo dato.
+// Los modelos del globo y los incisos del parcial pueden invertir el
+// orden de sujeto y verbo. Reconocer primero la tarea y luego el tema.
 const intenciones=[
+ ['cambio inicial',/\b(?:(?:primer|primera) (?:cambio|alteracion|lesion|efecto|modificacion)|(?:alteracion|cambio|lesion|efecto|modificacion).{0,32}(?:primero|inicial)|que (?:ocurre|sucede|pasa) primero|que cambia primero)\b/],
+ ['mecanismo de daño',/\b(?:que mecanismo.{0,32}(?:lesion|dano)|como (?:se )?(?:explica\w*|produce\w*|causa\w*|provoca\w*|genera\w*).{0,32}(?:lesion|dano))\b/],
+ ['inicio del ciclo',/\b(?:primera etapa|primer (?:paso|estadio)|(?:como|con que|que etapa).{0,12}(?:inicia|comienza|empieza).{0,18}(?:ciclo|secuencia))\b/],
+ ['cambio de etapa',/\b(?:que cambia|que cambio|que diferencia).{0,40}etapa\w*\b/],
+ ['detección',/\b(?:que (?:se )?(?:detect\w*|busca\w*|identifica\w*|mide)|cual es el blanco)\b/],
+ ['reconocimiento',/\b(?:que (?:rasgo|detalle).{0,30}(?:reconoc\w*|disting\w*|identific\w*)|como (?:reconocer\w*|identificarias|distinguirias))\b/],
+ ['estructuras',/\b(?:que estructuras?|rotula\w*|que (?:parte|elemento).{0,20}(?:dibujo|esquema))\b/],
+ ['puerta de entrada',/\b(?:puerta de entrada|via de entrada|como (?:llega|ingresa|entra) al hospedador)\b/],
+ ['manifestación',/\b(?:que signo o sintoma|que manifestacion|que hallazgo|que signo ayuda\w*)\b/],
  ['comparación',/\b(?:diferenc\w*|disting\w*|compar\w*|confund\w*)\b/],
  ['etapa anterior',/\b(?:preced\w*|antes de|etapa anterior|paso anterior)\b/],
  ['etapa siguiente',/\b(?:sigue|siguiente|despues de|proxima etapa|continua el ciclo)\b/],
@@ -14,7 +25,6 @@ const intenciones=[
  ['sitio',/\b(?:donde|en que (?:lugar|parte|sitio|celula|tejido|organo)|ubicacion|localizacion)\b/],
  ['muestra',/\b(?:muestra|muestras|material para el diagnostico)\b/],
  ['método',/\b(?:que|cual) (?:metodo|prueba|tecnica|estudio|test)|\bcomo (?:se )?(?:confirm|diagnostic|establece el diagnostico)/],
- ['detección',/\b(?:que (?:se )?(?:detect\w*|busca\w*|identifica\w*|mide)|cual es el blanco)\b/],
  ['consecuencia',/\b(?:consecuencia\w*|que (?:sucederia|pasaria|ocurriria|efecto)|si falt\w*)\b/],
  ['desencadenante',/\b(?:desencadena\w*|que provoca|que inicia|que induce)\b/],
  ['función',/\b(?:funcion\w*|papel|rol|para que|sirve\w*|importancia|important\w*|finalidad|proposito|particip\w*|contribuy\w*|ayud\w*|intervien\w*|que (?:hace|hacen))\b/],
@@ -23,10 +33,12 @@ const intenciones=[
  ['vía de transmisión',/\b(?:via de transmision|como se (?:transmit\w*|contagia\w*))\b/],
  ['productos',/\b(?:codifica\w*|que productos?)\b/],
  ['tamaño',/\b(?:tamano|cuanto mide\w*)\b/],
- ['forma',/\bque forma\b/],
- ['estructuras',/\b(?:que estructuras?|rotula\w*)\b/]
+ ['forma',/\bque forma\b/]
 ];
-const objetivo=s=>intenciones.find(([,re])=>re.test(normalizar(s)))?.[0];
+function objetivo(s){
+ const texto=normalizar(s);
+ return intenciones.find(([,re])=>re.test(texto))?.[0];
+}
 const palabras=s=>new Set(normalizar(s).split(' ').filter(x=>x.length>3&&!/^(?:cual|cuales|como|para|tiene|cumple|sobre|este|esta|cada|segun|tendria|puede|podria|podrias|harias)$/.test(x)));
 
 // Sólo comparar intenciones dentro del mismo foco. No confundir un cambio
@@ -37,7 +49,7 @@ export function repetida(pergunta,historico=[],estricto=true){
  return historico.some(h=>{
   if(normalizar(h.pergunta)===normalizar(pergunta))return true;
   if(!estricto)return false;
-  const previa=objetivo(h.pergunta);
+  const previa=objetivo(h.pergunta)||h.objetivo;
   if(tarea&&previa)return tarea===previa;
   const b=palabras(h.pergunta);
   return a.size>1&&[...a].filter(k=>b.has(k)).length>=.8*Math.max(a.size,b.size);
@@ -59,7 +71,7 @@ export function siguienteTurno(t){
 export function preguntaBancoNueva(params,candidato){
  const {historico,no,tema,vez}=params;
  const s=perguntaDoNo({...candidato,no,tema,vez,titulo:no.title,pergunta:candidato.q.pregunta});
- return !repetida(s,historico,!!(candidato.foco?.eje||candidato.foco?.detalle));
+ return !repetida(s,historico);
 }
 
 export function pediuReformular(s){
