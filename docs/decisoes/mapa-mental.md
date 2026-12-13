@@ -636,6 +636,10 @@ Em qualquer tema, a iniciativa parte do ramo selecionado, da pergunta escrita pe
 
 O Tutor compara o trecho da questão com o conceito específico, inclusive siglas curtas. O balão mostra um ponto de cada vez. O original continua disponível em **…**. Ao encontrar uma questão com vários pontos, pode priorizar um deles que ainda não aparece naquele ramo. A ausência no mapa não conta como erro. A busca do PDF exige menção ao conceito sinalizado. Sem trecho compatível, a prática continua sem atribuir uma página ao PDF.
 
+O texto de uma tentativa continua no nó original. Quando identificar o conceito dentro de uma frase, o Tutor o usa para localizar a pergunta e o trecho do PDF. Ao receber o novo texto, refaz a busca dentro do capítulo vinculado. A pergunta, o grupo citado e as siglas ajudam a escolher a página. Na conversa, uma questão de prova do mesmo tema que compartilhe um conceito específico pode contextualizar a explicação. A solução dessa outra questão fica de fora. Os títulos ligados ao conceito são hipóteses do mapa, sem levar notas de outros nós.
+
+Peça ao Tutor que acrescente uma relação concreta ou explique uma diferença útil naquele ponto. Preserve a explicação mesmo quando vier na segunda linha. Se a devolução copiar a tentativa, o Tutor pede outra resposta uma única vez antes de registrar uma correção. Se receber outra cópia, mantém a pergunta pendente. O detector compara o texto normalizado, sem garantir que reconheça toda paráfrase. A verificação de repetição também vale para sugestões de repregunta.
+
 ### Percurso guiado do tutor
 
 Com o ChatGPT conectado, **Modo proactivo** e **Preguntas automáticas**, a correção ou explicação pode vir acompanhada da prévia da resposta e da próxima pergunta. Toque em **Agregar** para incorporar os nós escolhidos. **Descartar** mantém a próxima pergunta. Tocá-la abre o campo no próprio nó, sem salvar o rascunho ou pedir a mesma pergunta ao plano. Se faltar uma pergunta adequada na resposta, o Atlas procura uma alternativa no banco ou no mapa. Pode recusar paráfrases ou deixar passar equivalências pouco usuais.

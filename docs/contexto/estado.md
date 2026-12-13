@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Referências na conversa do Tutor](../decisoes/mapa-mental.md#foco-do-tutor)**. Em Diagnóstico de Dengue, escreva “Al principio, pediría NS1”. Confira se a pergunta aborda a interpretação ao longo dos dias e se a página indicada trata do conceito. No repaso, uma cópia da tentativa não dá crédito nem cria nós. Testes em `mapa-tutor-aporte` e `mapa-tutor-parciales-flujo`.
+
 - **[Tutor orientado pelos parciais](../decisoes/mapa-mental.md#perguntas-do-tutor)**. No mapa, escolha um ramo para praticar o que já caiu. No repaso de VIH, mencione o algoritmo em menores de 18 meses. Confira a próxima consigna e a fonte depois de uma eventual repregunta. **Idea libre** permite mudar o assunto sem perder a pergunta pendente.
 
 - **[Relações durante a escrita](../decisoes/mapa-mental.md#relações-durante-a-escrita)**. Ative **Tutor** e **Modo proactivo**. Faça uma pausa ao comparar duas ideias em um nó. Confira as setas, use **Corregir** e toque em **Aceptar** para guardar a seleção. A revisão por prova continua independente.
