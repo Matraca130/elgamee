@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mapaLibre,makeNode} from '../dist/mapa-modelo.js';
 import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
-import {previaNodos,titulosNovos} from '../dist/mapa-tutor-previa.js';
+import {seleccionNodos,titulosNovos} from '../dist/mapa-tutor-previa.js';
 
 function ejemplo(){
  const p=mapaLibre('Mapa libre'),rama=makeNode(p,p.nodes[0],'Formas');
@@ -20,77 +20,64 @@ test('los títulos incluyen hasta tres conceptos distintos y omiten los repetido
  assert.deepEqual(p,antes);
 });
 
-class Elemento{
- hijos=[];consultas=new Map();
- classList={add(){},remove(){}};
- querySelector(k){
-  if(!this.consultas.has(k))this.consultas.set(k,new Elemento());
-  return this.consultas.get(k);
- }
- append(...itens){this.hijos.push(...itens)}
- setAttribute(k,v){this[k]=v}
- showModal(){this.open=true}
- close(){this.open=false;this.onclose()}
- remove(){this.removido=true}
-}
-function preparar(t){
+function preparar(){
  const {p,rama}=ejemplo(),antes=structuredClone(p);
- const body=new Elemento();
- const doc=globalThis.document;
- globalThis.document={body,createElement:()=>new Elemento()};
- t.after(()=>{if(doc)globalThis.document=doc;else delete globalThis.document});
- let cierres=0,cambios=0;
- const ui=previaNodos({page:()=>p,turno:{no:rama,pagina:p.id,titulo:rama.title},
-  titulos:['Rombo','Círculo','<A>','Triángulo'],
-  aplicar(plano){cambios++;aplicarEdicaoTutor(p,plano)},fechar(){cierres++}});
- const d=body.hijos[0],$=s=>d.querySelector(s);
- const opciones=$('ul').hijos.map(n=>n.hijos[0].hijos);
- function alternar(i){
-  const campo=opciones[i][0];
-  campo.checked=!campo.checked;campo.onchange();
- }
- return {p,rama,d,$,opciones,alternar,antes,ui,guardar:$('.tp-guardar'),estado:()=>[cierres,cambios]};
+ const ui=seleccionNodos(()=>p,['Rombo','<A>','Triángulo'].map(titulo=>({op:'criar',pai:rama.id,titulo})));
+ return {p,rama,ui,antes};
 }
 
-test('la simulación solo crea los hijos seleccionados, en un solo lote y con texto literal',t=>{
- const {p,rama,d,$,opciones,alternar,antes,guardar,estado}=preparar(t);
- assert.equal(d.open,true);
- assert.equal($('.tp-camino').textContent,'Mapa libre');
- assert.equal($('strong').textContent,'Formas');
- assert.deepEqual(opciones.map(([,label])=>label.textContent),['Rombo','<A>','Triángulo']);
- assert.equal(guardar.textContent,'Agregar 3 nodos');
- alternar(0);alternar(1);alternar(2);guardar.onclick();
- assert.equal(guardar.disabled,true);
- assert.deepEqual(estado(),[0,0]);
- alternar(1);
- assert.equal(guardar.textContent,'Agregar 1 nodo');
+test('los borradores sólo cambian la selección y el lote confirmado se puede aplicar una única vez',()=>{
+ const {p,rama,ui,antes}=preparar();
+ assert.equal(ui.cantidad(),3);
+ const viejo=ui.confirmar();
+ ui.alternar(0);ui.alternar(1);ui.alternar(2);
+ assert.equal(ui.cantidad(),0);
+ assert.equal(ui.confirmar(),undefined);
+ assert.throws(()=>aplicarEdicaoTutor(p,viejo));
+ ui.alternar(1);
+ assert.equal(ui.cantidad(),1);
  assert.deepEqual(p,antes);
- guardar.onclick();guardar.onclick();
- assert.deepEqual(estado(),[1,1]);
- assert.equal(d.open,false);
+ const plan=ui.confirmar();
+ aplicarEdicaoTutor(p,plan);
+ assert.throws(()=>aplicarEdicaoTutor(p,plan));
  assert.deepEqual(p.nodes.filter(n=>n.parent===rama.id).map(n=>n.title),['Círculo','<A>']);
 });
 
-for(const [accion,cerrar] of [
- ['Cancelar',o=>o.$('.tp-cancelar').onclick()],
- ['Esc',o=>o.d.oncancel({preventDefault(){}})],
- ['Desactivar el tutor',o=>o.ui.desligar()]
-]){
- test(accion+' invalida la selección y conserva el mapa',t=>{
-  const o=preparar(t);
-  cerrar(o);o.guardar.onclick();o.ui.desligar();
-  assert.deepEqual(o.estado(),[1,0]);
-  assert.deepEqual(o.p,o.antes);
- });
-}
+test('descartar retira incluso un plan pendiente y no cambia el mapa',()=>{
+ const {p,ui,antes}=preparar();
+ const anterior=ui.confirmar();
+ ui.cancelar();ui.alternar(0);ui.cancelar();
+ assert.equal(ui.confirmar(),undefined);
+ assert.throws(()=>aplicarEdicaoTutor(p,anterior));
+ assert.deepEqual(p,antes);
+});
 
-test('un cambio simultáneo no se autoriza al confirmar ni al modificar la selección',t=>{
- const {p,rama,guardar,alternar,$,estado}=preparar(t);
+test('una edición simultánea invalida la propuesta incluso al modificar la selección',()=>{
+ const {p,rama,ui}=preparar();
  rama.note='Una edición posterior';
  const cambio=structuredClone(p);
- guardar.onclick();
- assert.match($('.tp-estado').textContent,/mapa cambió/);
- alternar(0);guardar.onclick();
- assert.deepEqual(estado(),[0,0]);
+ assert.equal(ui.confirmar(),undefined);
+ ui.alternar(0);
+ assert.equal(ui.confirmar(),undefined);
  assert.deepEqual(p,cambio);
+});
+
+test('la selección mantiene los padres indispensables y no recupera hermanos descartados',()=>{
+ const {p,rama}=ejemplo(),antes=structuredClone(p);
+ const ui=seleccionNodos(()=>p,[
+  {op:'criar',pai:rama.id,titulo:'Polígonos',ref:'$1'},
+  {op:'criar',pai:'$1',titulo:'Triángulo',ref:'$2'},
+  {op:'criar',pai:'$1',titulo:'Rombo'},
+  {op:'criar',pai:'$2',titulo:'Cuánto suman sus ángulos'}
+ ]);
+ ui.alternar(0);
+ assert.equal(ui.cantidad(),0);
+ ui.alternar(3);
+ assert.equal(ui.cantidad(),3);
+ assert.equal(ui.marcada(2),false);
+ assert.deepEqual(p,antes);
+ aplicarEdicaoTutor(p,ui.confirmar());
+ assert.deepEqual(p.nodes.slice(-3).map(n=>n.title),['Polígonos','Triángulo','Cuánto suman sus ángulos']);
+ assert.equal(p.nodes.at(-1).parent,p.nodes.at(-2).id);
+ assert.equal(seleccionNodos(()=>p,[{op:'apagar',id:rama.id}]),undefined);
 });
