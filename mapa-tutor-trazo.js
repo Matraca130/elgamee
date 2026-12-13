@@ -1,5 +1,5 @@
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
-import {indicioRelacion,relacionLocal} from './mapa-tutor-relaciones.js?v=temas-2';
+import {indicioRelacion,relacionLocal} from './mapa-tutor-relaciones.js?v=centro-1';
 import {inferirRelacion} from './mapa-tutor-inferencia.js';
 import {dibujarRelacion} from './mapa-tutor-trazo-visual.js';
 

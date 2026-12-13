@@ -2,8 +2,8 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {focoDelCamino} from './mapa-tutor-foco.js?v=rutas-2';
 import {lecturaTutor,temaTutor} from './mapa-tutor-estudo.js?v=rutas-2';
-import {objetivo} from './mapa-tutor-rotacao.js?v=temas-2';
-import {querExplicacao} from './mapa-tutor-resposta.js?v=temas-2';
+import {objetivo} from './mapa-tutor-rotacao.js?v=centro-1';
+import {querExplicacao} from './mapa-tutor-resposta.js?v=centro-1';
 
 // Las marcas sobreviven al cierre de la pestaña. No incluyen títulos, textos,
 // respuestas, material del PDF ni siquiera los identificadores originales.
@@ -100,14 +100,14 @@ export function memoriaMapa(local=almacen('localStorage'),sesion=almacen('sessio
  let lista=[],pares=[],reloj;
  for(const fila of leer(local,marcas,limite+progresos)){
   if(!Array.isArray(fila))continue;
-  const [mapa,nodo,firma,q,o]=fila;
+  const [mapa,nodo,firma,q,o,origen]=fila;
   if(![mapa,nodo,firma].every(valida))continue;
   if(typeof q==='boolean')estados.set(mapa+'|'+nodo,{mapa,nodo,firma,r:q});
-  else if(lista.length<limite&&valida(q)&&(!o||valida(o)))lista.push({mapa,nodo,firma,q,o:o||''});
+  else if(lista.length<limite&&valida(q)&&(!o||valida(o)))lista.push({mapa,nodo,firma,q,o:o||'',origen:valida(origen)?origen:''});
  }
  function guardar(){
   const avance=[...estados.values()].slice(-progresos).map(r=>[r.mapa,r.nodo,r.firma,r.r]);
-  escribir(local,marcas,avance.concat(lista.map(r=>[r.mapa,r.nodo,r.firma,r.q,r.o])));
+  escribir(local,marcas,avance.concat(lista.map(r=>[r.mapa,r.nodo,r.firma,r.q,r.o,r.origen])));
  }
  for(const r of leer(sesion,dialogo,temporales)){
   if(!r||![r.mapa,r.nodo,r.firma,r.q].every(valida)||!Number.isFinite(r.fecha))continue;
@@ -135,7 +135,7 @@ export function memoriaMapa(local=almacen('localStorage'),sesion=almacen('sessio
   estados.delete(clave);
   estados.set(clave,{mapa,nodo,firma,r:respondida||!!(anterior?.firma===firma&&anterior.r)});
  }
- function anotar({mapa,nodo,firma},q,o){
+ function anotar({mapa,nodo,firma,no},q,o,origen=''){
   let cuenta=0,total=0;
   lista=lista.filter(r=>{
    if(r.mapa!==mapa)return true;
@@ -147,9 +147,9 @@ export function memoriaMapa(local=almacen('localStorage'),sesion=almacen('sessio
    total++;
    return true;
   });
-  if(cuenta>=porNodo)lista.splice(lista.findIndex(r=>r.mapa===mapa&&r.nodo===nodo),1);
+  if(no.parent&&cuenta>=porNodo)lista.splice(lista.findIndex(r=>r.mapa===mapa&&r.nodo===nodo),1);
   else if(total>=porMapa)lista.splice(lista.findIndex(r=>r.mapa===mapa),1);
-  lista.push({mapa,nodo,firma,q,o});
+  lista.push({mapa,nodo,firma,q,o,origen});
   if(lista.length>limite)lista.shift();
  }
  function registrar(p,t){
@@ -169,7 +169,9 @@ export function memoriaMapa(local=almacen('localStorage'),sesion=almacen('sessio
    anotar(lugar,huella('pedido:'+texto),'');guardar();return;
   }
   const q=huella(texto),tarea=!t.vacunas&&objetivo(datos.pregunta);
-  anotar(lugar,q,tarea?huella(tarea):'');
+  // La reformulación de ChatGPT y el original comparten una huella.
+  const origen=t.q?.id&&datos.autorPregunta!=='Vos'?huella(t.q.id):'';
+  anotar(lugar,q,tarea?huella(tarea):'',origen);
   marcar(lugar,!!datos.respuesta);
   guardar();
   const previo=pares.find(r=>r.mapa===mapa&&r.nodo===nodo&&r.firma===firma&&r.q===q);
@@ -187,15 +189,17 @@ export function memoriaMapa(local=almacen('localStorage'),sesion=almacen('sessio
   guardar();
  }
  function filtro(p,no,estrito=true){
-  const i=indice(p),actual=i.ubicar(no),preguntas=new Set(),tareas=new Set();
+  const i=indice(p),actual=i.ubicar(no),preguntas=new Set(),tareas=new Set(),origenes=new Set();
   if(!actual)return ()=>false;
   for(const r of lista){
    const lugar=i.vigente(r);
    if(!lugar||!r.q)continue;
    preguntas.add(r.q);
+   if(r.origen)origenes.add(r.origen);
    if(estrito&&r.o&&lugar.concepto===actual.concepto)tareas.add(r.o);
   }
-  return s=>{
+  return (s,id)=>{
+   if(typeof id==='string'&&origenes.has(huella(id)))return true;
    const texto=normalizar(breve(s,240));
    return preguntas.has(huella(texto))||!estrito&&preguntas.has(huella('pedido:'+texto))||
     tareas.size>0&&tareas.has(huella(objetivo(s)||''));
