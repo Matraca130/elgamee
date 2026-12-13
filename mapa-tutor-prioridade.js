@@ -1,0 +1,131 @@
+// Leitura local do mapa completo. O que está recolhido continua elegível.
+// Os pontos e as questões só recebem pesos nesta chamada.
+import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
+import {generales,normalizar} from './mapa-preguntas-indice.js';
+import {temaTutor} from './mapa-tutor-estudo.js';
+
+const ignorar=new Set('como para entre cuando cuales qual quais onde sobre este esta essa esse caso forma formas presente explique explica mencione menciona cite cita nombre datos agente enfermedad'.split(' '));
+function palavras(s){
+ return new Set(normalizar(s).replace(/\blisossomo(s?)\b/g,'lisosoma$1').replace(/\banticorpos?\b/g,'anticuerpos')
+  .split(' ').filter(k=>!ignorar.has(k)&&(k.length>=4||/^(igg|igm|pcr|arn|adn|ns1|p24)$/.test(k))));
+}
+function eixo(s){
+ return categoriaConcepto(s)||(/\b(?:entrada|lisosomas?|lisossomos?|receptores?)\b/.test(normalizar(s))?'patogenia':'');
+}
+
+// O modelo guarda o pai antes dos filhos. Reutilizar seu tema evita percorrer
+// a árvore inteira a cada nó e mantém separados assuntos de um caderno livre.
+function temasDosNos(p,tema){
+ const raiz=p.nodes[0];
+ const principal=tema||temaTutor({...p,nodes:[raiz]});
+ if(tema||(principal&&!Object.hasOwn(generales,principal)))return ()=>principal==='-'?'':principal;
+ const porTitulo=new Map();
+ return (n,pai)=>{
+  if(n===raiz)return principal;
+  const herdado=pai?.tema||'';
+  if(herdado&&!Object.hasOwn(generales,herdado))return herdado;
+  if(!porTitulo.has(n.title))porTitulo.set(n.title,temaTutor({libre:true,nodes:[n]}));
+  return porTitulo.get(n.title)||herdado;
+ };
+}
+
+// Uma fila por termo ou eixo, já em ordem de revisão. Só se consulta a marca
+// das perguntas pertinentes e cada questão só pode ser atribuída uma vez.
+function indexar(temas,banco,marca,usadas,prova){
+ const indices=new Map(),fila=[];
+ if(!temas.size)return indices;
+ for(const q of banco){
+  if(usadas.has(q.id)||!q.pregunta||/\[incompleta\]/i.test(q.pregunta))continue;
+  const destinos=q.temas.filter(t=>temas.has(t)&&!q.afines?.includes(t));
+  if(!destinos.length)continue;
+  const estado=marca(q.id),rever=estado==='repasar';
+  const peso=(rever?55:estado==='hecha'?-35:0)+(q.parcial?(prova?80:17):0);
+  fila.push({q,peso,rever,destinos});
+ }
+ fila.sort((a,b)=>b.peso-a.peso);
+ for(const item of fila){
+  const chaves=['*',...palavras(item.q.pregunta)],categoria=eixo(item.q.pregunta);
+  if(categoria)chaves.push('#'+categoria);
+  for(const t of item.destinos){
+   if(!indices.has(t))indices.set(t,new Map());
+   const indice=indices.get(t);
+   for(const chave of chaves){
+    if(!indice.has(chave))indice.set(chave,{itens:[],pos:0});
+    indice.get(chave).itens.push(item);
+   }
+  }
+ }
+ return indices;
+}
+
+function escolher(indice,ponto,ocupadas){
+ if(!indice)return;
+ let melhor,valor=-Infinity;
+ function olhar(chave,bonus){
+  const fila=indice.get(chave);
+  if(!fila)return;
+  while(fila.pos<fila.itens.length&&ocupadas.has(fila.itens[fila.pos].q.id))fila.pos++;
+  const item=fila.itens[fila.pos];
+  if(item&&bonus+item.peso>valor){melhor=item;valor=bonus+item.peso}
+ }
+ for(const termo of ponto.termos)olhar(termo,200);
+ if(ponto.cabecalho)olhar('#'+ponto.cabecalho,12);
+ if(ponto.assunto)olhar('*',0);
+ if(melhor)ocupadas.add(melhor.q.id);
+ return melhor;
+}
+
+export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visivel=()=>true,tema='',usadas=new Set()}){
+ if(!p?.nodes?.length)return [];
+ const raiz=p.nodes[0],prova=modo==='parciais',lacunas=modo==='lacunas';
+ const esquecidos=new Set(p.olvidos?.map(o=>o.topic));
+ const explicados=new Set(p.explicaciones?.filter(e=>e.texto?.trim()).map(e=>e.nodo));
+ const filhos=new Map(),resolver=temasDosNos(p,tema),temas=new Set(),pontos=[],porId=new Map();
+ for(const n of p.nodes)filhos.set(n.parent,(filhos.get(n.parent)||0)+1);
+ for(const [ordem,n] of p.nodes.entries()){
+  const pai=porId.get(n.parent),assunto=resolver(n,pai),esquecido=esquecidos.has(n.id);
+  if(assunto)temas.add(assunto);
+  const cabecalho=n.ejeEstudio||categoriaTitulo(n.title);
+  const tituloDeTema=n===raiz||assunto&&assunto!==pai?.tema;
+  const semNota=!(n.note?.trim()||explicados.has(n.id)||n.image||n.ciclo?.etapas?.length);
+  const quantidade=filhos.get(n.id)||0;
+  const vazio=semNota&&!n.completo&&(cabecalho||n.parent===raiz.id||n===raiz)&&!quantidade;
+  const curto=!vazio&&semNota&&!n.completo&&quantidade===1;
+  // A bandeira de Memória (forgot) é independente dos Olvidos.
+  const peso=(esquecido?(lacunas?150:prova?22:100):0)+(n.pulse?(prova||lacunas?15:70):0)
+   +(vazio?(lacunas?90:prova?6:34):curto?(lacunas?38:9):0)-(n.completo?20:0);
+  const motivo=esquecido?'Marcado em Olvidos':vazio&&(lacunas||!n.pulse)?'Ramo sem detalhes':
+   n.pulse?'Marcado como essencial':curto?'Ramo com um único detalhe':n.completo?'Revisar o que já foi concluído':'Retomar este ponto';
+  const ponto={id:n.id,ordem,peso,motivo,tema:assunto,cabecalho,assunto:tituloDeTema,profundidade:(pai?.profundidade??-1)+1,
+   termos:palavras(n.title+' '+(n.note||'')),visivel:!!visivel(n.id)};
+  porId.set(n.id,ponto);
+  if(n===raiz&&p.nodes.length>1&&modo!=='todos'&&!esquecido&&!n.pulse)continue;
+  pontos.push(ponto);
+ }
+ const indices=indexar(temas,banco,marca,usadas,prova),ocupadas=new Set();
+ // Primeiro reserve as questões que citam a palavra. O título do assunto
+ // recebe as que sobrarem, sem tirar a pergunta de um subtópico específico.
+ for(const ponto of pontos){
+  const indice=indices.get(ponto.tema);
+  ponto.afinidade=ponto.assunto?0:[...ponto.termos].some(k=>indice?.has(k))?3:ponto.cabecalho?2:1;
+ }
+ const prioridade=(a,b)=>b.peso-a.peso||b.visivel-a.visivel||a.ordem-b.ordem;
+ pontos.sort((a,b)=>b.afinidade-a.afinidade||b.profundidade-a.profundidade||prioridade(a,b));
+ function atribuir(ponto){
+  const item=escolher(indices.get(ponto.tema),ponto,ocupadas);
+  if(!item)return;
+  ponto.questao=item.q;
+  if((prova||ponto.peso<=item.peso)&&item.peso>0)
+   ponto.motivo=item.rever?'Questão marcada para rever':'Questão de parcial';
+  ponto.peso+=item.peso;
+ }
+ for(const ponto of pontos)atribuir(ponto);
+ // Quando nenhum ramo corresponde a uma pergunta, a revisão é do tema central.
+ const centro=porId.get(raiz.id);
+ if(!ocupadas.size&&centro.tema&&!pontos.includes(centro)){
+  atribuir(centro);
+  if(centro.questao)pontos.push(centro);
+ }
+ pontos.sort(modo==='todos'?(a,b)=>a.ordem-b.ordem:prioridade);
+ return pontos.map(({id,motivo,peso,tema,questao})=>({id,motivo,peso,tema,...(questao?{questao}:{})}));
+}

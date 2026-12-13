@@ -52,10 +52,10 @@
 <link rel="stylesheet" href="./mapa-laminas-ampliar.css?v=1">
 <link rel="stylesheet" href="./mapa-explicaciones.css?v=dictado-1">
 <link rel="stylesheet" href="./mapa-preguntas.css">
-<link rel="stylesheet" href="./mapa-tutor.css?v=nos-1">
-<script type="module" src="./mapa-mental.js?v=tutor-nos-1"></script>
+<link rel="stylesheet" href="./mapa-tutor.css?v=plano-2">
+<script type="module" src="./mapa-mental.js?v=tutor-plano-2"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="07a5d0375caa">
+<meta name="atlas-edicao" content="6310ef68f95e">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -195,7 +195,8 @@
   </nav>
   <div class="space"></div>
   <div class="tiny-shelf">
-   <button type="button" id="tutor-toggle" aria-label="Tutor" title="Ativar tutor" aria-pressed="false" aria-controls="tutor-mapa"><i data-i="spark"></i><span>Tutor</span></button>
+   <button type="button" id="tutor-toggle" aria-label="Tutor" title="Ativar o Tutor com ChatGPT" aria-pressed="false" aria-controls="tutor-mapa"><i data-i="spark"></i><span>Tutor</span></button>
+   <button type="button" id="tu-ajustes" hidden aria-expanded="false" aria-label="Opções do tutor" title="Opções do tutor" aria-controls="tu-menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
    <button data-shortcut="keywords" data-do="keywords" title="Alternar palavras-chave e notas" aria-pressed="true"><i data-i="eye"></i><span>Palavras-chave</span></button>
    <button data-shortcut="search" data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
    <button data-shortcut="focus" id="bar-focus" type="button" title="Modo foco" aria-pressed="false" data-i="fit"></button>
@@ -206,6 +207,20 @@
    <button id="bar-more" type="button" title="Atalhos e opções do mapa" aria-controls="bar-options" aria-expanded="false" data-i="more"></button>
   </div>
  </div>
+ <section hidden id="tu-menu" aria-label="Preferências do tutor" lang="pt-BR">
+  <label><input id="tu-hover" type="checkbox" checked>Passar o mouse por 1 s</label>
+  <label><input id="tu-geral" type="checkbox">Analisar o mapa inteiro</label>
+  <label for="tu-ordem">Prioridade</label>
+  <select id="tu-ordem">
+   <option value="essencial">Pontos importantes</option>
+   <option value="parciais">Questões de parcial</option>
+   <option value="lacunas">Lacunas e esquecimentos</option>
+   <option value="todos">Todos em ordem</option>
+  </select>
+  <p id="tu-aviso-geral">O mapa inteiro inclui um resumo dos títulos na consulta ao ChatGPT.</p>
+  <button id="tu-conexao" type="button">Conectar ChatGPT</button>
+ </section>
+ <button type="button" id="tu-chamar" title="Chamar o tutor agora" aria-label="Chamar o tutor" hidden data-i="spark"></button>
  <div id="hint" hidden></div>
  <div id="flecha-rapida" lang="es" hidden>
   <span role="status">Elegí uno o más destinos</span>

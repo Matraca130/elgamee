@@ -94,6 +94,40 @@ export async function consultarNoPC({pregunta,contexto='',anterior='',signal,est
 export function tutorNoPC({signal,estado,pronto}){
  return usarPC({signal,estado,pronto});
 }
+// Um chat persistente já autorizado pode compartilhar o plano. A opção
+// Tutor usa outra porta, cancelável sem interromper o chat do estudante.
+export async function tutorVinculadoPC({signal,pronto}){
+ signal.throwIfAborted();
+ const modelo=modeloPC(),atual=sessao;
+ if(!modelo||atual.pai!==window)throw Error(falhas.conta);
+ const {port1:canal,port2}=new MessageChannel();
+ const fim=new AbortController();
+ const encerrar=msg=>fim.abort(Error(msg));
+ const terminar=()=>fim.abort(signal.reason);
+ signal.addEventListener('abort',terminar,{once:true});
+ let prazo;
+ const renovar=ms=>{
+  clearTimeout(prazo);
+  if(sessao?.canal===atual.canal)sessao.ate=Date.now()+inatividade;
+  prazo=setTimeout(()=>encerrar(falhas.demora),ms);
+ };
+ const vigiar=setInterval(()=>{if(atual.janela.closed)encerrar(falhas.cancelada)},500);
+ try{
+  await new Promise((_,reject)=>{
+   fim.signal.addEventListener('abort',()=>reject(fim.signal.reason),{once:true});
+   canal.onmessage=({data})=>{
+    if(!data?.pronto)return encerrar(falhas.consulta);
+    renovar(inatividade);
+    canal.onmessage=clienteTutor({canal,signal:fim.signal,encerrar,renovar,pronto,modelo});
+   };
+   renovar(6000);
+   atual.canal.postMessage({confirmou:atual.chave,tutor:true},[port2]);
+  });
+ }finally{
+  clearInterval(vigiar);clearTimeout(prazo);signal.removeEventListener('abort',terminar);
+  canal.postMessage({fim:true});canal.close();
+ }
+}
 export async function revisarNoPC(itens,{signal,estado,progresso}){
  return usarPC({lista:selecionar(itens),itens,signal,estado,progresso});
 }
@@ -272,7 +306,7 @@ export function receberNoPC(){
   if(signal.aborted)return;
   const modelo=plano.modelo;
   box.querySelector('strong').textContent=modelo;
-  informar(tutor?'Enquanto o Tutor estiver ligado, o Atlas enviará automaticamente à OpenAI o tema, o ramo editado, a questão, a conversa e um trecho do PDF relacionado, se houver. Isso usa seu plano. Feche a janela ou desligue o Tutor para parar. Após 30 minutos sem atividade a conexão termina.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
+  informar(tutor?'Enquanto o Tutor estiver ligado, o Atlas enviará automaticamente à OpenAI o ramo sob o mouse por 1 s ou editado, a questão, a conversa e um trecho do PDF relacionado, se houver. No modo geral, inclui um resumo dos títulos priorizados. Isso usa seu plano. Feche a janela ou desligue o Tutor para parar. Após 30 minutos sem atividade a conexão termina.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e a última troca, se houver. A resposta volta ao mapa do site.':
    'Enviar '+total+(total===1?' item':' itens')+' do site oficial ao ChatGPT? Só os textos e os caminhos dos tópicos serão enviados. Esta revisão usa o limite do seu plano. Cada correção ainda exige seu OK no mapa.');
   let continua=false;
   if(!tutor&&pergunta&&e.data.sesion===true&&conectar){
@@ -308,21 +342,36 @@ export function receberNoPC(){
    prazo=setTimeout(()=>sair('demora'),10000);
    informar('Recebendo os textos do mapa…');
    const confirmou=crypto.randomUUID();
-   let ate=Infinity;
-   const receber=async({data})=>{
+   let ate=Infinity,paralelo;
+   const renovarChat=()=>{
+    clearTimeout(prazo);ate=Date.now()+inatividade;
+    prazo=setTimeout(()=>{sair('cancelada');janela.close()},inatividade);
+   };
+   const receber=async({data,ports})=>{
     canal.onmessage=recusar;
     clearTimeout(prazo);
     if(signal.aborted||Date.now()>=ate)return sair('cancelada');
     if(data?.confirmou!==confirmou)return sair('dados');
     try{
+     if(pergunta&&continua&&data.tutor===true&&ports?.length===1){
+      paralelo?.();
+      const porta=ports[0],aux=new AbortController();
+      const fechar=motivo=>{
+       if(aux.signal.aborted)return;
+       if(motivo)porta.postMessage({falha:motivo});
+       aux.abort();porta.close();
+      };
+      paralelo=()=>fechar('cancelada');
+      signal.addEventListener('abort',paralelo,{once:true,signal:aux.signal});
+      servidorTutor({canal:porta,signal:aux.signal,plano,sair:fechar,atividade:renovarChat});
+      renovarChat();canal.onmessage=receber;porta.postMessage({pronto:true});return;
+     }
      if(pergunta){
       informar('Esperando a ChatGPT…');
       await responderPergunta(plano,data.pedido,signal,canal);
       if(!continua||signal.aborted)return sair();
       informar('Conectado. Volvé al mapa y dejá abierta esta ventana. Podés desconectarte acá o desde el mapa.');
-      ate=Date.now()+inatividade;
-      prazo=setTimeout(()=>{sair('cancelada');janela.close()},inatividade);
-      canal.onmessage=receber;
+      renovarChat();canal.onmessage=receber;
       return;
      }
      if(!Array.isArray(data.itens)||data.itens.length!==total)return sair('dados');
@@ -349,7 +398,7 @@ export function receberNoPC(){
 function clienteTutor({canal,signal,encerrar,renovar,pronto,modelo}){
  let pendente;
  signal.addEventListener('abort',()=>pendente?.fim(signal.reason),{once:true});
- pronto(({contexto,acao,signal:s})=>new Promise((resolve,reject)=>{
+ pronto(({contexto,acao,signal:s,parcial=()=>{}})=>new Promise((resolve,reject)=>{
   signal.throwIfAborted();s.throwIfAborted();
   pendente?.cancelar();
   const id=crypto.randomUUID();
@@ -363,13 +412,17 @@ function clienteTutor({canal,signal,encerrar,renovar,pronto,modelo}){
    canal.postMessage({cancelar:id});
    fim(s.reason||new DOMException('Cancelado','AbortError'));
   };
-  pendente={id,fim,cancelar};
+  pendente={id,fim,cancelar,parcial,recebido:''};
   s.addEventListener('abort',cancelar,{once:true});
   renovar(90000);canal.postMessage({id,acao,contexto});
  }),modelo);
  return ({data})=>{
   if(data?.falha)return encerrar(falhas[data.falha]||falhas.consulta);
   if(!pendente||data?.id!==pendente.id)return;
+  if(typeof data.delta==='string'){
+   if(!data.delta||pendente.recebido.length+data.delta.length>limiteResposta)return encerrar(falhas.dados);
+   pendente.recebido+=data.delta;renovar(90000);pendente.parcial(pendente.recebido);return;
+  }
   if(!texto(data.resposta,limiteResposta))return encerrar(falhas.dados);
   pendente.fim(null,data.resposta);
  };
@@ -377,24 +430,29 @@ function clienteTutor({canal,signal,encerrar,renovar,pronto,modelo}){
 
 // O aplicativo escolhe o modelo e as instruções. A origem pública só fornece
 // os dados da sessão e a etapa pedagógica, sem acesso à conta nem ao livro.
-function servidorTutor({canal,signal,plano,sair}){
+function servidorTutor({canal,signal,plano,sair,atividade}){
  let tarefa,timer;
  const renovar=()=>{clearTimeout(timer);timer=setTimeout(()=>sair('cancelada'),inatividade)};
  renovar();
  signal.addEventListener('abort',()=>{clearTimeout(timer);tarefa?.controle.abort()},{once:true});
  canal.onmessage=async({data})=>{
   if(signal.aborted)return;
+  if(data?.fim===true&&atividade)return sair();
   if(data?.cancelar){
    if(data.cancelar===tarefa?.id){tarefa.controle.abort();tarefa=null}
    return;
   }
   const {id,acao,contexto}=data||{};
-  if(tarefa||!texto(id,64)||!['inicio','pista','resposta'].includes(acao)||!texto(contexto,16000))return sair('dados');
-  renovar();
+  if(tarefa||!texto(id,64)||!['inicio','pista','resposta','explicar'].includes(acao)||!texto(contexto,16000))return sair('dados');
+  renovar();atividade?.();
   const controle=new AbortController();
   tarefa={id,controle};
   try{
-   const resposta=await comPrazo(controle.signal,s=>plano({pergunta:instrucoesTutor(acao),contexto,signal:s}),75000);
+   let enviados=0;
+   const resposta=await comPrazo(controle.signal,(s,renovar)=>plano({pergunta:instrucoesTutor(acao),contexto,signal:s,parcial:trecho=>{
+    if(s.aborted||trecho.length<=enviados)return;
+    renovar();canal.postMessage({id,delta:trecho.slice(enviados)});enviados=trecho.length;
+   }}),75000);
    if(!controle.signal.aborted)canal.postMessage({id,resposta});
   }catch(e){
    if(!controle.signal.aborted)sair(limitePlano(e)?'limite':'consulta');
