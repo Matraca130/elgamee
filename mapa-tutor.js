@@ -1,8 +1,8 @@
-import {previaProativa} from './mapa-tutor-visual.js';
-import {preguntaPertinente} from './mapa-tutor-foco.js';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=foco-1';
+import {previaProativa} from './mapa-tutor-visual.js?v=foco-2';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=foco-2';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=foco-2';
 import {icon} from './mapa-icones.js';
-import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=foco-1';
+import {posicaoTutor,perguntaDoNo,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=foco-2';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -15,10 +15,10 @@ import {observarNos} from './mapa-tutor-presenca.js?v=gestos-2';
 import {editarComTutor} from './mapa-tutor-proposta.js?v=proactivo-1';
 import {querEditarMapa} from './mapa-tutor-pedido.js';
 import {querExplicacao,intencaoTutor,separarRetorno} from './mapa-tutor-resposta.js';
-import {microSessao} from './mapa-tutor-sessao.js';
+import {microSessao} from './mapa-tutor-sessao.js?v=foco-2';
 import {previaNodos,titulosNovos} from './mapa-tutor-previa.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=foco-2';
 
 function errorDelTutor(e){
  if(e.limit||e.status===429)return 'Alcanzaste el límite de tu plan. Volvé a intentarlo más tarde.';
