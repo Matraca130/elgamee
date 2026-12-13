@@ -571,6 +571,18 @@ Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a con
 
 ## Tutor no mapa
 
+### Relações durante a escrita
+
+Em 13 de dezembro de 2026, o criador pediu para visualizar relações entre ramos durante uma comparação incompleta. Em **Modo proactivo**, faça uma pausa ao escrever no próprio nó ou envie a comparação por **Responder**. Quando os extremos estão visíveis, o Atlas desenha as propostas sobre o mapa. Se faltarem espaço ou ramos visíveis, ele mostra um esquema compacto com os destinos, ou a lista de caminhos em uma tela estreita. O modo de provas preserva as consignas e as respostas sem essa intervenção.
+
+Toque em uma proposta para mudar a seleção. Ao retirar um nó, as setas que dependem dele saem da seleção. **Corregir** permite alterar títulos, escolher as setas e, com o plano conectado, pedir outro ajuste em espanhol ou português. **Ver en mapa** mostra o novo resultado. **Aceptar** aplica as inclusões em uma ação de Desfazer. Em um rascunho novo, a proposta aceita substitui o texto ainda não salvo. Em um título em edição, o título anterior é mantido. Enter continua salvando a palavra do aluno. O botão de fechar mantém a escrita e descarta a sugestão.
+
+O exemplo de uncinárias usa [o DPDx do CDC](https://www.cdc.gov/dpdx/hookworm/index.html) e [o caso 185](https://www.cdc.gov/dpdx/monthlyCaseStudies/2006/case185.html). Em **Anemia ferropénica**, pergunte “¿Cómo se relaciona con la morfología?”. Confira as placas cortantes de *Necator americanus*, os dois pares de dentes de *Ancylostoma duodenale* e a ligação das duas espécies à perda de sangue. O Atlas também reconhece pedidos inequívocos de conexão entre dois títulos existentes em qualquer tema.
+
+Com o plano autorizado, a inferência aberta usa a frase, a vizinhança do nó, os títulos citados, o diálogo da região e os trechos disponíveis dos documentos vinculados. O controle **Mapa completo** amplia o contexto. A consulta aguarda uma pausa na escrita. Trocar o texto, a página ou o modo invalida a proposta anterior. Apenas criar nós e ligar extremos são permitidos nesta prévia. Confira com `node --test tests/mapa-tutor-{relaciones,inferencia,flechas,trazo}.test.mjs`.
+
+### Conversa no mapa
+
 Em **Responder**, escreva “Hacé los nodos Norte, Sur y Este” ou “Creá dos nodos Brisa y Viento debajo de Norte”. O Tutor mostra os títulos no próprio mapa, inclusive sem conexão. Use aspas para manter “Norte y Sur” como um só nome. “Hacé los nodos” retoma a prévia atual sem perder sua seleção. Se houver uma resposta anterior, o Tutor pode usá-la para sugerir os títulos. A prévia permanece visível quando o PDF termina de carregar. Desmarque o que quiser, confirme em **Agregar** e use **Ctrl+Z** para desfazer o lote. Todos os caminhos que receberam palavras ficam abertos.
 
 [Ativar no mapa atual](../../dist/mapa-mental.html?tutor=1) · [Criar um mapa livre com tutor](../../dist/mapa-mental.html?libre=1&tutor=1)
@@ -579,7 +591,7 @@ O Tutor conversa em espanhol rioplatense em todas as etapas. O idioma da última
 
 Abra o Atlas no computador com a conta do plano conectada. Em **Tutor**, confirme o uso automático do ChatGPT para essa sessão. No Site oficial, o tutor aproveita uma conexão direta ou uma janela de chat já vinculada. Sem vínculo, toque em **Conectar** no balão e escolha **Conectar esta pestaña** com o Atlas aberto no computador. No Pages, **Ir al sitio oficial** leva ao Site oficial na mesma aba. Um link que abre o tutor nunca autoriza o envio de textos por conta própria.
 
-O banco e o PDF fornecem a pergunta inicial. O balão indica se o ChatGPT está conectado, respondendo ou indisponível. Somente o ChatGPT do plano gera orientação e correção. Se a conta estiver indisponível, o pedido fica pendente naquele nó para a reconexão. Desligar **Tutor** interrompe as consultas, apaga a conversa temporária e preserva o chat normal e os nós gravados.
+O banco e o PDF fornecem a pergunta inicial. O balão indica se o ChatGPT está conectado, respondendo ou indisponível. O ChatGPT do plano gera a orientação e a correção abertas. As relações locais identificam o Atlas como origem. Se a conta estiver indisponível, o pedido fica pendente naquele nó para a reconexão. Desligar **Tutor** interrompe as consultas, apaga a conversa temporária e preserva o chat normal e os nós gravados.
 
 Em 13 de dezembro de 2026, o criador pediu uma intervenção por vez. O Tutor responde à dúvida, corrige um ponto da tentativa ou dá a pista solicitada. Espera o aluno avançar. Passar o mouse enquanto ele responde, indexar outro PDF ou confirmar os novos nós não dispara uma segunda pergunta.
 
