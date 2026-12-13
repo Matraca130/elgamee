@@ -632,6 +632,16 @@ Com o ChatGPT conectado, **Modo proactivo** e **Preguntas automáticas**, a corr
 
 Cada mapa guarda no dispositivo marcas de perguntas e progresso separadas do livro. Até 32 perguntas por nó, 512 por mapa e 1.024 no total, além das marcas de até 8.192 nós. As marcas persistentes são códigos de comparação. O texto de perguntas e respostas recentes fica na aba, com expiração em 30 minutos. Ao desligar, saem as conversas e ficam as marcas. Para recomeçar use **Reiniciar recorrido y charla**. A memória local não acompanha o mapa em outro dispositivo ou navegador.
 
+### Repaso desde cero
+
+Em **Tutor**, abra **Repasar desde cero** ou escreva “Quiero repasar este bicho desde cero”. A rodada usa as mesmas consignas de **Preguntas por tema** com **Solo parciales**. O conjunto inclui perguntas do grupo, relações entre temas e relatos incompletos, com a identificação original. **Fuente** abre a consigna no banco. O balão acompanha o ramo compatível e mostra o texto inteiro, inclusive em mapas que só têm o centro.
+
+Uma consigna conta uma vez. **Posponer** leva a pergunta para o fim. Pistas, explicações e erros de conexão mantêm a pergunta pendente. Ao identificar um inciso sem tentativa, o plano é orientado a começar a correção com “Falta responder” para pedir o complemento. A identificação depende da resposta do modelo. Sem IA, o aluno pode comparar a tentativa com seus apontamentos e usar **Registrar sin corrección**. O contador mede respostas, não acertos. A próxima consigna vem do banco e independe de aceitar nós.
+
+O navegador guarda os IDs das perguntas respondidas e a ordem das pendentes por mapa e tema. Religar o Tutor retoma uma rodada ativa. **Pausar** permite usar o tutor habitual. **Retomar** continua a rodada e **Desde cero** reinicia só essa revisão. A lista considera alterações do banco ao ser reaberta. O progresso não modifica as autoavaliações de **Preguntas por tema** nem acompanha a conta em outro dispositivo.
+
+Se o índice falhar, o tutor tenta a cópia local das consignas públicas ou reconstitui as relações com os documentos de origem. Sem histórico naquele tema, **Práctica** identifica os exercícios disponíveis. Um banco inacessível não produz conclusão. Verifique com `node --test tests/mapa-tutor-banco.test.mjs tests/mapa-tutor-parciales*.test.mjs`.
+
 ### Perguntas do tutor
 
 O tutor lê o inciso pertinente da questão original, o caminho até o nó, a nota e o trecho disponível do PDF. O ChatGPT conectado pode escrever a própria pergunta em espanhol usando esses dados. No menu **…**, a referência do parcial permite conferir o original. Nas perguntas derivadas, **Base** indica a fonte da primeira questão.

@@ -2,6 +2,8 @@
 
 Revisado em 13 de dezembro de 2026.
 
+- **[Repaso desde cero](../decisoes/mapa-mental.md#repaso-desde-cero)**. Em **Tutor**, toque em **Repasar desde cero** para responder a todas as consignas de parcial associadas ao tema. **Posponer** conserva a pergunta para o fim. **Pausar** e **Retomar** preservam a ordem neste navegador.
+
 - **[Pedidos de nós e gestos](../decisoes/mapa-mental.md#tutor-no-mapa)**. Em **Responder**, peça “Hacé los nodos A y B” e escolha os títulos direto no mapa. Um clique chama o Tutor, outro no título abre a edição. O [arraste](../decisoes/mapa-mental.md#gestos-e-fluidez) reutiliza cálculos de ramos imóveis.
 
 - **[Nós da resposta](../decisoes/mapa-mental.md#tutor-no-mapa)**. Depois de uma explicação, abra **… → Nodos de la respuesta** ou escreva **Agregá los nodos de tu respuesta**. Escolha os conceitos na prévia e confirme. Um novo pedido aproveita a mesma resposta e omite os pontos já incluídos.
