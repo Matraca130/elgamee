@@ -18,7 +18,7 @@ function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false
     setAttribute(){},getAttribute(){},querySelector:()=>({})};
   }
  };
- const document={querySelector:s=>!esSitio&&s.includes('atlas-progresso-local'),createElement:tag=>tag==='li'?{}:dialog,
+ const document={querySelector:s=>!esSitio&&s.includes('atlas-progresso-local'),createElement:tag=>['li','summary','ul','details'].includes(tag)?{append(...hijos){this.hijos=hijos}}:dialog,
   body:{append(){}},addEventListener(){}};
  const window={addEventListener(k,fn){eventos[k]=fn},openai,SpeechRecognition:voz};
  if(windows){
@@ -544,10 +544,10 @@ test('al pegar una respuesta con dos secciones la previa se abre sola y usa el p
  assert.deepEqual(mapa,antes);
 });
 
-test('pedir un ciclo en Hablar con IA presenta la órbita y permite descartarla o confirmarla una sola vez',async t=>{
- const mapa=page('Redacción'),previas=[],guardados=[],consultas=[];
+test('pedir un ciclo en Hablar con IA presenta todas las rutas dentro del mapa y las confirma en un clic',async t=>{
+ const mapa=page('Redacción'),guardados=[],consultas=[];
  const ejemplo='- Ciclo > Ruta breve: Leer → Resumir → Revisar ↺\n- Ciclo > Ruta larga: Leer → Resumir → Contrastar → Revisar ↺\n- Ciclo > Resumir > Elegir → Sintetizar';
- const ui=revisar(t,{consulta:true,chat:{page:mapa,current:()=>mapa,notify(){},vistaOrbita:plan=>previas.push(plan),
+ const ui=revisar(t,{consulta:true,chat:{page:mapa,current:()=>mapa,notify(){},
   apply:copia=>guardados.push(copia)},modelo:{availability:async()=>'available',create:async()=>({
    prompt:async entrada=>{consultas.push(JSON.parse(entrada));return ejemplo},destroy(){}
   })}});
@@ -556,9 +556,12 @@ test('pedir un ciclo en Hablar con IA presenta la órbita y permite descartarla 
  await enviar('Armá el ciclo de redacción');
  assert.ok(consultas[0].pregunta.length<=2000);
  assert.match(consultas[0].pregunta,/Ciclo > Ruta directa/);
- assert.equal(ui.plan.hidden,false);assert.equal(ui.orbita.hidden,false);
- ui.orbita.onclick();
- assert.deepEqual(previas[0].relaciones.map(r=>r.nombre),['Ruta breve','Ruta larga',undefined]);
+ assert.equal(ui.plan.hidden,false);assert.equal(ui.orbita,undefined);
+ assert.equal(ui.approve.textContent,'Crear ciclo');
+ assert.equal(ui.cycle.hidden,true);
+ assert.equal(ui.ask.hidden,true);
+ assert.match(ui.items.hijos[0].textContent,/Ruta breve/);
+ assert.match(ui.items.hijos[1].textContent,/Ruta larga/);
  ui.cancel.onclick();
  assert.equal(guardados.length,0);assert.equal(mapa.nodes.length,1);
  await enviar('Crie o ciclo da redação');
@@ -567,4 +570,37 @@ test('pedir un ciclo en Hablar con IA presenta la órbita y permite descartarla 
  const [breve,larga]=guardados[0].secuencias;
  assert.equal(breve.ids[1],larga.ids[1]);
  assert.equal(larga.cerrado,true);
+});
+
+
+test('los pasos escritos ya tienen una propuesta local. Un clic guarda la última versión sin otra ventana',async t=>{
+ const p=page('Biología'),guardados=[];
+ const ui=revisar(t,{consulta:true,windows:true,esSitio:true,chat:{page:p,current:()=>p,notify(){},apply:c=>guardados.push(c)}});
+ ui.question.value='Armame el ciclo celular: G1 → S → G2';
+ ui.question.oninput();
+ assert.equal(guardados.length,0);
+ assert.equal(ui.send.hidden,true);
+ assert.equal(ui.approve.textContent,'Crear ciclo');
+ ui.question.value+=' → M ↺';
+ ui.question.oninput();
+ assert.equal(ui.open.hidden,true);
+ assert.equal(ui.plan.hidden,false);
+ assert.match(ui.items.hijos[0].textContent,/G1 → S → G2 → M → G1/);
+ ui.approve.onclick();
+ assert.equal(guardados.length,1);
+ const ciclo=guardados[0].nodes.find(n=>n.title==='Ciclo celular').ciclo;
+ assert.equal(ciclo.etapas.length,4);
+ assert.equal(ciclo.enlaces.length,4);
+ assert.equal(ui.popup,undefined);
+});
+
+test('sin conexión el pedido de ciclo permanece en la pestaña incluso con el canal anterior',async t=>{
+ const p=page('Biología');
+ const ui=revisar(t,{consulta:true,windows:true,esSitio:true,chat:{page:p,current:()=>p}});
+ ui.question.value='Armá el ciclo celular';ui.question.oninput();
+ ui.motor.value='ventana';ui.motor.onchange();
+ ui.send.onclick();await turno();
+ assert.equal(ui.popup,undefined);
+ assert.equal(ui.question.value,'Armá el ciclo celular');
+ assert.match(ui.status.textContent,/pestaña/);
 });

@@ -4,7 +4,8 @@ import {mapaLibre,makeNode,find} from '../dist/mapa-modelo.js';
 import {propuesta,autorizacion} from '../dist/mapa-chat-control.js';
 import {aplicarEstructura} from '../dist/mapa-estructura.js';
 import {geometriaOrbita} from '../dist/mapa-orbita.js';
-import {anclasOrbitales,cicloNuevo,plegarConjunto,tieneOrbitas} from '../dist/mapa-orbita-integracion.js';
+import {presentarCiclo,pasosDelRamo} from '../dist/mapa-ciclos-lienzo.js';
+import {anclasOrbitales,cicloNuevo,tieneOrbitas} from '../dist/mapa-orbita-integracion.js';
 import {rutasOrbitales} from '../dist/mapa-orbita-modelo.js';
 
 test('una vista previa puede recorrerse sin consumir la autorización ni cambiar el mapa',()=>{
@@ -21,8 +22,8 @@ test('una vista previa puede recorrerse sin consumir la autorización ni cambiar
  const guardar=(q,id)=>{
   const ancla=q.nodes.find(n=>n.ciclo);
   assert.equal(ancla.title,'Ciclo');
-  assert.equal(plegarConjunto(q,cicloNuevo(p,q),id),ancla.id);
-  assert.equal(ancla.collapsed,true);
+  assert.equal(presentarCiclo(q,cicloNuevo(p,q),id),ancla.id);
+  assert.equal(ancla.collapsed,false);
   assert.equal(tieneOrbitas(q),true);
   guardado=q;
  };
@@ -32,7 +33,7 @@ test('una vista previa puede recorrerse sin consumir la autorización ni cambiar
  assert.deepEqual(p,original);
 });
 
-test('dos vías comparten un solo acceso sin ocultar apuntes ni desplazar una selección externa',()=>{
+test('dos vías comparten un solo acceso sin ocultar apuntes y dejan el recorrido desplegado',()=>{
  for(const previo of [false,true]){
   const p=mapaLibre('Texto'),raiz=p.nodes[0],tema=makeNode(p,raiz,'Ciclo');
   if(previo)makeNode(p,tema,'Resumen previo');
@@ -42,9 +43,9 @@ test('dos vías comparten un solo acceso sin ocultar apuntes ni desplazar una se
    const cambio=cicloNuevo(p,q),accesos=anclasOrbitales(q);
    assert.equal(accesos.size,1);
    assert.equal(accesos.get(tema.id),cambio.ruta);
-   assert.equal(cambio.plegar.has(tema.id),!previo);
-   assert.equal(plegarConjunto(q,cambio,raiz.id),raiz.id);
-   assert.equal(!!find(q,tema.id).collapsed,!previo);
+   assert.deepEqual(cambio.ids,pasosDelRamo(q,tema.id));
+   assert.equal(presentarCiclo(q,cambio,raiz.id),tema.id);
+   assert.equal(!!find(q,tema.id).collapsed,false);
    assert.equal(q.secuencias.length,2);
   });
  }

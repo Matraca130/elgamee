@@ -1,10 +1,10 @@
-import {sinOrden,sinCierre} from './mapa-procesos.js?v=orbita-1';
-import {pedidoCiclo} from './mapa-estructura-ciclo.js';
+import {sinOrden,sinCierre} from './mapa-procesos.js?v=lienzo-1';
+import {pedidoCiclo} from './mapa-estructura-ciclo.js?v=lienzo-1';
 import {referenciaNueva} from './mapa-tutor-edicao.js';
-import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=orbita-1';
+import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=lienzo-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=orbita-1';
+import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=lienzo-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esPedidoOrganizar,organizarFamilia} from './mapa-tutor-organizar.js?v=orden-4';
@@ -20,23 +20,28 @@ const complemento=/^(?:sobre|acerca|con|com|que|explicando|resumiendo|resumindo|
 
 export function comandoTutor(p,idFoco,pedido){
  const atual=p.nodes.find(n=>n.id===idFoco);
- if(!atual||typeof pedido!=='string'||/[\uE000\r\n]/u.test(pedido))return null;
+ if(!atual||typeof pedido!=='string'||/\uE000/u.test(pedido))return null;
  if(esPedidoOrganizar(pedido))return organizarFamilia(p);
  // Los pasos escritos por el alumno no necesitan una segunda consulta.
  // Una frase abierta («creá el ciclo de…») sigue hacia el Tutor y el PDF.
  const ciclo=pedidoCiclo(pedido);
  if(ciclo){
   if(ciclo.error)return ciclo;
-  const base=atual.parent?atual:indiceRamas(p).cabecera(atual,'ciclo');
+  const titulo=ciclo.titulo||'Ciclo';
+  const iguales=ciclo.titulo&&p.nodes.filter(n=>n.parent===atual.id&&chave(n.title)===chave(titulo));
+  if(iguales?.length>1)return {error:'Hay varios ciclos con ese nombre. Seleccioná el que querés ampliar.'};
+  const base=ciclo.titulo?(chave(atual.title)===chave(titulo)?atual:iguales[0]):
+   atual.parent?atual:indiceRamas(p).cabecera(atual,'ciclo');
   if(base?.error)return base;
-  const altas=base?[]:[{op:'criar',pai:atual.id,titulo:'Ciclo',ref:'$1'}];
+  const altas=base?[]:[{op:'criar',pai:atual.id,titulo,ref:'$1'}];
   const ids=ciclo.titulos.map(titulo=>{
    const ref='$'+(altas.length+1);
    altas.push({op:'criar',pai:base?.id||'$1',ref,titulo});
    return ref;
   });
-  return ubicarAltas(p,[...altas,{op:'sequencia',ids,nombre:'Ciclo',cerrado:ciclo.cerrado}],pedido);
+  return ubicarAltas(p,[...altas,{op:'sequencia',ids,nombre:titulo.slice(0,80),cerrado:ciclo.cerrado}],pedido);
  }
+ if(/[\r\n]/u.test(pedido))return null;
  if(/se(?:qu[eê]|cue)ncia/iu.test(pedido)&&/(?:→|⇒|⟶|->)/u.test(pedido)){
   const plan=proponerRamas(p,idFoco,pedido);
   if(plan?.estructura?.relaciones)return accionesDeEstructura(plan.estructura);

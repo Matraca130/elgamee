@@ -12,9 +12,9 @@ import {ampliarPasaje,ordenarPasajes,rotuloDeForma} from './mapa-tutor-documento
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {identificar as cursoDoPDF} from './mapa-fontes-curso.js?v=pdf-temas-2';
 
-import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje,parcialEnFoco} from './mapa-tutor-foco.js?v=orbita-1';
+import {precisos,focoDelCamino,inciso,proximoPunto,menciona,delEje,parcialEnFoco} from './mapa-tutor-foco.js?v=lienzo-1';
 import {categoriaTitulo,etiquetaCategoria} from './mapa-estructura-temas.js';
-import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=orbita-1';
+import {focoVacunal,practicaVacunas,referenciaVacunas,instruccionVacunas,trechoVacunas} from './mapa-tutor-vacunas.js?v=lienzo-1';
 
 const nomes=new Map();
 const coletivos={vih:'VIH',herpes:'Herpesvirus',vacunas:'Inmunoprofilaxis',respiratorios:'Respiratórios',arbovirus:'Arboviroses',hepatitis:'Hepatitis',virologia:'Virología',parasitologia:'Parasitología'};
@@ -694,7 +694,7 @@ export function instrucoesTutor(acao,vacunas,reformular=false){
   'Solo JSON {"mensagem":"resumen o pregunta","operacoes":[],"citas":[]}. Ante dudas o falta de datos preguntá sin operaciones. No ejecutes ni digas que aplicaste cambios.',
   'nos contiene [id,pai,título,esencial,memoria]. IDs exactos. Desde foco elegí el pai más específico, incluso en grupos. Proponé padres antes de hijos. Centro solo para secciones o pedido explícito. parcial=true indica mapa incompleto. No borres ni reemplaces notas sin pedido.',
   'Usá estudo.organizacion. Sin duplicar, combiná sequencia con criar, agrupar, conectar y essencial. Detalles como hijos, sin numerar listas.',
-  'En ciclos agrupá etapas afines. Una sequencia por ruta con nombre de hasta 80 caracteres y cerrado=true solo si vuelve al inicio. Compartí IDs comunes sin repetir el primero. Subpasos en sequencia de hijos. En secuencias normales omití nombre y cerrado.',
+  'En ciclos usá solo nodos del mapa, sin HTML ni enlaces. Agrupá etapas afines. Una sequencia por ruta con nombre de hasta 80 caracteres y cerrado=true solo si vuelve al inicio. Compartí IDs comunes sin repetir el primero. Subpasos en sequencia de hijos. En secuencias normales omití nombre y cerrado.',
   'Hasta 30 operaciones (160 en ciclos solo con criar, sequencia, conectar y essencial). Nota y ref opcionales.',
   '{"op":"criar","pai":"n3","titulo":"...","nota":"...","ref":"$1"}. Combiná IDs y refs en {"op":"sequencia","ids":["n1","$1","$2"],"nombre":"Ruta directa","cerrado":false}.',
   'También renomear(id,titulo), mover(id,pai), anotar(id,nota) reemplaza nota, conectar(de,para), desconectar(de,para), apagar(id) incluye hijos, essencial(id,valor booleano), memoria(id,valor booleano), agrupar(ids,titulo,ref opcional), tamanho(id,valor 70 a 200 de 10 en 10), cor(id,valor 0 a 7 para violeta,turquesa,rosa,ámbar,azul,lima,orquídea,verde). De 2 a 30 IDs (120 en rutas con nombre), títulos hasta 120 caracteres. Ajustes completos.'
@@ -721,7 +721,7 @@ export function instrucoesTutor(acao,vacunas,reformular=false){
   'No repitas su frase. Aportá una relación concreta. Si encaja, enlazá con parcialRelacionado sin resolverlo. Los enlacesDelMapa son hipótesis. Con reintentoPorEco empezá por el dato nuevo.',
   vacunas?
   'Tras la respuesta agregá NODOS=["concepto clave"]. Usá de uno a tres títulos breves de lo que acabás de explicar, sin preguntas ni datos extra. Hasta 80 caracteres por título.':[
-  'Procesos A → B → C. Ciclos «- Ciclo > Ruta directa: A → B → C ↺» por vía. ↺ solo con retorno. Reutilizá pasos comunes. Detallá «- Ciclo > B > X → Y».',
+  'Procesos A → B → C. Ciclos en el mapa sin HTML ni enlaces «- Ciclo > Ruta directa: A → B → C ↺» por vía. ↺ solo con retorno. Reutilizá pasos comunes. Detallá «- Ciclo > B > X → Y».',
   'Salvo sinRama, luego NODOS=["Rama › Idea","¿Pregunta breve de repaso?"].',
   'Según organizacion reutilizá los títulos exactos de la rama específica. Separá integrantes y aspectos. Hojas de respuesta o intento confirmado. Hasta 10 rutas de 260 caracteres con 2 a 5 títulos de 80 máx. o 2 sueltos en ultimo.',
   'Pregunta final hasta 80 caracteres sobre siguienteParcial, en su defecto siguienteNodo o foco.'

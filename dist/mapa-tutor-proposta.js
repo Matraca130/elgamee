@@ -1,17 +1,19 @@
 import {admiteSeleccion} from './mapa-tutor-previa.js?v=orbita-1';
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=orbita-1';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=lienzo-1';
 import {accionOrganizar,esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
-import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orbita-1';
-import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=orbita-1';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=lienzo-1';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=lienzo-1';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
 // plano local fica vinculado à lista exibida, nunca ao texto livre da IA.
-export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar,disponivel,falha,aplicar,fechar,visualizar,interpretar}){
- const d=document.createElement('dialog');
+export function editarComTutor({turno,page,paginas,inicial='',contenedor,buscarPDF,conectar,disponivel,falha,aplicar,fechar,visualizar,interpretar}){
+ // El pedido de ciclo ya se envió desde la burbuja. Conservar ahí mismo
+ // el progreso, las aclaraciones y la opción de cancelar la consulta.
+ const d=document.createElement(contenedor?'section':'dialog');
  d.id='tu-edicao';d.lang='es-AR';d.setAttribute('aria-labelledby','tu-titulo-edicao');
  d.innerHTML=`
   <div class="row"><h2 id="tu-titulo-edicao">${icon('spark')} Editar mapa</h2>
@@ -47,7 +49,7 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
  const desligar=()=>{
   if(encerrado)return;
   encerrado=true;job?.abort();cancelarEdicaoTutor(proposta);
-  if(d.open)d.close();
+  if(!contenedor&&d.open)d.close();
   d.remove();fechar();
  };
  const avisar=(msg,erro=false)=>{
@@ -94,8 +96,8 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
  };
  function conexao(msg){
   if(!precisaIA||encerrado||job)return;
-  const {consultar,aguardando,local}=disponivel();
-  ligar.hidden=!!consultar||aguardando;
+  const {consultar,aguardando,local,integrado}=disponivel();
+  ligar.hidden=!!consultar||aguardando||!!contenedor&&!integrado;
   ligar.textContent=local?'Conectar ChatGPT':'Abrir Atlas';
   // Retomar sólo la consulta ya enviada. No enviar texto en edición ni
   // repetir un pedido que llegó al modelo y falló.
@@ -105,7 +107,7 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
    return;
   }
   avisar(consultar?'ChatGPT conectado.':msg||
-   (aguardando?'Conectando con ChatGPT…':'Para este pedido necesitás ChatGPT. También podés usar los comandos simples de arriba.'));
+   (aguardando?'Conectando con ChatGPT…':contenedor?'Sin IA conectada. Podés indicar las etapas acá, por ejemplo «Creá un ciclo: A → B → C».':'Para este pedido necesitás ChatGPT. También podés usar los comandos simples de arriba.'));
  }
  ligar.onclick=()=>{conectar();conexao()};
  campo.oninput=()=>{pendiente=null;precisaIA=false;ligar.hidden=true;if(!anterior?.mensagem||!status.textContent.endsWith(anterior.mensagem))avisar('')};
@@ -137,13 +139,13 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
     ocupado(true);avisar('ChatGPT está preparando la propuesta…');
     const fuenteInicial=turno.fonte;
     const fonte=buscarPDF?await buscarPDF(pedido,atual.signal):fuenteInicial;
-    if(encerrado||!d.open||atual.signal.aborted)return;
+    if(encerrado||!(contenedor?d.isConnected:d.open)||atual.signal.aborted)return;
     const envio=pedidoEdicao(p,{...turno,fonte},pedido,anterior);
     parcial=envio.parcial;
     const resposta=await comPrazo(atual.signal,(signal,renovar)=>consultar({
      pergunta:envio.pergunta,contexto:envio.contexto,acao:'editar',tutor:true,signal,parcial:renovar
     }),80000);
-    if(encerrado||!d.open||atual.signal.aborted)return;
+    if(encerrado||!(contenedor?d.isConnected:d.open)||atual.signal.aborted)return;
     if(turno.fonte!==fuenteInicial)throw Error('El PDF cambió. Volvé a pedir la vista previa.');
     const r=lerProposta(resposta,envio.nomes);
     const referencia=referenciaPropuesta(r,JSON.parse(envio.contexto).estudo);
@@ -195,8 +197,13 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
   }finally{job=null;if(!encerrado){ocupado(false);if(precisaIA)conexao(status.textContent)}}
  }
  form.onsubmit=e=>{e.preventDefault();return revisar()};
- document.body.append(d);campo.value=inicial;
- d.showModal();
+ (contenedor||document.body).append(d);campo.value=inicial;
+ if(contenedor){
+  d.setAttribute('role','region');
+  $('h2').textContent='Ciclo en el mapa';
+  campo.removeAttribute('autofocus');
+  campo.placeholder='Creá un ciclo: A → B → C';
+ }else d.showModal();
  // El alumno ya envió su pedido de nodos. Si hace falta generarlos,
  // usar la conexión que autorizó para el tutor, sin repetir el envío.
  if(inicial.trim())void revisar();

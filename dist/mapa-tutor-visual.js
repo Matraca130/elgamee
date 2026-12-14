@@ -1,9 +1,7 @@
 import {seleccionNodos} from './mapa-tutor-previa.js?v=orbita-1';
-import {cicloNuevo} from './mapa-orbita-integracion.js?v=orbita-1';
-import {abrirOrbita} from './mapa-orbita.js?v=orbita-1';
-import {aplicarEdicaoTutor,cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
+import {cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=orbita-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=lienzo-1';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
@@ -64,8 +62,8 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   const modelo=atual={seleccion,acoes:nodos,elementos:[],herramientas:[],mixta,esquema,explicita:!!explicita&&!esquema};
   function actualizar(){
    const cantidad=seleccion.cantidad();
-   if(modelo.verOrbita)modelo.verOrbita.hidden=!s.acoes.some((a,i)=>a.op==='sequencia'&&a.nombre&&seleccion.marcada(i));
-   incorporar.textContent=mixta?'Aplicar selección':cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
+   const ciclo=s.acoes.some((a,i)=>a.op==='sequencia'&&a.nombre&&seleccion.marcada(i));
+   incorporar.textContent=ciclo?'Crear ciclo':mixta?'Aplicar selección':cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
    incorporar.disabled=!cantidad;
    for(const {boton,i} of modelo.herramientas)boton.setAttribute('aria-pressed',String(seleccion.marcada(i)));
    for(const {i,no,compacto,linha} of modelo.elementos){
@@ -105,23 +103,9 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   // Las propuestas extensas se revisan por recorrido. Al desplegar la
   // lista se conservan las casillas individuales y la misma autorización.
   const rutas=s.acoes.filter(a=>a.op==='sequencia'&&a.nombre);
-  modelo.plegado=rutas.length&&(nodos.length>6||rutas.some(a=>a.ids.length>6));
+  modelo.plegado=!!rutas.length;
   if(rutas.length){
-   const ver=modelo.verOrbita=document.createElement('button');
-   ver.type='button';ver.textContent='Vista orbital';
-   ver.onclick=()=>{
-    if(atual!==modelo||!seleccion.confirmar())return;
-    try{
-     // Simular en otro plan: descartar la lectura no consume la aprobación.
-     const copia=structuredClone(pagina);
-     const plan=proporEdicaoTutor(copia,s.acoes.filter((a,i)=>seleccion.marcada(i)),s.acoes);
-     if(plan.error)throw Error(plan.error);
-     aplicarEdicaoTutor(copia,plan);
-     const nuevo=cicloNuevo(pagina,copia);
-     if(!nuevo||!abrirOrbita({p:copia,id:nuevo.ruta}))throw Error('Elegí un recorrido con pasos conectados.');
-    }catch(err){motivo.hidden=false;motivo.textContent=err.message}
-   };
-   arvore.append(ver);
+   bloco.querySelector('.tu-rotulo').textContent='Ciclo en el mapa';
   }
   let anterior,lista=arvore;
   if(modelo.plegado){
@@ -149,6 +133,10 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
     if(modelo.plegado&&a.nombre){
      const ruta=document.createElement('small');
      ruta.textContent=accion+' · '+ids.length+' etapas';
+     const camino=document.createElement('div');
+     camino.className='tu-ruta-ciclo';
+     camino.textContent=nombres.length<=7?nombres.join(' → '):[...nombres.slice(0,3),'…',...nombres.slice(-2)].join(' → ');
+     arvore.append(camino);
      arvore.append(ruta);
     }
     lista.append(boton);modelo.herramientas.push({boton,i});

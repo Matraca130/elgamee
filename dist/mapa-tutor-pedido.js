@@ -43,6 +43,9 @@ export function pedidoEdicao(p,t,pedido,anterior){
   if(linha.every(id=>nomes.has(id)))incluir(lista,ruta?.nombre?{ids:linha,nombre:ruta.nombre,cerrado:!!ruta.cerrado}:linha);
   else dados.parcial=true;
  }
+ // Los ciclos creados desde la Guía también forman parte del contexto
+ // de edición. Mantener las bifurcaciones y retornos como arcos dirigidos.
+ for(const n of p.nodes)for(const {de,a} of n.ciclo?.enlaces||[])ligar(dados.conexoes,[de,a]);
  for(const {a,b} of p.links)ligar(dados.conexoes,[a,b]);
  for(const ruta of p.secuencias??[])ligar(dados.sequencias,ruta.ids,ruta);
  return {pergunta,contexto:JSON.stringify(dados),nomes,parcial:dados.parcial};

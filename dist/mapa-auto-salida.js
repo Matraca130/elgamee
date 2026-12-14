@@ -1,4 +1,4 @@
-import {layout} from './mapa-modelo.js';
+import {layout} from './mapa-modelo.js?v=lienzo-1';
 import {cruza} from './mapa-recorrido.js';
 import {axes,edgePort,naturalSide,opposite,vertical} from './mapa-trazos.js';
 import {etiqueta,radio} from './mapa-espacio.js';
@@ -102,7 +102,9 @@ export function elegirSalida({p,parent,node,graph,compact=false,efeitos}={}){
 
 export function ubicarNuevas(p,anteriores,graph,compact,efeitos){
  const mapa=new Map(p.nodes.map(n=>[n.id,n]));
+ const pasos=new Set(p.secuencias?.filter(s=>s.nombre).flatMap(s=>s.ids));
  for(const node of p.nodes){
+  if(pasos.has(node.id))continue;
   // Un grupo comparte la columna de salida. Sus miembros conservan la
   // orientación automática para seguir al grupo si se mueve después.
   if(!node.parent||node.agrupado||anteriores.get(node.id)===node.parent)continue;

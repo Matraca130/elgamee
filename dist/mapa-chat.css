@@ -200,3 +200,12 @@ dialog.map-chat {
 .ap-box .ap-win p{margin:9px 0 2px;font-size:.9375rem;line-height:1.45}
 .map-chat .ap-box>details .ap-win{padding-inline:0}
 .map-chat .ap-line button{overflow-wrap:anywhere;max-width:100%}
+
+.map-chat .mc-plan.mc-ciclo{background:#142932;border-color:#396a6d}
+.map-chat .mc-ciclo .mc-primary{background:#9aedda;color:#0e272b}
+.map-chat .mc-ciclo ul{list-style:none;padding:0;margin-block:10px;max-height:31dvh;overflow:auto}
+.map-chat .mc-ciclo ul ul{padding-left:12px}
+.map-chat .mc-ciclo summary{font-size:.875rem;color:#bbd3e5;cursor:pointer}
+.map-chat .mc-ciclo li{font-size:.95rem;line-height:1.55}
+.map-chat:has(.mc-ciclo:not([hidden])) [data-mc=saveActions]{display:none}
+.map-chat:has(.mc-ciclo:not([hidden])) :is(.mc-select,.mc-destino,[data-mc=connect],[data-mc=disconnect],[data-mc=pdfBox],[data-mc=subscription],[data-mc=options]){display:none}

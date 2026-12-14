@@ -1,12 +1,16 @@
-import {find} from './mapa-modelo.js?v=dictado-1';
+import {find} from './mapa-modelo.js?v=lienzo-1';
 import {agregarEtapas,conectarEtapas,validarNivel} from './mapa-ciclo-modelo.js?v=dictado-1';
 
 const limpiar=s=>s.trim().replace(/\s+/gu,' ');
 const clave=s=>limpiar(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u0303\u0308\u0327]/gu,(marca,i,t)=>marca==='\u0303'&&t[i-1]==='n'?marca:'').normalize('NFC');
 const ejemplo='Indicá al menos dos etapas distintas, por ejemplo «Creá un ciclo: A → B → C».';
-const accion=/^[¿¡]?(?:por favor[, ]+)?(?:(?:quero|quiero) que (?:voc[eê] )?|(?:me )?(?:pode|poderia|pod[eé]s|puedes|podr[ií]as) (?:me )?)?(?:cre[aá]r?|crees?|cr[ií][ae]r?|arm[aá]r?|mont[aeá]r?|haz|hac[eé]r?|fa[cç]a|fazer|agreg[aá]r?|adicion[ae]r?) +(?:(?:el|o|un|um) +)?ciclo\b/iu;
-const tipo=/^(?: +(biol[oó]gico|de vida|vital|celular|replicativo|de replica(?:ci[oó]n|[cç][aã]o)))?(?: +(cerrado|fechado|abierto|aberto))?(?: +(?:con|com) +(?:(?:las|as|los|os) +)?(?:etapas|pasos|passos))?/iu;
+// Compartir las formas habituales del pedido de edición del Tutor. Sólo
+// se normaliza el verbo. Los nombres y las etapas conservan su grafía.
+const accion=/^[¿¡]?(?:por favor[, ]+)?(?:me )?(?:(?:quero|quiero|necesito|preciso) (?:que (?:voce )?)?|(?:pode|poderia|podes|puedes|podrias|conseguis|consegue) )?(?:me )?(?:(?:gener|ger|cre|cri|arm|mont|desarroll|desenvolv|dibuj|desenh|organiz|agreg|adicion)[ae](?:r|s)?|haz|hace|hacer|hagas?|faca|faz|fazer)(?:-?me)? (?:(?:el|o|un|um|este|ese|esse) )?ciclo$/u;
+const tipo=/^(?: +(biol[oó]gico|de vida|vital|celular|replicativo|de replica(?:ci[oó]n|[cç][aã]o))\b)?/iu;
+const modificadores=/^(?: +(cerrado|fechado|abierto|aberto)\b)?(?: +(?:con|com) +(?:(?:las|as|los|os) +)?(?:etapas|fases|pasos|passos)\b)?/iu;
 const separador=/→|->|⇒|⟶|\r?\n/u;
+const vuelta=/(?:\s*(?:→|->|⇒|⟶))?\s*[↺↻⟲⟳]\s*$/u;
 
 function normalizar(titulos,cerrado){
  if(!Array.isArray(titulos)||typeof cerrado!=='boolean'||titulos.some(t=>typeof t!=='string'||!t.trim()||t.length>120)){
@@ -27,20 +31,46 @@ function normalizar(titulos,cerrado){
 export function pedidoCiclo(texto){
  if(typeof texto!=='string')return null;
  const pedido=texto.trim().normalize('NFC').replace(/[.!?]+$/u,'');
- const inicio=pedido.match(accion);
- if(!inicio)return null;
+ const inicio=pedido.match(/^[^:\r\n→⇒⟶]*?\bciclo\b/iu);
+ if(!inicio||!accion.test(clave(inicio[0])))return null;
  const resto=pedido.slice(inicio[0].length);
  const encabezado=resto.match(tipo);
- const lista=resto.slice(encabezado[0].length).trimStart();
- if(!separador.test(lista))return null;
- if(/^(?:de|del|da|do|para|sobre|con|com|que|explica\w*|descr[ie]\w*)\b/iu.test(lista))return null;
- const linea=lista.replace(/^:\s*/u,'');
+ let lista=resto.slice(encabezado[0].length);
+ let titulo=clave(encabezado[1]||'')==='celular'?'Ciclo celular':'';
+ // Sólo un encabezado delimitado permite separar «de X» del primer paso.
+ // «Creá el ciclo de X» sin etapas sigue hacia la consulta del Mentor.
+ const dosPuntos=lista.indexOf(':');
+ if(dosPuntos>=0&&!separador.test(lista.slice(0,dosPuntos))){
+  let cab=lista.slice(0,dosPuntos).trimEnd()
+   .replace(/ +(?:en (?:el |este |mi )?(?:propio )?|no (?:meu |pr[oó]prio )?)mapa(?: mental)?$/iu,'');
+  const nombre=cab.match(/^ +((?:de|del|d[ao]s?) +[^|<>:?!]+?)(?= +(?:cerrado|fechado|abierto|aberto|con|com)\b|$)/iu);
+  if(nombre){
+   if(!/[\p{L}\p{N}]/u.test(nombre[1].slice(nombre[1].indexOf(' '))))return null;
+   titulo=limpiar('Ciclo'+encabezado[0]+' '+nombre[1]);
+   if(titulo.length>120)return {error:'El nombre del ciclo admite hasta 120 caracteres.'};
+   cab=cab.slice(nombre[0].length);
+   if(cab.match(modificadores)[0]!==cab)return null;
+  }
+  lista=cab+lista.slice(dosPuntos);
+ }
+ const opciones=lista.match(modificadores);
+ lista=lista.slice(opciones[0].length).trimStart();
+ if(!separador.test(lista)){
+  if(!lista.startsWith(':')&&!/(?:etapas|pasos|passos|fases)$/iu.test(opciones[0]))return null;
+  if(!/,/u.test(lista)||/[?<>;]|\b(?:explic\w*|detall\w*|agreg\w*|mostr\w*|conect\w*|indic\w*|borr\w*)\b/iu.test(lista))return null;
+  const dichos=lista.replace(/^:\s*/u,'').split(/\s*,\s*(?:(?:y|e)\s+)?|\s+(?:y|e)\s+/iu);
+  if(dichos.length<3||dichos.some(t=>!t.trim()||t.length>60))return null;
+  lista=dichos.join(' → ');
+ }
+ if(/^(?:de|del|das?|dos?|para|sobre|con|com|que|explica\w*|descr[ie]\w*)\b/iu.test(lista))return null;
+ const linea=lista.replace(/^:\s*/u,'').replace(vuelta,'');
  if(linea.includes('|'))return {error:'Para incluir lugar y hospedador, usá el editor de ciclo.'};
- const pasos=linea.split(separador).map(s=>s.trim().replace(/^(?:[-*•]|\d+[.)])\s+/u,'').trim());
- const modo=encabezado[2]?.toLowerCase();
- const orden=normalizar(pasos,modo==='cerrado'||modo==='fechado');
+ if(/[↺↻⟲⟳]/u.test(linea))return {error:'Poné el retorno al final del recorrido.'};
+ const pasos=linea.split(separador).map(s=>s.trim().replace(/^(?:[-*•–]|\d+[.)])\s+/u,'').trim());
+ const modo=opciones[1]?.toLowerCase();
+ const orden=normalizar(pasos,modo==='cerrado'||modo==='fechado'||vuelta.test(lista));
  if(orden.cerrado&&(modo==='abierto'||modo==='aberto'))return {error:'Para dejar el ciclo abierto, quitá el retorno al primer paso.'};
- return orden;
+ return titulo&&!orden.error?{...orden,titulo}:orden;
 }
 
 export function planCiclo(p,ancla,titulos,cerrado=false,notas=[]){

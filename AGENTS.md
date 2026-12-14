@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Na Guía e no Tutor, crie [ciclos no próprio mapa](docs/decisoes/mapa-orbita.md) com um toque em **Crear ciclo**. Use nós, sequências, setas e subciclos editáveis. Preserve a aba, dispense HTML separado e abra a leitura em **Órbita** apenas por escolha do jogador.
+
 Mantenha o estudo na mesma aba. Prefira balões no nó e painéis fecháveis no mapa. Para abrir outra janela, exija uma ação explícita com destino claro. Preserve a edição, o foco e a partida em pausa.
 
 Preserve a [barra compacta do mapa](docs/decisoes/mapa-mental.md#barra-de-edição-do-mapa). Ao selecionar uma palavra, troque as ações da barra inferior. Deixe as secundárias nos três pontos e mantenha o centro livre. Respeite as escolhas de **Personalizar tela**.

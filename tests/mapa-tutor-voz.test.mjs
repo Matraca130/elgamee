@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setTimeout as pausa} from 'node:timers/promises';
+import {aplicarEdicaoTutor} from '../dist/mapa-tutor-edicao.js';
 import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
 import {conPDF,conCita} from './tutor-pdf-fixture.mjs';
 
@@ -56,11 +57,11 @@ async function escenario(t,voz=true){
   return new Response(JSON.stringify({texto})+'\n');
  });
  tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>rama,
-  vista:()=>({graph:{map:new Map()}}),permitido:()=>true,notify(){},
+  vista:()=>({graph:{map:new Map()}}),permitido:()=>true,notify(){},editar:plan=>aplicarEdicaoTutor(p,plan),
   ...conPDF('Astronomía. La Luna es el único satélite natural de la Tierra.')});
  const el=k=>board.caixa.querySelector('.tu-'+k),form=el('tentativa'),campo=form.querySelector('input');
  tutor.ligar(true,true);
- return {tutor,doc,board,el,form,campo,consultas,grabaciones,memoria,rama};
+ return {tutor,doc,board,el,form,campo,consultas,grabaciones,memoria,rama,p};
 }
 
 test('Hablar con IA conserva el turno y solo envía al Tutor el dictado revisado, con su PDF',async t=>{
@@ -128,4 +129,19 @@ test('sin reconocimiento de voz, Hablar con IA abre la escritura del Tutor sin c
  assert.doesNotMatch(board.caixa.innerHTML,/tu-mic|tu-idioma/);
  assert.equal(form.hidden,false);
  assert.equal(document.activeElement,campo);
+});
+
+test('el dictado de etapas crea el ciclo con el mismo botón y sin consulta o diálogo intermedios',async t=>{
+ const {tutor,form,campo,consultas,grabaciones,p}=await escenario(t);
+ await esperar(()=>tutor.capturar()?.ligado&&!tutor.ocupacao());
+ tutor.hablar();
+ grabaciones[0].decir('Armame el ciclo celular cerrado con las fases G1, S, G2 y M');
+ assert.equal(form.querySelector('button[type=submit]').textContent,'Crear ciclo');
+ assert.equal(p.secuencias,undefined);
+ form.onsubmit({preventDefault(){}});
+ assert.equal(consultas.length,0);
+ assert.equal(campo.value,'');
+ assert.equal(p.secuencias.length,1);
+ assert.equal(p.secuencias[0].cerrado,true);
+ assert.deepEqual(p.secuencias[0].ids.map(id=>p.nodes.find(n=>n.id===id).title),['G1','S','G2','M']);
 });

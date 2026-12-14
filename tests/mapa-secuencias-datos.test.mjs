@@ -54,7 +54,7 @@ test('una copia remapea los puntos y nunca inventa una flecha al omitir otra ram
  assert.deepEqual(nombres(libro(p).pages[0]).slice(2),[['X','A'],['Y']]);
 });
 
-test('la órbita conserva el nombre y permite abrir o cerrar durante la edición sin dibujar la vuelta en el mapa',()=>{
+test('la órbita conserva el nombre y permite abrir o cerrar durante la edición con la vuelta en el mapa',()=>{
  const {p,a,x,y,z}=mapa(),antes=structuredClone(p);
  const id=guardarSecuencia(p,null,[a,x,y],{nombre:'Ciclo principal',cerrado:true});
  guardarSecuencia(p,id,[a,y,x,z]);
@@ -63,7 +63,7 @@ test('la órbita conserva el nombre y permite abrir o cerrar durante la edición
  assert.deepEqual(p.nodes,antes.nodes);
  assert.deepEqual(p.links,antes.links);
  const graph={map:new Map(p.nodes.map(n=>[n.id,{n,box:{}}]))};
- assert.equal(prepararSecuencias(p,graph).tramos.size,3);
+ assert.equal(prepararSecuencias(p,graph).tramos.size,4);
  assert.match(outline(p,rootOf(p).id),/Ciclo · Ciclo principal · A → Y → X → Z → A/);
  assert.equal(cambiarCierreSecuencia(p,id,false),true);
  assert.equal(cambiarCierreSecuencia(p,id,false),false);
