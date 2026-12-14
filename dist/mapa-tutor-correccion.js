@@ -1,4 +1,4 @@
-import {reglaPDF} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
+import {reglaPDF} from './mapa-tutor-evidencia.js?v=pdf-temas-2';
 // El mismo contrato se usa en el mapa y en el enlace al PC. Los valores del
 // contexto seleccionan una tarea local y nunca se interpolan en la instrucción.
 export function instruccionesRepaso(acao,modo){
@@ -19,7 +19,7 @@ export function instruccionesRepaso(acao,modo){
   'Después de explicar, proponé NODOS=["Rama › Aspecto › Concepto"]. Separá los datos según organizacion. Reutilizá títulos exactos, hasta 10 rutas o 2 títulos de hasta 80 caracteres sin preguntas.',
   'Última línea EVALUACION={"estado":"duda","falta":"","vinculo":[],"nueva":"","repregunta":""}. Dejá vacíos los campos que no correspondan.',
   'Solo si el alumno relacionó bien dos títulos de repaso.nodos, ponelos exactos en vinculo.',
-  'Si repaso.enlazar, usá repaso.hilo y la última respuesta. En nueva preguntá por el nexo con repaso.siguiente sin adelantarlo, solo si aporta. Sin siguiente, explorá un contraste. Evitá repetir el intento, recientes, pistas y soluciones. Entre ¿ y ?, hasta 240 caracteres.'
+  'Priorizá las consignas de parciales. Solo si repaso.enlazar y hay un nexo concreto, usá repaso.hilo y la última respuesta. En nueva preguntá por ese nexo con repaso.siguiente sin resolverlo. No elijas otro tema del PDF. Evitá repetir el intento, recientes, pistas y soluciones. Entre ¿ y ?, hasta 240 caracteres.'
  ].join(' ');
 }
 

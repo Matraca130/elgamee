@@ -1,6 +1,12 @@
 # Estado do Atlas Viral
 
-Revisado em 13 de dezembro de 2026.
+Revisado em 14 de dezembro de 2026.
+
+- **[Perguntas de parciais por objetivo](../decisoes/mapa-mental.md#perguntas-do-tutor)**. Em **Consultar**, peça «Quiero estudiar todos los ciclos de los parásitos». Confira a fonte da primeira pergunta, adie a questão e verifique a mudança de espécie. O percurso mantém as pendências do objetivo ao pausar e retomar.
+
+- **[PDF por tema da conversa](../decisoes/mapa-mental.md#pdf-como-fonte-do-tutor)**. Em Ascaris, teste «Compará con Giardia», depois «Ahora solo Giardia» e «¿Y su ciclo?». Confira a página de cada trecho. Compare as formas infectantes de três agentes e repita a pergunta sem citar os nomes. Confira os três capítulos em **PDF automático**. Ao voltar ao mapa, verifique que a seleção permanente de PDFs e os nós foram preservados.
+
+- **[Mapa na conversa de ChatGPT](../decisoes/mapa-mental.md#mapa-na-conversa-de-chatgpt)**. O componente usa o editor existente, a conta autenticada do conector e o retorno da resposta pelo identificador da pergunta. O Tutor mantém a exigência de trechos verificáveis do PDF e as prévias de edição. O índice de PDFs pertence ao armazenamento do dispositivo/origem; a experiência com a conta real no aplicativo móvel precisa ser conferida separadamente das simulações.
 
 - **[Prévia automática na conversa e no Tutor](../decisoes/mapa-mental.md#prévia-automática-na-conversa-e-no-tutor)**. Em **Hablar con IA**, converse sobre dois temas com **Prevención** selecionada. Peça «Desarrollá el mapa con todo lo que hablamos». Confira os destinos de cada tema, a ausência de elogios nos títulos e a preservação de notas anteriores. Descarte a proposta e confirme que a resposta continua disponível. Abra Herpes no Tutor proativo e confira a sugestão inicial sem pedir a prévia.
 

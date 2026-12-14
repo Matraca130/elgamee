@@ -1,6 +1,6 @@
 // Se valida exclusivamente contra el contenido del turno que recibió el
 // modelo. Tanto la página como el nombre del documento vienen del índice.
-export const reglaPDF='Usá solo extracto y fragmentos del PDF para explicar, corregir y proponer nodos. Mapa, diálogo y parcial solo orientan. Primera línea CITA=["pasaje literal"] con 1 a 3 citas pertinentes de 4 a 35 palabras (mínimo 16 caracteres). Sin respaldo suficiente o ante contradicción, devolvé solo CITA=[]. No cites páginas en la prosa. Con revisarCita verificá el formato y copiá sin alterar signos ni palabras. Tras esa primera línea seguí estas instrucciones.';
+export const reglaPDF='Usá solo extracto y fragmentos del PDF para explicar, corregir y proponer nodos. Mapa, diálogo y parcial solo orientan. Primera línea CITA=["pasaje literal"] con 1 a 3 citas de 4 a 35 palabras (mínimo 16 caracteres). Citá cada tema de fuente y fragmentos. Sin respaldo o con contradicciones devolvé solo CITA=[]. Omití páginas en la prosa. Con revisarCita comprobá formato y literalidad. Después seguí estas instrucciones.';
 const plano=s=>typeof s==='string'?s.normalize('NFC').replace(/\s+/gu,' ').trim():'';
 
 function pasajes(datos){
@@ -31,7 +31,11 @@ export function validarCitas(citas,datos){
   if(!hallada)return null;
   refs.push(hallada);
  }
- return refs;
+ // En una comparación, una cita del primer capítulo nunca acredita el
+ // segundo. Se usa el tema asignado localmente, incluso en un mismo PDF.
+ const temas=new Set(paginas.map(p=>p.tema).filter(Boolean));
+ for(const r of refs)temas.delete(paginas[r.indice].tema);
+ return temas.size?null:refs;
 }
 
 // Una falta de evidencia declarada no se reintenta. Si la marca se perdió

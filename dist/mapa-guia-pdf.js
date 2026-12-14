@@ -1,5 +1,7 @@
+import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
+import {temasPDF} from './mapa-temas-pdf.js?v=pdf-temas-2';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
-import {ampliarPasaje} from './mapa-tutor-documentos.js?v=pdf-voz-1';
+import {ampliarPasaje,ordenarPasajes,pideForma} from './mapa-tutor-documentos.js?v=pdf-temas-2';
 import {aliasRama,esCabeceraFamilia,familiaMapa,ramasMencionadas} from './mapa-familias.js?v=orden-4';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
@@ -58,8 +60,8 @@ function distinguir(p,n,caminho,ancestrais){
  return [...distintos];
 }
 
-export function pistasDoNo(docs,p,n,central){
- if(!docs.length)return [];
+export function pistasDoNo(docs,p,n,central,porTema){
+ if(!docs.length&&!porTema)return [];
  const raiz=p.nodes[0];
  if(n===raiz){
   const itens=pistas(docs,central,central);
@@ -72,6 +74,20 @@ export function pistasDoNo(docs,p,n,central){
   return termos;
  }
  const familia=familiaMapa(p),titulos=caminho(n);
+ if(porTema){
+  const ramo=titulos.slice(1,9).reverse().join(' › ');
+  const temas=temasPDF({base:central,actual:n.title,ramo});
+  const forma=pideForma(n.title);
+  if(forma&&!temas.length)temas.push(central);
+  if(forma||temas.length>1||temas.length&&!familia&&temas[0]!==central){
+   const fuentes=consultarPDF({docs:porTema,base:central,actual:n.title,ramo,temas});
+   if(fuentes){
+    if(!fuentes.fonte)return [];
+    const h=fuentes.fonte;
+    return [h,...(h.complementos||[])].map(x=>({id:x.id,title:x.tema+' · '+x.titulo,page:x.pagina,snippet:x.snippet}));
+   }
+  }
+ }
  // «Descripción general» dentro de VHH-3 continua falando de VHH-3.
  const ramos=familia?titulos.map(t=>esCabeceraFamilia(familia,t)).filter(Boolean):[];
  const id=ramos.find(k=>k!==familia)||ramos[0];
@@ -103,13 +119,16 @@ export function pistasDoNo(docs,p,n,central){
 // Enviar el desarrollo de cada página, no solo la ventana corta del buscador.
 export function fragmentosChat(docs,tema,pergunta,ramo=''){
  const consulta=[tema,ramo,pergunta.replace(/\bmorfo\b/giu,'morfología')].join(' ');
- return buscar(docs,consulta,3).map(r=>{
+ const forma=pideForma(pergunta);
+ const hits=buscar(docs,consulta,forma?24:3);
+ const lista=forma?ordenarPasajes(hits,pergunta,'',{docs,tema}).slice(0,3):hits;
+ return lista.map(r=>{
   const doc=docs.find(d=>d.id===r.id);
   return r.title+' · pág. '+r.page+'\n'+(doc?ampliarPasaje(doc,r):r.snippet);
  }).join('\n\n');
 }
 
-export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,abrirPagina,notify}){
+export function guiaPDF({nodes,page,docs,porTema,tema,conectado,editar,bloqueado,fontes,abrirPagina,notify}){
  const key='atlas-guia-pdf-1';
  const botoes=[...document.querySelectorAll('[data-guia-pdf]')];
  const card=document.createElement('aside');
@@ -141,7 +160,7 @@ export function guiaPDF({nodes,page,docs,tema,conectado,editar,bloqueado,fontes,
   if(!n)return;
   const titulo=n.title,lista=docs();
   const central=tema(),raiz=n===p.nodes[0];
-  const itens=pistasDoNo(lista,p,n,central);
+  const itens=pistasDoNo(lista,p,n,central,porTema);
   let i=0;
   alvo=el;
   card.querySelector('strong').textContent=raiz?central:titulo;

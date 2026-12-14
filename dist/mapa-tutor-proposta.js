@@ -4,7 +4,7 @@ import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=orden-4';
 import {accionOrganizar,esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orden-4';
-import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=orden-4';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=pdf-temas-2';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único

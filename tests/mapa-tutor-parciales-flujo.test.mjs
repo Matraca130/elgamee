@@ -7,6 +7,7 @@ import {setTimeout as pausa} from 'node:timers/promises';
 import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
 import {cargarPreguntas,filtrarPreguntas} from '../dist/mapa-preguntas-indice.js';
 import {registroParciales} from '../dist/mapa-tutor-parciales.js';
+import {bancoTutor} from '../dist/mapa-tutor-banco.js';
 
 class Elemento extends EventTarget{
  partes=new Map();style={};value='';children=[];dataset={};
@@ -200,6 +201,54 @@ test('al pausar un borrador sobre uncinarias durante el parcial, el tutor sugier
  assert.equal(pedidos.length,0);
  assert.equal(captura().q,primera);
  cuenta(0);
+});
+
+test('pedir todos los ciclos abre las consignas reales, consulta el capítulo de cada una y conserva el progreso al pausar',async t=>{
+ const docs=['Giardia intestinalis','Ascaris lumbricoides'].map((title,i)=>({
+  title,id:'guia-'+i,pages:[title+'. El ciclo biológico se presenta en el esquema de esta página.']
+ }));
+ const {control,el,escribir,original,antes,captura,fuentes,enviar,proponer,ocupado}=await escenario(t,false,'vih','VIH',{docs});
+ const id='objetivo:parasitologia:ciclo';
+ const {historicas}=await bancoTutor(id,{almacen:null});
+ const [a,b]=historicas;
+ const verificar=async q=>{
+  await esperar(()=>captura()?.parciales===id&&captura().q===q.id&&!ocupado(),'abrió la pregunta de '+q.temaObjetivo);
+  assert.equal(captura().conversa.perguntaVisivel,q.pregunta);
+  assert.equal(el('resumo').querySelector('span').textContent,q.pregunta);
+  assert.ok(el('resumo').title.includes(docs[q===a?0:1].title));
+  assert.equal(el('indice').querySelector('button').hidden,false);
+  el('indice').querySelector('button').onclick();
+  assert.deepEqual(fuentes.at(-1),[q.temaObjetivo,'',q.id]);
+ };
+ escribir('Quiero estudiar todos los ciclos de los parásitos');
+ await verificar(a);
+ assert.match(control('materia').textContent,/Ciclos de los parásitos/);
+ assert.equal(control('cuenta').textContent,historicas.length+' pendientes de parcial');
+ proponer('¿En qué parte de esta página está el esquema del ciclo?');
+ const datos=await enviar('Intento reconstruir el ciclo.');
+ assert.equal(datos.fuente.titulo,docs[0].title);
+ assert.equal(datos.consigna,a.pregunta);
+ assert.equal(datos.repaso.enlazar,false);
+ assert.equal(el('proxima').querySelector('span').textContent,b.pregunta);
+ control('parciales').onclick();
+ await esperar(()=>captura()&&!captura().parciales&&!ocupado(),'se pausó el repaso');
+ assert.equal(control('parciales').textContent,'Retomar');
+ control('parciales').onclick();
+ await verificar(b);
+ assert.equal((await enviar('Otra respuesta.')).fuente.titulo,docs[1].title);
+ assert.deepEqual(original,antes);
+});
+
+test('un objetivo escrito en el nodo no se califica como una respuesta ni se repite como pregunta',async t=>{
+ const {control,original,actualizar,captura,pedidos,ocupado}=await escenario(t);
+ control('auto').checked=true;
+ const n=makeNode(original,original.nodes[1],'Ver todos los ciclos de los parásitos.');
+ actualizar();
+ await esperar(()=>captura()?.parciales==='objetivo:parasitologia:ciclo'&&!ocupado(),'el objetivo del nodo abrió el banco');
+ assert.match(captura().conversa.perguntaVisivel,/ciclo biológico de Giardia/);
+ assert.doesNotMatch(captura().conversa.perguntaVisivel,/confundir|todos los ciclos/i);
+ assert.equal(n.title,'Ver todos los ciclos de los parásitos.');
+ assert.equal(pedidos.length,0);
 });
 
 test('el tutor recorre todas las consignas, recupera la aplazada y sigue practicando',async t=>{

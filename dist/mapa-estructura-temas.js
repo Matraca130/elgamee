@@ -1,6 +1,6 @@
 import {entradas,temaPersonaje} from './mapa-curso-indice.js';
 import {personajes} from './mapa-estudio.js';
-import {identificar} from './mapa-fontes-curso.js';
+import {identificar} from './mapa-fontes-curso.js?v=pdf-temas-2';
 import {formaPorTitulo} from './mapa-seletor.js';
 
 const clave=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()

@@ -26,6 +26,8 @@ test('reconhece abreviações, ditado e erros sem inventar um subtipo',()=>{
  assert.equal(identificar('Influenza D'),undefined);
  assert.equal(identificar('Hepatite B').titulo,'Hepatitis B');
  assert.equal(identificar('HIV').titulo,'VIH');
+ assert.equal(identificar('Estrongiloides stercoralis').titulo,'Strongyloides stercoralis');
+ assert.equal(identificar('Anquilostoma duodenale').titulo,'Ancylostoma duodenale');
 });
 test('trocar o centro separa capítulos do mesmo PDF e mantém a numeração física',()=>{
  const pages=Array(299).fill('');
@@ -39,6 +41,22 @@ test('trocar o centro separa capítulos do mesmo PDF e mantém a numeração fí
  assert.equal(r.refs[0].page,267);
  assert.ok(r.text.includes(page.nodes[0].title));
  assert.ok(pages[276]);
+});
+test('os nomes isolados e abreviados selecionam as páginas de cada agente no PDF adicionado',()=>{
+ const docs=[{id:'aluno',title:'Aulas',pages:['Necator','N. americanus','Ancylostoma','A. duodenale','Estrongiloides','S. stercoralis','Áscaris','A. lumbricoides','Ancylostoma caninum']}];
+ for(const [nome,apelido,numeros] of [['Necator','N. americanus',[1,2]],['Ancilostoma','A. duodenale',[3,4]],
+  ['Strongyloides','S. stercoralis',[5,6]],['Ascaris','A. lumbricoides',[7,8]]]){
+  assert.equal(identificar(nome).id,identificar(apelido).id);
+  assert.deepEqual(vincular(docs,nome).fontes[0].pages.flatMap((_,i)=>i+1),numeros,nome);
+ }
+});
+test('as transições do guia intestinal mantêm as páginas compartilhadas e a numeração física',()=>{
+ const docs=[{id:'study-intestinales',title:'Guia',pages:Array.from({length:26},(_,i)=>'Página '+(i+1))}];
+ const paginas=nome=>vincular(docs,nome).fontes[0].pages.flatMap((_,i)=>i+1);
+ assert.deepEqual(paginas('Trichuris'),[5,6,7,15]);
+ for(const nome of ['Uncinarias','Necator','Ancylostoma'])assert.deepEqual(paginas(nome),[7,8,9,10,15],nome);
+ assert.deepEqual(paginas('Strongyloides'),[10,11,12,13,14,15]);
+ assert.deepEqual(paginas('Geohelmintos'),Array.from({length:15},(_,i)=>i+1));
 });
 test('PDF novo entra pelo título ou pelo conteúdo, sem misturar temas desconhecidos',()=>{
  const docs=[{id:'a',title:'Chagas',pages:['Texto de introdução']},{id:'b',title:'Aulas',pages:['Outro tema','T. cruzi']},

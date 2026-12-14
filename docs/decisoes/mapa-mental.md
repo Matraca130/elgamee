@@ -223,6 +223,12 @@ O arquivo `dist/mapa-plasma.js` desenha a onda por 1,15 s no mapa e limita os ef
 
 ## ChatGPT
 
+### Mapa na conversa de ChatGPT
+
+**Abrir Atlas Viral** apresenta o mapa atual como componente da conversa de ChatGPT. O componente reutiliza o mesmo editor, os botões de conversa e o Tutor, inclusive em telas pequenas. Ao enviar, o ChatGPT lê apenas a pergunta e o recorte escolhido; o conector devolve a resposta ao mesmo painel e exige o identificador exato. No Tutor, as respostas continuam sujeitas à verificação dos trechos e das citações do PDF, e alterações no mapa conservam a prévia e a confirmação.
+
+O componente sincroniza o livro e as preferências pela conta autenticada do conector. As chamadas privadas de interface exigem também uma sessão assinada de quatro horas, disponível só ao componente e associada à mesma conta. Elas não escolhem uma conta no navegador, respeitam as revisões já usadas no Site e mantêm os dados completos fora do resultado exibido ao modelo. A origem de armazenamento do componente é distinta da do navegador comum: os mapas precisam estar sincronizados na conta e o índice de PDFs precisa estar disponível também no componente. Não copiar credenciais nem tratar o login do Site como autorização automática de uso do plano. A disponibilidade do componente, dos arquivos e da volta das respostas deve ser conferida no aplicativo de ChatGPT do dispositivo; uma simulação não comprova essa etapa.
+
 **Hablar con IA** abre a consulta sobre o ramo selecionado ou a página. O botão também fica nas ações do tópico. O usuário pode ditar em espanhol ou português, escrever e pressionar Enter. Shift+Enter insere uma quebra de linha. No site, confirme a transcrição antes de enviá-la ao ChatGPT. O painel identifica a origem da resposta.
 
 O caminho mais curto no Windows é abrir **Atlas Viral** pelo atalho da área de trabalho. Com o plano autorizado, abra **Hablar con IA**, escreva e pressione Enter. O primeiro trecho aparece no painel enquanto o restante chega. O microfone só é ativado ao tocar nele. A lista de modelos fica na memória do processo por até cinco minutos para a mesma conta. Cada pergunta usa o modelo escolhido e verifica a autorização vigente.
@@ -644,6 +650,14 @@ Em fichas e mapas livres, a associação usa o título e o caminho, sem alterar 
 
 ### PDF como fonte do Tutor
 
+Desde 14 de dezembro de 2026, o **Tutor**, as propostas de relações e **Hablar con IA** consultam o índice local por tema a cada pedido. No mapa Ascaris, «Relacioná su ciclo con Giardia» procura um trecho de cada um, mesmo quando os dois capítulos pertencem ao mesmo arquivo. «Ahora solo Giardia» substitui a seleção. «¿Y su ciclo?» usa o foco recente. «Volvamos al mapa» retoma o centro. A guia também reconhece o tema de um nó ou ramo. A seleção manual do PDF restringe a busca e **Sin apuntes** continua sem enviar trechos.
+
+A identificação usa os nomes e as siglas dos cursos. O foco transitório guarda até três títulos. A busca reutiliza os índices locais de até seis recortes recentes, separados pela seleção de arquivos. Os trechos anteriores saem da consulta. O limite continua em três trechos de até 1.460 caracteres cada, com título do PDF e página física. Em uma comparação, cada tema precisa de um trecho próprio e o Tutor valida uma citação literal por tema. Sem apoio para um deles, o aviso identifica o tema que falta. O mapa, os arquivos originais e os vínculos permanentes ficam como estavam.
+
+Nas perguntas sobre formas infectantes, o índice procura a explicação dentro de cada capítulo, inclusive nas páginas que não repetem o nome do agente. A busca reconhece siglas curtas como L2 e L3 com espaços ou hífens de digitalização. O recorte mantém o texto original e as ressalvas próximas. Nas consultas sobre o grupo, a busca dá prioridade a capítulos diferentes antes de repetir um deles. A presença de uma sigla ou de uma espécie no índice não comprova a resposta.
+
+Confira com `node --test tests/mapa-{temas-pdf,consulta-pdf,tutor-dialogo,chat-revisao}.test.mjs`. Os testes usam índices sintéticos, incluem fontes distintas, páginas de transição do mesmo PDF, alterações de foco e o limite do componente móvel.
+
 Com o Tutor ligado, **Hablar con IA** abre o mesmo campo de **Responder**. Escolha ES ou PT em **Dictar al Tutor**, confira a transcrição e toque em **Enviar al tutor**. Uma fala interrompida ou o fim do ditado não envia o texto.
 
 Com o Tutor desligado, **Hablar con IA** também busca automaticamente os trechos dos PDFs vinculados à página ou à rama selecionada a cada consulta. O botão **PDF automático** permite ver as páginas e os trechos antes do envio. Quando o índice ainda está carregando, a consulta espera; se a pergunta mudar, o resultado anterior é descartado. Sem fonte vinculada ou sem um trecho encontrado, a pergunta fica no campo e o painel informa o que falta. A seleção explícita **Sin apuntes** não envia o PDF. O mapa e as conversas orientam a busca, mas não substituem a fonte.
@@ -699,6 +713,10 @@ O navegador guarda os IDs dos acertos, a ordem das filas e os reforços por mapa
 Se o índice falhar, o Tutor tenta a cópia local das consignas públicas ou reconstitui as relações com os documentos de origem. Sem histórico naquele tema, **Práctica** identifica os exercícios disponíveis. Um banco inacessível mantém a revisão pendente. Verifique com `node --test tests/mapa-tutor-banco.test.mjs tests/mapa-tutor-afines.test.mjs tests/mapa-tutor-vari*.test.mjs tests/mapa-tutor-parciales*.test.mjs tests/mapa-tutor-orientar.test.mjs tests/mapa-tutor-relaciones.test.mjs`.
 
 ### Perguntas do tutor
+
+**Prioridade dos parciais · 14/12/2026**. O Tutor começa pelas perguntas já cobradas que correspondem ao tema e ao ramo escolhido. A fonte indica se a consigna vem de prova, relato ou memória. O PDF do assunto fundamenta a correção e as explicações. Uma pergunta criada para continuar a prática fica identificada como tal. No mapa completo, a preferência inicial é por parciais. O Tutor preserva escolhas anteriores do aluno.
+
+Um pedido de estudo como «Quiero estudiar todos los ciclos de los parásitos» em **Consultar** abre uma fila por grupo e assunto. Com **Preguntas automáticas**, o mesmo pedido no título de um nó também inicia o percurso. A fila prioriza as consignas sobre o ciclo completo e inclui perguntas sobre etapas e hospedeiros. A cada troca de espécie, **Fuente** abre a referência da questão e a busca no PDF acompanha o assunto atual. Adiar mantém a pendência. **Pausar** e **Retomar** conservam o avanço por objetivo. Os testes de objetivo, direção e fluxo de parciais cobrem esse percurso.
 
 **Próximo tema no centro · 13/12/2026**. Com as perguntas automáticas ligadas, um clique no centro ou uma nova permanência de um segundo pede outra consigna. Um clique logo após a permanência confirma o mesmo gesto. O Tutor considera os ramos, as notas, o histórico local, as marcas de **Preguntas por tema** e as pendências do repaso do mapa. Entre questões de prova ainda não vistas, favorece uma área em falta e uma relação com o que o aluno já trabalhou. Em Chagas, a serologia e a patogenia geral não bastam para cobrir a resposta imune. Se já há um ciclo, confira o vínculo com as hipóteses imunológicas na consigna 15 de 2024.
 

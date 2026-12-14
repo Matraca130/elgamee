@@ -4,9 +4,10 @@ import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao}
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=orden-4';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=orden-4';
-import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=orden-4';
-import {temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=orden-4';
+import {tutorMapa} from './mapa-tutor.js?v=parciales-2';
+import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-temas-2';
+import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
+import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=parciales-2';
 import {aplicarEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {inicioDeMapa,listaDeRamas,crearConEsquema,sugerenciaDeBarra,revisionDeMapa} from './mapa-tutor-esquema.js?v=orden-4';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
@@ -79,13 +80,13 @@ import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
 import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
-import {memoria} from './mapa-memoria.js?v=errores-1';
+import {memoria} from './mapa-memoria.js?v=pdf-temas-2';
 import {accionOlvido,controlesOlvido} from './mapa-olvidos.js?v=termos-1';
 import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=orden-4';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=pdf-temas-2';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
@@ -93,7 +94,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=orden-4');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=parciales-2');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();
@@ -1818,14 +1819,19 @@ async function configurarIA(op={}){
 function chat(request){
  memory.stop();
  const n=selected()||root(),p=page();
+ // Los antecesores distinguen, por ejemplo, «Giardia › Ciclo» de otros
+ // nodos «Ciclo». Solo se usan en la búsqueda local si se eligió esa rama.
+ const ramaPDF=caminhoTutor(p,n).slice(1).slice(-8).map(no=>no.title).join(' › ');
  abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   fontesProntas:memory.fontesProntas,
   pdf:(q,ramo,anterior='')=>{
    const tema=temaTutor(p,ramo?n:p.nodes[0]);
    const titulo=tema?tituloPDF(tema):p.nodes[0].title;
+   const consulta=consultarPDF({docs:memory.fontesTutor,base:titulo,actual:q,anterior,ramo:ramo?ramaPDF:''});
+   if(consulta)return {...consulta,conectado:memory.conectado()};
    const fontes=memory.fontesTutor(titulo);
    return {conectado:memory.conectado(),vinculado:!!fontes.length,
-    texto:fragmentosChat(fontes,titulo,[anterior.slice(0,350),q].filter(Boolean).join(' '),ramo)};
+    texto:fragmentosChat(fontes,titulo,q,ramo)};
   },
   branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
   conectarAba:(pergunta,vigente)=>conectarAba({painel:'chat',revisar:request?.text?{text:request.text,explicaciones:request.explicaciones,
@@ -2884,7 +2890,7 @@ const memory=memoria({page,selected,reverTermo:termos.rever,refreshPoints,corVis
  },
  fit:()=>{if(!alterandoTela)requestAnimationFrame(()=>render(true))},
  choose:localizarPalabra,review:text=>chat(text)});
-guiaPDF({nodes,page,notify,abrirPagina:memory.abrirPagina,docs:memory.scopeDocs,tema:memory.temaPDF,conectado:memory.conectado,fontes:()=>memory.toggle(true,'refs'),
+guiaPDF({nodes,page,notify,abrirPagina:memory.abrirPagina,docs:memory.scopeDocs,porTema:memory.fontesTutor,tema:memory.temaPDF,conectado:memory.conectado,fontes:()=>memory.toggle(true,'refs'),
  bloqueado:()=>draft||tool!=='select'||ocupado()||tutor?.observa(),
  editar(n,r,nome){
   if(!r){editNode(n);return}

@@ -3,11 +3,12 @@ import {cabeceraFamilia,ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4
 import {indiceRamas} from './mapa-estructura-destino.js';
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
-import {preguntaEnFoco} from './mapa-tutor-foco.js?v=orden-4';
+import {preguntaEnFoco} from './mapa-tutor-foco.js?v=parciales-2';
 import {normalizar} from './mapa-preguntas-indice.js';
+import {textoParcial} from './mapa-tutor-parciales.js?v=parciales-2';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=orden-4';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=parciales-2';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';
@@ -27,13 +28,22 @@ export function perguntaDoNo(t){
  const termo=normalizar(t.pendente||'');
  if(t.vacunas)return s;
  if(t.lacuna)return '¿Qué término falta en el fragmento del PDF?';
+ const q=normalizar(t.inciso||s);
+ if(t.q&&!t.foco?.detalle&&q.includes('cinetoplasto')&&q.includes('nucleo'))return '¿Dónde está el cinetoplasto con respecto al núcleo?';
+ // La consigna de examen ya tiene una tarea concreta. Conservar la
+ // situación clínica y las opciones si un inciso aislado pierde contexto.
+ if(t.q?.parcial&&!t.foco?.frase){
+  const parte=t.inciso?.trim();
+  if(parte&&parte!==t.q.pregunta&&!t.q.opciones?.length&&
+     /^(?:¿|describí|explicá|nombrá|indicá|compará|identificá|definí)/i.test(parte)&&
+     !/\b(?:esto|est[ae]s?|es[ae]s?|anterior|caso|paciente|su|sus|cada uno)\b/i.test(parte))return parte;
+  return textoParcial(t.q);
+ }
  const enFoco=preguntaEnFoco(t);
  if(!t.q&&enFoco)return enFoco;
  if(!t.q)return ['¿Cómo explicarías '+nome(t.titulo)+'?','¿Cómo se conecta con la rama anterior?','¿Podés dar un ejemplo?'][t.vez%3];
- const q=normalizar(t.inciso||s);
  if(q.includes('lisosomas')&&q.includes('cruzi')&&q.includes('entrada'))return '¿Qué papel cumplen los lisosomas en la entrada del parásito?';
  if(t.foco?.detalle&&enFoco)return enFoco;
- if(q.includes('cinetoplasto')&&q.includes('nucleo'))return '¿Dónde está el cinetoplasto con respecto al núcleo?';
  if(q.includes('formas evolutivas')&&/\btres\b/.test(q))return '¿Cuáles son las tres formas evolutivas?';
  if(enFoco)return enFoco;
  if(s.length<=74&&!s.includes('? ¿'))return s;

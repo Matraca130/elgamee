@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {setImmediate as turno} from 'node:timers/promises';
 import {abrirChat} from '../dist/mapa-chat.js';
+import {consultarPDF} from '../dist/mapa-consulta-pdf.js';
+import {vincular} from '../dist/mapa-fontes-curso.js';
 import {page,makeNode} from '../dist/mapa-modelo.js';
 
 function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false,pdf,fetch,textoPropio,chat,localStorage}={}){
@@ -117,6 +119,7 @@ test('las explicaciones muestran el pedido completo sin micrófono ni envío aut
  let grabaciones=0;
  const ui=revisar(t,{textoPropio,voz:class{start(){grabaciones++}abort(){}},
   openai:{sendFollowUpMessage:async m=>mensajes.push(m)}});
+ assert.equal(ui.subscription.hidden,true);
  assert.equal(ui.preview.open,true);
  assert.match(ui.question.value,/en conjunto/);
  assert.match(ui.question.value,/qué faltó/);
@@ -344,6 +347,73 @@ test('cada consulta busca el PDF y envía su pasaje antes de responder',async t=
  ui.question.value='Sin apuntes';ui.question.oninput();ui.send.onclick();await turno();
  assert.equal(busquedas.length,2);
  assert.equal(consultas[2].apuntes,'');
+});
+
+test('Hablar con IA cambia de capítulo, conserva el foco previo y nunca acumula los adjuntos',async t=>{
+ const pages=[],consultas=[],previos=[],guardados=[];
+ pages[1]='Ascaris lumbricoides. Ciclo y diagnóstico de ejemplo del primer capítulo.';
+ pages[16]='Giardia intestinalis. Ciclo y diagnóstico de ejemplo del segundo capítulo.';
+ const docs=titulo=>vincular([{id:'study-intestinales',title:'Guía',pages}],titulo).fontes;
+ const mapa=page('Ascaris'),antes=structuredClone(mapa);
+ const ui=revisar(t,{consulta:true,chat:{page:mapa,title:'Ascaris',all:'Ascaris'},
+  pdf(actual,ramo,anterior){
+   previos.push(anterior);
+   return consultarPDF({docs,base:'Ascaris',actual,anterior,ramo});
+  },localStorage:{getItem(){},setItem(k,v){guardados.push(v)},removeItem(){}},
+  modelo:{availability:async()=>'available',create:async()=>({
+   prompt:async entrada=>{consultas.push(JSON.parse(entrada));return 'Respuesta del ejemplo.'},destroy(){}
+  })}});
+ ui.motor.value='browser';ui.motor.onchange();
+ const escribir=q=>{ui.question.value=q;ui.question.oninput()};
+ async function enviar(q){escribir(q);ui.send.onclick();await turno()}
+ escribir('Relacioná con Giardia');await ui.attach.onclick();
+ assert.match(ui.attach.textContent,/2 temas/);
+ assert.match(ui.pdfText.textContent,/pág\. 2\b[\s\S]*pág\. 17/);
+ ui.send.onclick();await turno();
+ assert.equal(previos.length,1);
+ assert.match(consultas[0].apuntes,/primer capítulo[\s\S]*segundo capítulo/);
+ await enviar('Ahora estudiemos Giardia');
+ escribir('Volvamos al mapa');await ui.attach.onclick();
+ assert.match(ui.pdfText.textContent,/primer capítulo/);
+ await enviar('¿Y su ciclo?');
+ await enviar('¿Y su diagnóstico?');
+ for(const turno of consultas.slice(1)){
+  assert.match(turno.apuntes,/segundo capítulo/);
+  assert.doesNotMatch(turno.apuntes,/primer capítulo/);
+ }
+ assert.equal(previos.at(-1),'Giardia intestinalis');
+ await enviar('Compará con Chagas');
+ assert.match(ui.status.textContent,/Trypanosoma cruzi/);
+ assert.equal(ui.question.value,'Compará con Chagas');
+ assert.equal(consultas.length,4);
+ await enviar('Volvamos al mapa');
+ assert.match(consultas.at(-1).apuntes,/primer capítulo/);
+ assert.doesNotMatch(consultas.at(-1).apuntes,/segundo capítulo/);
+ escribir('¿Y su ciclo?');await ui.attach.onclick();ui.clearContext.onclick();
+ assert.equal(ui.pdfText.textContent,'');
+ await enviar('Ahora estudiemos Giardia');
+ assert.equal(previos.at(-1),'');
+ assert.deepEqual(mapa,antes);
+ assert.doesNotMatch(guardados.join(''),/primer capítulo|segundo capítulo|Giardia intestinalis/);
+});
+
+test('la consulta móvil reserva espacio para ambos temas sin enviar otras ramas',async t=>{
+ let thread=null;
+ const pasaje='Contenido documental. '.repeat(60);
+ const ui=revisar(t,{consulta:true,esSitio:true,chat:{all:'Otra rama privada',branch:{title:'Ciclo',text:'Ciclo\n'+'a'.repeat(22000)}},
+  openai:{sendFollowUpMessage:async()=>{}},
+  pdf:()=>({temas:['Ascaris','Giardia'],texto:'Apunte A · pág. 4\n'+pasaje+'\nApunte B · pág. 7\n'+pasaje}),
+  fetch:async(url,opts)=>{
+   if(opts.method==='POST')thread={...JSON.parse(opts.body),answer:''};
+   return Response.json({thread});
+  }});
+ await turno();
+ ui.question.value='Compará Ascaris y Giardia';ui.question.oninput();await ui.attach.onclick();
+ assert.match(ui.message.value,/Mapa abreviado/);
+ ui.send.onclick();await turno();
+ assert.ok(thread.context.length<=20000);
+ assert.match(thread.context,/Rama “Ciclo”[\s\S]*Mapa abreviado[\s\S]*Apunte A[\s\S]*Apunte B/);
+ assert.doesNotMatch(thread.context,/Otra rama privada/);
 });
 
 test('si no hay un PDF vinculado, conserva la pregunta y no inventa una respuesta',async t=>{
