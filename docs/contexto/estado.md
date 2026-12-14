@@ -2,7 +2,11 @@
 
 Revisado em 14 de dezembro de 2026.
 
+- **[Guía com memória de estudo](../decisoes/mapa-mental.md#guía-com-memória-de-estudo)**. Em **Hablar con IA**, pergunte «¿A qué PDF tenés acceso?». Troque de tema, compare dois apontamentos e retome uma dificuldade. Confira a citação e use **Olvidar esta conversación**. Experimente «Tomame la pregunta 97 del parcial de 2025», recarregue a aba e diga «Siguiente».
+
 - **[Ciclos no mapa](../decisoes/mapa-orbita.md)**. Dite ou escreva “Armame el ciclo celular cerrado con las fases G1, S, G2 y M”. Toque em **Crear ciclo**. Confira as etapas, o retorno, a edição direta e **Desfazer** na mesma aba. Confira também uma proposta de duas vias e a leitura opcional em **Órbita**.
+
+- **[Sequências propostas pela IA](../decisoes/mapa-mental.md#sequências-propostas-pela-ia)**. Em **Hablar con IA**, peça o desenvolvimento de um processo com detalhes, destaques e conexões. Confira a numeração na sequência livre, os ramos laterais e o desfazer em uma ação. O teste de integração está em `tests/mapa-procesos.test.mjs`.
 
 - **[Perguntas de parciais por objetivo](../decisoes/mapa-mental.md#perguntas-do-tutor)**. Em **Consultar**, peça «Quiero estudiar todos los ciclos de los parásitos». Confira a fonte da primeira pergunta, adie a questão e verifique a mudança de espécie. O percurso mantém as pendências do objetivo ao pausar e retomar.
 

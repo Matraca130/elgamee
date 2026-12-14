@@ -55,6 +55,8 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
+Na [Guía de estudo](docs/decisoes/mapa-mental.md#guía-com-memória-de-estudo), mantenha o inventário local separado dos trechos de cada pergunta. Permita mudar de PDF e retomar dificuldades após renovar o contexto. Preserve o alcance escolhido e a opção de apagar o resumo da aba. O índice e o diálogo orientam o estudo. Confira as citações antes de apresentar uma correção no Directo.
+
 Na Guía e no Tutor, crie [ciclos no próprio mapa](docs/decisoes/mapa-orbita.md) com um toque em **Crear ciclo**. Use nós, sequências, setas e subciclos editáveis. Preserve a aba, dispense HTML separado e abra a leitura em **Órbita** apenas por escolha do jogador.
 
 Mantenha o estudo na mesma aba. Prefira balões no nó e painéis fecháveis no mapa. Para abrir outra janela, exija uma ação explícita com destino claro. Preserve a edição, o foco e a partida em pausa.
@@ -94,6 +96,8 @@ Dê uma resposta visual a cada gesto no mapa. Acompanhe o ponteiro durante o mov
 Na [bolinha de atalhos](docs/decisoes/mapa-mental.md#bolinha-de-atalhos), mantenha **Juntar** disponível no modo foco e permita agrupar palavras de ramos diferentes sem uma ligação prévia. Preserve os subtópicos e registre o agrupamento inteiro em uma ação de Desfazer.
 
 Nas [animações dos termos](docs/decisoes/mapa-mental.md#animações-dos-termos), mantenha uma única miniatura sem temporizador. Posicione-a na lateral mais próxima, à altura da palavra, e deixe o centro livre ao ampliar. Ao arrastar a miniatura, salve o lado e a altura neste navegador. Na bolinha de atalhos, **Animações → Acompanhar a palavra** restaura o modo automático. No editor do ciclo, use o cabeçalho. Preserve a grafia e use uma semente estável por termo. Mantenha os contadores e as preferências no navegador, sem copiar os textos para o índice persistente nem transmitir dados para gerar as miniaturas. Respeite a pausa e o movimento reduzido.
+
+A guia e o Tutor podem [combinar sequências e ramos](docs/decisoes/mapa-mental.md#sequências-propostas-pela-ia) em uma proposta. Em processos, preserve a ordem documentada. Mantenha detalhes fora da numeração e use conexões e estrelas quando forem pertinentes. Reutilize os nós existentes e confirme o conjunto antes de salvar.
 
 Nas [sequências livres](docs/decisoes/mapa-sequencias.md), permita alternar entre cliques, arraste, intervalos e escrita no mapa, inclusive entre grupos. Mantenha o modo ativo entre os passos e salve cada alteração desde o primeiro ponto confirmado. Preserve a posição e os vínculos dos ramos e converta em ciclo somente por **En columna**.
 

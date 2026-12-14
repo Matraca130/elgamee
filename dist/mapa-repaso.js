@@ -1,4 +1,4 @@
-import {abrirPreguntas,botonPreguntas} from './mapa-preguntas.js';
+import {abrirPreguntas,botonPreguntas} from './mapa-preguntas.js?v=ia-1';
 import {cargarFirma,cargarTema,entradas,destacados} from './mapa-curso-indice.js';
 import {crearSimulador} from './mapa-simular.js?v=recorrido-1';
 import {sistemas} from './mapa-simular-datos.js';

@@ -1,5 +1,5 @@
 import {registrarIntento,claveAula} from './mapa-preguntas-progreso.js';
-import {abrirPreguntas,grupoPreguntas} from './mapa-preguntas.js';
+import {abrirPreguntas,grupoPreguntas} from './mapa-preguntas.js?v=ia-1';
 import {practicarLaminas} from './mapa-laminas.js';
 import {catalogo as laminas} from './mapa-laminas-datos.js';
 import {abrirParcial} from './mapa-parcial.js';

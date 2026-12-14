@@ -31,4 +31,4 @@ Após autorizar a sincronização, as alterações são enviadas nos dois sentid
 
 O servidor funciona em 127.0.0.1 na porta 47831. As autorizações ficam na pasta privada .atlas-viral/plan do seu usuário. Não compartilhe essa pasta. As contas de ChatGPT deste computador compartilham os mapas do mesmo perfil do navegador. O site não recebe as credenciais do plano de ChatGPT.
 
-As perguntas usam o texto, o contexto escolhido e a troca anterior do painel quando aplicável. A revisão de uma sessão grande pode precisar de várias consultas. Valem os limites e ajustes de créditos da conta disponíveis em https://chatgpt.com/settings/usage. O Atlas não configura cobrança separada por chave de API.
+As perguntas usam o texto, o contexto escolhido e um resumo do estudo na aba. A guia pode fazer consultas adicionais para localizar outros trechos dos PDFs conectados. Use “Olvidar esta conversación” para apagar o resumo deste painel. A revisão de uma sessão grande pode precisar de várias consultas. Valem os limites e ajustes de créditos da conta disponíveis em https://chatgpt.com/settings/usage. O Atlas não configura cobrança separada por chave de API.
