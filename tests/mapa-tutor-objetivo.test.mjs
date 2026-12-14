@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cargarPreguntas,temaValido} from '../dist/mapa-preguntas-indice.js';
-import {objetivoColectivo,nombreObjetivo,preguntasObjetivo} from '../dist/mapa-tutor-objetivo.js';
+import {entradas} from '../dist/mapa-curso-indice.js';
+import {cargarPreguntas,temaSolicitado,temaValido} from '../dist/mapa-preguntas-indice.js';
+import {esObjetivo,planObjetivo,objetivoColectivo,nombreObjetivo,preguntasObjetivo} from '../dist/mapa-tutor-objetivo.js';
 
 const ciclo='objetivo:parasitologia:ciclo';
 const viral='objetivo:virologia:ciclo';
@@ -74,4 +75,109 @@ test('solo entran consignas completas y del grupo pedido, sin atribuir una prác
   {...q,temas:['virus-andes','chagas'],afines:['chagas']},{...q,pregunta:'¿Cómo se diagnostica el Chagas?'},q];
  assert.deepEqual(preguntasObjetivo(ciclo,datos).map(x=>x.id),['uno','dos']);
  assert.deepEqual(preguntasObjetivo('objetivo:parasitologia:diagnostico',datos).map(x=>x.pregunta),['¿Cómo se diagnostica el Chagas?']);
+});
+
+const pedido='Quiero estudiar todos los ciclos de los parásitos';
+const ascaris=temaSolicitado('ascaris');
+test('el objetivo guía por agente y eje, con o sin verbo, también en portugués',()=>{
+ const ids=[...entradas].filter(([,e])=>['Helmintos','Protozoos','Ectoparásitos'].includes(e.grupo)).map(([id])=>id);
+ assert.equal(ids.length,18);
+ for(const frase of [pedido,'Ver todos los ciclos de los parásitos.','Todos los ciclos de los parásitos',
+   'Ciclos de todos los parásitos','Quero estudar todos os ciclos dos parasitas',
+   'Quiero que me guíes para estudiar todos los ciclos biológicos de los parásitos']){
+  assert.equal(esObjetivo(frase),true,frase);
+  const plan=planObjetivo(frase,{tema:'dengue',banco});
+  assert.equal(plan.texto,frase);
+  assert.equal(plan.titulo,'Ciclos de parásitos · Cursada');
+  assert.equal(plan.eje,'ciclo');
+  assert.deepEqual(new Set(plan.pasos.map(p=>p.tema)),new Set(ids));
+  assert.equal(plan.pasos.length,ids.length);
+  assert.deepEqual(plan.pasos.slice(0,2).map(p=>p.nombre),['Ascaris lumbricoides','Trichuris trichiura']);
+  for(const p of plan.pasos){
+   assert.equal(p.foco,p.nombre+' · Ciclo biológico');
+   assert.ok(p.pregunta.includes(p.nombre),p.pregunta);
+   assert.doesNotMatch(p.pregunta,/podrías confundir|ver todos|quiero estudiar/i);
+   if(p.q)assert.ok(banco.includes(p.q)&&p.q.temas.includes(p.tema));
+  }
+ }
+});
+test('prioriza la ficha que ya se estudia, sin duplicar estadios ni alterar el banco',()=>{
+ const copia=structuredClone(banco);
+ const plan=planObjetivo(pedido,{tema:'trypanosoma-cruzi-epimastigota',banco});
+ assert.equal(plan.pasos[0].tema,'chagas');
+ assert.match(plan.pasos[0].pregunta,/ciclo de Trypanosoma cruzi en el triatomino/);
+ const primero=plan.pasos[1];
+ assert.equal(primero.tema,ascaris);
+ assert.equal(primero.q.parcial,true);
+ assert.equal(primero.pregunta,'Describí el ciclo de Ascaris lumbricoides.');
+ assert.deepEqual(banco,copia);
+});
+test('acepta bloques, familias, selecciones y un eje para una especie',()=>{
+ for(const [frase,eje,cantidad,primero] of [
+  ['Ver todos los ciclos de los parásitos intestinales','ciclo',7,ascaris],
+  ['Repasar todos los ciclos de los protozoos','ciclo',3,temaSolicitado('giardia')],
+  ['Quero revisar o diagnóstico de todos os herpesvírus','diagnostico',8,temaSolicitado('hsv1')],
+  ['Quiero estudiar la morfología de los virus respiratorios','morfologia',9,temaSolicitado('flua')],
+  ['Vamos a repasar la replicación de todas las hepatitis','ciclo',3,temaSolicitado('vha')],
+  ['Quiero estudiar la clínica de Ascaris y Giardia','clinica',2,ascaris],
+  ['Estudiar el ciclo de Ascaris','ciclo',1,ascaris]
+ ]){
+  const plan=planObjetivo(frase,{banco});
+  assert.equal(plan?.eje,eje,frase);
+  assert.equal(plan.pasos.length,cantidad);
+  assert.equal(plan.pasos[0].tema,primero);
+ }
+});
+test('los extras solo se suman si se piden y no desplazan a la cursada',()=>{
+ const extra='toxocara-canis-huevo';
+ const base=planObjetivo(pedido,{tema:extra});
+ assert.equal(base.pasos.length,18);
+ const plan=planObjetivo(pedido+' incluidos los extras');
+ assert.ok(plan.pasos.some(p=>p.tema===extra));
+ assert.match(plan.titulo,/Cursada y extras/);
+ assert.deepEqual(plan.pasos.slice(0,18),base.pasos);
+ assert.equal(planObjetivo(pedido+' sin incluir extras').pasos.length,18);
+});
+test('sin consigna aplicable no atribuye al banco preguntas ajenas ni depende de la conexión',()=>{
+ const otras=[
+  {temas:[ascaris],pregunta:'¿Qué diagnóstico confirmarías para Ascaris lumbricoides?',parcial:true},
+  {temas:[ascaris],pregunta:'Describí el ciclo de Ascaris lumbricoides. [incompleta]'},
+  {temas:[ascaris],pregunta:'Ciclo de otra especie',afines:[ascaris]},
+  {temas:[ascaris,'chagas'],pregunta:'Mencioná dos parásitos de ciclo directo.'}
+ ];
+ const p=planObjetivo(pedido,{banco:otras}).pasos[0];
+ assert.equal(p.q,null);
+ assert.match(p.pregunta,/Ascaris lumbricoides.*ciclo/);
+});
+test('no confunde respuestas, rótulos de conceptos, edición ni repaso de parciales con objetivos',()=>{
+ for(const frase of ['Ciclo biológico','Ciclo de Ascaris','Ascaris lumbricoides','Morfología de parásitos',
+  'Todos los parásitos migran','Todos los ciclos de los parásitos son directos','¿Todos los ciclos de los parásitos?',
+  'Quiero ver la respuesta de Ascaris','Quiero estudiar las vacunas del VIH','Ver todos los nodos de parásitos',
+  'Organizá todas las ramas de los ciclos de parásitos','Agregá «Ver todos los ciclos de los parásitos»',
+  'No quiero estudiar los ciclos de todos los parásitos','Quiero repasar VIH desde cero','Repasemos este bicho desde cero',
+  'Quiero repasar las preguntas de parciales de los parásitos','¿Cómo es el ciclo de Ascaris?',null,'']){
+  assert.equal(esObjetivo(frase),false,String(frase));
+  assert.equal(planObjetivo(frase,{tema:ascaris,banco}),null);
+ }
+});
+test('respeta un comienzo explícito, una exclusión y el alcance del nombre completo',()=>{
+ const p=planObjetivo(pedido+', empezando por Giardia, excepto los ectoparásitos',{tema:ascaris});
+ assert.equal(p.pasos[0].tema,temaSolicitado('giardia'));
+ assert.equal(p.pasos.length,12);
+ assert.equal(planObjetivo('Ver todos los ciclos parasitarios').pasos.length,18);
+ assert.equal(planObjetivo('Quiero estudiar el ciclo de cada parásito').pasos.length,18);
+ assert.equal(planObjetivo('Quiero estudiar la clínica del virus de la hepatitis C').pasos.length,1);
+ assert.equal(planObjetivo('Repasemos la morfología de todos los virus zoonóticos').pasos.length,4);
+ assert.deepEqual(planObjetivo('Quiero estudiar la transmisión de hepatitis B y C').pasos.map(p=>p.nombre),['Hepatitis B','Hepatitis C']);
+});
+
+test('el pedido de examen conserva su cola y una sola pregunta usa el foco puntual',()=>{
+ for(const frase of ['Preguntame lo que ya tomaron sobre todos los ciclos de los parásitos',
+   'Quiero estudiar todos los ciclos de los parásitos con preguntas de parciales anteriores.',
+   'Quero revisar os ciclos dos parasitas com questões de provas anteriores']){
+  assert.equal(objetivoColectivo(frase),ciclo);
+  assert.equal(esObjetivo(frase),false);
+ }
+ assert.equal(esObjetivo('Preguntame sobre el diagnóstico de dengue'),false);
+ assert.equal(esObjetivo('Preguntame sobre el ciclo de todos los parásitos'),true);
 });

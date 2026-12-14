@@ -239,6 +239,21 @@ test('pedir todos los ciclos abre las consignas reales, consulta el capítulo de
  assert.deepEqual(original,antes);
 });
 
+test('¿Qué querés estudiar? permite salir de una ronda y activar la guía de IA sin puntuar el pedido',async t=>{
+ const docs=[{id:'guia-1',title:'Ascaris lumbricoides',pages:['Ascaris lumbricoides. Ciclo biológico. El esquema indica el orden de las etapas del desarrollo.']}];
+ const pregunta='¿Cómo ordenarías las etapas del ciclo de Ascaris lumbricoides?';
+ const {control,escribir,original,antes,pedidos,ocupado,el}=await escenario(t,false,'vih','VIH',{docs,simulaciones:[pregunta]});
+ control('objetivo').onclick();
+ escribir('Quiero estudiar todos los ciclos de los parásitos');
+ await esperar(()=>pedidos.length&&!ocupado(),'se pidió la primera pregunta a la IA');
+ assert.equal(pedidos.length,1);
+ assert.equal(pedidos[0].meta.actual,'Ascaris lumbricoides');
+ assert.equal(pedidos[0].meta.total,18);
+ assert.equal(pedidos[0].meta.completados,0);
+ assert.equal(el('resumo').querySelector('span').textContent,pregunta);
+ assert.deepEqual(original,antes);
+});
+
 test('un objetivo escrito en el nodo no se califica como una respuesta ni se repite como pregunta',async t=>{
  const {control,original,actualizar,captura,pedidos,ocupado}=await escenario(t);
  control('auto').checked=true;
