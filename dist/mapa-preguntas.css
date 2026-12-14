@@ -130,3 +130,13 @@
  .pa-cab .pq-abrir{padding-inline:7px}
  .pq-cab .pq-listar svg{display:none}
 }
+.pq-privacidad{display:block;color:var(--pq-sub);font-size:.8rem;margin:-6px 0 16px}
+.pq-ia{overflow-wrap:anywhere}
+.pq-ia:not(:first-child),.pq-cita{margin-top:12px}
+.pq-ia .pq-aviso{color:var(--pq-sub);font-size:.9rem;margin-top:12px}
+.pq-cita{font-size:.91rem}
+.pq-cita p{color:#d1e1ef}
+.pq-ia button{margin-top:8px}
+.pq-ia .pq-cancelar{display:block}
+.pq-botones{flex-wrap:wrap}
+#preguntas-atlas .pq-solucion:focus{outline:none}

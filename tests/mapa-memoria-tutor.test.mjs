@@ -121,3 +121,17 @@ test('La importación durante la carga conserva la selección y guarda el acervo
  assert.deepEqual(guardados[1].pages,['Nueva versión.']);
 });
 
+
+test('la Guía puede explorar todos los PDF en automático y solo el elegido en manual',async()=>{
+ const {m,entradas}=iniciar();
+ completar(entradas[0],[guia,modulo,propio]);
+ await m.fontesProntas;
+ assert.deepEqual(m.acervoGuia().docs.map(d=>d.id),[guia.id,modulo.id,propio.id]);
+ assert.equal(m.acervoGuia().manual,false);
+ control('#source-choice').value='1';
+ assert.equal(m.acervoGuia().manual,true);
+ assert.deepEqual(m.acervoGuia().docs.map(d=>d.id),[modulo.id]);
+ control('#source-choice').value='*';
+ assert.equal(m.acervoGuia().manual,false);
+ assert.equal(m.acervoGuia().docs.length,3);
+});

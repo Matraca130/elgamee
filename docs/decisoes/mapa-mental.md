@@ -407,6 +407,21 @@ Com a linha selecionada, **Trazado** abre **Trazado de ramas** e **Editar ciclo*
 
 ## Ciclo biológico
 
+### Sequências propostas pela IA
+
+Em **Hablar con IA**, a guia pode combinar uma sequência livre, detalhes dos passos, notas, estrelas e conexões entre ramos na mesma proposta. O mapa interpreta o percurso de uma resposta completa. A hierarquia vem do caminho de cada conceito. Uma lista numerada de características, por si só, não determina uma sequência. Um pedido para usar somente ramos tem prioridade.
+
+Exemplo para testar em um mapa livre de leitura
+
+- Lectura > Explorar → ★ Resumir → Repasar
+- Lectura > Resumir > Palabras clave — Con tus palabras
+- Recursos > Fichas
+- Repasar ↗ Fichas
+
+A guia mostra o percurso e as relações junto à árvore antes de gravar. Em **Tutor**, desmarcar um passo na prévia retira também as ligações que dependem dele. Selecionar novamente a sequência inclui os passos necessários. Os comandos de agrupamento e reorganização do editor mantêm a revisão do conjunto. A confirmação grava uma única alteração. O histórico permite desfazê-la inteira.
+
+O mapa resolve os nomes na página selecionada, preserva as notas e não escolhe entre homônimos sem contexto. Ampliar o percurso a partir de todos os passos originais mantém o identificador da sequência. Um trecho repetido não gera uma segunda seta. Uma conexão manual ou um ciclo em conflito permanece intacto. A proposta usa sequências livres e só o comando de ciclo ou **En columna** cria a coluna do ciclo.
+
 ### Sequência no mapa
 
 Abra **Secuencia** ou pressione **S**. Se já selecionou uma palavra, **S** começa por ela. Você pode ligar palavras da mesma página, inclusive o centro, cruzar grupos e misturar níveis. Os números e as setas mostram a ordem. As palavras continuam nos seus ramos e nas posições escolhidas.
@@ -581,7 +596,7 @@ A coleção reúne 1.070 enunciados distintos. O filtro **Solo parciales** abran
 - O jogo contribui com 414 casos, 184 orais, 20 desenvolvimentos, 95 questões das aulas e 15 agrupamentos. A mesma pergunta aparece em 132 pares de caso e oral. Os 14 agrupamentos de provas também constam nos documentos. Cada um desses itens ocupa um único lugar na lista geral. Os filtros de origem podem se sobrepor.
 - Perguntas que pedem quantidades, momentos ou interpretações diferentes mantêm identidade própria. Uma pergunta sobre a família entra nas espécies pertinentes. As específicas de uma espécie não se propagam às demais pelo simples fato de pertencer à mesma família. Para personagens extras com apenas um vínculo geral, uma nota explica a relação.
 
-O progresso das perguntas usa uma chave local por ID. Escrever um rascunho ou pular deixa a questão pendente. Depois de comparar a resposta, **Repasar** e **La sé** registram a autoavaliação. As 596 atividades com solução do jogo permitem consultar a referência. As outras 474 dependem dos apontamentos do aluno. Nos casos e nas aulas a escolha explícita registra o resultado. No simulacro, confirmar os quatro critérios registra a conclusão. Trocar a condição do simulador não registra uma resposta. Tentativas anteriores sem registro não são inferidas. O progresso e as respostas do banco ficam neste navegador, separados das fichas, dos níveis e da conta.
+O progresso das perguntas usa uma chave local por ID. Escrever um rascunho ou pular deixa a questão pendente. Depois de comparar a resposta, **Repasar** e **La sé** registram a autoavaliação. As 596 atividades com solução do jogo permitem consultar a referência. Nas outras 474, **Responder con IA** consulta a consigna e até três trechos dos PDFs do tema. A IA só exibe a resposta baseada nos apontamentos depois de verificar cada citação literal, com página e documento. **Explicar con IA** mantém as soluções existentes. A consulta respeita as fontes selecionadas e dispensa enviar o rascunho, a alternativa marcada e o mapa. Ao mudar de pergunta, fechar ou avançar, a consulta para. Sem um trecho disponível, **Consultar sin PDF** permite pedir uma explicação geral à Guía nos canais compatíveis. Essa resposta fica identificada e separada das referências. A questão 97 de 2025 também traz uma referência dos [CDC](https://www.cdc.gov/human-metapneumovirus/about/) para estudo sem conexão. Nos casos e nas aulas a escolha explícita registra o resultado. No simulacro, confirmar os quatro critérios registra a conclusão. Trocar a condição do simulador não registra uma resposta. Tentativas anteriores sem registro não são inferidas. O progresso e as respostas do banco ficam neste navegador, separados das fichas, dos níveis e da conta.
 
 Para conferir, execute `node --test tests/mapa-preguntas*.test.mjs`. Abra [a consigna de cestodos](../../dist/mapa-mental.html?preguntas=taenia&consigna=grupo-cestodos), escreva uma resposta, revele os exemplos e marque **La sé**. Escolha *Echinococcus granulosus* e filtre por **Hechas**. Confira a mesma resposta e a referência de 2024, número 3.
 
@@ -649,6 +664,18 @@ Ao criar uma palavra ou tocar em **Seguir**, use **Guardar pregunta** para inclu
 - A seta ao lado de **Tutor** abre ou recolhe o painel. Ative **Mapa completo** para percorrer o mapa. Escolha pontos importantes, questões de parcial, lacunas e esquecimentos ou todos em ordem. As setas no balão percorrem um ponto por vez, com o motivo da escolha. Em ramos recolhidos, a indicação fica no antecessor visível.
 
 Em fichas e mapas livres, a associação usa o título e o caminho, sem alterar o ID nem o progresso. “Tripa” encontra o tema de Chagas. A tripanossomíase africana fica fora dessa associação. Conecte os PDFs em **Memória**. A busca usa o capítulo relacionado e mantém a página original quando encontra um trecho. A pergunta do parcial continua acessível mesmo se a pergunta gerada for mais curta. A explicação da IA pode conter erros e não constitui gabarito oficial.
+
+### Guía com memória de estudo
+
+Em 14 de dezembro de 2026 o aluno pediu para alternar PDFs durante a conversa sem acumular todos os capítulos na janela do modelo. Em **Hablar con IA**, com o Tutor desligado, o botão de PDF mostra quantos documentos estão disponíveis. Sem texto no campo, abre o índice. Com uma pergunta, mostra a seleção. Em **Automático** a busca percorre o acervo local, incluindo títulos livres e siglas. Com seleção manual respeita o documento escolhido. A pergunta sobre acesso é respondida pelo próprio Atlas, que conta apenas as páginas com texto. **Sin apuntes** exclui fontes e resumo.
+
+No **ChatGPT · Directo**, no plano local e na IA do navegador, cada pedido de estudo usa uma janela independente. O modelo pode pedir outra busca por palavras. A Guía verifica as citações literais e acrescenta títulos e páginas do índice. A janela reduzida conserva a pergunta e o resumo se o provedor indicar excesso de contexto. Há até três chamadas por turno, incluindo correções de formato, novas buscas e redução de contexto. Cancelar encerra a sequência. Sem respaldo o aluno conserva a pergunta. A sessão de autorização do PC continua separada. A janela de confirmação avulsa e a cópia manual recebem o material selecionado sem reconsultas automáticas.
+
+O resumo fica em sessionStorage por página, canal e alcance. Guarda objetivo, foco, pergunta pendente, até oito pontos e oito dificuldades, além da referência da consigna ativa. **Olvidar esta conversación** apaga o resumo desse alcance. Os últimos intercâmbios ficam na memória da página e não entram no livro. A Guía considera até quatro lacunas ainda abertas no Tutor sem alterar essas fichas. Na prática, deixa o aluno raciocinar, oferece pistas progressivas, corrige a lacuna e propõe uma aplicação. Um pedido de resposta direta tem prioridade.
+
+Em «Tomame el parcial de 2025», o Atlas apresenta uma consigna real de cada vez. A tentativa e o pedido de pista conservam o enunciado. «Siguiente» muda de consigna. O aluno também pode pedir uma resposta pelo número. A consulta não dá crédito no banco. O diagrama e as notas continuam dependendo da confirmação do aluno.
+
+Testes reproduzíveis em `tests/mapa-guia-*.test.mjs` e `tests/mapa-chat-revisao.test.mjs`, com documentos sintéticos, respostas simuladas, recarga e limites de contexto.
 
 ### PDF como fonte do Tutor
 

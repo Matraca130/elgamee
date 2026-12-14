@@ -604,3 +604,51 @@ test('sin conexión el pedido de ciclo permanece en la pestaña incluso con el c
  assert.equal(ui.question.value,'Armá el ciclo celular');
  assert.match(ui.status.textContent,/pestaña/);
 });
+
+test('la Guía muestra el inventario real, valida el nuevo PDF y conserva las dificultades al cambiar de tema',async t=>{
+ const {consultaGuiaPDF}=await import('../dist/mapa-guia-pdf.js');
+ const a='El primer dibujo aparece en la fila naranja.';
+ const b='La segunda figura aparece en la fila verde.';
+ const c='El último ejemplo está en el cuadro azul.';
+ const docs=[{id:'apunte-respiratorio',title:'Virus respiratorios',pages:['Influenza. '+a]},
+  {id:'apunte-vih',title:'VIH',pages:['VIH. '+b]},{id:'apunte-herpes',title:'Herpesvirus',pages:['Herpesvirus. EBNA. '+c]}];
+ const envios=[],guardado=[],mapa=page('Influenza');
+ const ui=revisar(t,{consulta:true,chat:{page:mapa,title:'Influenza',all:'Influenza',acervoGuia:()=>({docs})},
+  pdf:(actual,ramo,anterior,op)=>consultaGuiaPDF({actual,ramo,anterior,base:'Influenza',docs:t=>vincular(docs,t).fontes,acervo:{docs},...op}),
+  localStorage:{getItem(){},setItem(_,v){guardado.push(v)},removeItem(){}},
+  modelo:{availability:async()=>'available',create:async()=>({destroy(){},prompt:async entrada=>{
+   const dato=JSON.parse(entrada);
+   envios.push({...dato,ctx:JSON.parse(dato.apuntes)});
+   if(envios.length===1)return 'BUSCAR=EBNA';
+   const foco=envios.length===3?b:c;
+   return 'CITA='+JSON.stringify([foco])+'\nHILO='+JSON.stringify(envios.length===2?
+    {objetivo:'Distinguir los dibujos',duda:'Reconocer la figura'}:{punto:'Interpretación'})+'\nRespuesta de estudio.';
+  }})}});
+ ui.motor.value='browser';ui.motor.onchange();
+ async function enviar(q){ui.question.value=q;ui.question.oninput();ui.send.onclick();await turno()}
+ await enviar('¿Tenés acceso automático a todos los PDFs vinculados?');
+ assert.match(ui.reply.textContent,/3 PDF/);
+ assert.doesNotMatch(ui.reply.textContent,/fila naranja|fila verde/);
+ assert.equal(envios.length,0);
+ await enviar('Explicame el ejemplo de influenza');
+ assert.equal(envios.length,2,ui.status.textContent);
+ assert.match(envios[0].ctx.indice,/Herpesvirus/);
+ assert.doesNotMatch(envios[0].ctx.extracto,/segunda figura/);
+ assert.equal(ui.reply.textContent,'Respuesta de estudio.');
+ assert.match(ui.pages.textContent,/Herpesvirus · pág. 1/);
+ assert.match(ui.progress.textContent,/Reconocer la figura/);
+ assert.doesNotMatch(ui.reply.textContent,/BUSCAR=|CITA=|HILO=/);
+ await enviar('Ahora quiero estudiar VIH');
+ assert.match(envios[2].ctx.extracto,/segunda figura/);
+ assert.match(envios[2].turnoAnterior,/Reconocer la figura/);
+ assert.doesNotMatch(envios[2].apuntes,/cuadro azul/);
+ await enviar('Tomame la pregunta 97 del parcial de 2025');
+ assert.match(ui.reply.textContent,/metapneumovirus humano/);
+ assert.equal(envios.length,3);
+ await enviar('Volvamos a lo que me costó');
+ assert.match(envios[3].ctx.extracto,/cuadro azul/);
+ assert.doesNotMatch(guardado.join(''),/cuadro azul|fila verde|Reconocer la figura/);
+ ui.clearContext.onclick();
+ assert.equal(ui.study.hidden,true);
+ assert.equal(ui.progress.textContent,'');
+});

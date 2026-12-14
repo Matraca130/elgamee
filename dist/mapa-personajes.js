@@ -1,4 +1,4 @@
-import {abrirPreguntas,botonPreguntas,grupoPreguntas} from './mapa-preguntas.js';
+import {abrirPreguntas,botonPreguntas,grupoPreguntas} from './mapa-preguntas.js?v=ia-1';
 import {abrirParcial} from './mapa-parcial.js';
 import {entradas,temaPersonaje} from './mapa-curso-indice.js';
 import {accesosParciales,abrirRepaso,botonRepaso} from './mapa-repaso.js?v=preguntas-1';

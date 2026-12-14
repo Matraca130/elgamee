@@ -1,5 +1,5 @@
 import {registrarIntento,claveSimulacro} from './mapa-preguntas-progreso.js';
-import {abrirPreguntas} from './mapa-preguntas.js';
+import {abrirPreguntas} from './mapa-preguntas.js?v=ia-1';
 import {crearSorteo,puntos} from './mapa-parcial-banco.js';
 import {icon} from './mapa-icones.js';
 
