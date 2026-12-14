@@ -4,10 +4,10 @@ import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao}
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
 import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=orden-4';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=parciales-2';
+import {tutorMapa} from './mapa-tutor.js?v=objetivos-2';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-temas-2';
 import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
-import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=parciales-2';
+import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=objetivos-2';
 import {aplicarEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {inicioDeMapa,listaDeRamas,crearConEsquema,sugerenciaDeBarra,revisionDeMapa} from './mapa-tutor-esquema.js?v=orden-4';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
@@ -94,7 +94,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=parciales-2');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=objetivos-2');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();

@@ -23,7 +23,9 @@ export function instruccionesRepaso(acao,modo){
  ].join(' ');
 }
 
-const campos=['estado','falta','vinculo','nueva','repregunta','errorIdea'];
+// Acertar una pregunta y cubrir todo el tema son decisiones distintas.
+// Un turno de repaso sin objetivo conserva su formato anterior.
+const campos=['estado','falta','vinculo','nueva','repregunta','errorIdea','completo'];
 function breve(s,max){
  return typeof s==='string'&&s.length<=max&&(!s||/[\p{L}\d]/u.test(s))&&
   !/[<>{}\p{C}\p{Zl}\p{Zp}]|(?:NODOS|EVALUACI[OÓ]N|REPASO)\s*[:=]/iu.test(s);
@@ -49,18 +51,20 @@ export function leerEvaluacion(raw){
  if(!cierre||cierre[1].length>3000)return sinCalificar;
  try{
   const datos=JSON.parse(cierre[1]);
-  const {estado,falta,vinculo=[],nueva='',repregunta='',errorIdea=''}=datos;
+  const {estado,falta,vinculo=[],nueva='',repregunta='',errorIdea='',completo}=datos;
   // JSON.parse conserva la última aparición de una clave repetida. Una
   // evaluación con dos estados es ambigua aunque el último diga correcta.
   const claves=Object.keys(datos);
   const declaradas=cierre[1].match(/"(?:[^"\\]|\\.)*"(?:\s*:)?/g)?.filter(s=>s.endsWith(':'));
   if(declaradas?.length!==claves.length||claves.some(k=>!campos.includes(k))||
      !['correcta','incorrecta','incompleta','duda'].includes(estado)||
+     completo!==undefined&&typeof completo!=='boolean'||
+     completo&&(estado!=='correcta'||nueva)||
      !breve(errorIdea,120)||errorIdea&&estado!=='duda'||
      !breve(falta,120)||!vinculoValido(vinculo)||!preguntaValida(nueva)||!preguntaValida(repregunta)||
      estado==='correcta'&&falta||!['incorrecta','incompleta'].includes(estado)&&repregunta)return sinCalificar;
   if(estado==='correcta'&&/\b(?:respuesta (?:incorrecta|incompleta)|no es correct[oa]|te falt[oó]|te falta|falta responder|te equivocaste)(?=\s|[.,!]|$)/i.test(texto.split(/\sNODOS\s*[:=]/i)[0]))return sinCalificar;
   return {texto,estado,falta:falta.trim(),vinculo:vinculo.map(t=>t.trim()),nueva:nueva.trim(),repregunta:repregunta.trim(),
-   ...(errorIdea?{errorIdea:errorIdea.trim()}:{})};
+   ...(errorIdea?{errorIdea:errorIdea.trim()}:{}),...(completo===undefined?{}:{completo})};
  }catch{return sinCalificar}
 }

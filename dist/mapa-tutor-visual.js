@@ -1,7 +1,7 @@
 import {seleccionNodos} from './mapa-tutor-previa.js?v=orden-4';
 import {cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=parciales-2';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=objetivos-2';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
@@ -52,9 +52,9 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   bloco.hidden=arvore.hidden=false;
   return true;
  }
- function mostrar(pedido,explicita,esquema=false){
+ function mostrar(pedido,explicita,esquema=false,respuesta=pedido){
   limpar();
-  const pagina=page(),s=explicita||sugerirEstudio(pagina,pedido,paginas());
+  const pagina=page(),s=explicita||sugerirEstudio(pagina,respuesta,paginas());
   if(!s)return;
   const seleccion=seleccionNodos(page,s.acoes);
   if(!seleccion)return;
