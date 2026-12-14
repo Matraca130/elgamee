@@ -1,5 +1,5 @@
-import {find,readRoute} from './mapa-modelo.js?v=flechas-1';
-import {cortarSecuencia} from './mapa-secuencias-libres.js';
+import {find,readRoute} from './mapa-modelo.js?v=lienzo-1';
+import {cortarSecuencia} from './mapa-secuencias-libres.js?v=mapa-1';
 import {desconectarEtapas} from './mapa-ciclo-modelo.js';
 
 // Resolver la línea contra la página actual. Un enlace manual no se identifica
@@ -11,7 +11,10 @@ export function identificarFlecha(p,{node,item}){
   const secuencia=p.secuencias?.find(r=>r.id===item.secuencia);
   const i=secuencia?.ids.indexOf(node);
   destino=find(p,item.a);
-  if(i>=0&&destino&&secuencia.ids[i+1]===item.a)return {origen,destino,secuencia};
+  if(i>=0&&destino){
+   const siguiente=secuencia.ids[i+1]??(secuencia.cerrado?secuencia.ids[0]:null);
+   if(siguiente===item.a)return {origen,destino,secuencia};
+  }
   return;
  }
  if(item.ciclo){

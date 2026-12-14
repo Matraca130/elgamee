@@ -1,5 +1,5 @@
 import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=objetivos-2';
-import {instrucoesTutor,instruccionesMeta} from './mapa-tutor-estudo.js?v=procesos-1';
+import {instrucoesTutor,instruccionesMeta} from './mapa-tutor-estudo.js?v=lienzo-1';
 import {prepararRevisaoPlano,prepararConsultaPlano} from './mapa-plan.js?v=gpt-1';
 import {revisarItens,limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 import {comPrazo} from './mapa-revisao-estado.js';
@@ -92,10 +92,10 @@ function retomar(pai){
  pai.removeEventListener('pagehide',desconectarPC);
  return atual;
 }
-export async function consultarNoPC({pregunta,contexto='',anterior='',signal,estado,parcial}){
+export async function consultarNoPC({pregunta,contexto='',anterior='',signal,estado,parcial,mismaPestana=false}){
  if(ocupado)throw Error('Esperá a que termine la consulta en curso.');
  ocupado=true;
- try{return await usarPC({pedido:selecionarPergunta({pregunta,contexto,anterior}),signal,estado,parcial})}
+ try{return await usarPC({pedido:selecionarPergunta({pregunta,contexto,anterior}),signal,estado,parcial,mismaPestana})}
  finally{ocupado=false}
 }
 // O canal dura só enquanto as duas janelas e o tutor estão abertos.
@@ -147,13 +147,14 @@ export async function revisarNoPC(itens,{signal,estado,progresso,vinculado=revis
 }
 
 // Uma sessão válida aceita canais de revisão sem abrir a janela de confirmação avulsa.
-async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial=()=>{},pronto,vinculo}){
+async function usarPC({pedido,lista,itens,signal,estado=()=>{},progresso,parcial=()=>{},pronto,vinculo,mismaPestana}){
  signal.throwIfAborted();
  const pai=window;
  const falhas=pronto?falhasTutor:falhasPC;
  if(pai.location.origin!==site||pai.top!==pai)throw Error(pronto?'Abrí el sitio oficial de Atlas para conectar el Tutor.':'Abra o site oficial do Atlas para usar o iniciador.');
  const tipo=pronto?tutorPC:pedido?perguntaPC:inicio;
  const anterior=pedido&&retomar(pai);
+ if(mismaPestana&&!anterior&&!vinculo)throw Error('La conexión se cerró. Conectá esta pestaña para continuar en el mapa.');
  const janela=vinculo?.janela||anterior?.janela||pai.open(pc+'/mapa-mental.html?revisaoPC=1'+(pronto?'&tutorPC=1':pedido?'&consultaPC=1':''),'_blank','popup,width=460,height=470');
  if(!janela)throw Error(pronto?'Permití las ventanas emergentes para confirmar el uso del Tutor en tu computadora.':'Permita pop-ups para abrir a confirmação no Atlas do computador.');
  let chave,manter=false,revisao=anterior?.revisao;

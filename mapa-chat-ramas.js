@@ -1,10 +1,10 @@
-import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=orbita-1';
+import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=lienzo-1';
 
-import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=orbita-1';
+import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=lienzo-1';
 import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
-import {comandoSecuencia} from './mapa-procesos.js?v=orbita-1';
-import {pedidoCiclo} from './mapa-estructura-ciclo.js';
+import {comandoSecuencia} from './mapa-procesos.js?v=lienzo-1';
+import {pedidoCiclo} from './mapa-estructura-ciclo.js?v=lienzo-1';
 
 // La IA y el dictado solo aportan texto. Los destinos se resuelven contra el
 // mapa local y los efectos se cuentan antes de ofrecer la autorización.

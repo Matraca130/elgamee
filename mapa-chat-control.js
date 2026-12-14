@@ -1,6 +1,6 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=orbita-1';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=lienzo-1';
 
-import {leerProceso,sinOrden} from './mapa-procesos.js?v=orbita-1';
+import {leerProceso,sinOrden} from './mapa-procesos.js?v=lienzo-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {pideNodosRespuesta,listaDeRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 

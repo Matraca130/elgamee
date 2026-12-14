@@ -4,8 +4,8 @@ import {apartadosRespuesta} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {familiaMapa,esCabeceraFamilia} from './mapa-familias.js?v=orden-4';
 import {eje} from './mapa-estructura-destino.js';
-import {impedimentoFlecha,conectarFlecha} from './mapa-modelo.js?v=orbita-1';
-import {guardarSecuencia} from './mapa-secuencias-libres.js?v=orbita-1';
+import {impedimentoFlecha,conectarFlecha} from './mapa-modelo.js?v=lienzo-1';
+import {guardarSecuencia} from './mapa-secuencias-libres.js?v=mapa-1';
 import {alternarEsencial} from './mapa-tamano.js?v=essencial-1';
 
 const clave=s=>s.normalize('NFD').replace(/[\u0300-\u0302\u0308]/gu,'').toLowerCase().replace(/\s+/gu,' ').trim();

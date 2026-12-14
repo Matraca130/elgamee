@@ -13,10 +13,10 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orbita-1';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=lienzo-1';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
 import {repetida} from './mapa-tutor-rotacao.js?v=objetivos-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=orbita-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=lienzo-1';
 import {esContenedorMeses,mesesEn,ubicarMeses,ventanaMeses} from './mapa-vacunas-meses.js?v=rutas-2';
 
 const recienNacido=/\b(?:rn|recien nacidos?|recem nascidos?|nacimiento|nascimento|neonatal|al nacer|ao nascer)\b/;

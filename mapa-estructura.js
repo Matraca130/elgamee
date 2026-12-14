@@ -1,11 +1,11 @@
 import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {familiaMapa,esCabeceraFamilia,ramasMencionadas} from './mapa-familias.js?v=orden-4';
 import {ambitoDeRuta,completarLibre,esCharla,planFamilia,rutaAprendida} from './mapa-estructura-adaptativa.js?v=orden-4';
-import {find,makeNode,rootOf} from './mapa-modelo.js?v=orbita-1';
+import {find,makeNode,rootOf} from './mapa-modelo.js?v=lienzo-1';
 import {categoriaConcepto,categoriaTitulo,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 import {eje,indiceRamas} from './mapa-estructura-destino.js';
-import {relacionesDeProceso,aplicarRelaciones} from './mapa-procesos.js?v=orbita-1';
-import {planCiclo,aplicarCiclo} from './mapa-estructura-ciclo.js';
+import {relacionesDeProceso,aplicarRelaciones} from './mapa-procesos.js?v=lienzo-1';
+import {planCiclo,aplicarCiclo} from './mapa-estructura-ciclo.js?v=lienzo-1';
 
 const clave=s=>s.trim().replace(/\s+/gu,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0308]/gu,'').normalize('NFC');
 const iconos={morfologia:'scope',patogenia:'tree',ciclo:'cycle',diagnostico:'book',hospedadores:'host',transmision:'flow',prevencion:'spark'};
@@ -221,7 +221,9 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
   // selección de otro tema nunca convierte ese tema en ciclo por accidente.
   const padre=nodos.get(actual.parent);
   const etapa=padre?.ciclo?.etapas.some(e=>e.id===actual.id);
-  const ancla=actual.ciclo||etapa||eje(actual)==='ciclo'?actual:cabecera('ciclo');
+  const ancla=ciclo.titulo&&!etapa&&clave(actual.title)!==clave(ciclo.titulo)
+   ?hijo(actual,ciclo.titulo)||agregar(actual,ciclo.titulo,'','ciclo')
+   :actual.ciclo||etapa||eje(actual)==='ciclo'||ciclo.titulo?actual:cabecera('ciclo');
   const plan=planCiclo(p,find(p,ancla.id),ciclo.titulos,ciclo.cerrado,ciclo.notas);
   if(plan.error)return plan;
   recorrido=Object.freeze({ancla:ancla.id,plan});

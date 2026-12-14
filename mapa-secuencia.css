@@ -133,3 +133,12 @@
  #tramo-bar .tr-detalle button,#tramo-bar button,#tramo-bar select{min-height:30px;padding-block:2px}
  #tramo-bar:not([hidden])~.zoom{display:none}
 }
+
+/* Los recorridos del Tutor usan la misma tarjeta que las etapas nativas.
+   La numeración sigue la ruta activa y las marcas de edición. */
+#board .node.etapa-ruta[data-secuencia]::after{
+ top:50%;left:8px;transform:translateY(-50%);height:26px;min-width:26px;box-sizing:border-box;
+ border-radius:16px;font-size:.875rem;padding-inline:3px
+}
+#board.compact .node.etapa-ruta[data-secuencia]::after{left:5px;min-width:22px;height:22px;font-size:.8125rem}
+#board .node.etapa-ruta[data-secuencia$="+"]::after{font-size:.75rem;left:4px}
