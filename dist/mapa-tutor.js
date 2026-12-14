@@ -24,14 +24,14 @@ import {percursoTutor} from './mapa-tutor-percurso.js?v=orden-4';
 import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=objetivos-2';
 import {categoriaTitulo,categoriaConcepto,perfilTema} from './mapa-estructura-temas.js';
 import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=objetivos-2';
-import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orbita-1';
+import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=lienzo-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {previaProativa} from './mapa-tutor-visual.js?v=orbita-1';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=orbita-1';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=orbita-1';
+import {previaProativa} from './mapa-tutor-visual.js?v=lienzo-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=lienzo-1';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=lienzo-1';
 import {icon} from './mapa-icones.js';
-import {voz} from './mapa-chat-control.js?v=orbita-1';
-import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=orbita-1';
+import {voz} from './mapa-chat-control.js?v=lienzo-1';
+import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=lienzo-1';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -39,19 +39,19 @@ import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {chatAppDisponible,consultarChatApp} from './mapa-chatgpt-app.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
-import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js?v=procesos-1';
+import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js?v=lienzo-1';
 import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=objetivos-2';
 import {observarNos} from './mapa-tutor-presenca.js?v=rutas-2';
-import {editarComTutor} from './mapa-tutor-proposta.js?v=orbita-1';
-import {querEditarMapa} from './mapa-tutor-pedido.js?v=orbita-1';
+import {editarComTutor} from './mapa-tutor-proposta.js?v=lienzo-1';
+import {querEditarMapa} from './mapa-tutor-pedido.js?v=lienzo-1';
 import {querExplicacao,intencaoTutor,separarRetorno,esEco,preguntaEco} from './mapa-tutor-resposta.js?v=orbita-1';
-import {microSessao} from './mapa-tutor-sessao.js?v=orbita-1';
+import {microSessao} from './mapa-tutor-sessao.js?v=lienzo-1';
 import {admiteSeleccion,titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=orbita-1';
-import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=orbita-1';
-import {accionesDeEstructura} from './mapa-estructura.js?v=orbita-1';
-import {comandoTutor} from './mapa-tutor-comandos.js?v=orbita-1';
+import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=lienzo-1';
+import {accionesDeEstructura} from './mapa-estructura.js?v=lienzo-1';
+import {comandoTutor} from './mapa-tutor-comandos.js?v=lienzo-1';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orbita-1';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=lienzo-1';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 
 function errorDelTutor(e){
@@ -119,6 +119,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   <form class="tu-tentativa" hidden>
    <input aria-label="Responder, preguntar o pedir nodos" autocomplete="off" maxlength="650" placeholder="Respuesta o pedido…" required>
    <button type="submit" aria-label="Enviar al tutor">↑</button>
+   <output class="tu-ciclo-rapido" hidden></output>
    ${Speech?`<div class="tu-voz">
     <button type="button" class="tu-mic" title="Dictar al Tutor" aria-label="Dictar al Tutor" aria-pressed="false">${icon('mic')}</button>
     <select class="tu-idioma" aria-label="Idioma del dictado"><option value="es-AR">ES</option><option value="pt-BR">PT</option></select>
@@ -1020,7 +1021,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
  // A pergunta e as duas respostas ficam estáveis sob o ponteiro. Só um
  // gesto explícito abre a escrita, as opções ou o trecho de uma fonte.
  function mostrarPainel(qual=''){
-  if(qual!=='tentativa')cancelarDictado();
+  if(qual!=='tentativa'){cancelarDictado();limpiarCicloLiteral()}
   if(qual!=='tentativa'&&turno)turno.ideaLibre=false;
   aberto=!!qual;caixa.classList.toggle('tu-detalle',aberto);
   const mais=qual==='opcoes';
@@ -2161,6 +2162,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   if(Array.isArray(acciones)&&admiteSeleccion(acciones)&&visualizar(acciones,'Agregar al mapa'))return;
   const sessaoEdicao=editarComTutor({
    turno:t,page,paginas,inicial,conectar,interpretar,
+   contenedor:/\b(?:sub)?ciclos?\b/iu.test(inicial)?caixa:null,
    async buscarPDF(pedido,signal){
     if(fontesProntas)await fontesProntas;
     signal.throwIfAborted();
@@ -2174,7 +2176,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
     return fonteTutor(fontes,p,t.no,t.tema,t.q,signal,t.vacunas,0,t.base?.eje,pedido);
    },
    visualizar,
-   disponivel:()=>({consultar:plano,aguardando:!!sessao&&!plano,local:conPlan||podePC||podeApp}),
+   disponivel:()=>({consultar:plano,aguardando:!!sessao&&!plano,local:conPlan||podePC||podeApp,integrado:conPlan||podeApp||podePC&&(hayDirecto()||modeloPC())}),
    falha(e){
     if(e.conectar||[401,403].includes(e.status)||viaDireta&&!hayDirecto()){
      desconectar();problema='Conexión vencida';mostrarMotor();
@@ -2191,7 +2193,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    },
    fechar(){edicao=null;if(valido(t)&&!fixando)el('mais').focus({preventScroll:true})}
   });
-  if(!sessaoEdicao.encerrado())edicao=sessaoEdicao;
+  if(!sessaoEdicao.encerrado()){edicao=sessaoEdicao;posicionar()}
  }
  el('editar').onclick=()=>abrirEdicao();
  function guardar(){
@@ -2282,7 +2284,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
     if(!valido(turno)||el('tentativa').hidden||document.hidden)return;
     const valor=(campo.value.trimEnd()+' '+texto).trim();
     if(valor.length>650){estado.textContent='Supera los 650 caracteres. Dictá algo más corto.';return}
-    campo.value=valor;
+    campo.value=valor;preverCicloLiteral();
     if(turno.parciales)mostrarSugestoes();
     estado.textContent='Revisá antes de enviar.';
     campo.focus({preventScroll:true});
@@ -2307,8 +2309,49 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   abrirCampoTutor();
   mic?.iniciar();
  }
- campo.addEventListener('input',()=>{cancelarDictado();if(turno?.parciales)mostrarSugestoes()});
- el('tentativa').onsubmit=e=>{e.preventDefault();if(!escuchando)responderTexto(campo.value)};
+ // Una orden escrita con sus etapas se autoriza directamente desde el
+ // campo. La selección firmada incluye las palabras reutilizadas del mapa.
+ let literal;
+ function limpiarCicloLiteral(cancelar=true){
+  if(!literal)return;
+  if(cancelar)literal.seleccion.cancelar();
+  literal=null;
+  const boton=el('tentativa').querySelector('button[type=submit]');
+  boton.textContent='↑';boton.setAttribute('aria-label','Enviar al tutor');
+  el('ciclo-rapido').hidden=true;
+ }
+ function preverCicloLiteral(){
+  limpiarCicloLiteral();
+  if(!valido(turno)||edicao||pedido||!permitido()||!editor.hidden||
+     !/\bciclo\b/iu.test(campo.value)||!/(?:→|->|⇒|⟶|,)/u.test(campo.value))return;
+  const acciones=comandoTutor(page(),turno.no.id,campo.value);
+  if(!Array.isArray(acciones)||!acciones.some(a=>a.op==='sequencia'&&a.nombre))return;
+  const seleccion=seleccionNodos(page,acciones);
+  if(!seleccion)return;
+  const nombres=new Map(page().nodes.map(n=>[n.id,n.title]));
+  for(const a of acciones)if(a.ref)nombres.set(a.ref,a.titulo);
+  const ruta=acciones.find(a=>a.op==='sequencia'&&a.nombre);
+  literal={seleccion,t:turno,texto:campo.value};
+  const salida=el('ciclo-rapido'),boton=el('tentativa').querySelector('button[type=submit]');
+  salida.textContent=ruta.nombre+' · '+ruta.ids.map(k=>nombres.get(k)).join(' → ')+(ruta.cerrado?' ↺':'');
+  salida.hidden=false;boton.textContent='Crear ciclo';boton.setAttribute('aria-label','Crear ciclo');
+  posicionar();
+ }
+ campo.addEventListener('input',e=>{cancelarDictado();if(!e?.isComposing)preverCicloLiteral();if(turno?.parciales)mostrarSugestoes()});
+ el('tentativa').onsubmit=e=>{
+  e.preventDefault();
+  if(escuchando)return;
+  if(!literal)return responderTexto(campo.value);
+  if(literal.texto!==campo.value||literal.t!==turno||!valido(turno)||!permitido()||!editor.hidden||edicao||pedido||fixando){
+   limpiarCicloLiteral();return;
+  }
+  const plan=literal.seleccion.confirmar();
+  if(!plan){limpiarCicloLiteral();notify('El mapa cambió. Revisá el pedido antes de continuar.');return}
+  const permiso=literal.seleccion;
+  limpiarCicloLiteral(false);
+  campo.value='';forcado=true;recolhido=false;mostrarPainel();
+  try{incorporar(turno,plan)}finally{permiso.cancelar()}
+ };
  el('explicar').onclick=()=>{
   if(turno?.manual)outra();
   else responderTexto('No me acuerdo.',true);

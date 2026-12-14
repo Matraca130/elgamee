@@ -2,12 +2,12 @@ import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
-import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=orbita-1';
+import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=lienzo-1';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=orbita-1';
+import {tutorMapa} from './mapa-tutor.js?v=lienzo-1';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-temas-2';
 import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
-import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=orbita-1';
+import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=lienzo-1';
 import {aplicarEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {inicioDeMapa,listaDeRamas,crearConEsquema,sugerenciaDeBarra,revisionDeMapa} from './mapa-tutor-esquema.js?v=orden-4';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
@@ -36,7 +36,7 @@ import {abrirError,hojasError} from './mapa-errores-panel.js?v=corregir-1';
 import {correccionEnMapa} from './mapa-correccion.js';
 import {organizarClaves} from './mapa-claves.js?v=orden-4';
 import {painelComputador,painelSite,solicitarMapa,observarEdicao} from './mapa-vivo.js';
-import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=ramos-2';
+import {elegirSalida,ubicarNuevas} from './mapa-auto-salida.js?v=lienzo-1';
 import {tamanoVisible,alternarEsencial,cambiarTamano,controlesTamano} from './mapa-tamano.js?v=acoes-1';
 import {separarMapa,colocarBarra} from './mapa-espacio.js?v=essencial-1';
 import {arrasteRamo} from './mapa-arraste.js?v=afuera-1';
@@ -47,7 +47,7 @@ import {planDeRutas} from './mapa-rutas-limpias.js?v=gestos-2';
 import {conexiones,apuntar,margenFlecha,trazoFlecha} from './mapa-enlaces.js?v=flechas-rapidas-1';
 import {reconectarVista} from './mapa-reconectar-vista.js';
 import {openRoutes} from './mapa-trazos-panel.js?v=flechas-1';
-import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js?v=libres-1';
+import {identificarFlecha,quitarFlecha,mostrarRama} from './mapa-flecha.js?v=lienzo-1';
 import {orientedPage,vertical,routePath,edgePort,naturalSide,opposite} from './mapa-trazos.js?v=flechas-1';
 import {agruparVarias} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais,sinalGrupo,realceGrupos,resumoGrupo} from './mapa-grupo-visual.js';
@@ -57,8 +57,8 @@ import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=orbita-1';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
 import {editorCiclo} from './mapa-ciclo.js?v=dictado-1';
 import {abrirOrbita} from './mapa-orbita.js?v=orbita-1';
-import {tieneOrbitas,anclasOrbitales,cicloNuevo,plegarConjunto} from './mapa-orbita-integracion.js?v=orbita-1';
-import {aplicarEstructura} from './mapa-estructura.js?v=orbita-1';
+import {tieneOrbitas,anclasOrbitales,cicloNuevo} from './mapa-orbita-integracion.js?v=lienzo-1';
+import {presentarCiclo,encuadreCiclo,pasosDelRamo} from './mapa-ciclos-lienzo.js';
 import {esCiclo,esCicloCelular,ejemplo,plantillas} from './mapa-ciclo-plantillas.js?v=ramas-1';
 import {tempoDeEstudo} from './mapa-tempo.js?v=tempo-final-3';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
@@ -80,7 +80,7 @@ import {notasDelMapa} from './mapa-explicaciones.js?v=dictado-1';
 import {guardarExplicacion} from './mapa-explicaciones-modelo.js?v=dictado-1';
 import {destinoRapido} from './mapa-destino-rapido.js';
 import {tramoEnMapa} from './mapa-tramo-vista.js?v=orbita-1';
-import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=orbita-1';
+import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=mapa-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
 import {memoria} from './mapa-memoria.js?v=pdf-temas-2';
@@ -89,15 +89,15 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=orbita-1';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=lienzo-1';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-3';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=orbita-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=lienzo-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=procesos-1');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=lienzo-1');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();
@@ -645,6 +645,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
  }
  const porId=new Map(p.nodes.map(n=>[n.id,n]));
  const anclas=anclasOrbitales(p);
+ const enCiclo=new Set((p.secuencias||[]).filter(s=>s.nombre&&s.ids.length>1&&
+  s.ids.every(id=>porId.get(id)?.parent===porId.get(s.ids[0])?.parent)).flatMap(s=>s.ids));
  const counts=new Map(),hidden=new Set(),etapas=new Map();
  for(const t of p.nodes)t.ciclo?.etapas.forEach((e,i)=>etapas.set(e.id,i+1));
  const missed=new Set(),details=new Set();
@@ -663,10 +665,10 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const {titulo:title,aria}=sinalGrupo(grupos,n.id,texto,escape);
   const desc=hojasError(n,'note',escape)||(n.note?`<span class="desc">${escape(n.note)}</span>`:'');
   const orden=etapas.get(n.id);
-  const abrirCiclo=orden&&n.ciclo?'Abrir subciclo':esCicloCelular(n)?'Abrir ciclo celular':'Abrir ciclo biológico';
-  const orbita=n.parent&&(anclas.get(n.id)||(n.collapsed&&n.ciclo?.enlaces.length?'c:'+n.id:''));
-  const ciclo=orbita?'<button lang="es" data-do="orbita" data-ruta="'+escape(orbita)+'" class="bc-ramo" aria-label="Ver en órbita" title="Ver en órbita">'+icon('orbit')+'</button>':n!==draft?.node&&n.parent&&esCiclo(n)?
-   '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="'+abrirCiclo+'" title="'+abrirCiclo+'">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
+  const abrirCiclo=!n.ciclo&&!count?'Escribir la primera etapa en el mapa':orden&&n.ciclo?'Abrir subciclo':esCicloCelular(n)?'Abrir ciclo celular':'Abrir ciclo biológico';
+  const recorrido=n.parent&&(anclas.has(n.id)||n.ciclo?.enlaces.length);
+  const ciclo=recorrido?'<button lang="es" data-do="ver-ciclo" class="bc-ramo" aria-label="Ver ciclo en el mapa" title="Ver ciclo en el mapa">'+icon('cycle')+'</button>':n!==draft?.node&&n.parent&&esCiclo(n)?
+   '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="'+abrirCiclo+'" title="'+abrirCiclo+'">'+icon('cycle')+'</button>':'';
   const numero=orden?'<span class="bc-orden" aria-hidden="true">'+orden+'</span>':'';
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
   const accesos=isBase?botonRepaso(p)+(p.personaje&&!p.libre?botonPreguntas(familiaMapa(p)||p.personaje):''):'';
@@ -679,7 +681,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const image=n.image?'<img src="'+n.image+'" class="custom" alt="" draggable="false">':'';
   const lamina=n===draft?.node?'':laminas.boton(n);
   const toggle=count&&!isBase?`<span class="fold" title="${n.collapsed?'Expandir':'Recolher'} ramo">${n.collapsed?count:icon('minus')}</span>`:'';
-  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+accesos+'</div>'+title:(image+content)}${desc}${lamina}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${conectar}${marcaEssencial(n)}</div>`;
+  return `<div id="n-${n.id}" class="node ${orden?'etapa-mapa':enCiclo.has(n.id)&&!isBase?'etapa-mapa etapa-ruta':''} ${vertical(n.route?.exit)?'routed':''} ${p.personaje&&isTopic&&n.completo?'tema-listo':''} ${n.pulse?'pulse':''} ${n===draft?.node?'draft':''} ${n.forgot?'forgot':''} ${isBase?'center':isTopic?'branch':'leaf'} ${side}" style="--c:${corVisivel(n)}" data-id="${n.id}" role="button" ${n===draft?.node?'aria-hidden="true" tabindex="-1"':'tabindex="0"'} ${count&&!isBase?'aria-expanded="'+(!n.collapsed)+'"':''} aria-label="${label}${aria}${destaque}${n.note?' · '+escape(n.note):''}">${isBase&&image?'<div class="halo">'+image+accesos+'</div>'+title:(image+content)}${desc}${lamina}${isBase&&p.personaje?avanceCentral(page()):''}${toggle}${flag}${miss}${conectar}${marcaEssencial(n)}</div>`;
  }).join('');
  paintPoints();
  syncPhase(nodes);
@@ -1822,14 +1824,6 @@ async function configurarIA(op={}){
  try{await conectarAba({painel:op.tutor?'tutor':'revisao',escopo:op.revisao})}
  catch{notify('No pude guardar el punto de regreso. Conservé el mapa abierto.')}
 }
-// En una vista previa sólo se proyecta el borrador. El plan de autorización
-// sigue intacto y no se crean entradas de historial al explorar o descartar.
-function vistaOrbital(estructura){
- const p=page(),copia=structuredClone(p);
- aplicarEstructura(copia,estructura);
- const cambio=cicloNuevo(p,copia);
- if(!cambio||!abrirOrbita({p:copia,id:cambio.ruta}))throw Error('No hay un recorrido completo para mostrar.');
-}
 function mostrarOrbita(id){
  const p=page();
  if(document.querySelector('#atlas-orbita[open]'))return;
@@ -1859,11 +1853,15 @@ function mostrarOrbita(id){
  });
  if(!abierto)notify('Creá al menos dos pasos conectados con Secuencia o Ciclo.');
 }
+function enfocarCiclo(p,ids){
+ if(page()!==p||draft||gesture||!ids.length)return;
+ const siguiente=encuadreCiclo(graph,ids,frame());
+ if(!siguiente)return;
+ autoFit=false;view=siguiente;transform(true);
+}
 function mostrarCicloAceptado(p,cambio){
  if(!cambio)return;
- requestAnimationFrame(()=>{
-  if(page()===p&&!draft&&!document.querySelector('dialog[open]'))mostrarOrbita(cambio.ruta);
- });
+ requestAnimationFrame(()=>enfocarCiclo(p,cambio.ids));
 }
 function chat(request){
  memory.stop();
@@ -1871,7 +1869,8 @@ function chat(request){
  // Los antecesores distinguen, por ejemplo, «Giardia › Ciclo» de otros
  // nodos «Ciclo». Solo se usan en la búsqueda local si se eligió esa rama.
  const ramaPDF=caminhoTutor(p,n).slice(1).slice(-8).map(no=>no.title).join(' › ');
- abrirChat({pageId:p.id,vistaOrbita:vistaOrbital,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
+ let cicloAplicado=false;
+ abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   fontesProntas:memory.fontesProntas,
   pdf:(q,ramo,anterior='')=>{
    const tema=temaTutor(p,ramo?n:p.nodes[0]);
@@ -1888,16 +1887,17 @@ function chat(request){
   page:p,paginas:book.pages,selectedId:n.id,current:page,notify,perguntaInicial:request?.pergunta,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{
    const cambio=cicloNuevo(p,copia);
+   cicloAplicado=!!cambio;
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
     const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
     p.nodes=copia.nodes;p.links=copia.links;p.memory=copia.memory;
-    ubicarNuevas(p,anteriores,graph,compact,efeitos);
     if(copia.secuencias)p.secuencias=copia.secuencias;else delete p.secuencias;
+    ubicarNuevas(p,anteriores,graph,compact,efeitos);
     if(copia.explicaciones)p.explicaciones=copia.explicaciones;else delete p.explicaciones;
     if(copia.olvidos)p.olvidos=copia.olvidos;else delete p.olvidos;
-    chosen=plegarConjunto(p,cambio,id);
-   });
+    chosen=presentarCiclo(p,cambio,id);
+   },!cambio);
    mostrarCicloAceptado(p,cambio);
    requestAnimationFrame(()=>{if(page()===p&&!cambio)followWord(id)});
   }});
@@ -1906,6 +1906,7 @@ function chat(request){
   const previous={...view},wasAuto=autoFit;
   fitAll();
   panel.addEventListener('close',()=>{
+   if(cicloAplicado)return;
    if(wasAuto||panel.returnValue==='applied')fitAll();else{view=previous;autoFit=false;transform()}
   },{once:true});
  }
@@ -2109,13 +2110,25 @@ function act(key,anchor){
   case 'volver':volver();break;
   case 'list':fichas.abrir('mapas');break;
   case 'personajes':fichas.abrir();break;
+  case 'ver-ciclo':{
+   if(gesture||pinch||draft)break;
+   const id=anchor.closest('.node')?.dataset.id;
+   titles.finish(true);flushTitle();setTool('select');
+   const p=page(),padre=find(p,id),ids=pasosDelRamo(p,id);
+   if(!padre||!ids.length)break;
+   if(padre.collapsed){padre.collapsed=false;persist();render(false)}
+   choose(id);enfocarCiclo(p,ids);
+   break;
+  }
   case 'subciclo':
    if(n&&!draft){titles.finish(true);setTool('select');ciclos.abrir(n,null,'subciclo')}
    break;
   case 'ciclo':{
    const id=anchor.closest('.node')?.dataset.id;
    titles.finish(true);setTool('select');
-   ciclos.abrir(id?find(page(),id):n);
+   const elegido=id?find(page(),id):n;
+   if(id&&elegido&&!elegido.ciclo&&!page().nodes.some(t=>t.parent===id))quick(elegido,null,'');
+   else ciclos.abrir(elegido);
    break;
   }
   case 'punto-libre':$('#pl-nuevo').click();break;
@@ -3006,7 +3019,7 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
    for(const campo of ['nodes','links','memory','secuencias','explicaciones','olvidos']){
     if(Object.hasOwn(copia,campo))p[campo]=copia[campo];else delete p[campo];
    }
-   chosen=plegarConjunto(p,cambio,id);
+   chosen=presentarCiclo(p,cambio,id);
   },false,false,ancora);
   if(cambio){mostrarCicloAceptado(p,cambio);return id}
   if(relacion){
@@ -3037,7 +3050,7 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
   commit(()=>{
    p.nodes=copia.nodes;p.links=copia.links;
    if(copia.secuencias)p.secuencias=copia.secuencias;
-   chosen=plegarConjunto(p,cambio,id);
+   chosen=presentarCiclo(p,cambio,id);
   },false,false,pai.id);
   if(cambio)mostrarCicloAceptado(p,cambio);else followWord(id);
  }

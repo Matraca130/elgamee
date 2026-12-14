@@ -31,7 +31,7 @@ test('em mapas grandes, o pedido cabe no canal e só usa identificadores locais 
  assert.throws(()=>lerProposta('{"operacoes": []}',envio.nomes));
 });
 
-function preparar(t,consultar,inicial='',buscarPDF,tema){
+function preparar(t,consultar,inicial='',buscarPDF,tema,inline=false){
  const {p,no,turno}=exemplo();
  if(tema)p.nodes[0].title=tema;
  const antes=structuredClone(p);
@@ -44,6 +44,8 @@ function preparar(t,consultar,inicial='',buscarPDF,tema){
   }
   querySelectorAll(){return []}
   setAttribute(){}
+  removeAttribute(){}
+  isConnected=true;
   replaceChildren(...linhas){this.filhos=linhas}
   showModal(){this.open=true}
   close(){this.open=false}
@@ -54,7 +56,7 @@ function preparar(t,consultar,inicial='',buscarPDF,tema){
  let d,gravados=0;
  globalThis.document={createElement:()=>new Campo(),body:{append:el=>{d=el;d.querySelector('section').hidden=true}}};
  t.after(()=>delete globalThis.document);
- const acao=editarComTutor({turno,inicial,buscarPDF,page:()=>p,disponivel:()=>({consultar,local:true}),fechar(){},
+ const acao=editarComTutor({turno,inicial,buscarPDF,contenedor:inline?document.body:null,page:()=>p,disponivel:()=>({consultar,local:true}),fechar(){},
   aplicar:plano=>{aplicarEdicaoTutor(p,plano);gravados++}});
  const $=s=>d.querySelector(s),b=k=>$('[data-ui="'+k+'"]');
  const enviar=pedido=>{
@@ -209,4 +211,24 @@ test('un pedido libre ya enviado abre la previa del Tutor sin exigir otro clic',
  assert.deepEqual(p,antes);assert.equal(gravados(),0);
  b('aplicar').onclick();b('aplicar').onclick();
  assert.equal(gravados(),1);
+});
+
+test('el Tutor procesa un ciclo con el PDF y el diálogo previo sin mostrar otra ventana',async t=>{
+ let recibido;
+ const ctx=preparar(t,async({contexto})=>{
+  const datos=recibido=JSON.parse(contexto);
+  return JSON.stringify({mensagem:'Dos pasos',citas:[datos.estudo.extracto],operacoes:[
+   {op:'criar',pai:datos.foco,titulo:'Inicio',ref:'$1'},
+   {op:'criar',pai:datos.foco,titulo:'Fin',ref:'$2'},
+   {op:'sequencia',nombre:'Ruta',cerrado:true,ids:['$1','$2']}
+  ]});
+ },'Armame el ciclo de este tema',async()=>({titulo:'Apunte',pagina:1,snippet:'La ruta va del Inicio al Fin y vuelve al Inicio.'}),undefined,true);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(ctx.d.open,undefined);
+ assert.match(recibido.pedido,/ciclo/);
+ assert.deepEqual(ctx.p,ctx.antes);
+ assert.equal(ctx.$('section').hidden,false,ctx.$('.te-retorno').textContent);
+ ctx.b('aplicar').onclick();
+ assert.equal(ctx.gravados(),1);
+ assert.equal(ctx.p.secuencias[0].cerrado,true);
 });

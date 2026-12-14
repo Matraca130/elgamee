@@ -2,7 +2,7 @@
 
 **Implementado em 11 de dezembro de 2026**
 
-Veja [Ciclos e sequências em órbita](mapa-orbita.md) para a leitura por etapas, propostas da IA e retorno ao editor do mapa.
+Em [Ciclos e sequências no mapa](mapa-orbita.md), **Crear ciclo** aplica a proposta da Guía ou do Tutor em uma ação. As etapas ficam visíveis e editáveis. **Órbita** oferece uma leitura opcional.
 
 O mapa é uma área de estudo em Meus cursos. Também pode ser aberto pela guia de microbiologia e dentro da pausa da partida. Ele usa as artes do jogo como marcadores. Os personagens não representam figuras científicas em escala.
 

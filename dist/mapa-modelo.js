@@ -1,3 +1,4 @@
+import {columnasCiclo} from './mapa-ciclos-lienzo.js';
 import {camposLaminas} from './mapa-laminas-nodo.js';
 import {direction,placeRoutes,orientedPage,vertical} from './mapa-trazos.js?v=flechas-1';
 import {readStudy} from './mapa-tempo-modelo.js';
@@ -47,8 +48,10 @@ export function pontosRelacionados(p,n){
   if(de===alvo.id)links.add(a);
   if(a===alvo.id)links.add(de);
  }
- for(const {ids} of p.secuencias??[]){
+ for(const {ids,cerrado} of p.secuencias??[]){
   const i=ids.indexOf(alvo.id);
+  if(cerrado&&i===0)links.add(ids.at(-1));
+  if(cerrado&&i===ids.length-1)links.add(ids[0]);
   if(i>0)links.add(ids[i-1]);
   if(i>=0&&i+1<ids.length)links.add(ids[i+1]);
  }
@@ -171,8 +174,7 @@ export function remapCiclo(ciclo,key){
   enlaces:ciclo.enlaces.map(e=>({...e,de:key(e.de),a:key(e.a)}))
  };
 }
-// La vuelta de una secuencia libre es una propiedad del recorrido en la
-// órbita. No añade un ID repetido ni una conexión manual sobre el mapa.
+// La vuelta es una propiedad compartida por el mapa y la órbita. No añade un ID repetido ni una conexión manual sobre el mapa.
 export function camposSecuencia({nombre,cerrado},cantidad){
  const campos={};
  if(nombre!==undefined){
@@ -282,7 +284,7 @@ export function impedimentoFlecha(p,a,b){
  const origen=find(p,a),destino=find(p,b);
  if(!origen||!destino)return 'invalid';
  if(p.links.some(l=>mismoPar(a,b,l.a,l.b)))return 'existing';
- if(p.secuencias?.some(({ids})=>ids.some((id,i)=>i>0&&mismoPar(a,b,ids[i-1],id))))return 'sequence';
+ if(p.secuencias?.some(({ids,cerrado})=>cerrado&&mismoPar(a,b,ids.at(-1),ids[0])||ids.some((id,i)=>i>0&&mismoPar(a,b,ids[i-1],id))))return 'sequence';
  if(origen.ciclo?.etapas.some(e=>e.id===b)||destino.ciclo?.etapas.some(e=>e.id===a))return 'sequence';
  if(origen.parent===destino.parent){
   const ciclo=find(p,origen.parent)?.ciclo;
@@ -467,7 +469,8 @@ export function layout(p,sizes,compact=false){
   etapas.forEach((k,i)=>{k.etapa=i+1;k.anchoEtapa=ancho});
   q.kids=etapas.concat(q.kids.filter(k=>!k.etapa));
  }
- const after=(q,g)=>q.etapa?stepGap:g;
+ columnasCiclo(p,map);
+ const after=(q,g)=>q.etapa||q.enRuta?stepGap:g;
  const sum=(list,g)=>list.reduce((a,b,i)=>a+b.block+(i===0?0:after(list[i-1],g)),0);
  let oriented=false;
  function measure(q){
@@ -494,7 +497,7 @@ export function layout(p,sizes,compact=false){
  function place(q,x,y){
   position(q,x,y);
   let top=q.y-q.span/2;
-  const rim=q.etapa?q.anchoEtapa/2+returnSpace:q.w/2;
+  const rim=q.etapa||q.enRuta?q.anchoEtapa/2+returnSpace:q.w/2;
   for(const c of q.kids){
    const distance=c.etapa?104:q.n.parent===root.n.id?63:compact?67:78;
    place(c,q.x+q.n.side*(rim+(c.anchoEtapa??c.w)/2+distance),top+c.block/2);
@@ -508,7 +511,7 @@ export function layout(p,sizes,compact=false){
   // Para los demás temas se mantiene la vista de dos columnas del celular.
   let top=root.y+root.h/2+(root.kids[0]?.etapa?stepGap:32);
   let i=0;
-  for(;root.kids[i]?.etapa;i++){
+  for(;root.kids[i]?.etapa||root.kids[i]?.enRuta;i++){
    const q=root.kids[i];
    place(q,root.x,top+q.block/2);
    top+=q.block+stepGap;
@@ -525,7 +528,7 @@ export function layout(p,sizes,compact=false){
     let start=branch.y+branch.h/2+(branch.kids[0]?.etapa?stepGap:12);
     for(const child of branch.kids){
      // Keep the incoming point aligned when a parent contracts to its text width.
-     const offset=!child.etapa&&(child.kids.length||child.n.collapsed)?child.n.side*(child.w/2-78):0;
+     const offset=!child.etapa&&!child.enRuta&&(child.kids.length||child.n.collapsed)?child.n.side*(child.w/2-78):0;
      place(child,branch.x+offset,start+child.block/2);
      start+=child.block+after(child,gap);
     }
@@ -535,9 +538,9 @@ export function layout(p,sizes,compact=false){
    }
    // Un tema con detalles puede crecer hacia la otra columna. Reservar
    // también el margen de retorno, incluso con ramas de ancho desigual.
-   if(split&&oriented&&visible.slice(first).some(q=>q.etapa)){
-    const right=visible.slice(first,split).reduce((r,q)=>Math.max(r,q.x+q.w/2+(q.etapa?returnSpace:0)),-Infinity);
-    const left=visible.slice(split).reduce((l,q)=>Math.min(l,q.x-q.w/2-(q.etapa?returnSpace:0)),Infinity);
+   if(split&&visible.slice(first).some(q=>q.etapa||q.enRuta)){
+    const right=visible.slice(first,split).reduce((r,q)=>Math.max(r,q.x+q.w/2+(q.etapa||q.enRuta?returnSpace:0)),-Infinity);
+    const left=visible.slice(split).reduce((l,q)=>Math.min(l,q.x-q.w/2-(q.etapa||q.enRuta?returnSpace:0)),Infinity);
     const shift=Math.max(0,(right+38-left)/2);
     for(let j=first;j<visible.length;j++)visible[j].x+=j<split?-shift:shift;
    }
@@ -577,7 +580,7 @@ export function layout(p,sizes,compact=false){
  if(visible.some(q=>q.n.errorInicial))despejar(root);
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  for(const q of visible){
-  const rim=q.etapa?q.anchoEtapa/2+returnSpace:q.w/2;
+  const rim=q.etapa||q.enRuta?q.anchoEtapa/2+returnSpace:q.w/2;
   left=Math.min(left,q.x-rim);right=Math.max(right,q.x+rim);
   top=Math.min(top,q.y-q.h/2);bottom=Math.max(bottom,q.y+q.h/2);
  }

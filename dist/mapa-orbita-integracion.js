@@ -29,23 +29,13 @@ export function cicloNuevo(antes, despues) {
  const etapas = new Set(rutas.flatMap(r => r.ids));
  // Un detalle también puede ser secuencia. Preferir su ruta exterior.
  const principal = rutas.find(r => !etapas.has(actuales.get(r.ids[0])?.parent)) || rutas[0];
- const plegar = new Set();
- const padresPrevios = new Set(antes.nodes.map(n => n.parent));
- for (const r of rutas) {
-  const a = actuales.get(actuales.get(r.ids[0])?.parent);
-  // No plegar el centro, apuntes anteriores ni ramas ajenas al recorrido.
-  if (!a?.parent || padresPrevios.has(a.id) || !r.ids.every(id => actuales.get(id)?.parent === a.id)) continue;
-  if (despues.nodes.every(n => n.parent !== a.id || etapas.has(n.id))) plegar.add(a.id);
- }
- return {ruta:principal.id, plegar};
-}
-
-export function plegarConjunto(p, cambio, elegido) {
- if (!cambio?.plegar.size) return elegido;
- const nodos = new Map(p.nodes.map(n => [n.id, n]));
- for (const id of cambio.plegar) nodos.get(id).collapsed = true;
- for (let n = nodos.get(elegido); n; n = nodos.get(n.parent)) {
-  if (cambio.plegar.has(n.id)) elegido = n.id;
- }
- return elegido;
+ const ancla=actuales.get(principal.ids[0])?.parent;
+ const ids=[...new Set(rutas.filter(r=>actuales.get(r.ids[0])?.parent===ancla).flatMap(r=>r.ids))];
+ const conHijos=new Set(despues.nodes.map(n=>n.parent));
+ const existentes=new Set(antes.nodes.map(n=>n.parent));
+ const detalles=ids.filter(id=>conHijos.has(id)&&!existentes.has(id));
+ // Cuando el propio tema central es el ciclo, los pasos nuevos deben
+ // quedar de un lado. No cambiar la posición de palabras anteriores.
+ const alinear=ancla===despues.nodes[0].id&&ids.every(id=>!nodos.has(id)&&actuales.get(id)?.parent===ancla);
+ return {ruta:principal.id,ids,detalles,alinear};
 }

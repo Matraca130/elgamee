@@ -1,4 +1,4 @@
-import {uid,camposSecuencia} from './mapa-modelo.js';
+import {uid,camposSecuencia} from './mapa-modelo.js?v=lienzo-1';
 import {detectarTramo} from './mapa-tramo.js';
 import {faixaGrupo} from './mapa-grupo-faixa.js';
 import {punta} from './mapa-ciclo-flechas.js?v=libres-1';
@@ -71,7 +71,9 @@ export function cambiarCierreSecuencia(p,id,cerrado){
 // Quitar una flecha mantiene los demás tramos y nunca une los dos lados.
 export function cortarSecuencia(p,ruta,desde){
  const i=ruta.ids.indexOf(desde)+1;
- if(i<=0||i===ruta.ids.length||!p.secuencias?.includes(ruta))return false;
+ if(i<=0||!p.secuencias?.includes(ruta))return false;
+ // Quitar sólo la vuelta abre la ruta sin dividirla ni borrar pasos.
+ if(i===ruta.ids.length)return !!ruta.cerrado&&cambiarCierreSecuencia(p,ruta.id,false);
  const izquierda=ruta.ids.slice(0,i),derecha=ruta.ids.slice(i);
  const datos={nombre:ruta.nombre,cerrado:ruta.cerrado===undefined?undefined:false};
  guardarSecuencia(p,ruta.id,izquierda.length>1?izquierda:[],datos);
@@ -90,20 +92,22 @@ export function prepararSecuencias(p,graph,activa){
  for(const [i,ruta] of orden){
   const color=colores[i%colores.length];
   for(const [j,id] of ruta.ids.entries()){
-   const q=graph.map.get(id);
-   if(!q?.box)continue;
+   const m=graph.map.get(id);
+   if(!m?.box)continue;
    const previo=numeros.get(id);
    if(!previo||ruta.id===activa)numeros.set(id,{texto:String(j+1),color});
    else if(!activa&&previo.texto!==String(j+1))previo.texto=previo.texto.split('·')[0]+'·+';
-   if(!j)continue;
-   const de=ruta.ids[j-1],m=graph.map.get(de);
-   if(!m?.box)continue;
-   const par=de+'>'+id;
+   const vuelta=j===ruta.ids.length-1;
+   if(vuelta&&!ruta.cerrado)continue;
+   const a=vuelta?ruta.ids[0]:ruta.ids[j+1],q=graph.map.get(a);
+   if(!q?.box)continue;
+   const par=id+'>'+a;
+   // Conservar la entrada al primer paso. Sólo se sustituye si la
+   // vuelta ya ocupa el mismo enlace entre padre e hijo.
+   if(!vuelta||m.n.parent===a||q.n.parent===id)sustituidas.add(m.n.parent===a?id:a);
    if(tramos.has(par))continue;
    const opacidad=!activa||ruta.id===activa?1:.38;
-   tramos.set(par,{m,q,color,opacidad,secuencia:ruta.id});
-   // Si vamos del hijo al padre, la rama duplicada es la del hijo.
-   sustituidas.add(m.n.parent===id?de:id);
+   tramos.set(par,{m,q,color,opacidad,secuencia:ruta.id,vuelta});
   }
  }
  return {numeros,tramos,sustituidas};
@@ -111,7 +115,10 @@ export function prepararSecuencias(p,graph,activa){
 
 export function dibujarSecuencias({p,graph,compact,plan,trazos,target,activa,vista=prepararSecuencias(p,graph,activa)}){
  const {numeros,tramos}=vista;
- for(const {m,q,color,opacidad,secuencia} of tramos.values()){
+ // Reservar primero las idas. El trazador busca otro carril para
+ // el regreso incluso con sólo dos pasos y al mover una palabra.
+ for(const regreso of [false,true])for(const {m,q,color,opacidad,secuencia,vuelta} of tramos.values()){
+  if(vuelta!==regreso)continue;
   const {d,puntos}=plan.enlace(m.box,q.box,true,true);
   const flecha=punta(puntos,compact);
   trazos.lineaRama(d,color,2.8,opacidad,'tr-linea');

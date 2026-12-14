@@ -43,3 +43,16 @@ body[data-luz=claro] #tu-proyeccion .tu-borrador[aria-pressed=false]{color:#3a51
 }
 #tutor-mapa .tu-relacion-previa[aria-pressed=true]{background:#174740;border-color:#83e7c9;color:#ecfff8}
 #tutor-mapa .tu-relacion-previa[aria-pressed=false]{border-style:dashed;text-decoration:line-through}
+
+#tutor-mapa .tu-ruta-ciclo,#tutor-mapa .tu-ciclo-rapido{
+ display:block;flex:1 0 100%;font-size:.9rem;line-height:1.45;color:#a6f6df;
+ margin-block:4px;overflow-wrap:anywhere;max-height:22dvh;overflow:auto
+}
+#tutor-mapa .tu-tentativa button[aria-label="Crear ciclo"]{font-size:.875rem;width:auto;padding:7px 10px;min-height:40px}
+#tutor-mapa:has(> #tu-edicao)>:not(#tu-edicao){display:none}
+#tutor-mapa:has(> #tu-edicao){width:min(330px,100% - 14px)}
+#tutor-mapa #tu-edicao{position:static;margin:0;padding:10px;width:auto;height:auto;border:none;background:transparent;box-shadow:none;max-height:none}
+#tutor-mapa #tu-edicao :is(.te-amostras,.te-info,.te-foco){display:none}
+#tutor-mapa #tu-edicao .te-ok{color:#082436}
+#tutor-mapa #tu-edicao .row{display:flex;justify-content:space-between;align-items:center}
+#tutor-mapa #tu-edicao form[aria-busy=true] :is(label,textarea,.te-ok){display:none}

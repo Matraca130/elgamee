@@ -2,7 +2,7 @@
 
 Revisado em 14 de dezembro de 2026.
 
-- **[Ciclos em órbita](../decisoes/mapa-orbita.md)**. Peça um ciclo com duas vias, confira **Vista orbital**, aceite a proposta e use **Editar**. Confira os passos comuns e a reabertura em **Órbita**.
+- **[Ciclos no mapa](../decisoes/mapa-orbita.md)**. Dite ou escreva “Armame el ciclo celular cerrado con las fases G1, S, G2 y M”. Toque em **Crear ciclo**. Confira as etapas, o retorno, a edição direta e **Desfazer** na mesma aba. Confira também uma proposta de duas vias e a leitura opcional em **Órbita**.
 
 - **[Perguntas de parciais por objetivo](../decisoes/mapa-mental.md#perguntas-do-tutor)**. Em **Consultar**, peça «Quiero estudiar todos los ciclos de los parásitos». Confira a fonte da primeira pergunta, adie a questão e verifique a mudança de espécie. O percurso mantém as pendências do objetivo ao pausar e retomar.
 
