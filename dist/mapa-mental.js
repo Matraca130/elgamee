@@ -2,12 +2,12 @@ import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
-import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=orden-4';
+import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=procesos-1';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=objetivos-2';
+import {tutorMapa} from './mapa-tutor.js?v=procesos-1';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-temas-2';
 import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
-import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=objetivos-2';
+import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=procesos-1';
 import {aplicarEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {inicioDeMapa,listaDeRamas,crearConEsquema,sugerenciaDeBarra,revisionDeMapa} from './mapa-tutor-esquema.js?v=orden-4';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
@@ -86,7 +86,7 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=pdf-temas-2';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=procesos-1';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
@@ -94,7 +94,7 @@ import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanho
 import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
- const {receberNoPC}=await import('./mapa-revisao-pc.js?v=objetivos-2');
+ const {receberNoPC}=await import('./mapa-revisao-pc.js?v=procesos-1');
  receberNoPC();
 }else{
 const enlaceDirecto=await recibirDirecto();

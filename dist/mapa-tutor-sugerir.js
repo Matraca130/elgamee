@@ -1,22 +1,22 @@
-import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=procesos-1';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esCharla,tituloCalendario,tituloVacunas} from './mapa-estructura-adaptativa.js?v=orden-4';
 import {citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-temas-2';
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
-import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=orden-4';
+import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=procesos-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=orden-4';
+import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=procesos-1';
 import {intencaoTutor} from './mapa-tutor-resposta.js?v=orden-4';
 import {listaDeRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=objetivos-2';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=procesos-1';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
 import {repetida} from './mapa-tutor-rotacao.js?v=objetivos-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=objetivos-2';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=procesos-1';
 import {esContenedorMeses,mesesEn,ubicarMeses,ventanaMeses} from './mapa-vacunas-meses.js?v=rutas-2';
 
 const recienNacido=/\b(?:rn|recien nacidos?|recem nascidos?|nacimiento|nascimento|neonatal|al nacer|ao nascer)\b/;
@@ -145,7 +145,7 @@ export function sugerirMapa(p,t){
    // parte que falta sólo si el destino pertenece a este mapa y es único.
    if(!lectura.mismaPagina)return null;
    const prefijo=lectura.p.nodes.slice(1).map(n=>n.title);
-   if(!familiaMapa(p)){
+   if(!familiaMapa(p)||/→|⇒|⟶/u.test(nota)){
     const propuesta=propuestaRutas(p,raiz,t,nota,{...contextoRama(t),prefijo},[],
      titulo=>limpio(titulo)&&!comentario(titulo));
     if(propuesta!==undefined)return propuesta;
