@@ -1,4 +1,4 @@
-import {uid} from './mapa-modelo.js';
+import {uid,camposSecuencia} from './mapa-modelo.js';
 import {detectarTramo} from './mapa-tramo.js';
 import {faixaGrupo} from './mapa-grupo-faixa.js';
 import {punta} from './mapa-ciclo-flechas.js?v=libres-1';
@@ -37,7 +37,7 @@ export function intervaloLibre(p,indice,grafo,de,a){
  return pasos[0]===de?pasos:pasos.reverse();
 }
 
-export function guardarSecuencia(p,id,ids){
+export function guardarSecuencia(p,id,ids,opciones={}){
  const nodos=new Set(p.nodes.map(n=>n.id));
  if(ids.some(key=>!nodos.has(key))||new Set(ids).size!==ids.length)
   throw Error('El mapa cambió. Revisá las palabras de la secuencia.');
@@ -47,10 +47,25 @@ export function guardarSecuencia(p,id,ids){
   if(!rutas.length)delete p.secuencias;
   return;
  }
- const ruta={id:id||uid(),ids:[...ids]};
+ // El editor de pasos y la reconexión de puntas no tienen por qué conocer
+ // los datos de la órbita. Una ruta reducida a un solo paso queda abierta.
+ const anterior=rutas[i];
+ const {nombre=anterior?.nombre,cerrado=anterior?.cerrado&&ids.length>1}=opciones;
+ const campos=camposSecuencia({nombre,cerrado},ids.length);
+ if(!campos)throw Error('Revisá el nombre y el cierre de la secuencia.');
+ const ruta={id:id||uid(),ids:[...ids],...campos};
  if(i<0)rutas.push(ruta);else rutas[i]=ruta;
  p.secuencias=rutas;
  return ruta.id;
+}
+
+export function cambiarCierreSecuencia(p,id,cerrado){
+ const ruta=p.secuencias?.find(s=>s.id===id);
+ if(!ruta)throw Error('La secuencia cambió. Volvé a elegirla.');
+ if(typeof cerrado!=='boolean'||cerrado&&ruta.ids.length<2)throw Error('Para cerrar el ciclo elegí al menos dos etapas.');
+ if(ruta.cerrado===cerrado)return false;
+ guardarSecuencia(p,id,ruta.ids,{cerrado});
+ return true;
 }
 
 // Quitar una flecha mantiene los demás tramos y nunca une los dos lados.
@@ -58,8 +73,9 @@ export function cortarSecuencia(p,ruta,desde){
  const i=ruta.ids.indexOf(desde)+1;
  if(i<=0||i===ruta.ids.length||!p.secuencias?.includes(ruta))return false;
  const izquierda=ruta.ids.slice(0,i),derecha=ruta.ids.slice(i);
- guardarSecuencia(p,ruta.id,izquierda.length>1?izquierda:[]);
- if(derecha.length>1)guardarSecuencia(p,null,derecha);
+ const datos={nombre:ruta.nombre,cerrado:ruta.cerrado===undefined?undefined:false};
+ guardarSecuencia(p,ruta.id,izquierda.length>1?izquierda:[],datos);
+ if(derecha.length>1)guardarSecuencia(p,null,derecha,datos);
  return true;
 }
 

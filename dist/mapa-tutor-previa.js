@@ -1,5 +1,5 @@
 import {clave} from './mapa-reagrupar-modelo.js?v=grupos-1';
-import {caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
+import {caminhoTutor} from './mapa-tutor-estudo.js?v=orbita-1';
 import {assinaturaEdicaoTutor,cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // O tutor sugere palavras. O Atlas escolhe o destino pelo ID da conversa.
@@ -64,7 +64,7 @@ export function seleccionNodos(page,acciones){
   marcada:i=>activos[i],cantidad:()=>activos.filter(Boolean).length,
   confirmar(){
    if(cerrada||!activos.some(Boolean)||assinaturaEdicaoTutor(page())!==firma)return;
-   plan??=proporEdicaoTutor(pagina,acciones.filter((_,i)=>activos[i]));
+   plan??=proporEdicaoTutor(pagina,acciones.filter((_,i)=>activos[i]),acciones);
    if(!plan.error)return plan;
   }};
 }

@@ -1,13 +1,13 @@
-import {leerProceso} from './mapa-procesos.js';
-import {apartadosRespuesta,gruposRespuesta} from './mapa-respuesta-esquema.js?v=procesos-1';
+import {leerProceso} from './mapa-procesos.js?v=orbita-1';
+import {apartadosRespuesta,gruposRespuesta} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {familiaMapa,ramasMencionadas,tituloRama,esCabeceraFamilia} from './mapa-familias.js?v=orden-4';
 // Cada respuesta se contrasta con el mapa actual. Una ruta sólo describe
 // nombres relativos: el planificador local elige los padres y valida el lote.
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {rutaValida} from './mapa-tutor-resposta.js?v=orden-4';
+import {rutaValida} from './mapa-tutor-resposta.js?v=orbita-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=procesos-1';
+import {planEstructura,accionesDeEstructura} from './mapa-estructura.js?v=orbita-1';
 
 const frases=s=>s.split(/(?:[.;!]\s+|\s+·\s+|\n+)/u).map(v=>v.trim().replace(/[.!]$/u,'')).filter(Boolean);
 const clave=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[−–]/gu,'-').replace(/[^\p{L}\p{N}+-]+/gu,' ').trim();
@@ -64,14 +64,16 @@ export function propuestaRutas(p,actual,t,dato,contexto,paginas,aceptable){
  const foco=indice.destino(actual,{pregunta:contexto.pregunta,detalle:contexto.detalle});
  const reconocida=s=>!!(familia&&esCabeceraFamilia(familia,s)||indice.exacto(actual,s));
  const proceso=leerProceso(dato,contexto.pregunta,sugeridas);
+ if(proceso?.error)return null;
  if(proceso){
   // El orden sale del texto de estudio de este turno. Las rutas sugeridas
   // por separado pueden precisar el padre, nunca el orden.
   const propuestas=proceso.entradas.filter(e=>e.titulo.split(' › ').every(aceptable));
   if(!propuestas.length)return null;
+  const ciclo=proceso.acciones.some(a=>a.nombre);
   // Sólo conservar detalles adicionales de NODOS si el dato también se
   // lee en la respuesta. Nunca inferir una etapa por su posición en NODOS.
-  for(const titulo of sugeridas){
+  for(const titulo of ciclo?[]:sugeridas){
    const partes=titulo.split('›').map(s=>s.trim()),hoja=partes.at(-1);
    if(!partes.every(aceptable)||!respaldada(dato,hoja)||/[→↗★]/u.test(titulo))continue;
    if(!propuestas.some(e=>clave(e.titulo)===clave(titulo)))propuestas.push({titulo,nota:''});
@@ -87,7 +89,7 @@ export function propuestaRutas(p,actual,t,dato,contexto,paginas,aceptable){
    paginas,tutor:true,lista:true,rutasTutor:true,contexto,herramientas});
   if(!plan?.estructura)return null;
   const acoes=accionesDeEstructura(plan.estructura);
-  return acoes.length&&acoes.length<=30?{titulo:plan.summary,motivo:'Revisá los pasos y sus ramas.',acoes}:null;
+  return acoes.length&&acoes.length<=(ciclo?160:30)?{titulo:plan.summary,motivo:'Revisá los pasos y sus ramas.',acoes}:null;
  }
  const lista=apartadosRespuesta(dato);
  const leidas=lista.length?lista:gruposRespuesta(dato,reconocida);

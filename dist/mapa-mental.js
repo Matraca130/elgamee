@@ -2,12 +2,12 @@ import {acoesPalavra,iniciarAcoes} from './mapa-acoes.js?v=1';
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {edicaoAberta,observarAtalho,retomarAtalho,guardarConexao,retomarConexao} from './mapa-reabrir.js';
 import {recibirDirecto,iniciarDirecto} from './mapa-chat-direto.js';
-import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=procesos-1';
+import {proponerTutor,aplicarRamas} from './mapa-chat-ramas.js?v=orbita-1';
 import {registrarErrorTutor} from './mapa-tutor-errores.js';
-import {tutorMapa} from './mapa-tutor.js?v=procesos-1';
+import {tutorMapa} from './mapa-tutor.js?v=orbita-1';
 import {guiaPDF,fragmentosChat} from './mapa-guia-pdf.js?v=pdf-temas-2';
 import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
-import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=procesos-1';
+import {caminhoTutor,temaTutor,tituloPDF} from './mapa-tutor-estudo.js?v=orbita-1';
 import {aplicarEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {inicioDeMapa,listaDeRamas,crearConEsquema,sugerenciaDeBarra,revisionDeMapa} from './mapa-tutor-esquema.js?v=orden-4';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
@@ -53,10 +53,13 @@ import {agruparVarias} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais,sinalGrupo,realceGrupos,resumoGrupo} from './mapa-grupo-visual.js';
 import {grupoNoMapa} from './mapa-reagrupar.js?v=bolinha-1';
 import {entradaCiclo,flechasCiclo} from './mapa-ciclo-flechas.js';
-import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=varias-2';
+import {ordenarEnMapa,origenSecuencia} from './mapa-secuencia.js?v=orbita-1';
 import {ordenarSecuencia} from './mapa-secuencia-modelo.js';
 import {editorCiclo} from './mapa-ciclo.js?v=dictado-1';
-import {esCiclo,esCicloCelular} from './mapa-ciclo-plantillas.js?v=ramas-1';
+import {abrirOrbita} from './mapa-orbita.js?v=orbita-1';
+import {tieneOrbitas,anclasOrbitales,cicloNuevo,plegarConjunto} from './mapa-orbita-integracion.js?v=orbita-1';
+import {aplicarEstructura} from './mapa-estructura.js?v=orbita-1';
+import {esCiclo,esCicloCelular,ejemplo,plantillas} from './mapa-ciclo-plantillas.js?v=ramas-1';
 import {tempoDeEstudo} from './mapa-tempo.js?v=tempo-final-3';
 import {restoreStudyAfterUndo,suspendStudy,studyBackup} from './mapa-tempo-paginas.js';
 import {personajes,fichaNueva,marcar,progreso} from './mapa-estudio.js?v=errores-1';
@@ -76,8 +79,8 @@ import {seleccionMultiple} from './mapa-multiple.js?v=gestos-1';
 import {notasDelMapa} from './mapa-explicaciones.js?v=dictado-1';
 import {guardarExplicacion} from './mapa-explicaciones-modelo.js?v=dictado-1';
 import {destinoRapido} from './mapa-destino-rapido.js';
-import {tramoEnMapa} from './mapa-tramo-vista.js?v=ramas-1';
-import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
+import {tramoEnMapa} from './mapa-tramo-vista.js?v=orbita-1';
+import {prepararSecuencias,dibujarSecuencias,guardarSecuencia} from './mapa-secuencias-libres.js?v=orbita-1';
 import {anchorBranch,revealWord,areaDoRascunho,centrarEtapa} from './mapa-vista.js?v=escala-1';
 import {iniciarRascunho,iniciarRamaLibre,iniciarPasoLibre,projetarRascunho,confirmarRascunho,respaldoEtapa} from './mapa-rascunho.js?v=ramas-1';
 import {memoria} from './mapa-memoria.js?v=pdf-temas-2';
@@ -86,12 +89,12 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=procesos-1';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=orbita-1';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
 import {installEffects,coresDoMapa,niveisDoMapa,corDoNivel,corAutomatica,tamanhoBase,escalaDoTitulo,nomesCores,branchLight,marcaEssencial,syncPhase,renderLights} from './mapa-efeitos.js?v=universo-3';
-import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=errores-1';
+import {colors,topicColor,portraits,uid,clamp,rootOf,find,makeNode,marcarTrecho,tieneOlvido,setOlvido,descendants,removeBranch,copyBranch,copyPage,mapaLibre,connect,conectarFlecha,impedimentoFlecha,outline,readBook,layout} from './mapa-modelo.js?v=orbita-1';
 // Uma confirmação no iniciador não carrega nem sincroniza o livro local.
 if(conPlan&&new URLSearchParams(location.search).get('revisaoPC')==='1'){
  const {receberNoPC}=await import('./mapa-revisao-pc.js?v=procesos-1');
@@ -641,6 +644,7 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   }
  }
  const porId=new Map(p.nodes.map(n=>[n.id,n]));
+ const anclas=anclasOrbitales(p);
  const counts=new Map(),hidden=new Set(),etapas=new Map();
  for(const t of p.nodes)t.ciclo?.etapas.forEach((e,i)=>etapas.set(e.id,i+1));
  const missed=new Set(),details=new Set();
@@ -660,7 +664,8 @@ function render(fit=false,anchorId=draft?.at?null:draft?.parentId){
   const desc=hojasError(n,'note',escape)||(n.note?`<span class="desc">${escape(n.note)}</span>`:'');
   const orden=etapas.get(n.id);
   const abrirCiclo=orden&&n.ciclo?'Abrir subciclo':esCicloCelular(n)?'Abrir ciclo celular':'Abrir ciclo biológico';
-  const ciclo=n!==draft?.node&&n.parent&&esCiclo(n)?
+  const orbita=n.parent&&(anclas.get(n.id)||(n.collapsed&&n.ciclo?.enlaces.length?'c:'+n.id:''));
+  const ciclo=orbita?'<button lang="es" data-do="orbita" data-ruta="'+escape(orbita)+'" class="bc-ramo" aria-label="Ver en órbita" title="Ver en órbita">'+icon('orbit')+'</button>':n!==draft?.node&&n.parent&&esCiclo(n)?
    '<button lang="es" data-do="ciclo" class="bc-ramo" aria-label="'+abrirCiclo+'" title="'+abrirCiclo+'">'+icon('cycle')+(n.ciclo?'<span>'+n.ciclo.etapas.length+'</span>':'')+'</button>':'';
   const numero=orden?'<span class="bc-orden" aria-hidden="true">'+orden+'</span>':'';
   const control=p.personaje&&isTopic&&n!==draft?.node?botonTema(n,label):ciclo||orden?'':icon(n.icon||'flow');
@@ -841,6 +846,7 @@ function drawEdges(){
  graph.cajas=graph.visible.map(q=>q.box=caja(q,raiz,compact));
  if(!gesture?.entrada)contornos.desenhar(graph,grupos,compact);
  const plan=graph.rutas=planDeRutas(graph.cajas,!redrawLights&&graph.rutas),ramas=[],enlaces=[];
+ $('#orbita-mapa').hidden=!tieneOrbitas(page());
  const vista=prepararSecuencias(page(),graph,tramo.activa());
  const flechas=flechasCiclo(graph,compact).filter(({de,a})=>!vista.tramos.has(de+'>'+a));
  const pares=new Set(vista.tramos.keys());
@@ -1816,13 +1822,56 @@ async function configurarIA(op={}){
  try{await conectarAba({painel:op.tutor?'tutor':'revisao',escopo:op.revisao})}
  catch{notify('No pude guardar el punto de regreso. Conservé el mapa abierto.')}
 }
+// En una vista previa sólo se proyecta el borrador. El plan de autorización
+// sigue intacto y no se crean entradas de historial al explorar o descartar.
+function vistaOrbital(estructura){
+ const p=page(),copia=structuredClone(p);
+ aplicarEstructura(copia,estructura);
+ const cambio=cicloNuevo(p,copia);
+ if(!cambio||!abrirOrbita({p:copia,id:cambio.ruta}))throw Error('No hay un recorrido completo para mostrar.');
+}
+function mostrarOrbita(id){
+ const p=page();
+ if(document.querySelector('#atlas-orbita[open]'))return;
+ const vigente=()=>page()===p;
+ const abierto=abrirOrbita({p,id,
+  localizar:id=>{if(vigente())localizarPalabra(find(p,id))},
+  editar:r=>{
+   if(!vigente())return;
+   setTool('select');
+   if(r.tipo==='ciclo'){ciclos.abrir(find(p,r.origen),null,'subciclo');return}
+   const ruta=p.secuencias?.find(s=>s.id===r.origen);
+   if(!ruta)return;
+   const nodos=new Map(p.nodes.map(n=>[n.id,n]));
+   let abrir=false;
+   for(const id of ruta.ids)for(let n=nodos.get(id);n;n=nodos.get(n.parent)){
+    if(n.collapsed){n.collapsed=false;abrir=true}
+   }
+   if(abrir){persist();render(true)}
+   iniciarTramo([],'clic',r.origen);followWord(ruta.ids[0]);
+  },
+  configurar:(origen,nombre,cerrado)=>{
+   const s=p.secuencias?.find(s=>s.id===origen);
+   if(!vigente()||!s)throw Error('El mapa cambió. Volvé a abrir el recorrido.');
+   if(!nombre)throw Error('Escribí un nombre para la ruta.');
+   commit(()=>guardarSecuencia(p,s.id,s.ids,{nombre,cerrado}),false,false,chosen);
+  }
+ });
+ if(!abierto)notify('Creá al menos dos pasos conectados con Secuencia o Ciclo.');
+}
+function mostrarCicloAceptado(p,cambio){
+ if(!cambio)return;
+ requestAnimationFrame(()=>{
+  if(page()===p&&!draft&&!document.querySelector('dialog[open]'))mostrarOrbita(cambio.ruta);
+ });
+}
 function chat(request){
  memory.stop();
  const n=selected()||root(),p=page();
  // Los antecesores distinguen, por ejemplo, «Giardia › Ciclo» de otros
  // nodos «Ciclo». Solo se usan en la búsqueda local si se eligió esa rama.
  const ramaPDF=caminhoTutor(p,n).slice(1).slice(-8).map(no=>no.title).join(' › ');
- abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
+ abrirChat({pageId:p.id,vistaOrbita:vistaOrbital,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   fontesProntas:memory.fontesProntas,
   pdf:(q,ramo,anterior='')=>{
    const tema=temaTutor(p,ramo?n:p.nodes[0]);
@@ -1838,6 +1887,7 @@ function chat(request){
    pending:request.pending,truncated:request.truncated,pergunta}:undefined},vigente),
   page:p,paginas:book.pages,selectedId:n.id,current:page,notify,perguntaInicial:request?.pergunta,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
   apply:(copia,id)=>{
+   const cambio=cicloNuevo(p,copia);
    // Mantener la página activa, su temporizador y la sesión de repaso.
    commit(()=>{
     const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
@@ -1846,9 +1896,10 @@ function chat(request){
     if(copia.secuencias)p.secuencias=copia.secuencias;else delete p.secuencias;
     if(copia.explicaciones)p.explicaciones=copia.explicaciones;else delete p.explicaciones;
     if(copia.olvidos)p.olvidos=copia.olvidos;else delete p.olvidos;
-    chosen=id;
+    chosen=plegarConjunto(p,cambio,id);
    });
-   requestAnimationFrame(()=>{if(page()===p)followWord(id)});
+   mostrarCicloAceptado(p,cambio);
+   requestAnimationFrame(()=>{if(page()===p&&!cambio)followWord(id)});
   }});
  const panel=$('dialog.map-chat[open]');
  if(panel&&innerWidth>920){
@@ -1922,6 +1973,7 @@ function help(){
   <p>Use <b>A−</b> e <b>A+</b> para mudar o tamanho do título escolhido. Em <b>Várias</b>, ajuste mais de uma palavra por vez. Clique na porcentagem ou em <b>Mixto</b> para voltar a 100%.</p>
   <p>Abra <b>Efeitos</b> nos três pontos do mapa. Em <b>Tons do ramo</b>, cada tema dá a cor às suas palavras. Em <b>Por nível</b>, a cor depende da distância ao centro. Escolha um tamanho uniforme ou ajuste os títulos por nível. A estrela coloca um pequeno planeta com anéis e uma órbita violeta junto à palavra. Ao guardá-la também em <b>Memória</b>, o destaque fica turquesa e a palavra ganha uma estrela na lista.</p>
   <p>Em <b>Secuencia</b> (<kbd>S</kbd>), clique nas palavras em ordem ou arraste sobre elas, inclusive entre grupos. Em <b>Intervalo</b>, marque o início e o fim. Na mesma coluna, veja a prévia dos passos intermediários. Entre grupos, a ligação é direta. Cada passo é salvo automaticamente. <b>Listo</b> fecha a barra.</p>
+  <p>Abra <b>Órbita</b> junto ao zoom para percorrer os ciclos e as sequências da página. Toque numa etapa, use a roda ou + e − para mudar o detalhe. <b>Editar</b> abre a ferramenta original. Em <b>Practicar</b>, tente lembrar a etapa seguinte antes de revelá-la.</p>
   <p>Em uma sequência, <b>+ Rama libre</b> abre um detalhe no último passo. Para continuar a sequência, clique em <b>+ Paso</b>. <kbd>Enter</kbd> salva e abre o próximo passo. Com o campo vazio, <kbd>Enter</kbd> termina. <kbd>Esc</kbd> descarta só o texto em edição e sai. Clique de novo em uma palavra ou no × da barra para retirá-la da sequência. Reabra pelo seletor de sequências ou clique numa seta e em <b>Editar secuencia</b>. <b>Todo el grupo</b> inclui o grupo inteiro. Para alinhar irmãos como etapas de um ciclo, use <b>En columna</b>.</p>
   <p>Para escrever dentro de um grupo, passe o mouse sobre o nome e clique no <b>+</b> da mesma cor. Para incluir uma palavra existente, arraste-a até o contorno acender e solte. <kbd>Esc</kbd> cancela o arraste e <b>Desfazer</b> restaura o ramo.</p>
   <p>Abra a <b>bolinha de atalhos</b> e escolha <b>Juntar</b>. Toque em duas palavras para criar um grupo, mesmo em ramos diferentes. Para mais palavras, use <b>Selecionar</b>, marque ou desmarque pelo círculo e toque em <b>Juntar</b>. <b>Conectar</b> desenha uma ligação. <b>Desfazer</b> reverte a última ação.</p>
@@ -1946,7 +1998,8 @@ function menu(anchor,local=false){
  const estudo=[['rapida','pen','Explicar'],['memory','flag','Memória'],['olvidos','doubt','Olvidos'],
   ['revisar-sessao','history','Revisar sessão'],['chat','mic','Hablar con IA']]
   .filter(([id])=>$('body>header [data-do="'+id+'"]').classList.contains('tl-oculto'));
- const opts=local?pageOpts:[...estudo,['new','plus','Mapa libre'],['laminas','pen','Láminas de memoria'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
+ const orbitas=tieneOrbitas(page())?[['orbita','orbit','Órbita · Ciclos y secuencias']]:[];
+ const opts=local?pageOpts:[...orbitas,...estudo,['new','plus','Mapa libre'],['laminas','pen','Láminas de memoria'],...pageOpts,null,['backup','download','Exportar ou importar'],['full','full','Tela cheia'],['help','help','Como usar e fontes']];
  pop.innerHTML=opts.map(o=>o?`<button class="${o[0]==='deletepage'?'danger':''}" data-do="${o[0]}">${icon(o[1])}${o[2]}</button>`:'<hr>').join('');
  pop.hidden=false;
  const a=anchor.getBoundingClientRect();
@@ -1981,7 +2034,7 @@ function secuencia(n,marcadas,desdeCiclo=false,idRuta=null){
  if(marcadas)box.addEventListener('close',()=>{
   if(!confirmado&&page()===p)iniciarTramo(marcadas,'clic',idRuta);
  },{once:true});
- ordenarEnMapa({p,n,box,modal,escape,marcadas,guardar:(ancla,ids,cerrar)=>{
+ ordenarEnMapa({p,n,box,modal,escape,marcadas,idRuta,guardar:(ancla,ids,cerrar)=>{
   if(p!==page()||find(p,ancla.id)!==ancla)throw Error('El mapa cambió. Volvé a abrir Secuencia.');
   if(!ids.length){
    confirmado=true;
@@ -2026,6 +2079,12 @@ function explorarEn(pagina,id,arte=termos.ilustrar,recorrer=false){
 function act(key,anchor){
  const n=selected();
  pop.hidden=true;
+ if(key==='orbita'){
+  if(gesture||pinch||tramo.ocupado())return;
+  titles.finish(true);flushTitle();
+  const ruta=anchor?.dataset.ruta||(tool==='tramo'&&tramo.activa()?'s:'+tramo.activa():chosen);
+  mostrarOrbita(ruta);return;
+ }
  if(key==='laminas'){abrirCatalogoLaminas();return}
  if(key==='pulse'){ajustarTexto(key);return}
  if(key.startsWith('texto-')){ajustarTexto(key.slice(6));return}
@@ -2938,6 +2997,7 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
  editar(plano,relacion=false){
   const p=page(),copia=structuredClone(p);
   const id=aplicarEdicaoTutor(copia,plano);
+  const cambio=cicloNuevo(p,copia);
   const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
   ubicarNuevas(copia,anteriores,graph,compact,efeitos);
   const ancora=anteriores.has(id)?id:find(copia,id)?.parent;
@@ -2946,8 +3006,9 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
    for(const campo of ['nodes','links','memory','secuencias','explicaciones','olvidos']){
     if(Object.hasOwn(copia,campo))p[campo]=copia[campo];else delete p[campo];
    }
-   chosen=id;
+   chosen=plegarConjunto(p,cambio,id);
   },false,false,ancora);
+  if(cambio){mostrarCicloAceptado(p,cambio);return id}
   if(relacion){
    const ids=new Set(p.nodes.filter(n=>!anteriores.has(n.id)).map(n=>n.id));
    const implicados=p.links.filter(l=>ids.has(l.a)||ids.has(l.b)).flatMap(l=>[l.a,l.b]);
@@ -2969,11 +3030,16 @@ tutor=tutorMapa({board,page,paginas:()=>book.pages,revelar:followWord,selecionad
  fixar(pai,plano){
   const p=page(),copia=structuredClone(p);
   const id=aplicarRamas(copia,plano);
+  const cambio=cicloNuevo(p,copia);
   find(copia,id).icon='spark';
   const anteriores=new Map(p.nodes.map(n=>[n.id,n.parent]));
   ubicarNuevas(copia,anteriores,graph,compact,efeitos);
-  commit(()=>{p.nodes=copia.nodes;chosen=id},false,false,pai.id);
-  followWord(id);
+  commit(()=>{
+   p.nodes=copia.nodes;p.links=copia.links;
+   if(copia.secuencias)p.secuencias=copia.secuencias;
+   chosen=plegarConjunto(p,cambio,id);
+  },false,false,pai.id);
+  if(cambio)mostrarCicloAceptado(p,cambio);else followWord(id);
  }
 });
 function localizarPalabra(n){
@@ -3427,6 +3493,12 @@ if(consultaInicial.get('libre')==='1'&&!draft&&!box.open){
   consultaInicial.delete('explorar');consultaInicial.delete('recorrer');
   window.history.replaceState(null,'',location.pathname+(consultaInicial.size?'?'+consultaInicial:'')+location.hash);
  },{once:true});
+}else if(consultaInicial.has('orbita')&&!loadError&&!draft&&!box.open){
+ const clave=consultaInicial.get('orbita');
+ if(Object.hasOwn(plantillas,clave)){
+  const {p}=ejemplo(plantillas[clave]);
+  abrirOrbita({p,alCerrar:()=>window.history.replaceState(null,'',location.pathname)});
+ }else mostrarOrbita(clave||chosen);
 }else if(cicloInicial){
  ciclos.abrir(null,cicloInicial);
  document.getElementById('bio-ciclo').addEventListener('close',()=>window.history.replaceState(null,'',location.pathname),{once:true});

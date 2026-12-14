@@ -1,7 +1,9 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=procesos-1';
-import {cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=orbita-1';
+import {cicloNuevo} from './mapa-orbita-integracion.js?v=orbita-1';
+import {abrirOrbita} from './mapa-orbita.js?v=orbita-1';
+import {aplicarEdicaoTutor,cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=procesos-1';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=orbita-1';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
@@ -62,6 +64,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   const modelo=atual={seleccion,acoes:nodos,elementos:[],herramientas:[],mixta,esquema,explicita:!!explicita&&!esquema};
   function actualizar(){
    const cantidad=seleccion.cantidad();
+   if(modelo.verOrbita)modelo.verOrbita.hidden=!s.acoes.some((a,i)=>a.op==='sequencia'&&a.nombre&&seleccion.marcada(i));
    incorporar.textContent=mixta?'Aplicar selección':cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
    incorporar.disabled=!cantidad;
    for(const {boton,i} of modelo.herramientas)boton.setAttribute('aria-pressed',String(seleccion.marcada(i)));
@@ -99,7 +102,34 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    titulos.set(id,texto);
    return texto;
   }
-  let anterior;
+  // Las propuestas extensas se revisan por recorrido. Al desplegar la
+  // lista se conservan las casillas individuales y la misma autorización.
+  const rutas=s.acoes.filter(a=>a.op==='sequencia'&&a.nombre);
+  modelo.plegado=rutas.length&&(nodos.length>6||rutas.some(a=>a.ids.length>6));
+  if(rutas.length){
+   const ver=modelo.verOrbita=document.createElement('button');
+   ver.type='button';ver.textContent='Vista orbital';
+   ver.onclick=()=>{
+    if(atual!==modelo||!seleccion.confirmar())return;
+    try{
+     // Simular en otro plan: descartar la lectura no consume la aprobación.
+     const copia=structuredClone(pagina);
+     const plan=proporEdicaoTutor(copia,s.acoes.filter((a,i)=>seleccion.marcada(i)),s.acoes);
+     if(plan.error)throw Error(plan.error);
+     aplicarEdicaoTutor(copia,plan);
+     const nuevo=cicloNuevo(pagina,copia);
+     if(!nuevo||!abrirOrbita({p:copia,id:nuevo.ruta}))throw Error('Elegí un recorrido con pasos conectados.');
+    }catch(err){motivo.hidden=false;motivo.textContent=err.message}
+   };
+   arvore.append(ver);
+  }
+  let anterior,lista=arvore;
+  if(modelo.plegado){
+   lista=document.createElement('details');
+   const resumen=document.createElement('summary');
+   resumen.textContent='Revisar '+s.acoes.length+' cambios';
+   lista.append(resumen);
+  }
   for(const [i,a] of s.acoes.entries()){
    if(a.op!=='criar'){
     const ids=a.ids||(a.op==='conectar'?[a.de,a.para]:[a.id]);
@@ -108,7 +138,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
      const repetido=pagina.nodes.filter(n=>n.title===titulo).length+nodos.filter(n=>n.titulo===titulo).length>1;
      return repetido?camino.slice(-2).join(' › '):titulo;
     });
-    const accion={sequencia:'Secuencia',essencial:'★ Esencial',conectar:'Conectar'}[a.op];
+    const accion={sequencia:(a.nombre||'Secuencia')+(a.cerrado?' · vuelve al inicio':''),essencial:'★ Esencial',conectar:'Conectar'}[a.op];
     const boton=document.createElement('button');
     boton.type='button';boton.className='tu-borrador tu-relacion-previa';
     boton.textContent=accion+' · '+nombres.join(' → ');
@@ -116,7 +146,12 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
     boton.setAttribute('aria-label',boton.title);
     boton.onclick=()=>{if(atual===modelo&&!bloco.hidden){seleccion.alternar(i);actualizar()}};
     boton.onkeydown=e=>e.stopPropagation();
-    arvore.append(boton);modelo.herramientas.push({boton,i});
+    if(modelo.plegado&&a.nombre){
+     const ruta=document.createElement('small');
+     ruta.textContent=accion+' · '+ids.length+' etapas';
+     arvore.append(ruta);
+    }
+    lista.append(boton);modelo.herramientas.push({boton,i});
     continue;
    }
    const titulo=a.titulo,origem=ruta(a.pai),nivel=niveis.get(a.pai)||0;
@@ -140,15 +175,16 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    if(!nivel&&anterior!==a.pai){
     anterior=a.pai;
     const pai=document.createElement('small');
-    pai.textContent='En '+origem.split(' › ').slice(-2).join(' › ');pai.title=origem;arvore.append(pai);
+    pai.textContent='En '+origem.split(' › ').slice(-2).join(' › ');pai.title=origem;lista.append(pai);
    }
    const compacto=botao();
    compacto.style.marginLeft=(Math.min(nivel,4)*12+9)+'px';
    compacto.style.setProperty?.('--sangria',compacto.style.marginLeft);
-   arvore.append(compacto);
+   lista.append(compacto);
    modelo.elementos.push({i,no,compacto,linha});
    if(a.ref){titulos.set(a.ref,origem+' › '+titulo);niveis.set(a.ref,nivel+1)}
   }
+  if(modelo.plegado)arvore.append(lista);
   actualizar();
   bloco.hidden=false;arvore.hidden=false;
   if(modelo.explicita)destacar();
@@ -161,7 +197,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   return (arvore.offsetHeight||0)+parseFloat(arvore.ownerDocument?.defaultView?.getComputedStyle(arvore).marginBottom||'0');
  }
  function reservar(espaco){
-  if(!atual||bloco.hidden||atual.plan)return [];
+  if(!atual||bloco.hidden||atual.plan||atual.plegado)return [];
   const proyeccion=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
   // Reservar también el tramo de unión para que la tarjeta del Tutor
   // no se interponga entre el nodo de origen y sus borradores.
@@ -177,7 +213,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    incorporar.focus({preventScroll:true});
    incorporar.scrollIntoView?.({block:'nearest'});
   }
-  if(atual.plan){camada.hidden=true;return true}
+  if(atual.plan||atual.plegado){camada.hidden=true;return true}
   const resultado=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
   arvore.hidden=!!resultado&&!atual.mixta;
   if(!resultado){camada.hidden=true;return true}

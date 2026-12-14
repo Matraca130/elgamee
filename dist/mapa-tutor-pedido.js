@@ -1,6 +1,7 @@
+import {limiteTutor,referenciaNueva} from './mapa-tutor-edicao.js';
 import {validarCitas,fuenteInventada} from './mapa-tutor-evidencia.js?v=pdf-temas-2';
-import {pedidoNodos} from './mapa-chat-ramas.js?v=procesos-1';
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=procesos-1';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=orbita-1';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orbita-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 
@@ -9,6 +10,9 @@ import {esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 export function querEditarMapa(frase){
  if(esPedidoOrganizar(frase)||pedidoNodos(frase))return true;
  const s=normalizar(String(frase).replace(/\bnó(s?)(?!\p{L})/giu,'nodo$1')).replace(/^(?:por favor )?(?:(?:quero|quiero) que (?:voce )?|(?:pode|poderia|podes|puedes) (?:me )?)?/,'');
+ // El verbo de creación se refiere al ciclo en sí, no a preguntas o
+ // ejercicios sobre un ciclo. Los pedidos de repaso siguen en el Tutor.
+ if(/^(?:me )?(?:(?:quiero|quero|necesito|preciso|podrias|poderia|podes|puedes|pode|conseguis|consegue) )?(?:me )?(?:(?:gener|ger|cre|cri|arm|mont|desarroll|desenvolv|dibuj|desenh|organiz)[ae](?:r|s)?|hace|hacer|haz|hagas?|faca|faz|fazer)(?:me)? (?:(?:el|un|los|unos|o|um|os|uns|este|ese|esse|todos) )*(?:sub)?ciclos?\b/u.test(s))return true;
  return /^(?:arm[ae]r?|mont[ae]r?|hace|haz|usa|use|desarroll\w*|desenvolv\w*|orden\w*|renome\w*|renombra\w*|mova|mover|move|mueve|mude|troque|reorganiz\w*|organiz\w*|agrup\w*|junte|cri[ae]r?|cre[ae]r?|exclu\w*|apag\w*|borr\w*|elimin\w*|remov\w*|adicion\w*|agreg\w*|marqu\w*|marc\w*|destac\w*|(?:des)?conect\w*|edit\w*)\b.*\b(?:mapa|nos|nodos?|(?:sub)?ram[ao]s?|topicos?|anotacao|nota|essencial|esencial|memoria|sequencias?|secuencias?|conexoes|conexiones)\b/.test(s);
 }
 
@@ -34,13 +38,13 @@ export function pedidoEdicao(p,t,pedido,anterior){
   if(incluir(dados.nos,[id,ids.get(n.parent)??null,n.title,!!n.pulse,!!n.forgot]))nomes.set(id,n.id);
  }
  if(!nomes.has(dados.foco))throw Error('El pedido es muy largo. Probá con un cambio por vez.');
- function ligar(lista,refs){
+ function ligar(lista,refs,ruta){
   const linha=refs.map(id=>ids.get(id));
-  if(linha.every(id=>nomes.has(id)))incluir(lista,linha);
+  if(linha.every(id=>nomes.has(id)))incluir(lista,ruta?.nombre?{ids:linha,nombre:ruta.nombre,cerrado:!!ruta.cerrado}:linha);
   else dados.parcial=true;
  }
  for(const {a,b} of p.links)ligar(dados.conexoes,[a,b]);
- for(const {ids} of p.secuencias??[])ligar(dados.sequencias,ids);
+ for(const ruta of p.secuencias??[])ligar(dados.sequencias,ruta.ids,ruta);
  return {pergunta,contexto:JSON.stringify(dados),nomes,parcial:dados.parcial};
 }
 
@@ -51,11 +55,11 @@ export function lerProposta(texto,nomes){
  try{r=JSON.parse(texto.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1'))}catch{throw invalido()}
  // Una propuesta de altas válida puede llegar sin la frase de resumen.
  // Mantener las validaciones de identificadores y la vista previa obligatoria.
- if(r&&r.mensagem===undefined&&Array.isArray(r.operacoes)&&r.operacoes.length&&r.operacoes.every(op=>op?.op==='criar'))r.mensagem='';
- if(!r||typeof r.mensagem!=='string'||!Array.isArray(r.operacoes)||r.operacoes.length>30||
+ if(r&&r.mensagem===undefined&&Array.isArray(r.operacoes)&&r.operacoes.length&&(r.operacoes.every(op=>op?.op==='criar')||limiteTutor(r.operacoes)===160))r.mensagem='';
+ if(!r||typeof r.mensagem!=='string'||!Array.isArray(r.operacoes)||r.operacoes.length>160||r.operacoes.length>limiteTutor(r.operacoes)||
    (!r.operacoes.length&&!r.mensagem.trim()))throw invalido();
  function resolver(id){
-  if(typeof id==='string'&&/^\$[1-9]\d?$/.test(id))return id;
+  if(referenciaNueva(id))return id;
   if(!nomes.has(id))throw Error('No reconocí uno de los nodos. Indicá el nombre de la rama.');
   return nomes.get(id);
  }
@@ -75,7 +79,7 @@ export function lerProposta(texto,nomes){
 // El título y el número de página los devuelve el índice del dispositivo.
 // Una referencia a otra respuesta o al borrador no es una cita del PDF.
 export function referenciaPropuesta({citas,mensagem,operacoes},estudo){
- if(fuenteInventada(mensagem)||operacoes.some(o=>fuenteInventada(o.titulo)||fuenteInventada(o.nota)))return '';
+ if(fuenteInventada(mensagem)||operacoes.some(o=>fuenteInventada(o.titulo)||fuenteInventada(o.nota)||fuenteInventada(o.nombre)))return '';
  const referencias=validarCitas(citas,estudo);
  if(!referencias?.length)return '';
  return [...new Set(referencias.map(r=>r.titulo+' · p. '+r.pagina))].join(' · ');

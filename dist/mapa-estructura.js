@@ -1,10 +1,10 @@
-import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {familiaMapa,esCabeceraFamilia,ramasMencionadas} from './mapa-familias.js?v=orden-4';
 import {ambitoDeRuta,completarLibre,esCharla,planFamilia,rutaAprendida} from './mapa-estructura-adaptativa.js?v=orden-4';
-import {find,makeNode,rootOf} from './mapa-modelo.js?v=dictado-1';
+import {find,makeNode,rootOf} from './mapa-modelo.js?v=orbita-1';
 import {categoriaConcepto,categoriaTitulo,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 import {eje,indiceRamas} from './mapa-estructura-destino.js';
-import {relacionesDeProceso,aplicarRelaciones} from './mapa-procesos.js';
+import {relacionesDeProceso,aplicarRelaciones} from './mapa-procesos.js?v=orbita-1';
 import {planCiclo,aplicarCiclo} from './mapa-estructura-ciclo.js';
 
 const clave=s=>s.trim().replace(/\s+/gu,' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u0302\u0308]/gu,'').normalize('NFC');
@@ -93,7 +93,7 @@ function proyectar(p,seleccion,entradas,{paginas=[],idioma='es',pregunta='',base
  const centro=actual===raiz;
  if(!centro&&!ciclo&&!base&&!lista&&!tutor&&!nota)return null;
  const {grupo}=perfilTema(p);
- const etiqueta=c=>etiquetaCategoria(c,idioma,grupo);
+ const etiqueta=c=>c==='ciclo'&&p.libre&&!grupo&&(ciclo||herramientas.some(r=>r.nombre))?'Ciclo':etiquetaCategoria(c,idioma,grupo);
  const nodos=new Map(),hijos=new Map(),niveles=new Map(),categorias=new Map();
  const altas=[],items=[];
  let omitidas=0,elegida,recorrido;
@@ -372,9 +372,9 @@ export function accionesDeEstructura({altas,relaciones=[]}){
   if(note)a.nota=note;
   return a;
  });
- for(const {op,ids} of relaciones){
+ for(const {op,ids,...datos} of relaciones){
   const destinos=ids.map(id=>refs.get(id)||id);
-  acciones.push(op==='sequencia'?{op,ids:destinos}:op==='essencial'?{op,id:destinos[0],valor:true}:{op,de:destinos[0],para:destinos[1]});
+  acciones.push(op==='sequencia'?{op,ids:destinos,...datos}:op==='essencial'?{op,id:destinos[0],valor:true}:{op,de:destinos[0],para:destinos[1]});
  }
  return acciones;
 }

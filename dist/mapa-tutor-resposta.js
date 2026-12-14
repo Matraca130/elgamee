@@ -58,7 +58,7 @@ export function separarRetorno(texto,acao,final=false){
  const lineas=(marca<0?s:s.slice(0,marca)).split(/\r?\n/);
  // En streaming la siguiente línea podría ser un marcador aún incompleto.
  // Al cerrar, conservar la explicación en prosa que sigue a la confirmación.
- const agrupada=lineas.some(s=>/^\s*(?:[-*•–]|\d{1,2}[.)])\s+/u.test(s));
+ const agrupada=lineas.some(s=>/^\s*(?:[-*•–]|\d{1,3}[.)])\s+|→|⇒|⟶|->/u.test(s));
  let corpo=lineas[0].trim();
  if(final&&['resposta','explicar'].includes(acao)){
   for(const linea of lineas.slice(1)){
@@ -68,7 +68,10 @@ export function separarRetorno(texto,acao,final=false){
  }
  if(agrupada)corpo=corpo.replace(/ +> +/gu,' › ');
  const fala=acao==='inicio'?corpo.replace(/\?.*$/u,'?'):corpo;
- const resultado={fala:fala.slice(0,1200),titulos:[]};
+ // Una ruta puede ocupar varias líneas. Un corte a mitad de un nombre
+ // no debe transformarse en un paso válido en la vista previa.
+ const esProceso=final&&['resposta','explicar'].includes(acao)&&/(?:→|⇒|⟶|->|^\s*\d{1,3}[.)]\s)/mu.test(fala);
+ const resultado={fala:esProceso?fala:fala.slice(0,1200),titulos:[]};
  if(!fala||!['resposta','explicar'].includes(acao)||marca<0||s.length>3000)return resultado;
  const metadados=s.slice(marca).trim().match(/^NODOS\s*[:=]\s*(\[[\s\S]*\])$/i);
  if(!metadados)return resultado;

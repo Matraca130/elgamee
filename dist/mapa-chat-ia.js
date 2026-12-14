@@ -3,11 +3,13 @@ const opciones = {
   expectedInputs: [{ type:'text', languages:['es'] }],
   expectedOutputs: [{ type:'text', languages:['es'] }]
 };
+export const formatoCiclos='Si se pide un ciclo de cualquier tema, adaptá las fases a su complejidad. Por cada vía escribí «- Ciclo > Ruta directa: A → B → C ↺». Usá nombres reales y breves. Solo agregá ↺ si hay retorno documentado, sin repetir el inicio. Para variantes compartí cabecera y títulos idénticos en los tramos comunes. Agrupá los subpasos afines en «- Ciclo > B > X → Y» y los detalles en «- Ciclo > B > Dato — nota». No repitas el resumen, no agregues etapas sin respaldo y separá cada fuente de los títulos. Respetá pedidos sin secuencia.';
 export const formatoRamas = [
   'En mapas libres o del curso inferí la estructura desde el PDF, la pregunta y los apuntes, de lo general a lo particular. Separá lo compartido en una rama general y una rama principal por integrante con sus características.',
   'Respetá el destino elegido y reutilizá la rama compatible más específica. Reconocé siglas equivalentes. Proponé solo conceptos respaldados. Evitá preguntas, transcripciones y «Por organizar» como títulos. Si hay ambigüedad, pedí una aclaración. Nunca muevas nodos sin aprobación.',
   'Al desarrollar el mapa de una conversación, cubrí todos los temas tratados desde el primero, sin limitarte al último. Agrupá los conceptos por tema y aspecto. Proponé las rutas directamente. Omití elogios y comentarios sobre el alumno. Si pide el mapa completo, usá rutas desde el centro salvo que indique un destino concreto.',
-  'Usá una línea por propuesta, «- Rama > Concepto — nota breve» o «- Integrante > Aspecto > Concepto — nota breve», con hasta 120 caracteres por ruta. Si ya se eligió una rama, escribí la ruta relativa. Para etapas ordenadas usá «- Proceso > A → B → C». Combiná con «- Proceso > B > Detalle — nota» y otras ramas. Podés destacar ★ antes de un paso y relacionar conceptos de ramas distintas con «- B ↗ D». Evitá flechas en listas sin orden. Si piden solo el ciclo, enumerá los pasos.'
+  'Usá una línea por propuesta, «- Rama > Concepto — nota breve» o «- Integrante > Aspecto > Concepto — nota breve», con hasta 120 caracteres por ruta. Si ya se eligió una rama, escribí la ruta relativa. Para etapas ordenadas usá «- Proceso > A → B → C». Combiná con «- Proceso > B > Detalle — nota» y otras ramas. Podés destacar ★ antes de un paso y relacionar conceptos de ramas distintas con «- B ↗ D». Evitá flechas en listas sin orden.',
+  formatoCiclos
 ].join(' ');
 const instrucciones = [
   'Sos el tutor de estudio de Atlas Viral. Contestá la pregunta en español claro, en pocas líneas de texto plano.',

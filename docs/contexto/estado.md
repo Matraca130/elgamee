@@ -2,6 +2,8 @@
 
 Revisado em 14 de dezembro de 2026.
 
+- **[Ciclos em órbita](../decisoes/mapa-orbita.md)**. Peça um ciclo com duas vias, confira **Vista orbital**, aceite a proposta e use **Editar**. Confira os passos comuns e a reabertura em **Órbita**.
+
 - **[Perguntas de parciais por objetivo](../decisoes/mapa-mental.md#perguntas-do-tutor)**. Em **Consultar**, peça «Quiero estudiar todos los ciclos de los parásitos». Confira a fonte da primeira pergunta, adie a questão e verifique a mudança de espécie. O percurso mantém as pendências do objetivo ao pausar e retomar.
 
 - **[PDF por tema da conversa](../decisoes/mapa-mental.md#pdf-como-fonte-do-tutor)**. Em Ascaris, teste «Compará con Giardia», depois «Ahora solo Giardia» e «¿Y su ciclo?». Confira a página de cada trecho. Compare as formas infectantes de três agentes e repita a pergunta sem citar os nomes. Confira os três capítulos em **PDF automático**. Ao voltar ao mapa, verifique que a seleção permanente de PDFs e os nós foram preservados.
