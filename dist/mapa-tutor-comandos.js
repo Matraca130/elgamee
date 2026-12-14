@@ -1,7 +1,7 @@
-import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=orden-4';
+import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=procesos-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=orden-4';
+import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=procesos-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esPedidoOrganizar,organizarFamilia} from './mapa-tutor-organizar.js?v=orden-4';
@@ -19,6 +19,11 @@ export function comandoTutor(p,idFoco,pedido){
  const atual=p.nodes.find(n=>n.id===idFoco);
  if(!atual||typeof pedido!=='string'||/[\uE000\r\n]/u.test(pedido))return null;
  if(esPedidoOrganizar(pedido))return organizarFamilia(p);
+ if(/se(?:qu[eê]|cue)ncia/iu.test(pedido)&&/(?:→|⇒|⟶|->)/u.test(pedido)){
+  const plan=proponerRamas(p,idFoco,pedido);
+  if(plan?.estructura?.relaciones)return accionesDeEstructura(plan.estructura);
+  return plan?.error?plan:null;
+ }
  const alta=pedidoNodos(pedido);
  if(alta){
   // «Hacé los nodos» retoma la charla. «Sobre el ciclo» pide contenido,
@@ -138,6 +143,28 @@ function altasFamilia(p,acciones,pedido){
 // lote de creación, una referencia a un contenedor repetido puede apuntar
 // al original. Nunca se reemplazan sus notas ni se ejecuta texto del modelo.
 export function ubicarAltas(p,acciones,pedido=''){
+ // El editor puede volver a proponer un paso que ya estaba en la rama.
+ // Recuperar su ID solamente con padre y nombre inequívocos, sin perder
+ // una nota nueva ni redirigir operaciones que muevan o borren contenido.
+ if(acciones.some(a=>a.op==='sequencia')&&acciones.every(a=>['criar','sequencia','conectar','essencial'].includes(a.op))){
+  const refs=new Map(),usadas=new Set(),lote=[];
+  for(const a of acciones){
+   if(a.ref&&usadas.has(a.ref))return acciones;
+   if(a.ref)usadas.add(a.ref);
+   const b={...a},resolver=id=>refs.get(id)||id;
+   for(const k of ['pai','de','para','id'])if(k in b)b[k]=resolver(b[k]);
+   if(Array.isArray(b.ids))b.ids=b.ids.map(resolver);
+   if(a.op==='criar'&&typeof a.titulo==='string'&&/^\$[1-9]\d?$/.test(a.ref)&&
+      Object.keys(a).every(k=>['op','ref','pai','titulo','nota'].includes(k))){
+    const mismos=p.nodes.filter(n=>n.parent===b.pai&&chave(n.title)===chave(a.titulo));
+    if(mismos.length===1&&(a.nota===undefined||a.nota===mismos[0].note)){
+     refs.set(a.ref,mismos[0].id);continue;
+    }
+   }
+   lote.push(b);
+  }
+  return lote;
+ }
  const raiz=p.nodes[0];
  if(!acciones.every(a=>a.op==='criar'&&typeof a.titulo==='string')||
     !acciones.some(a=>a.pai===raiz.id)||/\b(?:centro|central|raiz|raíz|primer nivel|primeiro nivel|principales|principais)\b/iu.test(pedido))return acciones;

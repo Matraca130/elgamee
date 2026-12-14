@@ -1,7 +1,7 @@
-import {seleccionNodos} from './mapa-tutor-previa.js?v=orden-4';
+import {seleccionNodos} from './mapa-tutor-previa.js?v=procesos-1';
 import {cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=objetivos-2';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=procesos-1';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el
@@ -58,12 +58,14 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   if(!s)return;
   const seleccion=seleccionNodos(page,s.acoes);
   if(!seleccion)return;
-  const modelo=atual={seleccion,acoes:s.acoes,elementos:[],esquema,explicita:!!explicita&&!esquema};
+  const nodos=s.acoes.filter(a=>a.op==='criar'),mixta=nodos.length!==s.acoes.length;
+  const modelo=atual={seleccion,acoes:nodos,elementos:[],herramientas:[],mixta,esquema,explicita:!!explicita&&!esquema};
   function actualizar(){
    const cantidad=seleccion.cantidad();
-   incorporar.textContent=cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
+   incorporar.textContent=mixta?'Aplicar selección':cantidad?'Agregar '+cantidad+(cantidad===1?' nodo':' nodos'):'Agregar';
    incorporar.disabled=!cantidad;
-   for(const [i,{no,compacto,linha}] of modelo.elementos.entries()){
+   for(const {boton,i} of modelo.herramientas)boton.setAttribute('aria-pressed',String(seleccion.marcada(i)));
+   for(const {i,no,compacto,linha} of modelo.elementos){
     const marcado=seleccion.marcada(i);
     for(const b of [no,compacto])b.setAttribute('aria-pressed',String(marcado));
     linha.setAttribute('opacity',marcado?'1':'0.3');
@@ -72,7 +74,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    detalle.hidden=!notas.textContent;
   }
   bloco.querySelector('.tu-rotulo').textContent=esquema?'Vista previa · Estructura':
-   s.acoes.length===1?'Vista previa · 1 nodo':'Vista previa · Elegí los nodos';
+   mixta?'Vista previa · Elegí los cambios':s.acoes.length===1?'Vista previa · 1 nodo':'Vista previa · Elegí los nodos';
   incorporar.title=s.titulo;
   incorporar.onclick=()=>{
    if(atual!==modelo||bloco.hidden||incorporar.disabled)return;
@@ -82,7 +84,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
     motivo.hidden=false;motivo.textContent='El mapa cambió. Pedí una nueva propuesta.';
     return;
    }
-   aceitar(pedido,plano,seleccion.cantidad());
+   aceitar(pedido,plano,mixta?undefined:seleccion.cantidad());
   };
   omitir.onclick=()=>{if(atual===modelo)descartar(pedido)};
   motivo.textContent=s.motivo;motivo.hidden=!!explicita||!pedido.vacunas;
@@ -99,6 +101,24 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   }
   let anterior;
   for(const [i,a] of s.acoes.entries()){
+   if(a.op!=='criar'){
+    const ids=a.ids||(a.op==='conectar'?[a.de,a.para]:[a.id]);
+    const nombres=ids.map(id=>{
+     const camino=ruta(id).split(' › '),titulo=camino.at(-1);
+     const repetido=pagina.nodes.filter(n=>n.title===titulo).length+nodos.filter(n=>n.titulo===titulo).length>1;
+     return repetido?camino.slice(-2).join(' › '):titulo;
+    });
+    const accion={sequencia:'Secuencia',essencial:'★ Esencial',conectar:'Conectar'}[a.op];
+    const boton=document.createElement('button');
+    boton.type='button';boton.className='tu-borrador tu-relacion-previa';
+    boton.textContent=accion+' · '+nombres.join(' → ');
+    boton.title=accion+' · '+ids.map(ruta).join(' → ');
+    boton.setAttribute('aria-label',boton.title);
+    boton.onclick=()=>{if(atual===modelo&&!bloco.hidden){seleccion.alternar(i);actualizar()}};
+    boton.onkeydown=e=>e.stopPropagation();
+    arvore.append(boton);modelo.herramientas.push({boton,i});
+    continue;
+   }
    const titulo=a.titulo,origem=ruta(a.pai),nivel=niveis.get(a.pai)||0;
    const botao=()=>{
     const b=document.createElement('button');
@@ -126,7 +146,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
    compacto.style.marginLeft=(Math.min(nivel,4)*12+9)+'px';
    compacto.style.setProperty?.('--sangria',compacto.style.marginLeft);
    arvore.append(compacto);
-   modelo.elementos.push({no,compacto,linha});
+   modelo.elementos.push({i,no,compacto,linha});
    if(a.ref){titulos.set(a.ref,origem+' › '+titulo);niveis.set(a.ref,nivel+1)}
   }
   actualizar();
@@ -137,7 +157,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
  // La lista compacta sólo ocupa espacio cuando los nodos no caben.
  // Medir el globo sin ella evita que su propio tamaño cambie el resultado.
  function alturaLista(){
-  if(!atual||bloco.hidden||arvore.hidden)return 0;
+  if(!atual||bloco.hidden||arvore.hidden||atual.mixta)return 0;
   return (arvore.offsetHeight||0)+parseFloat(arvore.ownerDocument?.defaultView?.getComputedStyle(arvore).marginBottom||'0');
  }
  function reservar(espaco){
@@ -159,7 +179,7 @@ export function previaProativa({caixa,page,paginas=()=>[],aceitar,descartar}){
   }
   if(atual.plan){camada.hidden=true;return true}
   const resultado=projetarNos({...espaco,pagina:page(),acoes:atual.acoes,lados:atual.seleccion.lados});
-  arvore.hidden=!!resultado;
+  arvore.hidden=!!resultado&&!atual.mixta;
   if(!resultado){camada.hidden=true;return true}
   for(const [i,{left,top,width,height,origem,destino,horizontal}] of resultado.nos.entries()){
    const {no,linha}=atual.elementos[i];

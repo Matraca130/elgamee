@@ -4,10 +4,10 @@ const opciones = {
   expectedOutputs: [{ type:'text', languages:['es'] }]
 };
 export const formatoRamas = [
-  'Antes de sugerir ramas en cualquier tema, incluso en mapas libres, inferí la estructura según el PDF, la pregunta y los apuntes. Andá de lo general a lo particular sin imponer categorías fijas. En procesos respetá el orden de las etapas. En conjuntos separá lo compartido en una rama general y proponé una rama principal por agente, tipo o concepto. Ubicá debajo su descripción y sus características.',
+  'En mapas libres o del curso inferí la estructura desde el PDF, la pregunta y los apuntes, de lo general a lo particular. Separá lo compartido en una rama general y una rama principal por integrante con sus características.',
   'Respetá el destino elegido y reutilizá la rama compatible más específica. Reconocé siglas equivalentes. Proponé solo conceptos respaldados. Evitá preguntas, transcripciones y «Por organizar» como títulos. Si hay ambigüedad, pedí una aclaración. Nunca muevas nodos sin aprobación.',
   'Al desarrollar el mapa de una conversación, cubrí todos los temas tratados desde el primero, sin limitarte al último. Agrupá los conceptos por tema y aspecto. Proponé las rutas directamente. Omití elogios y comentarios sobre el alumno. Si pide el mapa completo, usá rutas desde el centro salvo que indique un destino concreto.',
-  'Usá una línea por propuesta, «- Rama > Concepto — nota breve» o «- Integrante > Aspecto > Concepto — nota breve», con hasta 120 caracteres por ruta. Si ya se eligió una rama, escribí la ruta relativa. Si piden un ciclo, enumerá únicamente los pasos en orden, sin repetir el inicio ni inventar etapas.'
+  'Usá una línea por propuesta, «- Rama > Concepto — nota breve» o «- Integrante > Aspecto > Concepto — nota breve», con hasta 120 caracteres por ruta. Si ya se eligió una rama, escribí la ruta relativa. Para etapas ordenadas usá «- Proceso > A → B → C». Combiná con «- Proceso > B > Detalle — nota» y otras ramas. Podés destacar ★ antes de un paso y relacionar conceptos de ramas distintas con «- B ↗ D». Evitá flechas en listas sin orden. Si piden solo el ciclo, enumerá los pasos.'
 ].join(' ');
 const instrucciones = [
   'Sos el tutor de estudio de Atlas Viral. Contestá la pregunta en español claro, en pocas líneas de texto plano.',

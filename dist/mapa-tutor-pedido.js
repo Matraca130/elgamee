@@ -1,6 +1,6 @@
 import {validarCitas,fuenteInventada} from './mapa-tutor-evidencia.js?v=pdf-temas-2';
-import {pedidoNodos} from './mapa-chat-ramas.js?v=orden-4';
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-temas-2';
+import {pedidoNodos} from './mapa-chat-ramas.js?v=procesos-1';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=procesos-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 
@@ -9,7 +9,7 @@ import {esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 export function querEditarMapa(frase){
  if(esPedidoOrganizar(frase)||pedidoNodos(frase))return true;
  const s=normalizar(String(frase).replace(/\bnó(s?)(?!\p{L})/giu,'nodo$1')).replace(/^(?:por favor )?(?:(?:quero|quiero) que (?:voce )?|(?:pode|poderia|podes|puedes) (?:me )?)?/,'');
- return /^(?:renome\w*|renombra\w*|mova|mover|move|mueve|mude|troque|reorganiz\w*|organiz\w*|agrup\w*|junte|cri[ae]r?|cre[ae]r?|exclu\w*|apag\w*|borr\w*|elimin\w*|remov\w*|adicion\w*|agreg\w*|marqu\w*|marc\w*|destac\w*|(?:des)?conect\w*|edit\w*)\b.*\b(?:mapa|nos|nodos?|(?:sub)?ram[ao]s?|topicos?|anotacao|nota|essencial|esencial|memoria|sequencia|secuencia|conexoes|conexiones)\b/.test(s);
+ return /^(?:arm[ae]r?|mont[ae]r?|hace|haz|usa|use|desarroll\w*|desenvolv\w*|orden\w*|renome\w*|renombra\w*|mova|mover|move|mueve|mude|troque|reorganiz\w*|organiz\w*|agrup\w*|junte|cri[ae]r?|cre[ae]r?|exclu\w*|apag\w*|borr\w*|elimin\w*|remov\w*|adicion\w*|agreg\w*|marqu\w*|marc\w*|destac\w*|(?:des)?conect\w*|edit\w*)\b.*\b(?:mapa|nos|nodos?|(?:sub)?ram[ao]s?|topicos?|anotacao|nota|essencial|esencial|memoria|sequencias?|secuencias?|conexoes|conexiones)\b/.test(s);
 }
 
 // Apenas na edição pedida pelo aluno. As chaves curtas de cada consulta

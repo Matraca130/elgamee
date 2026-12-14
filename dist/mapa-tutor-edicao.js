@@ -1,8 +1,9 @@
 // A resposta do tutor só descreve intenções. Destinos, efeitos e a versão a
 // confirmar vêm deste dispositivo. O balão recebe apenas texto para a prévia.
-import {find,makeNode,descendants,removeBranch,conectarFlecha,impedimentoFlecha,readBook} from './mapa-modelo.js?v=dictado-1';
+import {find,makeNode,descendants,removeBranch,conectarFlecha,readBook} from './mapa-modelo.js?v=dictado-1';
 import {agruparVarias,origenGrupo,raicesGrupo,clave} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais} from './mapa-grupo-visual.js';
+import {revisarSecuencia} from './mapa-procesos.js';
 import {guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
 import {alternarEsencial,leerTamano,tamanoVisible} from './mapa-tamano.js?v=essencial-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
@@ -171,10 +172,12 @@ function simular(p,operacoes){
    case 'sequencia':{
     const nos=Array.from(o.ids,alvo),ids=nos.map(x=>x.id);
     if(o.op==='sequencia'){
-     for(let i=1;i<ids.length;i++)if(impedimentoFlecha(p,ids[i-1],ids[i]))
-      throw new AvisoTutor('Esta secuencia duplicaría una conexión entre los nodos.');
-     guardarSecuencia(p,null,ids);
-     incluir(nos[0],'Crear secuencia '+nos.map(caminho).join(' → '));
+     const {repetida,error,previa}=revisarSecuencia(p,ids);
+     if(error)throw new AvisoTutor(error);
+     if(repetida)break;
+     guardarSecuencia(p,previa?.id,ids);
+     for(const no of nos)for(let a=porId.get(no.parent);a;a=porId.get(a.parent))a.collapsed=false;
+     incluir(nos[0],(previa?'Ampliar':'Crear')+' secuencia '+nos.map(caminho).join(' → '));
     }else{
      const comum=origenGrupo(p,ids);
      if(!comum||raicesGrupo(p,ids).length!==ids.length)
@@ -263,7 +266,7 @@ export function proporEdicaoTutor(p,operacoes){
   if(!Array.isArray(operacoes)||!operacoes.length||operacoes.length>30)throw new AvisoTutor('Pedí entre 1 y 30 cambios por vez.');
   const copia=structuredClone(p);
   const {items,destrutivo,foco}=simular(copia,operacoes);
-  const nuevos=operacoes.every(o=>o.op==='criar')?copia.nodes.slice(p.nodes.length):null;
+  const nuevos=operacoes.every(o=>['criar','sequencia','conectar','essencial'].includes(o.op))?copia.nodes.slice(p.nodes.length):null;
   if(nuevos)mostrarAltas(copia,nuevos);
   // A árvore inteira precisa continuar legível pelo mesmo importador do Atlas.
   readBook({v:1,pages:[copia]});

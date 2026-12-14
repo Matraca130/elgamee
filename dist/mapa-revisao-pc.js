@@ -1,5 +1,5 @@
 import {instruccionesRepaso} from './mapa-tutor-correccion.js?v=objetivos-2';
-import {instrucoesTutor,instruccionesMeta} from './mapa-tutor-estudo.js?v=objetivos-2';
+import {instrucoesTutor,instruccionesMeta} from './mapa-tutor-estudo.js?v=procesos-1';
 import {prepararRevisaoPlano,prepararConsultaPlano} from './mapa-plan.js?v=gpt-1';
 import {revisarItens,limitePlano} from './mapa-revisao-ia.js?v=gpt-1';
 import {comPrazo} from './mapa-revisao-estado.js';

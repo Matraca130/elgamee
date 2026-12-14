@@ -1,10 +1,11 @@
+import {admiteSeleccion} from './mapa-tutor-previa.js?v=procesos-1';
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=orden-4';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=procesos-1';
 import {accionOrganizar,esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
-import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orden-4';
-import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=pdf-temas-2';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=procesos-1';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=procesos-1';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
@@ -18,7 +19,7 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
   <p class="te-foco" dir="auto"></p>
   <form>
    <label for="tu-pedido">¿Qué querés cambiar?</label>
-   <textarea id="tu-pedido" dir="auto" rows="3" maxlength="1400" required autofocus placeholder="Por ejemplo, organizá esta rama en tres grupos y destacá los conceptos principales."></textarea>
+   <textarea id="tu-pedido" dir="auto" rows="3" maxlength="1400" required autofocus placeholder="Organizá el proceso en secuencia, agregá detalles a cada paso y destacá lo esencial."></textarea>
    <div class="te-amostras" aria-label="Sugerencias de edición">
     <button type="button" data-ui="organizar" hidden></button>
     <button type="button" data-ui="criar">Crear ramas</button>
@@ -166,9 +167,9 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
    if(assinaturaEdicaoTutor(page())!==assinaturaEdicaoTutor(p))throw Error('El mapa cambió. Pedí una nueva vista previa.');
    const plano=proporEdicaoTutor(p,operacoes);
    if(plano.error)throw Error(plano.error);
-   // Las propuestas exclusivamente aditivas pueden revisarse directamente
+   // Los nodos y sus relaciones pueden revisarse directamente
    // sobre el mapa. Todo lo demás conserva la lista y la confirmación.
-   if(visualizar&&operacoes.every(o=>o.op==='criar')&&visualizar(operacoes,msg)){
+   if(visualizar&&admiteSeleccion(operacoes)&&visualizar(operacoes,msg)){
     cancelarEdicaoTutor(plano);
     desligar();return;
    }

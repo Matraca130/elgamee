@@ -144,6 +144,9 @@ dialog.map-chat {
 .map-chat:has(.mc-plan:not([hidden])) .mc-result .mc-reply{max-height:26dvh;overflow:auto}
 .map-chat .mc-plan ul:has(.mc-nodo){padding:0 8px 0 3px;max-height:32dvh;overflow:auto;overscroll-behavior:contain}
 .map-chat .mc-nodo{list-style:none;margin-inline-start:calc(var(--nivel)*min(1rem,3vw));border-inline-start:2px solid #796ba6;padding-inline-start:.65rem;color:#e1dcff}
+.map-chat .mc-plan li.mc-relacion{list-style:none;background:#183c40;color:#c1f8e9;
+ border-left:3px solid #69dbc4;border-radius:5px;padding:6px 10px;font-size:.9375rem;line-height:1.45}
+.map-chat .mc-relacion+.mc-nodo{margin-top:12px}
 .map-chat .mc-grupo{font-weight:650;color:#d1c2ff}
 .map-chat .mc-existente{border-color:#65cbb6;color:#9ce7d7}
 .map-chat .mc-nodo+li:not(.mc-nodo){list-style:none;font-size:.9rem;color:#c6bfdd}

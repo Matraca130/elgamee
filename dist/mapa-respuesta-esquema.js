@@ -32,18 +32,22 @@ const limpiar=s=>s.trim().replace(/\*\*|__|\x60/gu,'').replace(/\s+/gu,' ').repl
 const aviso=/^(?:fuentes?|referencias?|citas?|pdf|apuntes?|p[aá]g(?:ina)?\.?|respuesta$|resposta$|resumen|ejemplo$|explicaci[oó]n|pista|clave|nota|importante|record[aá]|truco|nodos|repaso|evaluaci[oó]n|resposta da ia|respuesta de la ia|por organizar|no (?:tengo|s[eé]|puedo|encontr[eé]|hay|recuerdo)|falta (?:el|la)|(?:borr|elimin|cre|agreg|mov|ignor)[aáée]\b)(?:\s|[.:=]|$)/iu;
 const titulo=s=>!esDevolucion(s)&&s.length<=80&&/[\p{L}\d]/u.test(s)&&!/[{}<>¿?[\]\p{C}]|^[$#]\d/u.test(s)&&!aviso.test(s);
 const separador=/\s*›\s*|\s+>\s+/u;
-export function apartadosRespuesta(texto){
+export function apartadosRespuesta(texto,marcas){
  if(typeof texto!=='string'||texto.length>16000||!texto.trim())return [];
  const lineas=texto.split(/\r?\n/u).filter(s=>s.trim());
  const entradas=[],pila=[],secciones=[];
- let encabezado=[];
+ let encabezado=[],paso;
  function incluir(partes,nota=''){
   if(partes.length>6||!partes.every(titulo)||new Set(partes.map(s=>s.toLowerCase())).size!==partes.length)return;
   if(/[<>{}\p{C}]/u.test(nota))return;
   const ruta=partes.join(' › ');
-  if(ruta.length<=260)entradas.push({titulo:ruta,nota});
+  if(ruta.length<=260){
+   entradas.push({titulo:ruta,nota});
+   if(paso)paso.ruta=paso.ruta===undefined?ruta:null;
+  }
  }
  for(const [i,raw] of lineas.entries()){
+  paso=marcas?.get(i);
   const sangria=raw.search(/\S/u),item=marca.test(raw.trim()),linea=limpiar(raw.trim().replace(marca,''));
   const otra=lineas[i+1],sigue=otra&&marca.test(otra.trim());
   if(!item){
@@ -68,6 +72,7 @@ export function apartadosRespuesta(texto){
   const partes=nombre.replace(/:$/u,'').split(separador).map(limpiar);
   const principal=[...encabezado,...pila.flatMap(p=>p.partes)];
   if(item&&sigue&&otra.search(/\S/u)>sangria){
+   if(paso)incluir([...principal,...partes],info.join(' — '));
    pila.push({sangria,partes});
    continue;
   }
