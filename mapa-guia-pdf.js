@@ -3,6 +3,7 @@ import {temasPDF} from './mapa-temas-pdf.js?v=pdf-temas-2';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {ampliarPasaje,ordenarPasajes,pideForma} from './mapa-tutor-documentos.js?v=pdf-temas-2';
 import {aliasRama,esCabeceraFamilia,familiaMapa,ramasMencionadas} from './mapa-familias.js?v=orden-4';
+export {consultaGuiaPDF} from './mapa-guia-acervo.js?v=guia-acervo-1';
 
 const normal=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\d]+/gu,' ').trim();
 const equivalentes=new Map([

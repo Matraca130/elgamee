@@ -1,9 +1,13 @@
+import {resolverBanco,referenciasBanco} from './mapa-preguntas-ia.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
 import {icon} from './mapa-icones.js';
 import {mezclar} from './mapa-parcial-banco.js';
 import {entradas} from './mapa-curso-indice.js';
 import {personajes} from './mapa-estudio.js';
 import {cargarPreguntas,filtrarPreguntas,fuentes,nombreTema,secciones,temaSolicitado} from './mapa-preguntas-indice.js';
+
+let servicios={};
+export function conectarBanco(opciones){servicios=opciones}
 
 export function botonPreguntas(id){
  const t=temaSolicitado(id);
@@ -67,6 +71,8 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
  const {marca,guardar,leer}=registroPreguntas(almacen,error);
  const tema=temaSolicitado(id);
  let banco,visibles=[],actual,limite=bloque,filtradas=[],seleccion=null;
+ let pedido;
+ function cancelar(){pedido?.abort();pedido=null}
  const pausa=new Set();
  const movil=matchMedia('(max-width:720px)');
  const verLista=si=>{
@@ -76,7 +82,7 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
  };
  $('.pq-cerrar').onclick=()=>d.close();
  $('.pq-listar').onclick=()=>verLista(!d.classList.contains('pq-elegir'));
- d.addEventListener('close',()=>d.remove(),{once:true});
+ d.addEventListener('close',()=>{cancelar();d.remove()},{once:true});
  d.addEventListener('cancel',e=>{
   if(movil.matches&&actual&&d.classList.contains('pq-elegir')){e.preventDefault();verLista(false)}
  });
@@ -125,6 +131,7 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
   temas.value=origen.value=estado.value=buscar.value='';filtrar();
  }
  function vacio(){
+  cancelar();
   actual=null;verLista(false);resumen();lista.replaceChildren();zona.replaceChildren();
   d.classList.add('pq-vacio');
   poner(zona,'h3','No hay preguntas con esos filtros.');
@@ -168,6 +175,7 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
   }
  }
  function avanzar(){
+  cancelar();
   const i=visibles.indexOf(actual);
   const cola=visibles.slice(i+1).concat(visibles.slice(0,i)).filter(q=>!pausa.has(q.id));
   if(estado.value)visibles=filtrarPreguntas(filtradas,{estado:estado.value},marca);
@@ -186,6 +194,7 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
   }
  }
  function abrir(q,foco=false,reiniciar=false){
+  cancelar();
   d.classList.remove('pq-vacio');
   actual=q;seleccion=null;verLista(false);resumen();indice(reiniciar);
   const i=visibles.indexOf(q),datos=leer(q.id);
@@ -225,6 +234,71 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
    if(b){b.dataset.estado=valor;b.querySelector('.pq-marca').textContent=etiquetas[valor]}
    pausa.add(q.id);avanzar();
   }
+  function citar(padre,ref){
+   const fuente=poner(padre,'details','','pq-cita');
+   poner(fuente,'summary',ref.titulo+' · pág. '+ref.pagina);
+   poner(fuente,'p',ref.cita||ref.snippet);
+   if(ref.id&&servicios.abrirPagina)accion(fuente,'Ver página',()=>servicios.abrirPagina(ref.id,ref.pagina,'es',ref.cita||ref.snippet));
+  }
+  function mostrarIA(panel,resultado){
+   panel.replaceChildren();
+   const {texto,refs,nombre,aviso,desconectada,permiteGeneral,general,fonte}=resultado;
+   const respaldo=referenciasBanco.get(q.id);
+   if(texto){
+    poner(panel,'strong',nombre+(general?' · Respuesta general sin verificar con tus PDF':' · Respuesta con tus apuntes'));
+    poner(panel,'p',texto);
+    for(const ref of refs||[])citar(panel,ref);
+    return;
+   }
+   if(respaldo){
+    poner(panel,'strong','Respuesta de referencia');
+    poner(panel,'p',respaldo.texto);
+    const fuente=poner(panel,'details','','pq-cita');
+    poner(fuente,'summary',respaldo.fuente);
+    poner(fuente,'p',respaldo.url);
+   }
+   if(fonte){
+    poner(panel,'small','Pasaje relacionado de tus apuntes','pq-aviso');
+    citar(panel,fonte);
+   }
+   poner(panel,'p',aviso,'pq-aviso');
+   const opciones=poner(panel,'div','','pq-enlaces');
+   if(desconectada&&servicios.conectar){
+    accion(opciones,'Conectar ChatGPT',async()=>{
+     try{await servicios.conectar({tema:temas.value,id:q.id},()=>d.open&&actual===q&&panel.isConnected)}
+     catch{poner(panel,'p','No pude conectar esta pestaña. Volvé a abrir Atlas en tu PC.')}
+    });
+   }
+   if(permiteGeneral)accion(opciones,'Consultar sin PDF',()=>consultar(panel,true));
+   accion(opciones,'Reintentar',()=>consultar(panel));
+  }
+  async function consultar(panel,general=false){
+   cancelar();
+   const trabajo=pedido=new AbortController();
+   const {signal}=trabajo;
+   panel.replaceChildren();
+   const activo=()=>!signal.aborted&&d.open&&actual===q&&panel.isConnected;
+   const demora=setTimeout(()=>{
+    if(!activo())return;
+    cancelar();
+    mostrarIA(panel,{aviso:'La consulta tardó demasiado. Podés volver a intentarlo.'});
+   },90000);
+   signal.addEventListener('abort',()=>clearTimeout(demora),{once:true});
+   poner(panel,'strong',general?'Consultando sin PDF…':'Consultando la IA con tus apuntes…');
+   accion(panel,'Cancelar',()=>{
+    cancelar();panel.replaceChildren();
+    accion(panel,'Responder con IA',()=>consultar(panel));
+   },'pq-cancelar');
+   try{
+    const resultado=await resolverBanco(q,servicios,{signal,general});
+    if(activo())mostrarIA(panel,resultado);
+   }catch(e){
+    if(activo())mostrarIA(panel,{aviso:'No pude consultar la IA. Revisá la conexión y volvé a intentarlo.',desconectada:!!e.conectar||[401,403].includes(e.status)});
+   }finally{
+    clearTimeout(demora);
+    if(pedido===trabajo)pedido=null;
+   }
+  }
   function revelar(){
    botones.replaceChildren();solucion.hidden=false;
    if(opciones){
@@ -235,9 +309,13 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
     }
    }
    const r=seleccion==null?'Respuesta de referencia':seleccion===q.correcta?'Opción correcta':'Revisá tu elección';
-   const tit=poner(solucion,'strong',q.respuesta?r:'Autoevaluación con tus apuntes');
+   solucion.tabIndex=-1;
+   const tit=q.respuesta?poner(solucion,'strong',r):solucion;
    if(q.respuesta)poner(solucion,'p',q.respuesta);
-   else poner(solucion,'p','Esta consigna no tiene una clave cargada. Compará cada inciso con tus apuntes antes de marcarla como hecha.');
+   const panel=poner(solucion,'div','','pq-ia');
+   panel.setAttribute('role','status');
+   if(q.respuesta)accion(panel,'Explicar con IA',()=>consultar(panel));
+   else consultar(panel);
    accion(botones,'Repasar',()=>calificar('repasar'),'pq-repasar');
    accion(botones,'La sé',()=>calificar('hecha'),'pq-principal');
    tit.tabIndex=-1;tit.focus({preventScroll:true});
@@ -245,7 +323,8 @@ export function abrirPreguntas(id='',texto='',enfocar=''){
     zona.scrollTop+=solucion.getBoundingClientRect().top-zona.getBoundingClientRect().top-16;
   }
   accion(botones,'Saltar',()=>{pausa.add(q.id);avanzar()});
-  accion(botones,q.respuesta?'Ver respuesta':'Revisar',revelar,'pq-principal');
+  accion(botones,q.respuesta?'Ver respuesta':'Responder con IA',revelar,'pq-principal');
+  if(!q.respuesta)poner(zona,'small','La IA recibe la consigna y hasta tres fragmentos de tus PDF. Tu respuesta queda en este navegador.','pq-privacidad');
   const fuentesQ=poner(zona,'details','','pq-fuentes');
   poner(fuentesQ,'summary','Fuentes y temas relacionados');
   const usadas=new Set();

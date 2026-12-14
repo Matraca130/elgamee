@@ -1,0 +1,136 @@
+// El índice vive en el navegador. El inventario describe el alcance de la
+// búsqueda, mientras que sólo los pasajes de este turno sirven de evidencia.
+import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
+import {temasPDF} from './mapa-temas-pdf.js?v=pdf-temas-2';
+import {identificar} from './mapa-fontes-curso.js?v=pdf-temas-2';
+import {normalizar} from './mapa-preguntas-indice.js';
+import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
+import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=pdf-temas-2';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=pdf-temas-2';
+
+const titulo=s=>s.replace(/(?:https?:\/\/|www\.)\S+/gi,'').replace(/\s+/g,' ').trim().slice(0,160)||'PDF';
+const nombre=d=>titulo(d.title).replace(/^(?:apuntes?|m[oó]dulo|gu[ií]a|study)\s*\d*\s*[·:|–—-]\s*/i,'').replace(/\.pdf$/i,'');
+const incluye=(s,k)=>k.length>=3&&(' '+s+' ').includes(' '+k+' ');
+const relacion=/\b(?:compar\w*|relac\w*|versus|vs|diferenc\w*|contrasta\w*|en comun|em comum)\b|^[ye] co[nm] /;
+const regresa=/\b(?:volv\w*|volt\w*|regres\w*|retom\w*) (?:al? |ao )?(?:mapa|inicio|tema original)\b/;
+export function pideInventario(s){
+ if(!/\b(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?)\b/.test(s))return false;
+ if(/\b(?:acceso|acesso|acceder|acessar)\b/.test(s))return true;
+ if(/\b(?:busca\w*|procura\w*|preguntame|respond\w*|contesta\w*|repas\w*|resum\w*|compara\w*|explica\w*|dice\w*|habla\w*|menciona\w*|aparece\w*|encuentro|trata\w*)\b/.test(s))return false;
+ if(/\b(?:que|cuantos|cuantas|quantos|quantas|cuales|quais|lista de|listado de) (?:otros? |otras? |outros? |son los |son las )?(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?)\b/.test(s))return true;
+ return /\b(?:tenes|tienes|podes ver|puedes ver|podes leer|puedes leer|podes consultar|puedes consultar|mostrame|lista|listar|quais|estan|estao) (?:\w+ ){0,5}(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?)\b/.test(s)
+  ||/\b(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?) (?:estan |estao |tenes |tienes )?(?:disponibles?|disponiveis|vinculados?|conectados?|indexados?)$/.test(s);
+}
+
+function describir({docs,manual}){
+ let paginas=0,lista='',incluidos=0;
+ for(const d of docs){
+  const n=d.pages.filter(p=>p?.trim()).length;
+  paginas+=n;
+  const linea='\n• '+titulo(d.title).slice(0,88)+' ('+n+(n===d.pages.length?'':'/'+d.pages.length)+' pág. con texto)';
+  if(lista.length+linea.length<=1300){lista+=linea;incluidos++}
+ }
+ if(incluidos<docs.length)lista+='\n… y '+(docs.length-incluidos)+' más.';
+ const inventario=(manual?'Selección manual':'Índice local')+' · '+docs.length+' PDF · '+paginas+' páginas con texto.'+lista;
+ return {inventario,totalPDF:docs.length,paginas,conectado:docs.length>0};
+}
+
+function resultado(info,temas,pasajes=[],faltan=[],soloInventario=false){
+ const texto=pasajes.map(h=>(h.tema&&h.tema!==h.titulo?h.tema+' · ':'')+h.titulo+' · pág. '+h.pagina+'\n'+h.snippet).join('\n\n');
+ return {...info,temas,pasajes,texto,faltan,soloInventario,vinculado:!!pasajes.length,consultados:new Set(pasajes.map(h=>h.id)).size};
+}
+
+// Ni el título indicado por un modelo ni una reconsulta pueden levantar
+// la selección manual. Se reutiliza el índice local por página y sus alias.
+function buscarPasajes(lista,consulta,tema=''){
+ const porId=new Map(lista.map(d=>[d.id,d]));
+ const hits=buscar(lista,consulta,24);
+ const orden=ordenarPasajes(hits,consulta,'',{docs:lista,tema});
+ // No llenar la ventana con tres versiones del mismo apunte.
+ const vistos=new Set(),primeros=[],resto=[];
+ for(const h of orden){
+  (vistos.has(h.id)?resto:primeros).push(h);
+  vistos.add(h.id);
+ }
+ return [...primeros,...resto].slice(0,3).map(h=>{
+  const d=porId.get(h.id);
+  return {id:d.id,titulo:titulo(d.title),tema:tema||nombre(d),pagina:h.page,
+   snippet:ampliarPasaje(d,h).slice(0,1460),trechoOCR:!!d.ocr};
+ });
+}
+
+// Una duda sobre «su diagnóstico» mantiene el capítulo anterior. Una
+// expresión distintiva ausente de él (p. ej. «VCA y EBNA») puede abrir otro.
+const generales=new Set(`ahora agora pasemos vamos hablemos falar quiero quero decime contame podes puedes tenes
+ dame todos todas segun dice dicen sobre eso esto como que cual donde cuando para sus sua del las los con una hay son
+ tiene solo mas mismo otro otra ambos ambas cada uno apunte apuntes pdf pdfs documento documentos tema temas
+ ciclo ciclos clinica diagnostico genoma latencia serologia morfologia morfo transmision transmissao prevencion
+ tratamiento forma formas infectante infectantes etapas fases`.split(/\s+/));
+function palabras(actual){
+ const claves=normalizar(actual).split(' ').filter(k=>k.length>=3&&!generales.has(k)&&!/^\d+$/.test(k)&&
+  !/^(?:explica|mostra|habla|busca|procura|diferencia|compara|relac|estudi|repas|pregunta|parcial)/.test(k));
+ // Una sigla pesa más que palabras comunes como «marcador» o «función».
+ const siglas=(actual.match(/\b(?:[A-Z]{3,}|[a-zA-Z]{1,5}\d{1,3})\b/g)||[]).map(normalizar).filter(k=>claves.includes(k));
+ return (siglas.length?siglas:claves).join(' ');
+}
+
+export function consultaGuiaPDF({docs,acervo,base='',actual='',anterior='',ramo='',reconsulta=false}){
+ const lista=acervo.docs,info=describir(acervo),s=normalizar(actual);
+ const previo=anterior.split(' y ').filter(t=>t&&(identificar(t)||lista.some(d=>nombre(d)===t))).slice(0,3);
+ const explicitos=temasPDF({actual});
+ if(!reconsulta&&pideInventario(s))return resultado(info,previo,[],[],true);
+ const consulta=actual.replace(/\bmorfo\b/giu,'morfología');
+ const claves=palabras(actual);
+ const temas=temasPDF({base,actual,anterior,ramo});
+ if(reconsulta||temas.length<2&&/\b(?:en|em) todos (?:los |os |mis )?(?:pdfs?|documentos?|apuntes?)\b/.test(s)){
+  const pasajes=buscarPasajes(lista,consulta);
+  return resultado(info,explicitos.length?explicitos:pasajes.length?[pasajes[0].tema]:[],pasajes);
+ }
+ // Los títulos de apuntes añadidos por el estudiante también son temas,
+ // incluso cuando no pertenecen al catálogo de la materia.
+ const titulos=[...new Set(lista.map(nombre).filter(t=>incluye(s,normalizar(t)))
+  .filter(t=>!identificar(t)||!explicitos.length).map(t=>identificar(t)?.titulo||t))];
+ const vacunas=focoVacunal({title:actual});
+ let foco=temas;
+ if(vacunas)foco=['Inmunoprofilaxis'];
+ else if(titulos.length||previo.some(t=>!identificar(t))&&!regresa.test(s)){
+  const nuevos=[...explicitos,...titulos];
+  foco=nuevos.length?(nuevos.length===1&&relacion.test(s)?[...new Set([...previo,...nuevos])]:nuevos):previo;
+ }else if(!foco.length&&previo.length&&!regresa.test(s))foco=previo;
+ foco=foco.slice(0,3);
+ const tematicas=t=>lista.filter(d=>nombre(d)===t);
+ const autorizados=new Set(lista.map(d=>d.id));
+ const vinculadas=(t,porTema)=>docs(t,porTema).filter(d=>autorizados.has(d.id));
+ const fuentes=t=>identificar(t)?vinculadas(t,true):tematicas(t);
+ if(!explicitos.length&&!titulos.length&&!regresa.test(s)&&!vacunas&&claves){
+  const actuales=foco.length?foco.flatMap(fuentes):vinculadas(base);
+  if(!buscar(actuales,claves,1).length){
+   const pasajes=buscarPasajes(lista,claves);
+   if(pasajes.length)return resultado(info,[pasajes[0].tema],pasajes);
+  }
+ }
+ if(foco.length&&foco.every(t=>identificar(t))){
+  const r=consultarPDF({docs:vinculadas,base,actual:consulta,anterior,ramo,temas:foco});
+  const pasajes=r.fonte?[r.fonte,...(r.fonte.complementos||[])].map(({complementos,...h})=>({...h,titulo:titulo(h.titulo)})):[];
+  return resultado(info,foco,pasajes,r.faltan);
+ }
+ if(!foco.length){
+  const fuentes=vinculadas(base);
+  const pasajes=buscarPasajes(fuentes,[base,ramo,consulta].join(' '),base);
+  return {...resultado(info,pasajes.length?[base]:[],pasajes),vinculado:!!fuentes.length};
+ }
+ const pasajes=[],faltan=[];
+ for(const t of foco){
+  const listaTema=fuentes(t);
+  const opciones=buscarPasajes(listaTema,consulta+' '+t,t);
+  if(!opciones.length&&listaTema.length&&tematicas(t).length){
+   // En un apunte monográfico el título puede figurar sólo en la portada.
+   const d=listaTema[0],i=d.pages.findIndex(p=>p?.trim());
+   if(i>=0)opciones.push({id:d.id,titulo:titulo(d.title),tema:t,pagina:i+1,snippet:d.pages[i].trim().slice(0,1460),trechoOCR:!!d.ocr});
+  }
+  const h=opciones.find(h=>!pasajes.some(p=>p.id===h.id&&p.pagina===h.pagina||p.snippet===h.snippet));
+  if(!h)faltan.push(t);
+  else pasajes.push(...(foco.length===1?opciones:[h]));
+ }
+ return resultado(info,foco,faltan.length?[]:pasajes,faltan);
+}
