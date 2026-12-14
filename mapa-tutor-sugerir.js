@@ -1,7 +1,7 @@
 import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esCharla,tituloCalendario,tituloVacunas} from './mapa-estructura-adaptativa.js?v=orden-4';
-import {citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
+import {citasDelTurno} from './mapa-tutor-evidencia.js?v=pdf-temas-2';
 // La sugerencia es local. Solo se crean intenciones para la vista previa:
 // ningún texto de la respuesta del chat puede convertirse en una operación.
 import {focoReciente,propuestaRutas} from './mapa-tutor-rutas.js?v=orden-4';
@@ -13,10 +13,10 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {clave as claveTitulo} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
-import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
+import {lecturaTutor,temaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=parciales-2';
 import {alternativasTutor} from './mapa-tutor-alternativas.js?v=rutas-2';
-import {repetida} from './mapa-tutor-rotacao.js?v=orden-4';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=orden-4';
+import {repetida} from './mapa-tutor-rotacao.js?v=parciales-2';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=parciales-2';
 import {esContenedorMeses,mesesEn,ubicarMeses,ventanaMeses} from './mapa-vacunas-meses.js?v=rutas-2';
 
 const recienNacido=/\b(?:rn|recien nacidos?|recem nascidos?|nacimiento|nascimento|neonatal|al nacer|ao nascer)\b/;
@@ -431,7 +431,7 @@ export function sugerirEstudio(p,t,paginas=[]){
  const pregunta=t.perguntaVisivel||t.pergunta;
  const consigna=limpio(pregunta)&&/^¿[^¿?]{3,118}\?$/.test(pregunta)?pregunta:'';
  const anteriores=[...(t.historico||[]),{pergunta:pregunta||''}];
- const nueva=q=>limpio(q)&&preguntaPertinente(t,q)&&!repetida(q,anteriores)&&!usados.has(clave(q));
+ const nueva=q=>limpio(q)&&preguntaPertinente({...t,aporte:t.ultimaTentativa},q)&&!repetida(q,anteriores)&&!usados.has(clave(q));
  // Si la próxima pregunta ya está en el globo no duplicarla en un
  // borrador. Sin ese control se conserva el par seleccionable habitual.
  const enGlobo=t.proximaPregunta==='';

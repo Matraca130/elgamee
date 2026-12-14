@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./mapa-efeitos.css?v=cosmos-1">
 <link rel="stylesheet" href="./mapa-tempo.css?v=tempo-final-3">
 <link rel="stylesheet" href="./mapa-personajes.css?v=niveles-1">
+<link rel="stylesheet" href="./mapa-ciclos.css">
 <link rel="stylesheet" href="./mapa-agrupaciones.css">
 <link rel="stylesheet" href="./mapa-olvidos.css">
 <link rel="stylesheet" href="./mapa-ciclo.css?v=ramas-1">
@@ -58,9 +59,9 @@
 <link rel="stylesheet" href="./mapa-acoes.css?v=2">
 <link rel="stylesheet" href="./mapa-aviso.css">
 <link rel="stylesheet" href="./mapa-leitor.css">
-<script type="module" src="./mapa-mental.js?v=paineis-version-parciales-familias-pdf-orden-4"></script>
+<script type="module" src="./mapa-mental.js?v=paineis-version-parciales-familias-pdf-orden-4-pdf-temas-2-parciales-2"></script>
 <script type="module" src="./mapa-galaxia-ciclos.js?v=espacio-1"></script>
-<meta name="atlas-edicao" content="79f3cd7fd532">
+<meta name="atlas-edicao" content="7766f9ae5c64">
 <meta name="atlas-progresso-local">
 </head>
 <body>
@@ -227,7 +228,7 @@
     <button type="button" id="tu-cero" hidden>Desde cero</button></div>
   </section>
   <label><span>Modo proactivo<small>Muestra la vista previa de ramas, respuestas y relaciones.</small></span><input id="tu-proativo" type="checkbox" role="switch" checked></label>
-  <label><span>Preguntas automáticas<small>Al entrar a un nodo.</small></span><input id="tu-auto" type="checkbox" role="switch" checked></label>
+  <label><span>Preguntas automáticas<small>Primero, lo que ya tomaron en parciales.</small></span><input id="tu-auto" type="checkbox" role="switch" checked></label>
   <label><span>Mantener 1 segundo<small>Con el puntero o el dedo.</small></span><input id="tu-hover" type="checkbox" role="switch" checked></label>
   <label><span>Guiar por el mapa<small id="tu-progreso">Conecta la respuesta con el próximo nodo.</small></span><input id="tu-guia" type="checkbox" role="switch" aria-describedby="tu-progreso"></label>
   <label><span>Mapa completo<small>Envía los títulos a ChatGPT.</small></span><input id="tu-geral" type="checkbox" role="switch" aria-controls="tu-prioridad"></label>
@@ -235,7 +236,7 @@
   <label for="tu-ordem">Prioridad</label>
   <select id="tu-ordem">
    <option value="essencial">Puntos importantes</option>
-   <option value="parciais">Preguntas de parcial</option>
+   <option value="parciais" selected>Preguntas de parcial</option>
    <option value="lacunas">Temas pendientes y olvidos</option>
    <option value="todos">Todos en orden</option>
   </select>

@@ -3,7 +3,7 @@
 import {normalizar} from './mapa-preguntas-indice.js';
 import {calendario,enlaceCalendario} from './mapa-calendario-ar.js';
 import {mesesEn,mesDeNodo,ventanaMeses} from './mapa-vacunas-meses.js';
-import {seccionVacunas} from './mapa-tutor-documentos.js?v=pdf-voz-1';
+import {seccionVacunas} from './mapa-tutor-documentos.js?v=pdf-temas-2';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 
 const esVacuna=/\b(?:vacunas?|vacinas?|vacunacion(?:es)?|vacinacao|vacinacoes|vacunales?|vacinal|imunoprofilaxia|inmunoprofilaxis|inmunizacion|imunizacao|bcg|srp|ipv|salk|dtpa?|dtp|pentavalente|quintuple|antigripal|triple viral|triplice viral|doble viral|dupla viral|triple bacteriana|doble bacteriana|doble adultos|dupla adulto|triviral|vcn20|calendario (?:nacional|argentino))\b/;
