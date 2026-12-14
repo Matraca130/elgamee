@@ -3,12 +3,12 @@ import {cabeceraFamilia,ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4
 import {indiceRamas} from './mapa-estructura-destino.js';
 // A intervenção é uma pergunta de recuperação. O enunciado original continua
 // disponível no banco, mesmo quando só mostramos uma parte no mapa.
-import {preguntaEnFoco} from './mapa-tutor-foco.js?v=parciales-2';
+import {preguntaEnFoco} from './mapa-tutor-foco.js?v=objetivos-2';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {textoParcial} from './mapa-tutor-parciales.js?v=parciales-2';
+import {textoParcial} from './mapa-tutor-parciales.js?v=objetivos-2';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=parciales-2';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=objetivos-2';
 
 const breve=(s,n=74)=>s.length<=n?s:s.slice(0,n-1).trimEnd()+'…';
 const nome=s=>'“'+breve(s||'este punto',31)+'”';

@@ -326,3 +326,20 @@ main #pages #map-esquema:is(:hover,:focus-visible){border-color:#8ef0df;backgrou
 #box .revision-esquema ol{padding:0 8px 0 24px;max-height:44dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #box .revision-esquema li{font-size:.88rem;padding:6px 0;overflow-wrap:anywhere;border-bottom:1px solid #313852}
 #box .revision-esquema li::marker{color:#91ecdb}
+
+#tu-menu #tu-meta{margin:5px 0 9px;padding:10px;border:1px solid #548589;border-radius:12px;background:#153341;font-size:.875rem;line-height:1.4}
+#tu-meta strong,#tu-meta span{display:block;overflow-wrap:anywhere;color:#ecfff9}
+#tu-meta span{color:#badedc;margin-top:4px;font-variant-numeric:tabular-nums}
+#tu-meta details{margin:6px 0;cursor:pointer;color:#b5e6ec}
+#tu-meta p{max-height:22dvh;overflow:auto;margin:6px 0;cursor:text;color:#e1effc}
+#tu-meta>div{display:flex;gap:5px;margin-top:7px}
+#tu-menu #tu-meta button{font-size:.875rem;padding:5px 8px}
+#tu-menu #tu-meta-pausa{background:#a0f2dc;color:#102c37}
+#tutor-mapa.tu-meta-activa{width:min(308px,100% - 14px)}
+#tutor-mapa.tu-meta-activa .tu-roteiro{color:#9aeadb;line-height:1.4;text-align:left;font-size:.875rem}
+#tutor-mapa.tu-meta-activa .tu-resumo{font-size:1rem;line-height:1.4}
+#tutor-mapa .tu-devolucion{display:block;margin:4px 9px 6px;padding:7px 9px;width:calc(100% - 18px);max-height:min(7em,21dvh);overflow:auto;text-align:left;line-height:1.4;font-size:.875rem;color:#e4e8ff;background:#8872d321;white-space:pre-line}
+#tutor-mapa.tu-sinal .tu-devolucion{display:none}
+#tu-menu #tu-objetivo{margin:4px 0;color:#aff3e7;font-size:.9rem;text-align:left;background:#22414f;border:1px solid #508380}
+#tu-menu #tu-objetivo:hover{background:#315463}
+#tu-menu #tu-meta-salir{width:auto}

@@ -1,12 +1,13 @@
+import {esObjetivo} from './mapa-tutor-objetivo.js?v=objetivos-2';
 import {esCharla} from './mapa-estructura-adaptativa.js?v=orden-4';
 import {seccionesMapa,ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4';
 // Leitura local do mapa completo. O que está recolhido continua elegível.
 // Os pontos e as questões só recebem pesos nesta chamada.
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {generales,normalizar} from './mapa-preguntas-indice.js';
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=parciales-2';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=objetivos-2';
 import {pesoParcial} from './mapa-tutor-orientar.js?v=orden-4';
-import {temaTutor} from './mapa-tutor-estudo.js?v=parciales-2';
+import {temaTutor} from './mapa-tutor-estudo.js?v=objetivos-2';
 
 const ignorar=new Set('como para entre cuando cuales qual quais onde sobre este esta essa esse caso forma formas presente explique explica mencione menciona cite cita nombre datos agente enfermedad'.split(' '));
 function palavras(s){
@@ -112,7 +113,7 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
   const ponto={id:n.id,ordem,peso,motivo,tema:assunto,cabecalho,assunto:tituloDeTema,profundidade:(pai?.profundidade??-1)+1,
    termos:palavras(n.title+' '+(n.note||'')),visivel:!!visivel(n.id)};
   porId.set(n.id,ponto);
-  if(n!==raiz&&esCharla(n.title))continue;
+  if(esObjetivo(n.title)||n!==raiz&&esCharla(n.title))continue;
   if(n===raiz&&p.nodes.length>1&&modo!=='todos'&&!esquecido&&!n.pulse)continue;
   pontos.push(ponto);
  }
@@ -139,7 +140,7 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
  for(const ponto of pontos)atribuir(ponto);
  // Quando nenhum ramo corresponde a uma pergunta, a revisão é do tema central.
  const centro=porId.get(raiz.id);
- if(!ocupadas.size&&centro.tema&&!pontos.includes(centro)){
+ if(!ocupadas.size&&!esObjetivo(raiz.title)&&centro.tema&&!pontos.includes(centro)){
   atribuir(centro);
   if(centro.questao)pontos.push(centro);
  }
