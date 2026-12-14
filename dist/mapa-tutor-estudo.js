@@ -354,7 +354,25 @@ export async function fonteTutor(docs,p,no,tema,q,signal,vacunas,vez=0,ejeInicia
  if(!pool.length)return;
  const hit=pool[intento||pregunta?0:vez%pool.length];
  const apoyos=rec.detalle||rec.eje||actual?pool.filter(h=>h!==hit):[];
- return referenciaPDF(docs,{...hit,apoyos});
+ const fonte=referenciaPDF(docs,{...hit,apoyos});
+ if(!fonte)return;
+ // El índice puede localizar más páginas que las tres enviadas en un turno.
+ // Conservar el mejor pasaje y preparar dos lotes nuevos, sin enviar nada
+ // hasta que la IA declare insuficiente el lote anterior.
+ const clave=h=>h.id+':'+h.pagina;
+ const usadas=new Set([fonte,...(fonte.complementos||[])].map(clave));
+ const alternativas=[];
+ for(let i=0;i<2;i++){
+  const extras=pool.filter(h=>!usadas.has(h.id+':'+h.page));
+  if(!extras.length)break;
+  const otra=referenciaPDF(docs,{...hit,apoyos:extras});
+  const nuevas=(otra?.complementos||[]).filter(h=>!usadas.has(clave(h)));
+  if(!nuevas.length)break;
+  nuevas.forEach(h=>usadas.add(clave(h)));
+  alternativas.push(otra);
+ }
+ if(alternativas.length)Object.defineProperty(fonte,'alternativasPDF',{value:alternativas});
+ return fonte;
 }
 function referenciaPDF(docs,hit){
  if(!hit)return;
