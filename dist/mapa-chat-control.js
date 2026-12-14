@@ -1,10 +1,10 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=procesos-1';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=orbita-1';
 
-import {leerProceso,sinOrden} from './mapa-procesos.js';
+import {leerProceso,sinOrden} from './mapa-procesos.js?v=orbita-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {pideNodosRespuesta,listaDeRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 
-import {apartadosRespuesta,gruposRespuesta,contenidoEstudio,esDevolucion} from './mapa-respuesta-esquema.js?v=procesos-1';
+import {apartadosRespuesta,gruposRespuesta,contenidoEstudio,esDevolucion} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {esCabeceraFamilia,familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esCharla} from './mapa-estructura-adaptativa.js?v=orden-4';
@@ -91,6 +91,7 @@ function previaRespuesta(page,id,texto,opciones){
  if(!actual)return;
  const opcionesTutor={...opciones,tutor:true,contexto:{pregunta:opciones.pregunta}};
  const proceso=leerProceso(dato,opciones.pregunta);
+ if(proceso?.error)return proceso;
  const entradas=proceso?.entradas||apartadosRespuesta(dato);
  if(!entradas.length&&!/[\n¿?<>]/u.test(dato)){
   const indice=indiceRamas(page),familia=familiaMapa(page);
@@ -266,13 +267,13 @@ export function planConversacion(page,id,turnos,opciones={}){
   if(!excluir&&plan?.estructura?.relaciones){
    const {altas,relaciones}=plan.estructura;
    const nodos=new Map([...page.nodes,...altas].map(n=>[n.id,n]));
-   for(const {op,ids} of relaciones){
+   for(const {op,ids,...datos} of relaciones){
     const rutas=ids.map(key=>{
      const partes=[];
      for(let n=nodos.get(key);n&&n.id!==id;n=nodos.get(n.parent))partes.unshift(n.title);
      return partes.join(' › ')||nodos.get(key).title;
     });
-    herramientas.push({op,rutas});
+    herramientas.push({op,rutas,...datos});
    }
   }
   for(const e of hojasDePlan(page,id,plan)){

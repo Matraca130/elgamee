@@ -1,4 +1,4 @@
-import {rutaValida} from './mapa-tutor-resposta.js?v=orden-4';
+import {rutaValida} from './mapa-tutor-resposta.js?v=orbita-1';
 import {normalizar} from './mapa-preguntas-indice.js';
 
 // Una pestaña, hasta doce nodos recientes. Las conversaciones no se adjuntan

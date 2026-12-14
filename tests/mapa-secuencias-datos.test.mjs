@@ -5,6 +5,8 @@ import {DatabaseSync} from 'node:sqlite';
 import worker from '../worker/index.js';
 import {copyBranch,copyPage,find,makeNode,outline,page,pontosRelacionados,readBook,removeBranch,rootOf,uid} from '../dist/mapa-modelo.js';
 import {ordenarSecuencia} from '../dist/mapa-secuencia-modelo.js';
+import {ordenarEnMapa} from '../dist/mapa-secuencia.js';
+import {cambiarCierreSecuencia,cortarSecuencia,guardarSecuencia,prepararSecuencias} from '../dist/mapa-secuencias-libres.js';
 import {aplicarRamas,proponerRamas} from '../dist/mapa-chat-ramas.js';
 import {controleAbas} from '../dist/mapa-abas.js';
 import {createMapSync,mergeBooks,snapshot} from '../dist/mapa-sync.js';
@@ -50,6 +52,79 @@ test('una copia remapea los puntos y nunca inventa una flecha al omitir otra ram
  assert.doesNotMatch(outline(p,a),/Z|Secuencia · X → A → Y/);
  copyBranch(p,a,p,find(p,b));
  assert.deepEqual(nombres(libro(p).pages[0]).slice(2),[['X','A'],['Y']]);
+});
+
+test('la órbita conserva el nombre y permite abrir o cerrar durante la edición sin dibujar la vuelta en el mapa',()=>{
+ const {p,a,x,y,z}=mapa(),antes=structuredClone(p);
+ const id=guardarSecuencia(p,null,[a,x,y],{nombre:'Ciclo principal',cerrado:true});
+ guardarSecuencia(p,id,[a,y,x,z]);
+ const rutaActual=()=>p.secuencias[0];
+ assert.deepEqual(rutaActual(),{id,ids:[a,y,x,z],nombre:'Ciclo principal',cerrado:true});
+ assert.deepEqual(p.nodes,antes.nodes);
+ assert.deepEqual(p.links,antes.links);
+ const graph={map:new Map(p.nodes.map(n=>[n.id,{n,box:{}}]))};
+ assert.equal(prepararSecuencias(p,graph).tramos.size,3);
+ assert.match(outline(p,rootOf(p).id),/Ciclo · Ciclo principal · A → Y → X → Z → A/);
+ assert.equal(cambiarCierreSecuencia(p,id,false),true);
+ assert.equal(cambiarCierreSecuencia(p,id,false),false);
+ const guardado=JSON.parse(JSON.stringify(guardadoLocal(libro(p))));
+ assert.deepEqual(leerTrabajo(guardado).pages[0].secuencias,p.secuencias);
+ assert.equal(cambiarCierreSecuencia(p,id,true),true);
+ guardarSecuencia(p,id,[a]);
+ assert.deepEqual(rutaActual(),{id,ids:[a],nombre:'Ciclo principal',cerrado:false});
+ assert.throws(()=>cambiarCierreSecuencia(p,id,true),/dos etapas/);
+ assert.throws(()=>cambiarCierreSecuencia(p,'borrada',true),/cambió/);
+ for(const opc of [{nombre:1},{nombre:'x'.repeat(121)},{nombre:'A\nB'},{cerrado:'no'},{cerrado:true}]){
+  const original=structuredClone(p);
+  assert.throws(()=>guardarSecuencia(p,id,[a],opc));
+  assert.deepEqual(p,original);
+  assert.throws(()=>libro({...p,secuencias:[{...rutaActual(),...opc}]}),/inválido/);
+ }
+});
+
+test('la copia completa conserva la vuelta y un corte o copia parcial sólo conserva tramos abiertos',()=>{
+ const {p,a,b,x,y,z}=mapa();
+ const meta={nombre:'Trayecto',cerrado:true};
+ guardarSecuencia(p,null,[a,x,y],meta);
+ guardarSecuencia(p,null,[x,y,z,b],meta);
+ const copia=libro(copyPage(p,'Copia','all')).pages[0];
+ assert.deepEqual(nombres(copia),nombres(p));
+ assert.ok(copia.secuencias.every(s=>s.nombre===meta.nombre&&s.cerrado&&s.ids.every(id=>!find(p,id))));
+ const destino=page('Destino');
+ copyBranch(p,a,destino,rootOf(destino));
+ assert.deepEqual(nombres(destino),[['A','X','Y'],['X','Y']]);
+ assert.deepEqual(libro(destino).pages[0].secuencias.map(s=>[s.nombre,s.cerrado]),[['Trayecto',true],['Trayecto',false]]);
+ assert.equal(cortarSecuencia(p,p.secuencias[1],y),true);
+ assert.deepEqual(p.secuencias.map(s=>[s.ids,s.nombre,s.cerrado]),[
+  [[a,x,y],'Trayecto',true],[[x,y],'Trayecto',false],[[z,b],'Trayecto',false]
+ ]);
+ removeBranch(p,y);
+ assert.equal(libro(p).pages[0].secuencias[0].cerrado,false);
+});
+
+test('En columna propone el cierre guardado sin aplicar la conversión hasta confirmar',()=>{
+ const p=page('Prueba'),tema=makeNode(p,rootOf(p),'Tema');
+ const marcadas=['A','B','C'].map(n=>makeNode(p,tema,n).id);
+ const idRuta=guardarSecuencia(p,null,marcadas,{nombre:'Trayecto',cerrado:true});
+ const campos=new Map();
+ function control(selector){
+  if(!campos.has(selector))campos.set(selector,{focus(){}});
+  return campos.get(selector);
+ }
+ let aceptar;
+ const box={querySelector:control,querySelectorAll:()=>[]};
+ const abrir=()=>ordenarEnMapa({p,n:find(p,marcadas[0]),idRuta,marcadas,box,escape:s=>s,
+  modal:(_titulo,_cuerpo,accion)=>aceptar=accion,
+  guardar:(ancla,ids,cerrar)=>ordenarSecuencia(p,ancla,ids,cerrar)});
+ abrir();
+ assert.equal(control('#se-cierre input').checked,true);
+ assert.equal(tema.ciclo,undefined);
+ cambiarCierreSecuencia(p,idRuta,false);
+ abrir();
+ assert.equal(control('#se-cierre input').checked,false);
+ control('#se-cierre input').checked=true;
+ aceptar();
+ assert.deepEqual(tema.ciclo.enlaces.at(-1),{de:marcadas.at(-1),a:marcadas[0],texto:''});
 });
 
 test('al retomar una ficha sin preferencia guardada, el primer paso cuenta como apunte',()=>{
@@ -122,6 +197,7 @@ test('la cuenta devuelve el primer punto, las ampliaciones y la eliminación a o
  for(const ids of [[x],[x,z],[x,z,r],[x,r],[]]){
   if(ids.length)a.pagina().secuencias=[ruta('s',...ids)];
   else delete a.pagina().secuencias;
+  if(ids.length===3)guardarSecuencia(a.pagina(),'s',ids,{nombre:'Ciclo de prueba',cerrado:true});
   a.sync.changed();
   await a.sync.syncNow();
   await b.sync.syncNow();
@@ -137,10 +213,11 @@ test('la sincronización remapea palabras nuevas e idénticas y conserva una eli
  const {base,parts}=snapshot(libro(p)),a=libro(p),b=libro(p);
  const local=makeNode(a.pages[0],find(a.pages[0],x),'Nuevo');
  const remoto=makeNode(b.pages[0],find(b.pages[0],x),'Nuevo');
- a.pages[0].secuencias=[ruta('t',y,local.id)];
+ const meta={nombre:'Alternativa',cerrado:true};
+ a.pages[0].secuencias=[{...ruta('t',y,local.id),...meta}];
  const {book,conflicts}=mergeBooks(base,readBook(a),readBook(b),uid,parts);
  assert.equal(conflicts,0);
- assert.deepEqual(readBook(book).pages[0].secuencias,[ruta('t',y,remoto.id)]);
+ assert.deepEqual(readBook(book).pages[0].secuencias,[{...ruta('t',y,remoto.id),...meta}]);
 });
 
 test('una edición incompatible o un punto borrado en otro equipo conservan ambas versiones',()=>{

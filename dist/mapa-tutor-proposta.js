@@ -1,11 +1,11 @@
-import {admiteSeleccion} from './mapa-tutor-previa.js?v=procesos-1';
+import {admiteSeleccion} from './mapa-tutor-previa.js?v=orbita-1';
 import {icon} from './mapa-icones.js';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=procesos-1';
+import {comandoTutor,ubicarAltas} from './mapa-tutor-comandos.js?v=orbita-1';
 import {accionOrganizar,esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
-import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=procesos-1';
-import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=procesos-1';
+import {nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=orbita-1';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=orbita-1';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 
 // A edição tem uma sessão curta, separada das respostas de estudo. Um único
@@ -150,7 +150,7 @@ export function editarComTutor({turno,page,paginas,inicial='',buscarPDF,conectar
     // Los comandos que reordenan el mapa o reproducen los títulos del
     // alumno siguen disponibles aunque el documento no contenga el dato.
     const literal=s=>!s||typeof s==='string'&&(pedido.includes(s)||p.nodes.some(n=>n.title===s||n.note===s));
-    if(!referencia&&r.operacoes.some(o=>!literal(o.titulo)||!literal(o.nota)))
+    if(!referencia&&r.operacoes.some(o=>!literal(o.titulo)||!literal(o.nota)||!literal(o.nombre)))
      throw Error('No pude verificar el contenido nuevo en el PDF. Revisá el apunte o indicá los títulos que querés agregar.');
     const mensaje=referencia?[r.mensagem,referencia].filter(Boolean).join(' · '):
      r.operacoes.length?'Revisá los cambios propuestos.':'Indicá qué nodos querés cambiar y cómo. Para agregar contenido, revisá el PDF del tema.';

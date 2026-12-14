@@ -1,7 +1,10 @@
-import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=procesos-1';
+import {sinOrden,sinCierre} from './mapa-procesos.js?v=orbita-1';
+import {pedidoCiclo} from './mapa-estructura-ciclo.js';
+import {referenciaNueva} from './mapa-tutor-edicao.js';
+import {accionesDeEstructura,planEstructura} from './mapa-estructura.js?v=orbita-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=procesos-1';
+import {pedidoNodos,proponerRamas} from './mapa-chat-ramas.js?v=orbita-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 import {familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esPedidoOrganizar,organizarFamilia} from './mapa-tutor-organizar.js?v=orden-4';
@@ -19,6 +22,21 @@ export function comandoTutor(p,idFoco,pedido){
  const atual=p.nodes.find(n=>n.id===idFoco);
  if(!atual||typeof pedido!=='string'||/[\uE000\r\n]/u.test(pedido))return null;
  if(esPedidoOrganizar(pedido))return organizarFamilia(p);
+ // Los pasos escritos por el alumno no necesitan una segunda consulta.
+ // Una frase abierta («creá el ciclo de…») sigue hacia el Tutor y el PDF.
+ const ciclo=pedidoCiclo(pedido);
+ if(ciclo){
+  if(ciclo.error)return ciclo;
+  const base=atual.parent?atual:indiceRamas(p).cabecera(atual,'ciclo');
+  if(base?.error)return base;
+  const altas=base?[]:[{op:'criar',pai:atual.id,titulo:'Ciclo',ref:'$1'}];
+  const ids=ciclo.titulos.map(titulo=>{
+   const ref='$'+(altas.length+1);
+   altas.push({op:'criar',pai:base?.id||'$1',ref,titulo});
+   return ref;
+  });
+  return ubicarAltas(p,[...altas,{op:'sequencia',ids,nombre:'Ciclo',cerrado:ciclo.cerrado}],pedido);
+ }
  if(/se(?:qu[eê]|cue)ncia/iu.test(pedido)&&/(?:→|⇒|⟶|->)/u.test(pedido)){
   const plan=proponerRamas(p,idFoco,pedido);
   if(plan?.estructura?.relaciones)return accionesDeEstructura(plan.estructura);
@@ -126,7 +144,7 @@ function altasFamilia(p,acciones,pedido){
  for(const a of acciones){
   const anterior=refs.get(a.pai);
   if(a.pai!==raiz.id&&!anterior||!a.titulo.trim()||a.titulo.length>120||a.titulo.includes('›')||
-     'ref' in a&&(typeof a.ref!=='string'||!/^\$[1-9]\d?$/.test(a.ref)||refs.has(a.ref))||
+     'ref' in a&&(!referenciaNueva(a.ref)||refs.has(a.ref))||
      'nota' in a&&(typeof a.nota!=='string'||a.nota.length>16000)||
      Object.keys(a).some(k=>!['op','pai','titulo','nota','ref'].includes(k)))return acciones;
   if(anterior?.nota)return acciones;
@@ -147,18 +165,40 @@ export function ubicarAltas(p,acciones,pedido=''){
  // Recuperar su ID solamente con padre y nombre inequívocos, sin perder
  // una nota nueva ni redirigir operaciones que muevan o borren contenido.
  if(acciones.some(a=>a.op==='sequencia')&&acciones.every(a=>['criar','sequencia','conectar','essencial'].includes(a.op))){
-  const refs=new Map(),usadas=new Set(),lote=[];
+  const refs=new Map(),usadas=new Set(),lote=[],nuevas=new Map();
+  const ciclo=/\b(?:sub)?ciclos?\b/u.test(chave(pedido))||acciones.some(a=>a.op==='sequencia'&&a.nombre);
+  const soloRamas=ciclo&&sinOrden(pedido),abierto=ciclo&&sinCierre(pedido);
+  let rutas=0;
   for(const a of acciones){
+   if(soloRamas&&a.op!=='criar')continue;
    if(a.ref&&usadas.has(a.ref))return acciones;
    if(a.ref)usadas.add(a.ref);
    const b={...a},resolver=id=>refs.get(id)||id;
    for(const k of ['pai','de','para','id'])if(k in b)b[k]=resolver(b[k]);
    if(Array.isArray(b.ids))b.ids=b.ids.map(resolver);
-   if(a.op==='criar'&&typeof a.titulo==='string'&&/^\$[1-9]\d?$/.test(a.ref)&&
+   if(b.op==='sequencia'&&ciclo){
+    rutas++;
+    if(!Object.hasOwn(b,'nombre'))b.nombre=rutas===1?'Ciclo':'Ruta '+rutas;
+    // Sólo una vuelta explícita al primer nodo equivale a un cierre.
+    if(Array.isArray(b.ids)&&b.ids.length>2&&b.ids[0]===b.ids.at(-1)&&(!Object.hasOwn(b,'cerrado')||b.cerrado===true)){
+     b.ids.pop();b.cerrado=true;
+    }
+    if(abierto)b.cerrado=false;
+   }
+   if(a.op==='criar'&&typeof a.titulo==='string'&&referenciaNueva(a.ref)&&
       Object.keys(a).every(k=>['op','ref','pai','titulo','nota'].includes(k))){
     const mismos=p.nodes.filter(n=>n.parent===b.pai&&chave(n.title)===chave(a.titulo));
-    if(mismos.length===1&&(a.nota===undefined||a.nota===mismos[0].note)){
+    if(mismos.length===1&&(a.nota===undefined||a.nota===''||a.nota===mismos[0].note)){
      refs.set(a.ref,mismos[0].id);continue;
+    }
+    // Una bifurcación puede volver a presentar la etapa común con otra
+    // referencia. Unificar sólo dentro del mismo padre y sin perder notas.
+    if(ciclo&&!mismos.length){
+     const clave=JSON.stringify([b.pai,chave(a.titulo)]),otra=nuevas.get(clave);
+     if(otra&&(a.nota===undefined||a.nota===''||otra.nota===a.nota)){
+      refs.set(a.ref,otra.ref);continue;
+     }
+     nuevas.set(clave,b);
     }
    }
    lote.push(b);

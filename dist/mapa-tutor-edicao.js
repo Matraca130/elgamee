@@ -1,10 +1,10 @@
 // A resposta do tutor só descreve intenções. Destinos, efeitos e a versão a
 // confirmar vêm deste dispositivo. O balão recebe apenas texto para a prévia.
-import {find,makeNode,descendants,removeBranch,conectarFlecha,readBook} from './mapa-modelo.js?v=dictado-1';
+import {find,makeNode,descendants,removeBranch,conectarFlecha,readBook} from './mapa-modelo.js?v=orbita-1';
 import {agruparVarias,origenGrupo,raicesGrupo,clave} from './mapa-reagrupar-modelo.js?v=grupos-1';
 import {gruposVisuais} from './mapa-grupo-visual.js';
-import {revisarSecuencia} from './mapa-procesos.js';
-import {guardarSecuencia} from './mapa-secuencias-libres.js?v=entrada-1';
+import {revisarSecuencia} from './mapa-procesos.js?v=orbita-1';
+import {guardarSecuencia} from './mapa-secuencias-libres.js?v=orbita-1';
 import {alternarEsencial,leerTamano,tamanoVisible} from './mapa-tamano.js?v=essencial-1';
 import {nomesCores} from './mapa-efeitos.js?v=universo-3';
 import {limpiarPares} from './mapa-pares.js';
@@ -35,23 +35,32 @@ export function assinaturaEdicaoTutor(p){
  return JSON.stringify([p.id,p.personaje,p.libre,p.explanation,p.puntosLibres,...campos.map(k=>p[k])]);
 }
 
+// Los lotes grandes sólo pueden añadir contenido. Una selección parcial de
+// ese mismo lote puede omitir el recorrido y conservar sus ramas.
+export const referenciaNueva=id=>typeof id==='string'&&/^\$[1-9]\d{0,2}$/.test(id)&&Number(id.slice(1))<=160;
+const soloAltas=ops=>ops.every(o=>['criar','sequencia','conectar'].includes(o?.op)||o?.op==='essencial'&&o.valor===true);
+export const limiteTutor=ops=>soloAltas(ops)&&ops.some(o=>o.op==='sequencia'&&typeof o.nombre==='string'&&o.nombre.trim())?160:30;
 const formato={
  criar:['pai','titulo','ref?','nota?'],renomear:['id','titulo'],anotar:['id','nota'],mover:['id','pai'],
- agrupar:['ids','titulo','ref?'],sequencia:['ids'],conectar:['de','para'],desconectar:['de','para'],
+ agrupar:['ids','titulo','ref?'],sequencia:['ids','nombre?','cerrado?'],conectar:['de','para'],desconectar:['de','para'],
  essencial:['id','valor'],memoria:['id','valor'],tamanho:['id','valor'],cor:['id','valor'],apagar:['id']
 };
-function validar(o){
+function validar(o,aditivo){
  if(!o||Object.getPrototypeOf(o)!==Object.prototype||!Object.hasOwn(o,'op')||
     typeof o.op!=='string'||!Object.hasOwn(formato,o.op))throw new AvisoTutor('El tutor propuso una acción que el mapa no admite.');
  const lista=formato[o.op],permitidos=['op',...lista.map(k=>k.replace(/\?$/,''))];
  if(lista.some(k=>!k.endsWith('?')&&!Object.hasOwn(o,k))||Object.keys(o).some(k=>!permitidos.includes(k)))
   throw new AvisoTutor('Revisá los datos del cambio que pediste.');
- if('ref' in o&&(typeof o.ref!=='string'||!/^\$[1-9]\d?$/.test(o.ref)))throw new AvisoTutor('La referencia al nodo nuevo no es válida.');
+ if('ref' in o&&!referenciaNueva(o.ref))throw new AvisoTutor('La referencia al nodo nuevo no es válida.');
  if('titulo' in o&&(typeof o.titulo!=='string'||!clave(o.titulo)||o.titulo.length>120))
   throw new AvisoTutor('Escribí un título de hasta 120 caracteres.');
  if('nota' in o&&(typeof o.nota!=='string'||o.nota.length>16000))throw new AvisoTutor('Usá una nota de hasta 16.000 caracteres.');
- if('ids' in o&&(!Array.isArray(o.ids)||o.ids.length<2||o.ids.length>30||new Set(o.ids).size!==o.ids.length))
-  throw new AvisoTutor('Elegí entre 2 y 30 nodos distintos.');
+ if('nombre' in o&&(typeof o.nombre!=='string'||o.nombre.length>80||!/[\p{L}\d]/u.test(o.nombre)||/[<>{}\p{C}]/u.test(o.nombre)))
+  throw new AvisoTutor('Usá un nombre de ruta de hasta 80 caracteres.');
+ if('cerrado' in o&&typeof o.cerrado!=='boolean')throw new AvisoTutor('Indicá si la ruta vuelve al inicio.');
+ const max=o.nombre&&aditivo?120:30;
+ if('ids' in o&&(!Array.isArray(o.ids)||o.ids.length<2||o.ids.length>max||new Set(o.ids).size!==o.ids.length))
+  throw new AvisoTutor('Elegí entre 2 y '+max+' nodos distintos.');
 }
 
 const quantidade=(n,um,muitos=um+'s')=>n+' '+(n===1?um:muitos);
@@ -124,8 +133,9 @@ function simular(p,operacoes){
   return '“'+partes.join(' › ')+'”';
  }
  function incluir(no,texto){foco=no.id;items.push(texto)}
+ const aditivo=soloAltas(operacoes);
  for(const o of operacoes){
-  validar(o);
+  validar(o,aditivo);
   const n='id' in o?alvo(o.id):null,pai='pai' in o?alvo(o.pai):null;
   const titulo=o.titulo?.trim().replace(/\s+/gu,' '),nota=o.nota?.trim()??'';
   const antes=n&&caminho(n);
@@ -172,12 +182,16 @@ function simular(p,operacoes){
    case 'sequencia':{
     const nos=Array.from(o.ids,alvo),ids=nos.map(x=>x.id);
     if(o.op==='sequencia'){
-     const {repetida,error,previa}=revisarSecuencia(p,ids);
+     const opciones={};
+     if(o.nombre)opciones.nombre=o.nombre.trim().replace(/\s+/gu,' ');
+     if('cerrado' in o)opciones.cerrado=o.cerrado;
+     const {repetida,error,previa}=revisarSecuencia(p,ids,opciones);
      if(error)throw new AvisoTutor(error);
      if(repetida)break;
-     guardarSecuencia(p,previa?.id,ids);
+     guardarSecuencia(p,previa?.id,ids,opciones);
      for(const no of nos)for(let a=porId.get(no.parent);a;a=porId.get(a.parent))a.collapsed=false;
-     incluir(nos[0],(previa?'Ampliar':'Crear')+' secuencia '+nos.map(caminho).join(' → '));
+     const rotulo=opciones.nombre?' ruta «'+opciones.nombre+'» · ':' secuencia ';
+     incluir(nos[0],(previa?'Ampliar':'Crear')+rotulo+nos.map(caminho).join(' → ')+(o.cerrado?' · vuelve al inicio':''));
     }else{
      const comum=origenGrupo(p,ids);
      if(!comum||raicesGrupo(p,ids).length!==ids.length)
@@ -261,9 +275,11 @@ function mostrarAltas(p,nuevos){
  }
 }
 
-export function proporEdicaoTutor(p,operacoes){
+export function proporEdicaoTutor(p,operacoes,origen=operacoes){
  try{
-  if(!Array.isArray(operacoes)||!operacoes.length||operacoes.length>30)throw new AvisoTutor('Pedí entre 1 y 30 cambios por vez.');
+  const max=Array.isArray(origen)&&origen.length<=160&&Array.isArray(operacoes)&&
+   (origen===operacoes||operacoes.every(o=>origen.includes(o)))?limiteTutor(origen):30;
+  if(!Array.isArray(operacoes)||!operacoes.length||operacoes.length>max)throw new AvisoTutor('Pedí entre 1 y '+max+' cambios por vez.');
   const copia=structuredClone(p);
   const {items,destrutivo,foco}=simular(copia,operacoes);
   const nuevos=operacoes.every(o=>['criar','sequencia','conectar','essencial'].includes(o.op))?copia.nodes.slice(p.nodes.length):null;

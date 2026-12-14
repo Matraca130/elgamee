@@ -543,3 +543,28 @@ test('al pegar una respuesta con dos secciones la previa se abre sola y usa el p
  assert.equal(dx.parent,general.id);
  assert.deepEqual(mapa,antes);
 });
+
+test('pedir un ciclo en Hablar con IA presenta la órbita y permite descartarla o confirmarla una sola vez',async t=>{
+ const mapa=page('Redacción'),previas=[],guardados=[],consultas=[];
+ const ejemplo='- Ciclo > Ruta breve: Leer → Resumir → Revisar ↺\n- Ciclo > Ruta larga: Leer → Resumir → Contrastar → Revisar ↺\n- Ciclo > Resumir > Elegir → Sintetizar';
+ const ui=revisar(t,{consulta:true,chat:{page:mapa,current:()=>mapa,notify(){},vistaOrbita:plan=>previas.push(plan),
+  apply:copia=>guardados.push(copia)},modelo:{availability:async()=>'available',create:async()=>({
+   prompt:async entrada=>{consultas.push(JSON.parse(entrada));return ejemplo},destroy(){}
+  })}});
+ ui.motor.value='browser';ui.motor.onchange();
+ async function enviar(q){ui.question.value=q;ui.question.oninput();ui.send.onclick();await turno()}
+ await enviar('Armá el ciclo de redacción');
+ assert.ok(consultas[0].pregunta.length<=2000);
+ assert.match(consultas[0].pregunta,/Ciclo > Ruta directa/);
+ assert.equal(ui.plan.hidden,false);assert.equal(ui.orbita.hidden,false);
+ ui.orbita.onclick();
+ assert.deepEqual(previas[0].relaciones.map(r=>r.nombre),['Ruta breve','Ruta larga',undefined]);
+ ui.cancel.onclick();
+ assert.equal(guardados.length,0);assert.equal(mapa.nodes.length,1);
+ await enviar('Crie o ciclo da redação');
+ ui.approve.onclick();ui.approve.onclick();
+ assert.equal(guardados.length,1);
+ const [breve,larga]=guardados[0].secuencias;
+ assert.equal(breve.ids[1],larga.ids[1]);
+ assert.equal(larga.cerrado,true);
+});

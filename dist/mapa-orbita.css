@@ -1,0 +1,132 @@
+/* Una única dirección de lectura. El fondo no se mueve al pasar por los nodos. */
+#atlas-orbita{
+ --agua:#83ecda;--tinta:#f2f6fe;--gris:#bac8da;--linea:#273849;
+ color-scheme:dark;color:var(--tinta);padding:0;width:min(1040px,96vw);max-width:none;max-height:95dvh;
+ border:1px solid #334052;border-radius:22px;overscroll-behavior:contain;scrollbar-width:thin;
+ background:radial-gradient(ellipse at 4% 90%,#0c1d31,transparent 56%),radial-gradient(ellipse at 92% 7%,#141833,transparent 48%),#060c18;
+ box-shadow:0 25px 120px #000a;margin:auto;font:400 1rem/1.45 "Inter","Segoe UI",system-ui,sans-serif;
+}
+#atlas-orbita::backdrop{background:#030611bc;backdrop-filter:blur(7px)}
+#atlas-orbita .or-contenido{container-type:inline-size;isolation:isolate;position:relative}
+#atlas-orbita button{min-height:42px;color:var(--gris);padding:6px 12px;font-weight:500;line-height:1.28;font-family:inherit;font-size:.9rem;white-space:normal}
+#atlas-orbita button:is(:hover,:focus-visible){color:var(--agua);background:#17303c}
+#atlas-orbita :focus-visible{outline:2px solid var(--agua);outline-offset:2px}
+#atlas-orbita button svg{width:18px;height:18px}
+#atlas-orbita :is(.or-cab,.or-linea,.or-ruta,.or-titulo,.or-pasos,.or-pie,.or-pie>div,.or-ajustes>div){display:flex;align-items:center;gap:6px}
+#atlas-orbita .or-cab{padding:12px 18px 2px 24px}
+#atlas-orbita .or-titulo{font-weight:550;letter-spacing:-.015em;gap:10px;margin-right:auto;min-width:0}
+#atlas-orbita .or-titulo svg{width:23px;height:23px;color:var(--agua);flex:none}
+#atlas-orbita :is(.or-titulo span,.or-ruta span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#atlas-orbita .or-previa{color:var(--agua);font-size:.84rem;white-space:nowrap}
+#atlas-orbita .or-linea{padding:0 22px 6px;gap:10px}
+#atlas-orbita .or-ruta{position:relative;min-width:0;margin-right:auto;color:var(--gris)}
+#atlas-orbita .or-ruta:not(.or-unica)::after{content:"";position:absolute;right:15px;top:40%;width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg);pointer-events:none}
+#atlas-orbita .or-ruta select{appearance:none;min-width:0;cursor:pointer;padding:8px 36px 8px 13px;background:#101d2f;color:var(--tinta);border:1px solid #334558;border-radius:12px;text-overflow:ellipsis;max-width:58cqw;font-size:.93rem}
+#atlas-orbita [data-or=todo]{border:1px solid #35465e;border-radius:22px;min-height:38px;flex:none}
+#atlas-orbita .or-escena{position:relative;isolation:isolate;overflow:hidden}
+#atlas-orbita .or-escena:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-2;opacity:.7;
+ background-image:radial-gradient(circle at 17% 22%,#b1e2ff80 .65px,transparent 1px),radial-gradient(circle at 58% 13%,#8eaeeb70 .55px,transparent 1px),radial-gradient(circle at 25% 80%,#c6deff70 .7px,transparent 1.2px);
+ background-size:99px 103px,137px 117px,163px 173px}
+#atlas-orbita .or-planeta{width:11%;aspect-ratio:1;background:radial-gradient(circle at 28% 24%,#2c3a5d,#141e37 40%,#080e20 72%);position:absolute;right:1%;bottom:6%;border-radius:50%;transform:rotate(-23deg);opacity:.66;z-index:-1;pointer-events:none}
+#atlas-orbita .or-planeta:after{content:"";position:absolute;inset:32% -47%;border:5px solid #596b9466;border-top-color:transparent;border-radius:50%}
+#atlas-orbita .or-campo{position:relative;touch-action:pan-y;height:clamp(390px,56dvh,530px)}
+#atlas-orbita .or-arcos{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#atlas-orbita .or-arcos g{color:#435967}
+#atlas-orbita .or-arcos .or-vivo{color:#61d4c3}
+#atlas-orbita .or-arcos path{stroke:currentColor;fill:none;stroke-width:1.6}
+#atlas-orbita .or-arcos polygon{fill:currentColor}
+#atlas-orbita .or-nodos button{
+ position:absolute;width:max-content;transform:translate(-50%,-50%);color:var(--tinta);background:#0e1a2a;border-radius:32px;min-height:48px;
+ padding:8px 14px 8px 10px;border:1px solid #415467;font-size:1rem;font-weight:500;max-width:186px;gap:8px;z-index:1;
+}
+#atlas-orbita .or-nodos span{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.25;text-align:left}
+#atlas-orbita .or-nodos svg{width:15px;height:15px;opacity:.8}
+#atlas-orbita :is(.or-nodos b,.or-lista [data-or=etapa]){width:26px;height:26px;display:grid;place-items:center;color:var(--agua);background:#193742;border-radius:50%;font-size:.875rem;font-weight:550;flex:none}
+#atlas-orbita .or-nodos button:is(:hover,:focus-visible,[aria-pressed=true]){background:#103633;border-color:var(--agua);box-shadow:0 0 22px #46d4bd22}
+#atlas-orbita .or-nodos button[aria-pressed=true] b{background:var(--agua);color:#082624}
+#atlas-orbita .or-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:min(48%,calc(86cqw - 382px),448px);display:flex;align-items:center;justify-content:center;flex-direction:column;max-height:calc(100% - 172px);gap:8px}
+#atlas-orbita .or-centro.or-inicio{pointer-events:none}
+#atlas-orbita .or-detalle{width:100%;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:2px 8px}
+#atlas-orbita :is(h2,h3){margin:0;font-weight:550;letter-spacing:-.03em;overflow-wrap:anywhere}
+#atlas-orbita h2{font-size:clamp(1.2rem,3.4cqw,1.65rem)}
+#atlas-orbita h3{font-size:1.05rem;margin-bottom:5px}
+#atlas-orbita small{color:var(--gris);display:block;font-size:.88rem;overflow-wrap:anywhere}
+#atlas-orbita .or-pasos{pointer-events:auto;justify-content:center;flex-wrap:wrap;gap:1px}
+#atlas-orbita .or-pasos button{font-weight:500;font-size:.875rem;padding:6px 10px}
+#atlas-orbita :is([data-or=avanzar],[data-or=mostrar],[data-or=ruta],.or-tramo,.or-pie [aria-pressed=true]){color:var(--agua)}
+#atlas-orbita [data-or=ruta]{white-space:normal;overflow-wrap:anywhere;max-width:100%;border:1px solid #24474f;margin:5px 4px 2px;padding:6px 10px;min-height:36px}
+#atlas-orbita :is(ol,li,p){margin:0;padding:0;list-style:none;overflow-wrap:anywhere}
+#atlas-orbita li+li:before{content:"↓";display:block;color:var(--agua);font-size:.9rem}
+#atlas-orbita .or-palabra{color:var(--tinta);padding:3px 5px;min-height:30px;text-align:inherit;font-size:1rem;font-weight:500;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#atlas-orbita summary{font-size:.88rem;cursor:pointer;color:var(--agua);padding:4px 0}
+#atlas-orbita details p{color:var(--gris);white-space:pre-wrap;max-width:100%;text-align:left}
+#atlas-orbita .or-hijos{padding:2px 0}
+#atlas-orbita .or-hijos :is(button,strong){color:var(--gris);font-size:.93rem;font-weight:400}
+#atlas-orbita .or-hijos>div{display:inline}
+#atlas-orbita .or-hijos>div+div:before{content:" · ";color:#7390a9}
+#atlas-orbita .or-lista{max-height:58dvh;min-height:32dvh;overflow:auto;scrollbar-width:thin;padding:16px 25px}
+#atlas-orbita .or-lista section{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:15px 0;border-top:1px solid var(--linea);margin-top:8px}
+#atlas-orbita .or-lista [data-or=etapa]{width:42px;height:42px}
+#atlas-orbita .or-pie{justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--linea);margin:0 20px;padding:9px 0}
+#atlas-orbita .or-pie button{flex:none}
+#atlas-orbita .or-ajustes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:#111c2e;color:var(--tinta)}
+#atlas-orbita .or-ajustes label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem}
+#atlas-orbita input{border:1px solid #41516a;border-radius:8px;background:#070e1a;color:inherit;padding:9px;max-width:100%;accent-color:var(--agua)}
+#atlas-orbita .or-ajustes [type=submit]{color:var(--agua)}
+#atlas-orbita .or-error{padding:8px 24px;color:#ffbea6}
+#orbita-mapa{color:#88ddce;gap:5px}
+#orbita-mapa span{font-size:.875rem}
+@media(max-width:1250px){#orbita-mapa span{display:none}}
+@container (max-width:800px){
+ #atlas-orbita .or-centro{width:min(42%,calc(86cqw - 353px))}
+ #atlas-orbita .or-pasos button{padding-inline:6px}
+ #atlas-orbita .or-nodos button{max-width:166px;font-size:.92rem}
+}
+@container (max-width:669px){
+ #atlas-orbita .or-cab{padding:8px 9px 2px 14px}
+ #atlas-orbita .or-linea{padding:0 12px 2px;gap:6px}
+ #atlas-orbita .or-ruta select{font-size:1rem;max-width:100%}
+ #atlas-orbita .or-linea button{gap:4px;font-size:.875rem;padding:4px 9px}
+ #atlas-orbita .or-linea button svg{display:none}
+ #atlas-orbita .or-campo{height:clamp(304px,47dvh,370px)}
+ #atlas-orbita .or-nodos button{min-height:44px;font-size:.88rem;max-width:min(38cqw,150px);padding:6px 9px 6px 6px;gap:5px}
+ #atlas-orbita .or-nodos b{width:21px;height:21px;font-size:.8rem}
+ #atlas-orbita .or-nodos svg{display:none}
+ #atlas-orbita .or-centro.or-inicio{width:43%;max-height:48%}
+ #atlas-orbita .or-inicio .or-detalle{padding:0}
+ #atlas-orbita .or-inicio h2{font-size:1.05rem;line-height:1.2}
+ #atlas-orbita .or-centro:not(.or-inicio){position:relative;inset:auto;transform:none;width:auto;max-height:none;margin:0 12px;border-top:1px solid var(--linea);padding:8px 0}
+ #atlas-orbita .or-detalle{max-height:31dvh}
+ #atlas-orbita .or-pie{margin:0 9px;padding:5px 0;gap:0}
+ #atlas-orbita .or-pie>div{gap:0}
+ #atlas-orbita .or-pie button{padding-inline:7px;gap:4px;font-size:.875rem}
+ #atlas-orbita .or-lista{padding:12px}
+ #atlas-orbita .or-lista section{gap:5px}
+}
+@container (max-width:440px){
+ #atlas-orbita .or-pie button:not([data-or=ajustes]) svg{display:none}
+ #atlas-orbita .or-centro.or-inicio{width:34%;gap:0}
+ #atlas-orbita .or-inicio h2{font-size:.95rem}
+ #atlas-orbita .or-inicio .or-pasos button{gap:3px;padding-inline:4px}
+ #atlas-orbita .or-inicio .or-pasos svg{display:none}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(6)){height:348px}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(4):last-child)~.or-inicio{width:23%}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(4):last-child)~.or-inicio h2{display:none}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(3):last-child)~.or-inicio{top:42%}
+ #atlas-orbita .or-pie{justify-content:space-evenly}
+ #atlas-orbita .or-pasos button{padding-inline:6px}
+ #atlas-orbita .or-nodos button{font-size:.875rem}
+}
+@media (pointer:coarse){#atlas-orbita :is(button,.or-palabra,summary){min-height:44px}}
+@media (prefers-reduced-motion:no-preference){
+ #atlas-orbita .or-nodos button{transition:background .16s,border-color .16s}
+ #atlas-orbita .or-arcos g{transition:color .16s}
+}
+
+@container (max-width:520px){
+ #atlas-orbita .or-nodos button{padding:5px 7px 5px 5px;gap:4px;border-radius:20px}
+ #atlas-orbita .or-nodos span{-webkit-line-clamp:3;line-clamp:3;line-height:1.16;hyphens:auto;text-wrap:balance}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(4)) .or-nodos button{max-width:32cqw}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(5):last-child)~.or-inicio{width:31%;top:54%}
+ #atlas-orbita .or-campo:has(.or-nodos button:nth-child(6))~.or-inicio h2{display:none}
+}

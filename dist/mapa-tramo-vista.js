@@ -1,6 +1,6 @@
 import {grupoSecuencia} from './mapa-tramo.js';
 import {find,uid} from './mapa-modelo.js';
-import {guardarSecuencia,intervaloLibre} from './mapa-secuencias-libres.js';
+import {guardarSecuencia,intervaloLibre} from './mapa-secuencias-libres.js?v=orbita-1';
 import {arrastreSecuencia} from './mapa-secuencia-arrastre.js?v=toque-2';
 
 export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,editar,redibujar,fallo,escribiendo,escribir,escribirRama,enRama,terminarTexto}){
@@ -57,7 +57,7 @@ export function tramoEnMapa({board,barra,page,grupos,grafo,commit,notify,salir,e
   const opciones=[new Option('+ Nueva','')];
   for(const [i,r] of todas.entries()){
    const primero=nombres.get(r.ids[0]),ultimo=nombres.get(r.ids.at(-1));
-   const texto=primero+(r.ids.length>1?' → '+ultimo:'')+' ('+r.ids.length+')';
+   const texto=(r.nombre?r.nombre+' · ':'')+primero+(r.ids.length>1?' → '+ultimo:'')+' ('+r.ids.length+')';
    opciones.push(new Option((i+1)+'. '+texto,r.id));
   }
   rutas.replaceChildren(...opciones);
