@@ -1,9 +1,10 @@
-import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=orden-4';
+import {aplicarRamas,proponerRamas,proponerNota,proponerTitulos,proponerBase,proponerCiclo} from './mapa-chat-ramas.js?v=procesos-1';
 
+import {leerProceso,sinOrden} from './mapa-procesos.js';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
 import {pideNodosRespuesta,listaDeRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 
-import {apartadosRespuesta,gruposRespuesta,contenidoEstudio,esDevolucion} from './mapa-respuesta-esquema.js?v=previa-1';
+import {apartadosRespuesta,gruposRespuesta,contenidoEstudio,esDevolucion} from './mapa-respuesta-esquema.js?v=procesos-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {esCabeceraFamilia,familiaMapa} from './mapa-familias.js?v=orden-4';
 import {esCharla} from './mapa-estructura-adaptativa.js?v=orden-4';
@@ -89,7 +90,8 @@ function previaRespuesta(page,id,texto,opciones){
  const actual=id==null?page.nodes[0]:page.nodes.find(n=>n.id===id);
  if(!actual)return;
  const opcionesTutor={...opciones,tutor:true,contexto:{pregunta:opciones.pregunta}};
- const entradas=apartadosRespuesta(dato);
+ const proceso=leerProceso(dato,opciones.pregunta);
+ const entradas=proceso?.entradas||apartadosRespuesta(dato);
  if(!entradas.length&&!/[\n¿?<>]/u.test(dato)){
   const indice=indiceRamas(page),familia=familiaMapa(page);
   entradas.push(...gruposRespuesta(dato,s=>!!(familia&&esCabeceraFamilia(familia,s)||indice.exacto(actual,s))));
@@ -98,7 +100,7 @@ function previaRespuesta(page,id,texto,opciones){
   const hayRutas=entradas.some(e=>e.titulo.includes('›'));
   const destino=destinoRespuesta(page,actual,entradas,opciones.pregunta);
   return proponerTitulos(page,destino,entradas.map(e=>e.titulo),entradas.map(e=>e.nota),
-   {...opcionesTutor,rutasTutor:hayRutas});
+   {...opcionesTutor,rutasTutor:hayRutas,herramientas:proceso?.acciones});
  }
  if(/[¿?<>]|(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+/u.test(dato))return;
  const lista=listaDeRespuesta(dato);
@@ -120,6 +122,9 @@ export function propuesta(page,id,texto,respuesta,modo,opciones={}) {
   if(esDevolucion(texto)&&apartadosRespuesta(contenidoEstudio(texto)).length)
    return previaRespuesta(page,id,texto,opciones)||{error:'No encontré conceptos nuevos para agregar.'};
   return proponerNota(page,id,texto,opciones);
+ }
+ if((modo==='lista'||!modo&&pideNodosRespuesta(texto))&&leerProceso(contenidoEstudio(respuesta),opciones.pregunta)){
+  return previaRespuesta(page,id,respuesta,opciones)||{error:'No encontré un recorrido para proponer.'};
  }
  if(!modo&&pideNodosRespuesta(texto)){
   if(apartadosRespuesta(respuesta).some(e=>e.titulo.includes('›')))
@@ -211,7 +216,7 @@ export function pideDesarrollo(texto){
  const s=String(texto||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/[^\p{L}\d]+/gu,' ').trim();
  if(/\b(?:no|sin|nao|sem|evita) (?:me |lo |quiero |quero )?(?:desarroll|organiz|arm|crear|cri|agreg|hag|hac|mont|desenvolv)\w*/u.test(s)||
-    /\b(?:borr|elimin|apag|renombr|renome|quit|mov|conect)\w*\b/u.test(s))return false;
+    /\b(?:borr|elimin|apag|renombr|renome|quit|mov)\w*\b/u.test(s)||/\bconect\w*\b/u.test(s)&&!/\b(?:secuencia|sequencia)s?\b/u.test(s))return false;
  return /^(?:(?:por favor|ahora|agora|porfa|yo|me|te|que|lo|vos|quiero|quisiera|necesito|quero|preciso|pido|voce|puedes|podrias|podes|pode|poderia|para|de|vamos a|ayudame a) )*(?:desarroll\w*|desenvolv\w*|arm\w*|haz\w*|hac\w*|hag\w*|faz\w*|faca|mont\w*|complet\w*|(?:re)?organi[zc]\w*|orden\w*|estructur\w*|estrutur\w*|cre\w*|cri\w*|agreg\w*|anad\w*|adicion\w*|volc\w*|pas\w*|plasm\w*|convert\w*|transform\w*|inclu\w*|pon\w*)\b/u.test(s)&&
   /\b(?:mapa(?: mental)?|(?:lo que|que|o que) (?:ya |ya hemos |hemos |nos )?(?:hablamos|vimos|hablado|estudiamos|repasamos|conversamos|falamos|discutimos|charlamos)|conversacion|conversa|charla|dialogo|(?:todo )?lo (?:hablado|conversado|tratado)|(?:tod[oa]s |cada un[oa] de )(?:l[oa]s |[oa]s )?(?:temas|ramas|ramos|ideas|nodos|puntos|pontos|topicos|assuntos))\b/u.test(s)&&
   !/^(?:crea|agrega|hace|arma|cria|crear|hacer|adiciona) (?:un |una |el |la |las |los )?(?:ramas?|nodos?)\b(?!.*\b(?:hablamos|vimos|conversamos|charla|conversacion|falamos|todos los temas)\b)/u.test(s);
@@ -237,10 +242,10 @@ function hojasDePlan(page,id,plan){
  if(!plan||plan.error||plan.type!=='create')return [];
  const altas=plan.estructura?.altas;
  if(!altas)return plan.titles.map((titulo,i)=>({titulo,nota:plan.notas?.[i]||plan.note||''}));
- const padres=new Set(altas.map(n=>n.parent)),porId=new Map([...page.nodes,...altas].map(n=>[n.id,n]));
+ const padres=new Set(altas.map(n=>n.parent)),pasos=new Set(plan.estructura.relaciones?.flatMap(r=>r.ids)),porId=new Map([...page.nodes,...altas].map(n=>[n.id,n]));
  const hojas=[];
  for(const nodo of altas){
-  if(padres.has(nodo.id)&&!nodo.note)continue;
+  if(padres.has(nodo.id)&&!nodo.note&&!pasos.has(nodo.id))continue;
   const ruta=[];
   for(let n=nodo;n?.parent&&n.id!==id;n=porId.get(n.parent))ruta.unshift(n.title);
   if(!ruta.length||ruta.length>6||ruta.join(' › ').length>260||ruta.some(esCharla))continue;
@@ -252,16 +257,35 @@ function hojasDePlan(page,id,plan){
 // Cada pregunta conserva su contexto al determinar el destino. Después
 // se resuelven todos los caminos en una sola copia y una sola confirmación.
 export function planConversacion(page,id,turnos,opciones={}){
- const entradas=new Map();
+ const entradas=new Map(),herramientas=[];
+ const excluir=sinOrden(turnos.at(-1)?.prompt||'');
  for(const {prompt,text} of turnos){
   const plan=previaRespuesta(page,id,text,{...opciones,pregunta:prompt});
+  // Las referencias de cada turno son temporales. Reconstruir los
+  // caminos completos antes de reunir los temas en una nueva propuesta.
+  if(!excluir&&plan?.estructura?.relaciones){
+   const {altas,relaciones}=plan.estructura;
+   const nodos=new Map([...page.nodes,...altas].map(n=>[n.id,n]));
+   for(const {op,ids} of relaciones){
+    const rutas=ids.map(key=>{
+     const partes=[];
+     for(let n=nodos.get(key);n&&n.id!==id;n=nodos.get(n.parent))partes.unshift(n.title);
+     return partes.join(' › ')||nodos.get(key).title;
+    });
+    herramientas.push({op,rutas});
+   }
+  }
   for(const e of hojasDePlan(page,id,plan)){
    const k=claveRuta(e.titulo);
    if(!entradas.has(k)||e.nota)entradas.set(k,e);
   }
  }
- if(!entradas.size)return;
+ if(!entradas.size&&!herramientas.length)return;
+ if(!entradas.size){
+  // Un recorrido entre nodos ya escritos tampoco requiere ramas nuevas.
+  for(const a of herramientas)for(const titulo of a.rutas)entradas.set(titulo,{titulo,nota:''});
+ }
  const datos=[...entradas.values()];
  return proponerTitulos(page,id,datos.map(e=>e.titulo),datos.map(e=>e.nota),
-  {...opciones,pregunta:'',tutor:true,rutasTutor:true});
+  {...opciones,pregunta:'',tutor:true,rutasTutor:true,herramientas});
 }

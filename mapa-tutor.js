@@ -24,14 +24,14 @@ import {percursoTutor} from './mapa-tutor-percurso.js?v=orden-4';
 import {elegirPunto,enunciado,proponerPaso,preguntaPropuesta,conPregunta} from './mapa-tutor-continuar.js?v=objetivos-2';
 import {categoriaTitulo,categoriaConcepto,perfilTema} from './mapa-estructura-temas.js';
 import {pediuReformular,reformulacionValida,siguienteTurno,repetida} from './mapa-tutor-rotacao.js?v=objetivos-2';
-import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=objetivos-2';
+import {contextoRama,nodosDeRespuesta} from './mapa-tutor-sugerir.js?v=procesos-1';
 import {indiceRamas} from './mapa-estructura-destino.js';
-import {previaProativa} from './mapa-tutor-visual.js?v=objetivos-2';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=objetivos-2';
-import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=objetivos-2';
+import {previaProativa} from './mapa-tutor-visual.js?v=procesos-1';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=procesos-1';
+import {pedidoVacunas,practicaVacunas} from './mapa-tutor-vacunas.js?v=procesos-1';
 import {icon} from './mapa-icones.js';
-import {voz} from './mapa-chat-control.js?v=orden-4';
-import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=objetivos-2';
+import {voz} from './mapa-chat-control.js?v=procesos-1';
+import {posicaoTutor,resumoNo,previstoComoResposta,ramoDaPergunta} from './mapa-tutor-nos.js?v=procesos-1';
 export {posicaoTutor};
 import {cargarPreguntas,nombreTema,secciones,normalizar} from './mapa-preguntas-indice.js';
 import {registroPreguntas} from './mapa-preguntas-progreso.js';
@@ -39,19 +39,19 @@ import {conPlan,prepararConsultaPlano,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {hayDirecto,consultarDirecto} from './mapa-chat-direto.js';
 import {chatAppDisponible,consultarChatApp} from './mapa-chatgpt-app.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
-import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js?v=objetivos-2';
+import {tutorVinculadoPC,modeloPC} from './mapa-revisao-pc.js?v=procesos-1';
 import {prioridadesTutor} from './mapa-tutor-prioridade.js?v=objetivos-2';
 import {observarNos} from './mapa-tutor-presenca.js?v=rutas-2';
-import {editarComTutor} from './mapa-tutor-proposta.js?v=pdf-temas-2';
-import {querEditarMapa} from './mapa-tutor-pedido.js?v=pdf-temas-2';
+import {editarComTutor} from './mapa-tutor-proposta.js?v=procesos-1';
+import {querEditarMapa} from './mapa-tutor-pedido.js?v=procesos-1';
 import {querExplicacao,intencaoTutor,separarRetorno,esEco,preguntaEco} from './mapa-tutor-resposta.js?v=orden-4';
-import {microSessao} from './mapa-tutor-sessao.js?v=objetivos-2';
-import {titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=orden-4';
-import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=orden-4';
-import {accionesDeEstructura} from './mapa-estructura.js?v=orden-4';
-import {comandoTutor} from './mapa-tutor-comandos.js?v=orden-4';
+import {microSessao} from './mapa-tutor-sessao.js?v=procesos-1';
+import {admiteSeleccion,titulosNovos,seleccionNodos} from './mapa-tutor-previa.js?v=procesos-1';
+import {pedidoNodos,proponerBase} from './mapa-chat-ramas.js?v=procesos-1';
+import {accionesDeEstructura} from './mapa-estructura.js?v=procesos-1';
+import {comandoTutor} from './mapa-tutor-comandos.js?v=procesos-1';
 import {comPrazo} from './mapa-revisao-estado.js';
-import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=objetivos-2';
+import {pedidoDeFoco,lecturaTutor,tituloPDF,lacunaPDF,temaTutor,lerMudanca,escolherPergunta,origemTutor,perguntaLivre,fonteTutor,consultaTutor,panoramaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=procesos-1';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 
 function errorDelTutor(e){
@@ -2132,7 +2132,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
     if(!citasDelTurno(t).length)return {error:'Primero pedime una respuesta con el PDF de este tema.'};
     const propuesta=nodosDeRespuesta(p,t,paginas?.());
     if(propuesta.error)return propuesta;
-    if(!alta?.cantidad||propuesta.acoes.length===alta.cantidad)return propuesta.acoes;
+    if(!alta?.cantidad||propuesta.acoes.filter(a=>a.op==='criar').length===alta.cantidad)return propuesta.acoes;
    }
    if(!plano){
     if(!t.no.parent&&!alta.anterior&&!alta.cantidad&&!t.respondido&&perfilTema(p).grupo){
@@ -2158,7 +2158,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   const visualizar=(acoes,titulo)=>visualizarNodos(t,acoes,titulo);
   // Un pedido literal de nodos ya tiene los títulos y el destino.
   // No abrir el editor únicamente para cerrarlo en el mismo turno.
-  if(Array.isArray(acciones)&&acciones.every(a=>a.op==='criar')&&visualizar(acciones,'Agregar al mapa'))return;
+  if(Array.isArray(acciones)&&admiteSeleccion(acciones)&&visualizar(acciones,'Agregar al mapa'))return;
   const sessaoEdicao=editarComTutor({
    turno:t,page,paginas,inicial,conectar,interpretar,
    async buscarPDF(pedido,signal){

@@ -1,14 +1,14 @@
 import {confirmarNoMapa} from './mapa-aviso.js';
 import {categoriaConcepto} from './mapa-estructura-temas.js';
 import {hayDirecto,iniciarDirecto,cerrarDirecto,consultarDirecto} from './mapa-chat-direto.js';
-import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js?v=orden-4';
+import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js?v=procesos-1';
 import {painelComputador} from './mapa-vivo.js';
 import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
-import {autorizacion,propuesta,titulosDeLista,voz,pideDesarrollo,planConversacion,notasGuardadas,destinoLocal} from './mapa-chat-control.js?v=orden-4';
-import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
+import {autorizacion,propuesta,titulosDeLista,voz,pideDesarrollo,planConversacion,notasGuardadas,destinoLocal} from './mapa-chat-control.js?v=procesos-1';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=procesos-1';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 import {consultarMapa} from './mapa-chat-consulta.js';
-import {estadoIA,responderIA,formatoRamas} from './mapa-chat-ia.js?v=orden-4';
+import {estadoIA,responderIA,formatoRamas} from './mapa-chat-ia.js?v=procesos-1';
 
 // O mapa completo permanece no navegador. Só o contexto escolhido entra na pergunta.
 const home = 'https://chatgpt.com/';
@@ -18,7 +18,7 @@ const explanationQuestion = 'Revisá mis explicaciones en conjunto. Por cada tem
 // Memoria temporal de la guía. No se agrega al libro ni se guarda en
 // disco. La identidad del mapa separa incluso páginas de igual nombre.
 const conversaciones=new WeakMap();
-const instruccionMapa='Desarrollá todas las ideas de estudio de la conversación, incluidas las de los primeros turnos. Separá cada tema, aspecto y concepto en rutas. No uses elogios, opiniones sobre el alumno, preguntas ni instrucciones como títulos. Conservá el orden de los procesos y separá comparaciones. Completá solo lo respaldado por el material. Devolvé directamente la propuesta sin pedir permiso.';
+const instruccionMapa='Desarrollá todas las ideas de estudio de la conversación, incluidas las de los primeros turnos. Separá cada tema, aspecto y concepto en rutas. No uses elogios, opiniones sobre el alumno, preguntas ni instrucciones como títulos. Para procesos usá «- Tema > A → B → C» y «- Tema > B > Detalle». Separá comparaciones. Completá solo lo respaldado por el material. Devolvé directamente la propuesta sin pedir permiso.';
 const savedLink = 'atlas-mapa-conversa-v1';
 const paths = {
   bolt: 'M12 3c1.2 5.8 3.2 7.8 9 9-5.8 1.2-7.8 3.2-9 9-1.2-5.8-3.2-7.8-9-9 5.8-1.2 7.8-3.2 9-9ZM20 2v5m-2.5-2.5h5M4 17v5m-2.5-2.5h5',
@@ -285,7 +285,8 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
  function consulta(q){
   if(!desarrollar(q))return q;
   const guia=instruccionMapa+' '+formatoRamas;
-  return q.length+guia.length+2<=2000?q+'\n\n'+guia:q;
+  const pautas=q.length+guia.length+2<=2000?guia:instruccionMapa;
+  return q.length+pautas.length+2<=2000?q+'\n\n'+pautas:q;
  }
  function context(){
   if(reviewing)return review;
@@ -514,10 +515,17 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   el('planTitle').textContent=!espontanea?'Revisar cambios':desarrollar(last?.prompt)?
    'Vista previa · Temas de la conversación':'Vista previa · Nodos de la respuesta';
   el('summaryPlan').textContent=plan.summary;
-  const ramas=espontanea&&plan.estructura?.altas.length;
-  el('items').replaceChildren(...(ramas?arbol(plan.estructura.altas):[]),...plan.items.filter(t=>!ramas||!t.startsWith('Crear «')).map(text=>{
-   const li=document.createElement('li');li.textContent=text;return li;
-  }));
+  const ramas=(espontanea||plan.estructura?.relaciones)&&plan.estructura?.altas.length;
+  const relaciones=[],otros=[];
+  for(const text of plan.items){
+   if(ramas&&text.startsWith('Crear «'))continue;
+   const li=document.createElement('li');li.textContent=text;
+   if(plan.estructura?.relaciones&&/^(?:Secuencia|Ampliar secuencia|Conectar|Marcar como esencial) · /u.test(text)){
+    li.className='mc-relacion';relaciones.push(li);
+   }else otros.push(li);
+  }
+  el('items').replaceChildren(...relaciones,...(ramas?arbol(plan.estructura.altas):[]),...otros);
+  el('items').scrollTop=0;
   el('notePreview').hidden=!plan.note;
   el('notePreview').open=false;
   el('noteText').textContent=plan.note||'';

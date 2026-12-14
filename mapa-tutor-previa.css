@@ -37,3 +37,9 @@ body[data-luz=claro] #tu-proyeccion .tu-borrador[aria-pressed=false]{color:#3a51
 #tutor-mapa.tu-sinal .tu-guardar-pregunta{display:none}
 #tu-proyeccion button.tu-borrador span{min-width:0;overflow-wrap:anywhere}
 #tu-proyeccion button.tu-pregunta span{-webkit-line-clamp:4}
+#tutor-mapa .tu-arbol .tu-relacion-previa{
+ margin-left:9px;padding:7px 10px;white-space:normal;overflow-wrap:anywhere;
+ text-align:left;line-height:1.4;border-radius:12px;border-style:solid
+}
+#tutor-mapa .tu-relacion-previa[aria-pressed=true]{background:#174740;border-color:#83e7c9;color:#ecfff8}
+#tutor-mapa .tu-relacion-previa[aria-pressed=false]{border-style:dashed;text-decoration:line-through}

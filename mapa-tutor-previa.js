@@ -21,16 +21,24 @@ export function titulosNovos(p,noId,titulos){
  return novos;
 }
 
+// Una relación depende de todos sus extremos. No saltear un paso
+// desmarcado ni crear un atajo entre los dos restantes.
+export function admiteSeleccion(acciones){
+ return !!acciones?.length&&acciones.some(a=>a.op==='criar'||a.op==='sequencia')&&acciones.every(a=>a.op==='criar'||
+  a.op==='sequencia'||a.op==='conectar'||a.op==='essencial'&&a.valor===true);
+}
+
 // Cada opción es un borrador. Marcar un hijo incluye sus antecesores
 // pendientes y desmarcar un padre retira también a sus descendientes.
 export function seleccionNodos(page,acciones){
- if(!acciones?.length||!acciones.every(a=>a.op==='criar'))return;
+ if(!admiteSeleccion(acciones))return;
  const pagina=page(),firma=assinaturaEdicaoTutor(pagina);
  const todas=proporEdicaoTutor(pagina,acciones);
  if(todas.error||todas.destrutivo)return;
  const refs=new Map(),padres=acciones.map((a,i)=>{
+  const requeridos=(a.ids||[a.pai,a.de,a.para,a.id]).filter(id=>refs.has(id)).map(id=>refs.get(id));
   if(a.ref)refs.set(a.ref,i);
-  return refs.get(a.pai);
+  return requeridos;
  });
  const activos=acciones.map(()=>true);
  let plan=todas,cerrada=false;
@@ -39,9 +47,12 @@ export function seleccionNodos(page,acciones){
   if(activos[i]){
    activos[i]=false;
    for(let j=i+1;j<padres.length;j++){
-    if(padres[j]!=null&&!activos[padres[j]])activos[j]=false;
+    if(padres[j].some(k=>!activos[k]))activos[j]=false;
    }
-  }else for(let j=i;j!=null;j=padres[j])activos[j]=true;
+  }else{
+   const incluir=j=>{if(!activos[j]){activos[j]=true;padres[j].forEach(incluir)}};
+   incluir(i);
+  }
   // El toque sólo cambia la selección. No copiar ni reimportar el mapa
   // en cada pulsación. El plan anterior ya no se puede confirmar.
   cancelarEdicaoTutor(plan);plan=null;

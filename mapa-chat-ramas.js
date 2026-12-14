@@ -1,8 +1,9 @@
 import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=dictado-1';
 
-import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=orden-4';
-import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=previa-1';
+import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=procesos-1';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=procesos-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
+import {comandoSecuencia} from './mapa-procesos.js';
 import {pedidoCiclo} from './mapa-estructura-ciclo.js';
 
 // La IA y el dictado solo aportan texto. Los destinos se resuelven contra el
@@ -167,6 +168,18 @@ export function pedidoNodos(texto){
 export function proponerRamas(p,selectedId,texto,opciones={}){
  if(typeof texto!=='string')return null;
  if(pideEstructura(texto))return proponerBase(p,opciones);
+ const secuencia=comandoSecuencia(texto);
+ if(secuencia){
+  if(secuencia.error)return secuencia;
+  // El pedido literal conserva la selección, incluso en mapas libres.
+  const {entradas,acciones}=secuencia;
+  const plan=planEstructura(p,selectedId,entradas,{...opciones,lista:true,rutasTutor:true,tutor:true,
+   literal:true,pregunta:"",herramientas:acciones});
+  return plan.error?plan:propuesta(p,plan);
+ }
+ // Una instrucción compuesta debe llegar a la IA entera.
+ if(/\b(?:secuencias?|sequ[eê]ncias?)\b/iu.test(texto.replace(/"[^"]*"|«[^»]*»|“[^”]*”/gu,''))&&
+    /\b(?:us[aáe]|en|em|con|com|combin\w*|mezcl\w*|mistur\w*|marc\w*|conect\w*|agrup\w*)\b/iu.test(clave(texto)))return null;
  const ciclo=pedidoCiclo(texto);
  if(ciclo)return proponerCiclo(p,selectedId,ciclo,opciones);
  const pedido=limpiarPedido(texto);
