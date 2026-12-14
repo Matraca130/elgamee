@@ -1,5 +1,8 @@
 // El índice de cada dispositivo ya delimita los capítulos autorizados.
 // Sólo se devuelven pasajes breves, con numeración física y sin adjuntos.
+import {capituloDaPagina} from './mapa-fontes-curso.js?v=pdf-temas-2';
+import {miembrosFamilia} from './mapa-familias.js?v=orden-4';
+
 const limpio=s=>s.replace(/\u00ad/g,'').replace(/(\p{L})-\s*\n\s*(?=\p{Ll})/gu,'$1').replace(/\s+/g,' ').trim();
 const simple=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const practica=/^(?:actividad(?:es)?\b|marco conceptual\b|indice\b|objetivos?\b)|\bactividad\s+n[^a-z]{0,4}\d/;
@@ -113,7 +116,7 @@ export function seccionVacunas(docs,v,pregunta,coincideFicha){
 }
 
 // La normalización se usa para buscar, nunca para mostrar ni citar el PDF.
-const siglas=/\b(?:(?:ns|gp|cd|p)[\s.‐‑–-]*\d{1,3}|ig[\s.‐‑–-]*[agm]|p[.\s]*c[.\s]*r|hb[\s.‐‑–-]*[sce][\s.‐‑–-]*ag|i[nm]?munoglobulina [agm]|reacci[oó]n en cadena de la polimerasa|rea[cç][aã]o em cadeia da polimerase|polymerase chain reaction)\b/gi;
+const siglas=/\b(?:l[\s.‐‑–-]*[1-5]|(?:ns|gp|cd|p)[\s.‐‑–-]*\d{1,3}|ig[\s.‐‑–-]*[agm]|p[.\s]*c[.\s]*r|hb[\s.‐‑–-]*[sce][\s.‐‑–-]*ag|i[nm]?munoglobulina [agm]|reacci[oó]n en cadena de la polimerasa|rea[cç][aã]o em cadeia da polimerase|polymerase chain reaction)\b/gi;
 function compactar(s){
  const k=s.toLowerCase().replace(/[^a-z0-9]/g,'');
  if(k.includes('polimeras')||k.startsWith('polymerase'))return 'pcr';
@@ -121,6 +124,7 @@ function compactar(s){
 }
 function canon(s){
  return simple(s).replace(siglas,compactar)
+  .replace(/\b(infectante|infectiv[oa]|larva|filariforme|huevo|quiste)s\b/g,'$1')
   .replace(/\bhiv\b/g,'vih').replace(/\bdenv\b/g,'dengue').replace(/\brna\b/g,'arn')
   .replace(/\bdna\b/g,'adn').replace(/\bsorologia\b/g,'serologia')
   .replace(/\banticorpos?\b/g,'anticuerpo').replace(/\banticuerpos\b/g,'anticuerpo')
@@ -145,16 +149,58 @@ function buscarSiglas(docs,consulta){
  return hits;
 }
 
+// El nombre del agente suele quedar en la página anterior. Buscar la
+// relación entre una forma y su calificativo dentro del mismo pasaje,
+// incluso si la página quedó fuera de la primera búsqueda por palabras.
+const rasgo=/\b(?:infectantes?|infectiv[oa]s?|(?:filar|rh?abdit)iformes?|l[\s.‐‑–-]*[1-5])\b/gi;
+const forma=/\b(?:huevos?|ovos?|larvas?|(?:oo)?quistes?|(?:oo)?cistos?|trofozoitos?|taquizoitos?|bradizoitos?|esporozoitos?|tripomastigotes?|estadios?|estagios?)\b/;
+export function pideForma(texto){
+ return texto.search(rasgo)>=0;
+}
+// Una etiqueta general puede estar expresada como «infectivo» en el
+// texto. No aflojar la coincidencia de un detalle específico del nodo.
+export const rotuloDeForma=s=>/^(?:(?:formas?|estadios?|estagios?) )?infect(?:antes?|iv[oa]s?)$/.test(s);
+function buscarFormas(docs,consulta){
+ const hits=[];
+ if(!pideForma(consulta))return hits;
+ for(const doc of docs)doc.pages.forEach((raw,i)=>{
+  if(!raw||!pideForma(raw))return;
+  const pagina=limpio(raw),s=simple(pagina);
+  if(soloPreguntas(s))return;
+  let mejor;
+  for(const m of s.matchAll(rasgo)){
+   const antes=s.slice(Math.max(0,m.index-105),m.index);
+   const despues=s.slice(m.index+m[0].length,m.index+m[0].length+75);
+   const cerca=antes+m[0]+despues;
+   if(!forma.test(cerca)||/\b(?:no|nao) $/.test(antes))continue;
+   const directo=forma.test(antes.slice(-80))||forma.test(despues.slice(0,20));
+   const codigo=/\bl[\s.‐‑–-]*[1-5]\b/.test(cerca);
+   // Una mención general a «capacidad infectante» o a la morfología
+   // aislada aporta menos que la descripción explícita de la forma.
+   const peso=(m[0].startsWith('infect')?15:codigo?14:6)+(directo?16:0)+(codigo?8:0)
+    +(/\b(?:forma|estadio|estagio)s? $/.test(antes)?4:0)
+    +(forma.test(antes.slice(-36))?6:0)
+    +(/\b(?:segun la fuente|bibliografia|puede variar|segundo a fonte)\b/.test(cerca)?10:0)
+    -(/\b(?:capacidad|capacidade|potencial) $/.test(antes)?24:0)
+    -(/^\[.*?lectura parcial\]/.test(s)?15:0);
+   if(!mejor||peso>mejor.peso)mejor={peso,centro:m.index};
+  }
+  if(mejor?.peso>0)hits.push({id:doc.id,title:doc.title,page:i+1,ampliado:true,
+   snippet:pasaje(pagina,mejor.centro),pesoForma:mejor.peso});
+ });
+ return hits;
+}
+
 function clavesDeLectura(s){
  return new Set((canon(s).match(/[a-z0-9]+/g)||[])
-  .filter(w=>(w.length>=3||/^\d+$/.test(w))&&!/^(?:como|que|con|por|los|del|las|una|para|esta|este|caso|donde|esto|eso|creo|segun|cuando|primero|puede|tiene|quiero|explicame|seria|son|sobre|tema|datos|sirve|hace|hay|mas|respuesta|pregunta|podria|tambien|cual|otra|otro|recuerdo|ejemplo|apunte|pdf|tenemos|entiendo|buscaria|pediria)$/.test(w)));
+  .filter(w=>(w.length>=3||/^l?\d+$/.test(w))&&!/^(?:como|que|con|por|los|del|las|una|para|esta|este|caso|donde|esto|eso|creo|segun|cuando|primero|puede|tiene|quiero|explicame|seria|son|sobre|tema|datos|sirve|hace|hay|mas|respuesta|pregunta|podria|tambien|cual|otra|otro|recuerdo|ejemplo|apunte|pdf|tenemos|entiendo|buscaria|pediria)$/.test(w)));
 }
 function soloPreguntas(s){
  if(/^(?:indice|objetivos?)\b/.test(s))return true;
  if(!/^(?:¿|actividad|cuestionario|taller)/.test(s)||!/\?\s*$/.test(s))return false;
  return !/\?\s+[^\s¿\d][^?]*[.!]/.test(s);
 }
-export function ordenarPasajes(hits,pregunta='',intento='',{docs=[],detalle='',pertinencia=()=>0}={}){
+export function ordenarPasajes(hits,pregunta='',intento='',{docs=[],detalle='',tema='',pertinencia=()=>0}={}){
  const pedido=clavesDeLectura(pregunta||''),ultima=clavesDeLectura(intento);
  const clave=canon(detalle);
  const siglasPedidas=((pregunta||'').match(siglas)||[]).map(compactar);
@@ -164,7 +210,8 @@ export function ordenarPasajes(hits,pregunta='',intento='',{docs=[],detalle='',p
   return peso;
  }
  const opciones=[];
- for(const h of [...hits,...buscarSiglas(docs,[detalle,pregunta,intento].join(' '))]){
+ const consulta=[detalle,pregunta,intento].join(' ');
+ for(const h of [...hits,...buscarSiglas(docs,consulta),...buscarFormas(docs,consulta)]){
   const texto=canon(h.snippet);
   // Un enunciado sin desarrollo sirve para practicar, no para corregir.
   if(soloPreguntas(texto))continue;
@@ -172,14 +219,25 @@ export function ordenarPasajes(hits,pregunta='',intento='',{docs=[],detalle='',p
   if(afinidad===undefined)continue;
   const palabras=clavesDeLectura(h.snippet);
   if(siglasPedidas.length&&!detalle&&!valor(pedido,palabras))continue;
-  const peso=afinidad+puntuar(h.snippet,[])+valor(pedido,palabras)*4+valor(ultima,palabras)*5;
+  const peso=afinidad+(h.pesoForma||0)+puntuar(h.snippet,[])+valor(pedido,palabras)*4+valor(ultima,palabras)*5;
   opciones.push({h,peso});
  }
  const vistos=new Set();
- return opciones.sort((a,b)=>b.peso-a.peso).flatMap(({h})=>{
+ const lista=opciones.sort((a,b)=>b.peso-a.peso).flatMap(({h})=>{
   const pagina=h.id+':'+h.page;
   if(vistos.has(pagina))return [];
   vistos.add(pagina);
   return [h];
  });
+ // En un pedido sobre todo el grupo, evitar que varias copias del mismo
+ // capítulo ocupen los tres lugares disponibles.
+ const miembros=pideForma(consulta)?miembrosFamilia(simple(tema)):[];
+ if(!miembros.length)return lista;
+ const capitulos=new Set(),primeros=[],otros=[];
+ for(const h of lista){
+  const id=h.pesoForma&&capituloDaPagina(miembros,h.id,h.page);
+  if(id&&!capitulos.has(id)){primeros.push(h);capitulos.add(id)}
+  else otros.push(h);
+ }
+ return [...primeros,...otros];
 }

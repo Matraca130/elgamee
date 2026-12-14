@@ -266,6 +266,8 @@ async function handleMapDisplay(request,env){
  }catch{return progressResponse({error:'unavailable'},503)}
 }
 
+const atlasSite='https://lobulo-hepatico-atlas-viral.matraca130.chatgpt.site';
+const mapWidget='ui://atlas-viral/mapa-celular-v1.html';
 const mapTools=[
  {
   name:'ler_pergunta_mapa',title:'Ler pergunta do mapa',
@@ -280,13 +282,92 @@ const mapTools=[
    id:{type:'string',description:'UUID devolvido na leitura da pergunta.'},
    answer:{type:'string',minLength:1,maxLength:answerLimit,description:'Resposta de estudo em texto simples.'}
   }},
-  annotations:{readOnlyHint:false,destructiveHint:true,openWorldHint:false}
+  annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}
+ },
+ {
+  name:'abrir_mapa_atlas',title:'Abrir Atlas Viral',
+  description:'Abre o mapa mental do Atlas Viral dentro da conversa. Use quando a pessoa pedir para estudar ou abrir seu mapa no ChatGPT.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  annotations:{readOnlyHint:true,openWorldHint:false},
+  _meta:{ui:{resourceUri:mapWidget},'openai/outputTemplate':mapWidget}
+ },
+ {
+  name:'atlas_datos_interfaz',title:'Dados da interface do Atlas',
+  description:'Operações da interface do mapa, vinculadas à conta autenticada.',
+  inputSchema:{type:'object',properties:{
+   recurso:{type:'string',enum:['mapa','conversacion','pantalla']},
+   metodo:{type:'string',enum:['GET','POST','PUT','DELETE']},
+   revision:{type:'integer',minimum:0},datos:{type:'object'},sesion:{type:'string',maxLength:1024}
+  },required:['recurso','metodo','sesion'],additionalProperties:false},
+  annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false},
+  _meta:{ui:{visibility:['app']},'openai/widgetAccessible':true,'openai/visibility':'private'}
  }
 ];
 
+const base64url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes)))
+ .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+function fromBase64url(value){
+ if(typeof value!=='string'||!value||!/^[a-z0-9_-]+$/i.test(value))throw Error('invalid token');
+ const normalized=value.replaceAll('-','+').replaceAll('_','/');
+ return Uint8Array.from(atob(normalized+'='.repeat((4-normalized.length%4)%4)),c=>c.charCodeAt(0));
+}
+async function keyWidget(env){
+ if(typeof env.ATLAS_WIDGET_AUTH_SECRET!=='string'||env.ATLAS_WIDGET_AUTH_SECRET.length<32)throw Error('widget unavailable');
+ return crypto.subtle.importKey('raw',new TextEncoder().encode(env.ATLAS_WIDGET_AUTH_SECRET),
+  {name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+}
+async function sesionWidget(userId,env){
+ const body=base64url(new TextEncoder().encode(JSON.stringify({v:1,sub:userId,
+  aud:'atlas-chatgpt-widget',exp:Math.floor(Date.now()/1000)+14400,nonce:crypto.randomUUID()})));
+ const firma=await crypto.subtle.sign('HMAC',await keyWidget(env),new TextEncoder().encode(body));
+ return body+'.'+base64url(firma);
+}
+async function validarSesionWidget(token,userId,env){
+ try{
+  if(typeof token!=='string'||token.length>1024)return false;
+  const parts=token.split('.');
+  if(parts.length!==2)return false;
+  const ok=await crypto.subtle.verify('HMAC',await keyWidget(env),fromBase64url(parts[1]),new TextEncoder().encode(parts[0]));
+  if(!ok)return false;
+  const info=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(fromBase64url(parts[0])));
+  const now=Math.floor(Date.now()/1000);
+  return info?.v===1&&info.sub===userId&&info.aud==='atlas-chatgpt-widget'&&
+   Number.isSafeInteger(info.exp)&&info.exp>now&&info.exp<=now+14400;
+ }catch{return false}
+}
+
+function widgetHTML(){
+ const asset=SITE_ASSETS['/mapa-mental.html'];
+ if(!asset)return null;
+ const bytes=Uint8Array.from(atob(asset.base64),c=>c.charCodeAt(0));
+ const html=new TextDecoder().decode(bytes);
+ if(!html.includes('<head>'))return null;
+ return html.replace('<head>','<head><base href="'+atlasSite+'/">'+
+  '<script type="module" src="'+atlasSite+'/mapa-chatgpt-widget.js"></script>');
+}
+
+async function widgetRequest(args,userId,env){
+ const permitidos={mapa:['GET','PUT'],conversacion:['GET','POST','DELETE'],pantalla:['GET','PUT']};
+ const rutas={mapa:'/api/mapas',conversacion:'/api/mapa-chat',pantalla:'/api/mapa-tela'};
+ if(!isRecord(args)||Object.keys(args).some(k=>!['recurso','metodo','revision','datos'].includes(k))||
+    !Object.hasOwn(permitidos,args.recurso)||!permitidos[args.recurso].includes(args.metodo)||
+    (args.revision!==undefined&&(!Number.isSafeInteger(args.revision)||args.revision<0||args.recurso!=='mapa'||args.metodo!=='GET'))||
+    (args.datos!==undefined&&!isRecord(args.datos))||
+    (['POST','PUT'].includes(args.metodo)!==(args.datos!==undefined)))return null;
+ const url=new URL(rutas[args.recurso],atlasSite);
+ if(args.revision!==undefined)url.searchParams.set('revision',String(args.revision));
+ const headers={'oai-authenticated-user-id':userId,'Content-Type':'application/json',Origin:atlasSite};
+ const options={method:args.metodo,headers};
+ if(args.datos!==undefined)options.body=JSON.stringify(args.datos);
+ const request=new Request(url,options);
+ const response=args.recurso==='mapa'?await handleMapBook(request,env):
+  args.recurso==='pantalla'?await handleMapDisplay(request,env):await handleMapChat(request,env);
+ return {status:response.status,body:await response.json()};
+}
+
 async function handleMapMcp(request,env){
  if(request.method!=='POST')return progressResponse({error:'method_not_allowed'},405);
- const {data,status}=await mapRequestBody(request);
+ const {data,status}=await mapRequestBody(request,2000000);
  const id=typeof data?.id==='string'||Number.isSafeInteger(data?.id)?data.id:null;
  const fail=(code,message,http=200)=>progressResponse({jsonrpc:'2.0',id,error:{code,message}},http);
  const reply=result=>progressResponse({jsonrpc:'2.0',id,result});
@@ -294,8 +375,20 @@ async function handleMapMcp(request,env){
  if(status)return fail(-32700,'JSON inválido ou acima do limite.',status);
  if(!isRecord(data)||data.jsonrpc!=='2.0'||typeof data.method!=='string'||id===null)
   return fail(-32600,'Requisição inválida.');
- if(data.method==='server/discover')return reply({supportedVersions:['2026-07-28'],capabilities:{tools:{}}});
+ if(data.method==='server/discover')return reply({supportedVersions:['2026-07-28'],capabilities:{tools:{},resources:{}}});
  if(data.method==='tools/list')return reply({tools:mapTools});
+ if(data.method==='resources/list')return reply({resources:[{uri:mapWidget,name:'Mapa mental de Atlas Viral',mimeType:'text/html;profile=mcp-app'}]});
+ if(data.method==='resources/read'){
+  if(data.params?.uri!==mapWidget)return fail(-32602,'Recurso desconhecido.');
+  const html=widgetHTML();
+  if(!html)return fail(-32603,'O mapa está indisponível.');
+  const csp={resourceDomains:[atlasSite],connectDomains:[atlasSite]};
+  return reply({contents:[{uri:mapWidget,mimeType:'text/html;profile=mcp-app',text:html,
+   _meta:{ui:{domain:atlasSite,csp,prefersBorder:false},'openai/widgetDomain':atlasSite,
+    'openai/ui':{availableDisplayModes:['inline','fullscreen']},
+    'openai/widgetCSP':{resource_domains:[atlasSite],connect_domains:[atlasSite]},
+    'openai/widgetDescription':'Mapa mental do Atlas Viral, com conversa e Tutor na mesma tela.'}}]});
+ }
  if(data.method!=='tools/call')return fail(-32601,'Método desconhecido.');
  const userId=request.headers.get('oai-authenticated-user-id');
  if(!userId)return fail(-32001,'Entre com ChatGPT para consultar o mapa.',401);
@@ -303,6 +396,20 @@ async function handleMapMcp(request,env){
  const {name,arguments:args={}}=data.params??{};
  if(!isRecord(args))return tool('Argumentos inválidos.',true);
  try{
+  if(name==='abrir_mapa_atlas'){
+   if(Object.keys(args).length)return tool('A abertura dispensa parâmetros.',true);
+   const sesion=await sesionWidget(userId,env);
+   return reply({content:[{type:'text',text:'Mapa mental aberto. A pessoa pode conversar e estudar na própria interface.'}],
+    _meta:{atlas:{sesion}},isError:false});
+  }
+  if(name==='atlas_datos_interfaz'){
+   if(!await validarSesionWidget(args.sesion,userId,env))return tool('Sessão do mapa indisponível ou vencida. Reabra o Atlas.',true);
+   const {sesion,...operacion}=args;
+   const resultado=await widgetRequest(operacion,userId,env);
+   if(!resultado)return tool('Operação inválida.',true);
+   return reply({content:[{type:'text',text:'Dados disponíveis para a interface do Atlas.'}],
+    _meta:{atlas:resultado},isError:false});
+  }
   if(name==='ler_pergunta_mapa'){
    if(Object.keys(args).length)return tool('A leitura dispensa parâmetros.',true);
    const thread=await readMapThread(env.DB,userId);
@@ -391,6 +498,8 @@ export default {
   const {type,base64}=SITE_ASSETS[key];
   const body=request.method==='HEAD'?null:Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
   const headers={'Content-Type':type,'Cache-Control':'private, max-age=0, must-revalidate'};
+  // Os módulos públicos do mapa também são carregados pelo componente de ChatGPT.
+  if(/\.m?js$/i.test(key))headers['Access-Control-Allow-Origin']='*';
   if(key==='/mapa-vincular.html'){
    headers['X-Frame-Options']='DENY';
    headers['Content-Security-Policy']="frame-ancestors 'none'; base-uri 'none'; object-src 'none'";

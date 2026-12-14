@@ -1,9 +1,9 @@
 import {preguntaEco} from './mapa-tutor-resposta.js?v=orden-4';
-import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=orden-4';
-import {perguntaDoNo} from './mapa-tutor-nos.js?v=orden-4';
-import {practicaVacunas} from './mapa-tutor-vacunas.js?v=orden-4';
-import {preguntaPertinente} from './mapa-tutor-foco.js?v=orden-4';
-import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=orden-4';
+import {escolherPergunta,lecturaTutor,caminhoTutor,origemTutor,temaTutor} from './mapa-tutor-estudo.js?v=parciales-2';
+import {perguntaDoNo} from './mapa-tutor-nos.js?v=parciales-2';
+import {practicaVacunas} from './mapa-tutor-vacunas.js?v=parciales-2';
+import {preguntaPertinente} from './mapa-tutor-foco.js?v=parciales-2';
+import {objetivo,repetida,siguienteTurno,variarPergunta} from './mapa-tutor-rotacao.js?v=parciales-2';
 import {comparteConcepto} from './mapa-tutor-orientar.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 
@@ -31,7 +31,13 @@ export function elegirPunto(p,no,tema,vez,op,datos){
   return {...resultado,agotadas:true};
  }
  const params={p:lectura.p,no:lectura.no,tema,banco,vez,usadas,marca,ejeInicial:op.base?.eje,vistos:op.vistos,ultimaTentativa:op.ultimaTentativa};
- const aceptar=item=>!usada(perguntaDoNo({...item,no:lectura.no,tema,vez,titulo:lectura.no.title,pergunta:item.q.pregunta}));
+ const vistaParcial=op.repasar?()=>false:memoria.filtro(p,no,false);
+ const aceptar=item=>{
+  const texto=perguntaDoNo({...item,no:lectura.no,tema,vez,titulo:lectura.no.title,pergunta:item.q.pregunta});
+  // Dos consignas pueden empezar con el mismo verbo y pedir datos
+  // distintos. Para las históricas comparar el texto y su ID de origen.
+  return item.q.parcial?!vistaParcial(texto,item.q.id)&&!repetida(texto,historico,false):!usada(texto);
+ };
  let opcion=escolherPergunta({...params,aceitar:aceptar});
  if(!opcion.q&&opcion.revisadas?.length){
   // El mismo parcial puede tener otro inciso pendiente.
@@ -42,7 +48,7 @@ export function elegirPunto(p,no,tema,vez,op,datos){
  // Una plantilla local sobre otro rótulo no es una buena transición.
  // Alterná la tarea de las últimas preguntas cuando haya otra opción.
  const recientes=!opcion.q&&!op.repasar&&!op.pedidoFoco?memoria.recentes(p).slice(-3).map(r=>r.objetivo).filter(Boolean):[];
- return {lectura,opcion,historico,vista,vez,recientes,params:{...params,aceitar:aceptar}};
+ return {lectura,opcion,historico,vista:opcion.q?.parcial?vistaParcial:vista,vez,recientes,params:{...params,aceitar:aceptar}};
 }
 
 export function enunciado(punto,t){
@@ -77,7 +83,7 @@ export function proponerPaso(p,t,destino,datos){
 export function preguntaPropuesta(paso,propuesta){
  if(!paso||!propuesta||paso.tema==='vacunas'||preguntaEco(propuesta,paso.op?.ultimaTentativa))return false;
  const {opcion,historico,vista}=paso.punto;
- if(!preguntaPertinente({...opcion,tema:paso.tema},propuesta)||vista(propuesta)||repetida(propuesta,historico))return false;
+ if(!preguntaPertinente({...opcion,tema:paso.tema,aporte:paso.op?.ultimaTentativa},propuesta)||vista(propuesta)||repetida(propuesta,historico))return false;
  // Una propuesta libre puede preparar el próximo inciso o profundizar
  // lo que dijo el alumno. El tema por sí solo no justifica un desvío.
  if(opcion.q?.parcial&&!opcion.foco?.detalle&&!opcion.foco?.eje&&

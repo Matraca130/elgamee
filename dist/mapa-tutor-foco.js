@@ -85,7 +85,7 @@ export function delEje(eje,texto){
  const s=clave(texto).replace(/\bfiebre amarilla\b/g,'');
  return explicitos[eje]?.test(s)||categoriaConcepto(s)===eje;
 }
-function primerEje(texto){
+export function primerEje(texto){
  const s=clave(texto);
  let primero='',pos=Infinity;
  for(const [eje,re] of Object.entries(explicitos)){
@@ -98,6 +98,17 @@ const unSoloPunto=s=>!/\b(?:y|e|ademas) (?:como|cuando|donde|por que|que|cual|ex
 function explicitamenteAjeno(f,primero,texto){
  return !!(f.eje&&primero&&primero!==f.eje&&explicitos[f.eje]&&
   (!explicitos[f.eje].test(clave(texto))||/^(?:que|cual|como|donde|describi|relaciona|arma|defini|explica|indica)\b/.test(clave(texto))));
+}
+// Distinguir lo que el examen pide de un dato que sólo contextualiza el caso.
+// «Según los días de evolución de los síntomas» no pide describir la clínica.
+// En cambio, un segundo verbo puede introducir otro inciso del mismo parcial.
+export function parcialEnFoco(f,texto){
+ if(!f.eje)return true;
+ if(!delEje(f.eje,texto))return false;
+ const primero=primerEje(texto);
+ if(!primero||primero===f.eje)return true;
+ const partes=clave(texto).split(/\b(?=(?:describi|indica|explica|diferencia|compara|nombra|menciona|identifica|relaciona|clasifica|desarrolla)\b)/);
+ return partes.some(s=>primerEje(s)===f.eje);
 }
 // Un parcial puede reunir varios incisos y varios agentes. Se conserva la
 // referencia original, pero sólo el inciso compatible guía la intervención.
@@ -177,6 +188,17 @@ export function preguntaEnFoco(t){
 export function preguntaPertinente(t,texto){
  const f=t.foco;
  if(!/^¿[^¿?\n]{3,98}\?$/.test(texto))return false;
+ if(t.q?.parcial&&!t.vacunas){
+  const referencia=t.inciso||t.q.pregunta;
+  const eje=primerEje(texto);
+  if(eje&&!delEje(eje,referencia))return false;
+  // Un dato que sólo figura en el PDF no cambia la población, las cifras
+  // ni el marcador de una consigna histórica.
+  const datos=s=>clave(s).match(/\b(?:\d+|mayores?|menores?|adultos?|neonatos?|embarazadas?|positiv[oa]s?|negativ[oa]s?|igg|igm|ns1|gag|pol|env|gp\d+|p\d+|hbsag|pcr|elisa)\b/g)||[];
+  const base=new Set(datos(referencia)),propuesta=new Set(datos(texto));
+  const aporte=new Set(datos(t.aporte||''));
+  if([...propuesta].some(k=>!base.has(k)&&!aporte.has(k))||[...base].some(k=>!propuesta.has(k)))return false;
+ }
  if(!f)return true;
  if(!unSoloPunto(texto)||explicitamenteAjeno(f,primerEje(texto),texto))return false;
  if(!f.eje&&!f.detalle&&t.tema&&t.inciso){

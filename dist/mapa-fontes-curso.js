@@ -23,10 +23,14 @@ incluir('toxoplasma-gondii-taquizoito','277-288',zoo,'9-17','toxoplasmose|toxopl
 incluir('trichinella-spiralis','247-251',tecido,'6-9','triquinose|triquinosis|trichinella');
 incluir('hidatidosis','252-260',tecido,'1-6','hidatidose|hidatidosis|equinococose|E. granulosus');
 incluir('taenia-solium-adulto','261-266',tecido,'9-12','T. solium|tenia solium|cisticercose|cisticercosis');
-incluir('ascaris-lumbricoides-adulto','226-229,238-239',intestinal,'1-5,15','ascaris|ascaridiasis|ascaridíase');
-incluir('trichuris-trichiura-adulto','229-231,238-239',intestinal,'5-8,15','trichuris|tricuríase');
-incluir('ancylostoma-duodenale necator-americanus','231-234,238-239',intestinal,'8-11,15');
-incluir('strongyloides-stercoralis','234-239',intestinal,'11-15','strongyloides|estrongiloidíase');
+incluir('ascaris-lumbricoides-adulto','226-229,238-239',intestinal,'1-5,15','ascaris|ascariasis|ascaríase|ascaridiasis|ascaridíase|ascariosis|ascaridiosis');
+incluir('trichuris-trichiura-adulto','229-231,238-239',intestinal,'5-7,15','trichuris|tricuriasis|tricuríase');
+// O capítulo é compartilhado. O nome que identifica cada agente em outros PDFs é próprio.
+incluir('ancylostoma-duodenale','231-234,238-239',intestinal,'7-10,15','ancylostoma|ancilostoma|anquilostoma|anquilostoma duodenale');
+incluir('necator-americanus','231-234,238-239',intestinal,'7-10,15','necator|necatoriasis|necatoríase');
+incluir('strongyloides-stercoralis','234-239',intestinal,'10-15','strongyloides|strongiloides|estrongiloides|estrongyloides|estrongiloides stercoralis|estrongiloidíase|estrongiloidiasis|strongiloidiasis|strongyloidiasis');
+incluir('Geohelmintos','226-239',intestinal,'1-15','geo helmintos|geohelmintiasis|geohelmintíase|geohelmintíases');
+incluir('Uncinarias','231-234,238-239',intestinal,'7-10,15','uncinaria|uncinarios|uncinariasis|uncinariosis|ancilostomídeos|ancilostomíase|ancilostomiasis|anquilostomiasis');
 incluir('giardia-intestinalis-trofozoito','240-243',intestinal,'15-20','giardia|giardia lamblia|giardiasis|giardíase|giardia duodenalis');
 incluir('enterobius-vermicularis','243-246',intestinal,'21-26','enterobius|oxiuríase|enterobiasis');
 incluir('sarcoptes-scabiei','289-293',null,null,'sarna|escabiose|escabiosis');
@@ -96,6 +100,25 @@ export function identificar(titulo){
  return cursos.get(id);
 }
 
+// Em texto normalizado o gênero sozinho é um atalho do curso. Uma espécie
+// diferente, ou uma identificação explicitamente aberta, invalida esse atalho.
+export const semOutrasEspecies=s=>s.replace(/\b(?:anc[yi]lostoma|anquilostoma|ascaris|necator|e?strong[yi]loides) (?:spp?|caninum|braziliense|ceylanicum|suum|fuelleborni)\b/g,' ');
+
+// Uma transição entre capítulos não identifica sozinha uma espécie.
+// Os agentes que dividem o mesmo capítulo contam como uma única seção.
+export function capituloDaPagina(ids,livro,pagina){
+ const capitulos=new Map();
+ for(const id of ids){
+  const faixa=cursos.get(id)?.faixas.get(livro);
+  if(!faixa)continue;
+  for(const parte of faixa.split(',')){
+   const [a,b=a]=parte.split('-').map(Number);
+   if(a<=pagina&&pagina<=b&&!capitulos.has(faixa))capitulos.set(faixa,id);
+  }
+ }
+ if(capitulos.size===1)return capitulos.values().next().value;
+}
+
 function paginasDoTema(d,curso,nome){
  const intervalo=curso?.faixas.get(d.id);
  const pages=new Array(d.pages.length);
@@ -108,9 +131,12 @@ function paginasDoTema(d,curso,nome){
   // As fontes acrescentadas pelo estudante participam por título ou por página.
   // Para livros de vários capítulos, não estenda uma menção ao livro inteiro.
   if(curso&&/^(gp-cursada|study-|apunte-)/.test(d.id))return;
-  if(curso&&!entradas.has(curso.id)&&d.id.startsWith('modulo-'))return;
+  if(curso&&!entradas.has(curso.id)&&!['Geohelmintos','Uncinarias'].includes(curso.id)&&d.id.startsWith('modulo-'))return;
   const termos=(curso?.termos||[nome]).map(normal).filter(t=>t.length>=3);
-  const inclui=s=>termos.some(t=>s.includes(' '+t+' '));
+  const inclui=s=>{
+   if(curso)s=semOutrasEspecies(s);
+   return termos.some(t=>s.includes(' '+t+' '));
+  };
   if(inclui(' '+normal(d.title)+' '))return d;
   let textos=indices.get(d.pages);
   if(!textos){textos=d.pages.map(p=>' '+normal(p)+' ');indices.set(d.pages,textos)}

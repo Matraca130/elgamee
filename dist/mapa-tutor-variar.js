@@ -1,8 +1,8 @@
-import {textoParcial} from './mapa-tutor-parciales.js?v=orden-4';
-import {objetivo} from './mapa-tutor-rotacao.js?v=orden-4';
+import {textoParcial} from './mapa-tutor-parciales.js?v=parciales-2';
+import {objetivo} from './mapa-tutor-rotacao.js?v=parciales-2';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {varianteLocal} from './mapa-tutor-variantes-locales.js?v=orden-4';
-import {hiloRepaso} from './mapa-tutor-hilo.js?v=orden-4';
+import {hiloRepaso} from './mapa-tutor-hilo.js?v=parciales-2';
 
 const palabras=s=>new Set(normalizar(s).split(' ').filter(w=>w.length>2&&!/^(que|como|para|del|una|las|los|cual|cuales|son|por|con|sobre|podrias|podes|explica|describi)$/.test(w)));
 export function repeticionReciente(s,anteriores){
@@ -50,7 +50,7 @@ export function variaciones(ronda,memoria={}){
   return mismos.length>0&&mismos.length===requeridas.length;
  }
  function alternativa(q){
-  return varianteLocal(ronda.tema,q,recientes,vuelta++);
+  return varianteLocal(q.temaObjetivo||ronda.tema,q,recientes,vuelta++);
  }
  function propuesta({nueva,puente=false}={}){
   const {actual:q,revision,continuo}=ronda.estado();
@@ -86,7 +86,7 @@ export function variaciones(ronda,memoria={}){
   t.enPractica=continuo;
   return {modo,conservar,siguiente:orientar?base.pregunta.slice(0,550):undefined,
    punto:t.puente?'':ronda.revision(t.q.id)?.falta||'',hilo:hilo.contexto(),
-   enlazar:modo==='evaluar'&&!t.puente,recientes:recientes.slice(-6).map(x=>x.slice(0,170)),practica:!!t.practica};
+   enlazar:modo==='evaluar'&&!t.puente&&!t.q?.temaObjetivo,recientes:recientes.slice(-6).map(x=>x.slice(0,170)),practica:!!t.practica};
  }
  function despues(t,ev){
   if(!t.puente&&ev?.repregunta&&ronda.revision(t.q.id))repreguntas.set(t.q.id,ev.repregunta);

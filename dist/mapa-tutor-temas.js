@@ -6,7 +6,7 @@ import {normalizar} from './mapa-preguntas-indice.js';
 import {categoriaConcepto,etiquetaCategoria,perfilTema} from './mapa-estructura-temas.js';
 import {indiceRamas} from './mapa-estructura-destino.js';
 import {comparteConcepto,pesoParcial} from './mapa-tutor-orientar.js?v=orden-4';
-import {repeticionReciente} from './mapa-tutor-variar.js?v=orden-4';
+import {repeticionReciente} from './mapa-tutor-variar.js?v=parciales-2';
 
 // Un pedido de opciones no es una tentativa ni una orden de cambiar de tema.
 export function pedidoTemas(texto){
@@ -57,10 +57,11 @@ export function temasSugeridos({p,no,tema,pedido='',anterior='',actual,visible,p
   const titulo=estructura.test(frase)&&/\b(?:uncinarias?|ancylostoma|necator|capsula bucal)\b/.test(frase)?'Morfología · Cápsula bucal':
    etiquetaCategoria(eje,'es',perfil.grupo)||(/\bgenero y especie\b/.test(frase)?'Género y especie':'');
   const nombre=grupo?tituloRama(familia,grupo):'';
-  opciones.push({q,eje,puntos,texto:q.pregunta,grupo,titulo:[nombre,titulo].filter(Boolean).join(' · ')});
+  const preferida=especifico?2:q.parcial&&!usadas.has(q.id)&&(!foco||coincide||afin(pedido)||afin(no.title))?1:0;
+  opciones.push({q,eje,puntos,preferida,texto:q.pregunta,grupo,titulo:[nombre,titulo].filter(Boolean).join(' · ')});
  }
  opciones.sort((a,b)=>(porRamas&&no.parent&&foco&&Number(b.eje===foco)-Number(a.eje===foco))||
-  (porRamas&&ordenar(a.q)-ordenar(b.q))||b.puntos-a.puntos);
+  (porRamas&&ordenar(a.q)-ordenar(b.q))||b.preferida-a.preferida||b.puntos-a.puntos);
  // Conservá espacio para parciales diferentes aunque varios ejercicios
  // coincidan con la rama. Si faltan originales, completá con otras prácticas.
  const lista=[],ejes=new Set();

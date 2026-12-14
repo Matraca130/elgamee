@@ -7,6 +7,7 @@ import {cargarPreguntas,filtrarPreguntas} from '../dist/mapa-preguntas-indice.js
 import {registroParciales} from '../dist/mapa-tutor-parciales.js';
 import {memoriaMapa} from '../dist/mapa-tutor-memoria.js';
 import {makeNode,mapaLibre} from '../dist/mapa-modelo.js';
+import {vincular} from '../dist/mapa-fontes-curso.js';
 import {intencaoTutor,separarRetorno} from '../dist/mapa-tutor-resposta.js';
 
 test('uma ação por turno, inclusive se o aluno só quer uma pista',()=>{
@@ -194,6 +195,82 @@ test('uma única consulta traz a correção e os títulos. A prévia e a volta a
  assert.ok(tutor.ocupacao());
  assert.equal(aplicados,2);
  tutor.ligar(false,true);
+});
+
+async function conGuiaIntestinal(t,pages,prueba){
+ const {doc,board}=entorno(t);
+ doc.querySelector('#tu-proativo').checked=doc.querySelector('#tu-auto').checked=false;
+ const {tutorMapa}=await import('../dist/mapa-tutor.js');
+ const p=mapaLibre('Ascaris'),antes=structuredClone(p),consultas=[];
+ const guia={id:'study-intestinales',title:'Intestinales',pages};
+ let respuesta;
+ t.mock.method(globalThis,'fetch',async(url,opt)=>{
+  if(url==='/plan/estado')return Response.json({active:'prueba',enabled:true});
+  if(url==='/plan/modelos')return Response.json({models:[{slug:'modelo'}]});
+  consultas.push(JSON.parse(JSON.parse(opt.body).contexto));
+  return new Response(JSON.stringify({texto:respuesta})+'\n');
+ });
+ const tutor=tutorMapa({board,autorizar:async()=>true,page:()=>p,selecionado:()=>p.nodes[0],
+  vista:()=>({graph:{map:new Map()}}),docs:titulo=>vincular([guia],titulo).fontes,
+  conectado:()=>true,permitido:()=>true,notify(){}});
+ const el=k=>board.caixa.querySelector('.tu-'+k);
+ async function esperar(listo){
+  for(let i=0;i<200&&!listo();i++)await pausa(10);
+  assert.ok(listo(),el('resumo').querySelector('span').textContent);
+ }
+ async function preguntar(texto,esperados,frase){
+  const i=consultas.length,paginas=Object.keys(esperados).map(Number);
+  respuesta='CITA='+JSON.stringify(paginas.map(n=>pages[n-1]))+'\n'+frase;
+  el('responder').onclick();
+  el('tentativa').querySelector('input').value=texto;
+  el('tentativa').onsubmit({preventDefault(){}});
+  await esperar(()=>consultas.length>i&&!tutor.ocupacao());
+  const {fuente,extracto,fragmentos=[]}=consultas[i];
+  const pasajes=[{...fuente,extracto},...fragmentos];
+  assert.deepEqual(pasajes.map(x=>x.pagina).sort((a,b)=>a-b),paginas);
+  for(const x of pasajes){
+   assert.equal(x.extracto,pages[x.pagina-1]);
+   assert.equal(x.tema,esperados[x.pagina]);
+  }
+  assert.equal(el('resumo').querySelector('span').textContent,frase);
+  assert.equal(consultas.length,i+1,'una sola llamada por mensaje');
+ }
+ tutor.ligar(true,true);
+ try{
+  await esperar(()=>tutor.capturar()?.ligado&&!tutor.ocupacao());
+  await prueba(preguntar,el);
+  assert.deepEqual(p,antes);
+ }finally{tutor.ligar(false,true)}
+}
+
+test('el Tutor compara dos capítulos del mismo PDF y sigue con Giardia sin arrastrar Ascaris',async t=>{
+ const pages=[];
+ pages[1]='Ascaris lumbricoides. La transmisión se representa con el símbolo azul en el ejemplo.';
+ pages[16]='Giardia intestinalis. El esquema del ciclo señala cómo se transmite. La transmisión lleva el símbolo verde.';
+ pages[21]='Otro capítulo. La transmisión se representa con el símbolo rojo en este esquema.';
+ await conGuiaIntestinal(t,pages,async(preguntar,el)=>{
+  const giardia={17:'Giardia intestinalis'};
+  await preguntar('¿Qué diferencia hay entre Ascaris y Giardia en su transmisión?',
+   {2:'Ascaris lumbricoides',...giardia},'El esquema compara los símbolos azul y verde.');
+  el('pdf').onclick();
+  assert.match(el('fonte').querySelector('p').textContent,/símbolo azul/);
+  el('fonte').querySelector('.otra-fuente').onclick();
+  assert.match(el('fonte').querySelector('p').textContent,/símbolo verde/);
+  await preguntar('¿Cómo es el ciclo de Giardia?',giardia,'El ciclo está señalado en verde.');
+  await preguntar('¿Y cómo se transmite?',giardia,'La transmisión usa el símbolo verde.');
+ });
+});
+
+test('el Tutor reserva un pasaje por agente en una consulta de tres temas y descarta la lista general',async t=>{
+ const pages=[];
+ pages[0]='Parásitos intestinales. Lista general de temas. Ascaris lumbricoides, Strongyloides stercoralis, Necator americanus.';
+ pages[2]='Ascaris lumbricoides. El recuadro azul reúne las palabras «huevo infectante», «larva», «L2» y «L3».';
+ pages[8]='Necator americanus. El recuadro violeta contiene las etiquetas «forma infectante» y «larva filariforme».';
+ pages[10]='Strongyloides stercoralis. El recuadro verde contiene las etiquetas «forma infectante» y «larva filariforme».';
+ await conGuiaIntestinal(t,pages,preguntar=>preguntar(
+  '¿El huevo infectante de Ascaris contiene una larva L2 o L3? ¿La forma infectante de Strongyloides y Necator es la larva filariforme?',
+  {3:'Ascaris lumbricoides',9:'Necator americanus',11:'Strongyloides stercoralis'},
+  'Las etiquetas están en los recuadros azul, verde y violeta.'));
 });
 
 async function centro(t){

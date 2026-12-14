@@ -1,6 +1,6 @@
 import {normalizar} from './mapa-preguntas-indice.js';
-import {caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
-import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=orden-4';
+import {caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-temas-2';
+import {pedidoEdicao,lerProposta,referenciaPropuesta} from './mapa-tutor-pedido.js?v=pdf-temas-2';
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {comPrazo} from './mapa-revisao-estado.js';
 
@@ -56,7 +56,7 @@ export async function inferirRelacion({p,focoId,texto,turno,completo=false,anter
  if(typeof texto!=='string'||!texto.trim()||typeof ajuste!=='string'||texto.length>1400||ajuste.length>1400)
   throw Error('Escribí una relación breve para revisar.');
  const t=turno&&(!turno.pagina||turno.pagina===p.id)?turno:{};
- const sinFuente={mensaje:'No pude comprobar esta relación en el PDF. Revisá el apunte vinculado o precisá los conceptos.',acciones:[]};
+ const sinFuente={mensaje:t.avisoFuente||'No pude comprobar esta relación en el PDF. Revisá el apunte vinculado o precisá los conceptos.',acciones:[]};
  if(!t.fonte?.snippet?.trim()||!t.fonte.titulo||!(t.fonte.pagina>0))return sinFuente;
  const firma=assinaturaEdicaoTutor(p);
  const rama=recorte(p,foco,texto,ajuste,completo===true);

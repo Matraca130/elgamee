@@ -1,6 +1,6 @@
 import {assinaturaEdicaoTutor,proporEdicaoTutor,cancelarEdicaoTutor} from './mapa-tutor-edicao.js';
 import {indicioRelacion,relacionLocal,comparacionLocal} from './mapa-tutor-relaciones.js?v=pdf-voz-1';
-import {inferirRelacion} from './mapa-tutor-inferencia.js?v=orden-4';
+import {inferirRelacion} from './mapa-tutor-inferencia.js?v=pdf-temas-2';
 import {dibujarRelacion} from './mapa-tutor-trazo-visual.js?v=orden-4';
 
 // Un enlace requiere sus dos extremos. Al excluir un padre también se
@@ -27,7 +27,7 @@ export function seleccionRelacion(acciones){
 // El borrador, una consulta pendiente y sus ajustes viven sólo mientras
 // siguen vigentes la página, el texto y la rama que los originaron.
 export function trazoTutor({page,board,caixa,vista,estado,contexto,aplicar,refrescar,notificar,
- crearVista=dibujarRelacion,consultarIA=inferirRelacion}){
+ compararTemas,crearVista=dibujarRelacion,consultarIA=inferirRelacion}){
  let actual,timer,visual;
  function cancelar(){
   if(!actual)return;
@@ -124,7 +124,11 @@ export function trazoTutor({page,board,caixa,vista,estado,contexto,aplicar,refre
   const s=actual={...op,pagina:p.id};
   const preparar=()=>{
    if(!vigente(s)){if(actual===s)cancelar();return false}
-   const local=op.temas?op.temas():relacionLocal(page(),s.focoId,s.texto);
+   // Pedir la relación entre agentes merece una explicación con sus PDF
+   // aunque ya existan ambos títulos. Conectar nodos sigue siendo local.
+   const comparar=!op.temas&&estado().plan&&compararTemas&&/relaci|relaç|compar|diferen/i.test(s.texto)&&
+    compararTemas(p.nodes.find(n=>n.id===s.focoId),s.texto);
+   const local=op.temas?op.temas():comparar?null:relacionLocal(page(),s.focoId,s.texto);
    if(!local&&!estado().plan&&!comparacionLocal(page(),s.focoId,s.texto)){cancelar();return false}
    s.firma=assinaturaEdicaoTutor(page());
    if(local)mostrar(s,local,'Atlas');

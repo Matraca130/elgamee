@@ -1,5 +1,6 @@
 import {ordenFamilia} from './mapa-tutor-familias.js?v=orden-4';
 import {normalizar,temaValido} from './mapa-preguntas-indice.js';
+import {nombreObjetivo} from './mapa-tutor-objetivo.js';
 
 // Los aciertos son propios de cada recorrido. Del error se guarda el motivo
 // breve de la corrección. Las respuestas, el diálogo y el PDF quedan fuera.
@@ -162,7 +163,7 @@ export function registroParciales(local=almacenamiento()){
   }
   let valor=temporal.get(k);
   if(!valor)try{valor=local?.getItem(k)}catch{}
-  return valor&&temaValido(valor)?valor:base;
+  return valor&&(temaValido(valor)||nombreObjetivo(valor))?valor:base;
  }
  return {abrir,leer,elegido};
 }
@@ -174,8 +175,8 @@ export function textoParcial(q){
 export function pedidoParciales(valor){
  const s=normalizar(valor);
  if(/^(?:pausar?|salir de|detener|dejar)(?: (?:los|el))? (?:repaso|parciales)(?: de parciales)?$/.test(s))return 'pausar';
- if(!/^(?:(?:ahora|por favor|quiero|vamos a|podes|podemos|me|que|quero|vamos) )*(?:repaso|repasar|repasemos|empezar|empecemos|arrancar|reiniciar|volver a empezar|tomame|preguntame|haceme|revisar|revisemos|retomar|continuar|seguir|practicar|practiquemos|todas las preguntas|parciales|repasse|pergunte)\b/.test(s))return '';
+ if(!/^(?:(?:ahora|por favor|quiero|vamos a|podes|podemos|me|que|quero|vamos) )*(?:repaso|repasar|repasemos|empezar|empecemos|arrancar|reiniciar|volver a empezar|tomame|preguntame|haceme|hazme|revisar|revisemos|retomar|continuar|seguir|estudiar|estudar|practicar|practiquemos|(?:todas )?las preguntas|parciales|repasse|pergunte)\b/.test(s))return '';
  if(/\b(?:desde cero|do zero|de cero)\b/.test(s))return 'reiniciar';
- if(/\b(?:parciales|parcial|preguntas que (?:ya )?cayeron|todas las preguntas|provas)\b/.test(s))return 'retomar';
+ if(/\b(?:parciales|parcial|(?:preguntas|lo) que (?:ya )?(?:cayeron|cayo|tomaron|preguntaron|(?:se )?hicieron|fueron hechas)|preguntas (?:anteriores|del pasado)|todas las preguntas|provas)\b/.test(s))return 'retomar';
  return '';
 }

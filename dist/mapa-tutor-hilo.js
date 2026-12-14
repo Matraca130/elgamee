@@ -1,7 +1,7 @@
 import {ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4';
 import {preguntaEco} from './mapa-tutor-resposta.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
-import {objetivo} from './mapa-tutor-rotacao.js?v=orden-4';
+import {objetivo} from './mapa-tutor-rotacao.js?v=parciales-2';
 import {orientarParcial,comparteConcepto} from './mapa-tutor-orientar.js?v=orden-4';
 
 const comunes=new Set(('que como para cual cuales cuando por del las los son con una uno sus este esta ese esa misma mismo esto entre '+
@@ -90,7 +90,9 @@ export function hiloRepaso(ronda,{intercambios=[],refuerzos=[],realizadas=new Se
   if(refuerzos[0]?.despues<=intentos){
    return {id:actual.id,texto:refuerzos.shift().texto,practica:true,puente:true,refuerzo:true};
   }
-  if(!ev.nueva)return;
+  // Al pasar de un agente al siguiente se cambia de capítulo del PDF.
+  // El modelo todavía sólo conoce la evidencia del agente anterior.
+  if(!ev.nueva||actual.temaObjetivo)return;
   const texto=preguntaDeEnlace(ev.nueva,{tema:ronda.tema,q:{pregunta},respuesta,correccion:ev.texto?.split('\n')[0],
    destino:actual.parcial?actual:null,anteriores:recientes,banco:[...ronda.datos.preguntas,...(ronda.datos.afines||[])]});
   if(texto&&!realizadas.has(normalizar(texto)))return {id:actual.id,texto,practica:true,puente:true};

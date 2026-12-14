@@ -1,6 +1,6 @@
-import {validarCitas,fuenteInventada} from './mapa-tutor-evidencia.js?v=pdf-voz-1';
+import {validarCitas,fuenteInventada} from './mapa-tutor-evidencia.js?v=pdf-temas-2';
 import {pedidoNodos} from './mapa-chat-ramas.js?v=orden-4';
-import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=orden-4';
+import {consultaTutor,caminhoTutor} from './mapa-tutor-estudo.js?v=pdf-temas-2';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {esPedidoOrganizar} from './mapa-tutor-organizar.js?v=orden-4';
 

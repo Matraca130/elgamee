@@ -1,4 +1,5 @@
 import {afinesParciales} from './mapa-tutor-afines.js';
+import {nombreObjetivo,preguntasObjetivo} from './mapa-tutor-objetivo.js';
 import {cargarPreguntas,filtrarPreguntas,indexarPreguntas,temaSolicitado,fuentes} from './mapa-preguntas-indice.js';
 import {parciales} from './mapa-cursada.js';
 
@@ -84,19 +85,21 @@ async function recuperar(local){
 // El mismo ID abre la consigna en «Preguntas por tema». Una pregunta mixta
 // (parcial y simulacro) cuenta una sola vez, siempre entre las históricas.
 export async function bancoTutor(id,{cargar=cargarPreguntas,rearmar=reconstruir,almacen=almacenamiento()}={}){
- const tema=temaSolicitado(id);
+ const objetivo=nombreObjetivo(id);
+ const tema=objetivo?id:temaSolicitado(id);
  const vacio={tema,preguntas:[],historicas:[],practica:[],fuente:'sin-datos',guardado:false};
  if(!tema)return vacio;
  for(const [fuente,leer] of [['indice',cargar],['local',()=>recuperar(almacen)],['reconstruido',rearmar]]){
   let banco;
   try{banco=await leer()}catch{continue}
   if(!Array.isArray(banco)||!banco.length)continue;
-  const filas=filtrarPreguntas(banco,{tema});
+  const filas=objetivo?preguntasObjetivo(tema,banco):filtrarPreguntas(banco,{tema});
   if(!filas.length)continue;
   const lista=filas.map(q=>({...q,incompleta:/\[incompleta\]/i.test(q.pregunta),afin:q.afines.includes(tema)}));
   const historicas=lista.filter(q=>q.parcial),practica=lista.filter(q=>!q.parcial);
   const preguntas=historicas.length?historicas:practica;
-  const afines=await afinesParciales(tema,preguntas,{cargar:()=>banco});
+  // El recorrido transversal ya abarca el banco entero para el eje pedido.
+  const afines=objetivo?[]:await afinesParciales(tema,preguntas,{cargar:()=>banco});
   return {tema,preguntas,historicas,practica,afines,fuente,guardado:fuente==='local'||await guardar(almacen,banco)};
  }
  return vacio;

@@ -1,7 +1,7 @@
 import {seleccionNodos} from './mapa-tutor-previa.js?v=orden-4';
 import {cancelarEdicaoTutor,proporEdicaoTutor} from './mapa-tutor-edicao.js';
 import {icon} from './mapa-icones.js';
-import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=orden-4';
+import {sugerirEstudio} from './mapa-tutor-sugerir.js?v=parciales-2';
 import {projetarNos} from './mapa-tutor-projecao.js?v=rutas-2';
 
 // Ambas representaciones comparten selección y autorización. Sólo el

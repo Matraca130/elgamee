@@ -4,9 +4,9 @@ import {seccionesMapa,ramaDePregunta} from './mapa-tutor-familias.js?v=orden-4';
 // Os pontos e as questões só recebem pesos nesta chamada.
 import {categoriaTitulo,categoriaConcepto} from './mapa-estructura-temas.js';
 import {generales,normalizar} from './mapa-preguntas-indice.js';
-import {focoVacunal} from './mapa-tutor-vacunas.js?v=orden-4';
+import {focoVacunal} from './mapa-tutor-vacunas.js?v=parciales-2';
 import {pesoParcial} from './mapa-tutor-orientar.js?v=orden-4';
-import {temaTutor} from './mapa-tutor-estudo.js?v=orden-4';
+import {temaTutor} from './mapa-tutor-estudo.js?v=parciales-2';
 
 const ignorar=new Set('como para entre cuando cuales qual quais onde sobre este esta essa esse caso forma formas presente explique explica mencione menciona cite cita nombre datos agente enfermedad'.split(' '));
 function palavras(s){
@@ -49,9 +49,9 @@ function indexar(temas,banco,marca,usadas,prova,familia){
   }
   const estado=marca(q.id),rever=estado==='repasar';
   const peso=(rever?55:estado==='hecha'?-35:0)+pesoParcial(q)+(prova&&q.parcial?61:0);
-  fila.push({q,peso,rever,destinos});
+  fila.push({q,peso,rever,destinos,pendente:q.parcial&&estado!=='hecha'?1:0});
  }
- fila.sort((a,b)=>b.peso-a.peso);
+ fila.sort((a,b)=>b.pendente-a.pendente||b.peso-a.peso);
  for(const item of fila){
   const chaves=['*',...palavras(item.q.pregunta)],categoria=eixo(item.q.pregunta);
   if(categoria)chaves.push('#'+categoria);
@@ -132,7 +132,7 @@ export function prioridadesTutor({p,banco=[],marca=()=>'',modo='essencial',visiv
   const item=escolher(indices.get(ponto.tema),ponto,ocupadas);
   if(!item)return;
   ponto.questao=item.q;
-  if((prova||ponto.peso<=item.peso)&&item.peso>0)
+  if((item.rever||item.q.parcial)&&(prova||ponto.peso<=item.peso)&&item.peso>0)
    ponto.motivo=item.rever?'Pregunta marcada para repasar':'Pregunta de parcial';
   ponto.peso+=item.peso;
  }

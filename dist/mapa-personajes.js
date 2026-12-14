@@ -7,6 +7,8 @@ import {portadaMapas} from './mapa-seletor-vista.js?v=parasitos-1';
 import {bloquesDeCursada} from './mapa-bloques.js';
 import {galeriaTemas,buscarMapas,tarjetaMapa,normalizar} from './mapa-galeria.js?v=cursada-1';
 import {agrupaciones} from './mapa-agrupaciones-panel.js';
+import {panelCiclos} from './mapa-ciclos-panel.js';
+import {cicloDeFicha} from './mapa-ciclos-datos.js';
 import {planDeEstudio} from './mapa-cursada.js?v=dictado-1';
 import {icon} from './mapa-icones.js';
 import {personajes,listar,progreso} from './mapa-estudio.js?v=dictado-1';
@@ -49,6 +51,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    </div>
    <div class="ce-modos" role="group" aria-label="Qué estudiar">
     <button data-modo="clase">Cursada</button>
+    <button data-modo="ciclos">Ciclos</button>
     <button data-modo="mapas">Mis mapas</button>
     <button data-modo="parcial">Parciales</button>
     <button data-modo="agrupar">Agrupaciones</button>
@@ -71,6 +74,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    <div class="ce-grupos" role="group" aria-label="Grupos"></div>
   </div>
   <section class="ag-practica" aria-label="Practicar agrupaciones" hidden></section>
+  <section class="cp-panel" aria-label="Ciclos de parásitos" hidden></section>
   <div class="ce-scroll">
    <div class="ce-resumen"></div>
    <div class="ce-grid"></div>
@@ -95,6 +99,10 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
  };
  const panel=$('.ag-practica'),barra=$('.ag-filtros');
  const practica=agrupaciones({panel,barra,plan:()=>planDeEstudio(paginas(),repaso()),total,parciales:()=>cambiar('parcial')});
+ const panelDeCiclos=$('.cp-panel');
+ const ciclos=panelCiclos({panel:panelDeCiclos,abrirFicha(id){
+  const desde=regreso();dialog.close();elegir(id,false,desde);
+ }});
  const estrecho=matchMedia('(max-width:540px)');
  function adaptarBusqueda(){
   if(modo!=='clase')return;
@@ -109,17 +117,19 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
   simuladores.setAttribute('aria-pressed',simular);
   simuladores.innerHTML=icon(simular?'book':'play')+(simular?'Ver fichas':'Simuladores');
   dialog.classList.toggle('ce-simulando',simular);
-  const juego=modo==='agrupar';
+  const juego=modo==='agrupar',verCiclos=modo==='ciclos';
   panel.hidden=barra.hidden=!juego;
-  $('.ce-controles').hidden=scroller.hidden=juego;
+  panelDeCiclos.hidden=!verCiclos;
+  $('.ce-controles').hidden=scroller.hidden=juego||verCiclos;
   $('.ce-grupos').hidden=ruta.hidden=etapas.hidden=true;
-  $('.ce-vista').hidden=juego||modo==='parcial';
+  $('.ce-vista').hidden=juego||verCiclos||modo==='parcial';
   estado.hidden=modo==='mapas';
   $('.crear-libre').hidden=modo!=='mapas';
-  $('.ce-total').hidden=modo==='mapas'||simular;
-  $('#ce-titulo').textContent=simular?'Simuladores':modo==='mapas'?'Mis mapas':'Personajes';
+  $('.ce-total').hidden=modo==='mapas'||simular||verCiclos;
+  $('#ce-titulo').textContent=simular?'Simuladores':modo==='mapas'?'Mis mapas':verCiclos?'Ciclos':'Personajes';
   for(const b of dialog.querySelectorAll('[data-modo]'))b.setAttribute('aria-pressed',b.dataset.modo===modo);
   if(juego){practica.abrir(serie);return}
+  if(verCiclos){ciclos.abrir();return}
   estado.innerHTML=(filtros[modo]||[]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
   input.placeholder={clase:'Buscar nombre, tema o sigla',mapas:'Buscar en mis mapas',todos:'Buscar personaje o forma',parcial:'Buscar nombre o consigna'}[modo];
   input.setAttribute('aria-label',input.placeholder);
@@ -258,6 +268,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
  function dibujar(conservar=false){
   if(!dialog.open)return;
   if(modo==='agrupar'){practica.abrir();return}
+  if(modo==='ciclos')return;
   const scroll=conservar?scroller.scrollTop:0;
   const actual=dialog.querySelector(':focus');
   const selector=actual?.dataset.bloque?`[data-bloque="${actual.dataset.bloque}"]`:
@@ -325,7 +336,7 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
   const btn=e.target.closest('[data-modo]');if(btn)cambiar(btn.dataset.modo);
  };
  const regreso=()=>({tipo:modo==='mapas'?'lista':'personajes',modo,bloque,grupo,lista,
-  texto:input.value,estado:estado.value,scroll:scroller.scrollTop,origen});
+  texto:input.value,estado:estado.value,scroll:modo==='ciclos'?panelDeCiclos.scrollTop:scroller.scrollTop,origen});
  $('.crear-libre').onclick=()=>{
   const desde=regreso();dialog.close();nuevoMapa(desde);
  };
@@ -374,19 +385,23 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
    dialog.showModal();
    if(vista==='agrupaciones')cambiar('agrupar','extras');
    else{
-    cambiar(vista==='simular'?'simular':vista==='parcial'?'parcial':vista==='mapas'?'mapas':anterior?.modo==='todos'?'todos':'clase');
+    cambiar(vista==='simular'?'simular':vista==='parcial'?'parcial':vista==='mapas'?'mapas':vista==='ciclos'||anterior?.modo==='ciclos'?'ciclos':anterior?.modo==='todos'?'todos':'clase');
     if(modo==='clase'&&!anterior&&vista){
      const id=new URLSearchParams(location.search).get('bloque');
      if(id&&bloquesDeCursada(planDeEstudio(paginas(),repaso()).clases).some(b=>b.id===id)){
       bloque=id;dibujar();
      }
     }
-    if(anterior){
+    if(anterior&&modo!=='ciclos'){
      lista=!!anterior.lista;bloque=anterior.bloque||'';grupo=anterior.grupo||'';origen=anterior.origen||0;
      input.value=anterior.texto||'';estado.value=anterior.estado||'';dibujar();
     }
    }
    if(modo==='agrupar')$('.ce-modos [data-modo=agrupar]').focus({preventScroll:true});
+   else if(modo==='ciclos'){
+    panelDeCiclos.scrollTop=anterior?.scroll||0;
+    $('.ce-modos [data-modo=ciclos]').focus({preventScroll:true});
+   }
    else{
     scroller.scrollTop=anterior?.scroll||0;
     if(matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
@@ -399,10 +414,11 @@ export function catalogo({practicar,paginas,elegir,repaso,registrar,celebrar,map
 export function tarjetaDeClase(x,texto=''){
  const f=formaSolicitada(x.id,texto)||personajes.get(x.ficha);
  const detalle=x.formas.length>1&&f.grupo!=='Virus'?f.forma:x.detalle;
+ const ciclo=cicloDeFicha(x.id);
  return `<article class="ce-nombre${x.sabe?' sabido':''}" data-nivel="${x.nivel}">
   <button class="ce-ficha" data-ficha="${f.id}" title="Abrir ficha de ${f.nombre} · ${f.forma} · GP Cursada, pp. ${x.paginas}">
    <img alt="" loading="lazy" width="98" height="98" src="./${f.imagen}">
-   <strong>${x.nombre}</strong><span>${detalle}</span>
+   <strong>${x.nombre}</strong><span>${detalle}</span>${ciclo?'<small class="cp-insignia">Ciclo '+ciclo.tipo+'</small>':''}
   </button>
   ${botonRepaso({personaje:f.id})}${botonPreguntas(f.id)}
   <div class="ce-niveles" role="group" aria-label="Nivel de estudio de ${x.nombre}">

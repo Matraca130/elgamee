@@ -1,6 +1,6 @@
 import {explicacionRapida} from './mapa-explicar.js?v=seleccion-1';
 import {buscar,prepararRevisao,palavrasPendentes,paginaPrivada,PRIVATE} from './mapa-revisao.js?v=pdf-curso-1';
-import {identificar,vincular} from './mapa-fontes-curso.js';
+import {identificar,vincular} from './mapa-fontes-curso.js?v=pdf-temas-2';
 import {icon} from './mapa-icones.js';
 import {leitorPDF} from './mapa-leitor.js';
 import {confirmarNoMapa} from './mapa-aviso.js';
@@ -169,6 +169,7 @@ export function memoria(options){
   }
  }
  let contexto;
+ const capitulos=new Map();
  const conectado=()=>docs.length>0;
  function prever(nome){
   const curso=identificar(nome);
@@ -181,6 +182,7 @@ export function memoria(options){
   const p=page(),nome=rootOf(p).title;
   if(contexto?.id===p.id&&contexto.nome===nome)return;
   clearTimeout(termTimer);
+  capitulos.clear();
   contexto={id:p.id,nome,...vincular(docs,nome)};
   source.value='';term.value='';$('#quotes').replaceChildren();
   status.textContent='';
@@ -190,10 +192,20 @@ export function memoria(options){
  const scopeDocs=()=>{sincronizar();return selecionadas()};
  // O tutor pode reconhecer um apelido ou um ramo de um mapa livre.
  // Respeitar o PDF selecionado e o mesmo recorte de capítulos da guia.
- function fontesTutor(titulo){
+ function fontesTutor(titulo,porTema=false){
   const escopo=scopeDocs();
   if(!titulo)return escopo;
-  if(!source.value)return titulo===contexto.titulo?escopo:vincular(docs,titulo).fontes;
+  if(!source.value&&titulo===contexto.titulo)return escopo;
+  if(!source.value||porTema){
+   // Reusar os recortes permite reaproveitar o índice local por página.
+   // A seleção manual continua limitando inclusive as comparações.
+   const chave=JSON.stringify([source.value,titulo]);
+   if(!capitulos.has(chave)){
+    if(capitulos.size>=6)capitulos.delete(capitulos.keys().next().value);
+    capitulos.set(chave,vincular(source.value?escopo:docs,titulo).fontes);
+   }
+   return capitulos.get(chave);
+  }
   // Um PDF escolhido pelo aluno pode não repetir o título do tema. Só
   // limitar as páginas se conhecemos a faixa física desse capítulo.
   const curso=identificar(titulo);
