@@ -123,7 +123,10 @@ export function removeBranch(p,id){
  for(const n of p.nodes)if(ids.has(n.correccionId))delete n.correccionId;
  p.links=p.links.filter(l=>!ids.has(l.a)&&!ids.has(l.b));
  if(p.secuencias){
-  for(const s of p.secuencias)s.ids=s.ids.filter(id=>!ids.has(id));
+  for(const s of p.secuencias){
+   if(s.cerrado&&(ids.has(s.ids[0])||ids.has(s.ids.at(-1))))s.cerrado=false;
+   s.ids=s.ids.filter(id=>!ids.has(id));
+  }
   p.secuencias=p.secuencias.filter(s=>s.ids.length);
   if(!p.secuencias.length)delete p.secuencias;
  }
@@ -168,19 +171,36 @@ export function remapCiclo(ciclo,key){
   enlaces:ciclo.enlaces.map(e=>({...e,de:key(e.de),a:key(e.a)}))
  };
 }
+// La vuelta de una secuencia libre es una propiedad del recorrido en la
+// órbita. No añade un ID repetido ni una conexión manual sobre el mapa.
+export function camposSecuencia({nombre,cerrado},cantidad){
+ const campos={};
+ if(nombre!==undefined){
+  if(typeof nombre!=='string'||nombre.length>120||/[\u0000-\u001f\u007f]/u.test(nombre))return null;
+  if(nombre.trim())campos.nombre=nombre.trim();
+ }
+ if(cerrado!==undefined){
+  if(typeof cerrado!=='boolean'||cerrado&&cantidad<2)return null;
+  campos.cerrado=cerrado;
+ }
+ return campos;
+}
 // Uma cópia ou consulta de ramo só inclui trechos consecutivos dentro dele.
 // Omitir um ponto externo não pode criar uma seta entre os seus vizinhos.
 function* trechosDaSequencia(p,ramo){
- for(const {ids} of p.secuencias??[]){
+ for(const ruta of p.secuencias??[]){
+  const {ids}=ruta;
+  const fragmento=ids=>({...ruta,ids,...(ruta.cerrado?{cerrado:false}:{})});
   let trecho=[];
   for(const id of ids){
    if(ramo.has(id))trecho.push(id);
    else{
-    if(trecho.length>1)yield trecho;
+    if(trecho.length>1)yield fragmento(trecho);
     trecho=[];
    }
   }
-  if(trecho.length>1||trecho.length===1&&ids.length===1)yield trecho;
+  if(trecho.length===ids.length)yield ruta;
+  else if(trecho.length>1)yield fragmento(trecho);
  }
 }
 export function copyBranch(from,id,to,parent){
@@ -200,7 +220,7 @@ export function copyBranch(from,id,to,parent){
   to.links.push(enlaceManual(fork.get(link.a).id,fork.get(link.b).id,link));
  }
  const trechos=[...trechosDaSequencia(from,ids)];
- for(const trecho of trechos)(to.secuencias??=[]).push({id:uid(),ids:trecho.map(id=>fork.get(id).id)});
+ for(const trecho of trechos)(to.secuencias??=[]).push({...trecho,id:uid(),ids:trecho.ids.map(id=>fork.get(id).id)});
  // Tomar una instantánea porque el destino puede ser la misma página.
  for(const e of from.explicaciones?.filter(e=>fork.has(e.nodo))??[]){
   (to.explicaciones??=[]).push({id:uid(),texto:e.texto,nodo:fork.get(e.nodo).id});
@@ -231,7 +251,7 @@ export function copyPage(src,name,mode){
    if(route)n.route=route;else delete n.route;
   }
   out.links=out.links.map(link=>enlaceManual(ids.get(link.a),ids.get(link.b),link));
-  if(src.secuencias)out.secuencias=src.secuencias.map(s=>({id:uid(),ids:s.ids.map(id=>ids.get(id))}));
+  if(src.secuencias)out.secuencias=src.secuencias.map(s=>({...s,id:uid(),ids:s.ids.map(id=>ids.get(id))}));
   for(const punto of out.puntosLibres??[])punto.id=uid();
   for(const e of out.explicaciones??[]){
    e.id=uid();
@@ -296,8 +316,10 @@ export function outline(p,id){
    (etapa?.detalhes?' ('+etapa.detalhes+')':'')+(n.note?' — '+n.note:''));
  }
  for(const line of flechas)rows.push(line);
- for(const trecho of trechosDaSequencia(p,tree))if(trecho.length>1){
-  rows.push('Secuencia · '+trecho.map(id=>byId.get(id).title).join(' → '));
+ for(const {ids,nombre,cerrado} of trechosDaSequencia(p,tree))if(ids.length>1){
+  const pasos=ids.map(id=>byId.get(id).title);
+  if(cerrado)pasos.push(pasos[0]);
+  rows.push([cerrado?'Ciclo':'Secuencia',nombre,pasos.join(' → ')].filter(Boolean).join(' · '));
  }
  for(const {a,b,arrow} of p.links)if(tree.has(a)&&tree.has(b)){
   rows.push(byId.get(a).title+(arrow===true?' → ':' ↔ ')+byId.get(b).title);
@@ -358,8 +380,10 @@ export function readBook(data){
    if(caminhos.has(id)||!Array.isArray(s.ids)||!s.ids.length||s.ids.length>ids.size)bad();
    const passos=[...s.ids];
    if(passos.some(passo=>!ids.has(passo))||new Set(passos).size!==passos.length)bad();
+   const campos=camposSecuencia(s,passos.length);
+   if(!campos)bad();
    caminhos.add(id);
-   return {id,ids:passos};
+   return {id,ids:passos,...campos};
   });
   // Os ciclos são grafos dirigidos sobre os filhos. A árvore continua acíclica.
   if(p.nodes.some(n=>n.ciclo!==undefined)){

@@ -1,9 +1,9 @@
-import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=dictado-1';
+import {descendants,find,makeNode,removeBranch,rootOf} from './mapa-modelo.js?v=orbita-1';
 
-import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=procesos-1';
-import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=procesos-1';
+import {aplicarEstructura,pideEstructura,planEstructura,tituloDeRespuesta} from './mapa-estructura.js?v=orbita-1';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {categoriaTitulo} from './mapa-estructura-temas.js';
-import {comandoSecuencia} from './mapa-procesos.js';
+import {comandoSecuencia} from './mapa-procesos.js?v=orbita-1';
 import {pedidoCiclo} from './mapa-estructura-ciclo.js';
 
 // La IA y el dictado solo aportan texto. Los destinos se resuelven contra el

@@ -4,11 +4,11 @@ import {hayDirecto,iniciarDirecto,cerrarDirecto,consultarDirecto} from './mapa-c
 import {consultarNoPC,desconectarPC,modeloPC} from './mapa-revisao-pc.js?v=procesos-1';
 import {painelComputador} from './mapa-vivo.js';
 import {conPlan,panelPlan,ofrecerPlan,enWindows,sitioAtlas} from './mapa-plan.js?v=gpt-1';
-import {autorizacion,propuesta,titulosDeLista,voz,pideDesarrollo,planConversacion,notasGuardadas,destinoLocal} from './mapa-chat-control.js?v=procesos-1';
-import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=procesos-1';
+import {autorizacion,propuesta,titulosDeLista,voz,pideDesarrollo,planConversacion,notasGuardadas,destinoLocal} from './mapa-chat-control.js?v=orbita-1';
+import {contenidoEstudio} from './mapa-respuesta-esquema.js?v=orbita-1';
 import {pideNodosRespuesta} from './mapa-nodos-respuesta.js?v=orden-4';
 import {consultarMapa} from './mapa-chat-consulta.js';
-import {estadoIA,responderIA,formatoRamas} from './mapa-chat-ia.js?v=procesos-1';
+import {estadoIA,responderIA,formatoRamas,formatoCiclos} from './mapa-chat-ia.js?v=orbita-1';
 
 // O mapa completo permanece no navegador. Só o contexto escolhido entra na pergunta.
 const home = 'https://chatgpt.com/';
@@ -57,7 +57,7 @@ export function temConversaLocal(id){
   return Boolean(read(chaveRascunho(id))||read(chaveEnvio(id)));
 }
 
-export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigente),perguntaInicial,title,branch,all,pdf,fontesProntas,review,explicaciones=false,pending=[],truncated=false,page,paginas=[],selectedId,current,apply,notify,setup=false,backup,publica,retorno}) {
+export function abrirChat({pageId,vistaOrbita,conectarAba=(_,vigente)=>iniciarDirecto(vigente),perguntaInicial,title,branch,all,pdf,fontesProntas,review,explicaciones=false,pending=[],truncated=false,page,paginas=[],selectedId,current,apply,notify,setup=false,backup,publica,retorno}) {
  if(document.querySelector('dialog.map-chat[open]'))return;
  const reviewing=Boolean(review?.trim());
  if(explicaciones&&!reviewing){notify?.('Guardá una explicación antes de pedir la revisión.');return}
@@ -128,6 +128,7 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
    <section data-mc="plan" class="mc-plan" role="region" aria-label="Revisar cambios" hidden>
     <h3 data-mc="planTitle">Vista previa</h3>
     <p data-mc="summaryPlan"></p>
+    <button type="button" class="mc-border" data-mc="orbita" hidden>Vista orbital</button>
     <ul data-mc="items"></ul>
     <details data-mc="notePreview" hidden><summary>Ver nota completa</summary><div class="mc-reply" data-mc="noteText"></div></details>
     <div class="mc-row">
@@ -283,9 +284,11 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   return true;
  }
  function consulta(q){
-  if(!desarrollar(q))return q;
-  const guia=instruccionMapa+' '+formatoRamas;
-  const pautas=q.length+guia.length+2<=2000?guia:instruccionMapa;
+  const ciclo=!reviewing&&/\b(?:sub)?ciclos?\b/iu.test(q);
+  if(!desarrollar(q)&&!ciclo)return q;
+  const breve=desarrollar(q)?instruccionMapa:'';
+  const guia=breve+' '+formatoRamas;
+  const pautas=q.length+guia.length+2<=2000?guia:ciclo?[breve,formatoCiclos].filter(Boolean).join(' '):breve;
   return q.length+pautas.length+2<=2000?q+'\n\n'+pautas:q;
  }
  function context(){
@@ -515,6 +518,14 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   el('planTitle').textContent=!espontanea?'Revisar cambios':desarrollar(last?.prompt)?
    'Vista previa · Temas de la conversación':'Vista previa · Nodos de la respuesta';
   el('summaryPlan').textContent=plan.summary;
+  if(vistaOrbita){
+   const orbital=plan.estructura?.recorrido||plan.estructura?.relaciones?.some(r=>r.op==='sequencia'&&r.nombre);
+   el('orbita').hidden=!orbital;
+   el('orbita').onclick=()=>{
+    if(!orbital||changedElsewhere||current()!==page)return;
+    try{vistaOrbita(plan.estructura)}catch(err){status(err.message)}
+   };
+  }
   const ramas=(espontanea||plan.estructura?.relaciones)&&plan.estructura?.altas.length;
   const relaciones=[],otros=[];
   for(const text of plan.items){
@@ -625,7 +636,7 @@ export function abrirChat({pageId,conectarAba=(_,vigente)=>iniciarDirecto(vigent
   if(!reviewing&&label!=='Tus apuntes'&&scope.value!=='none'&&last?.vigente){
    if(adjunto?.q===q)recordarPDF(adjunto);
    const plan=propuestaActual();
-   if(desarrollar(q)){
+   if(desarrollar(q)||plan?.error&&/\b(?:sub)?ciclos?\b/iu.test(q)){
     if(!plan||plan.error)status(plan?.error||'No encontré conceptos nuevos para organizar en esta conversación.');
    }
    if(contenidoEstudio(text))registrar();

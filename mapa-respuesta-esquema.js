@@ -27,13 +27,13 @@ export function contenidoEstudio(texto){
  }
  return s;
 }
-const marca=/^(?:[-*•–]|\d{1,2}[.)])\s+/u;
+const marca=/^(?:[-*•–]|\d{1,3}[.)])\s+/u;
 const limpiar=s=>s.trim().replace(/\*\*|__|\x60/gu,'').replace(/\s+/gu,' ').replace(/[.!]+$/u,'').trim();
 const aviso=/^(?:fuentes?|referencias?|citas?|pdf|apuntes?|p[aá]g(?:ina)?\.?|respuesta$|resposta$|resumen|ejemplo$|explicaci[oó]n|pista|clave|nota|importante|record[aá]|truco|nodos|repaso|evaluaci[oó]n|resposta da ia|respuesta de la ia|por organizar|no (?:tengo|s[eé]|puedo|encontr[eé]|hay|recuerdo)|falta (?:el|la)|(?:borr|elimin|cre|agreg|mov|ignor)[aáée]\b)(?:\s|[.:=]|$)/iu;
 const titulo=s=>!esDevolucion(s)&&s.length<=80&&/[\p{L}\d]/u.test(s)&&!/[{}<>¿?[\]\p{C}]|^[$#]\d/u.test(s)&&!aviso.test(s);
 const separador=/\s*›\s*|\s+>\s+/u;
 export function apartadosRespuesta(texto,marcas){
- if(typeof texto!=='string'||texto.length>16000||!texto.trim())return [];
+ if(typeof texto!=='string'||texto.length>(marcas?160000:16000)||!texto.trim())return [];
  const lineas=texto.split(/\r?\n/u).filter(s=>s.trim());
  const entradas=[],pila=[],secciones=[];
  let encabezado=[],paso;
