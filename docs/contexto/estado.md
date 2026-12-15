@@ -2,6 +2,8 @@
 
 Revisado em 14 de dezembro de 2026.
 
+- **[Mapa conceptual da cursada](../decisoes/mapa-conceptual.md)**. Abra **Mapa conceptual** nos cursos ou no seletor do editor. Compare **Directo** e **Indirecto**, procure VHB e siga o mesmo agente por diagnóstico, vacinação, ciclo e genomas. Confira **Expandir todo** e o enquadramento sem alterar os mapas pessoais.
+
 - **[Guía com memória de estudo](../decisoes/mapa-mental.md#guía-com-memória-de-estudo)**. Em **Hablar con IA**, pergunte «¿A qué PDF tenés acceso?». Troque de tema, compare dois apontamentos e retome uma dificuldade. Confira a citação e use **Olvidar esta conversación**. Experimente «Tomame la pregunta 97 del parcial de 2025», recarregue a aba e diga «Siguiente».
 
 - **[Ciclos no mapa](../decisoes/mapa-orbita.md)**. Dite ou escreva “Armame el ciclo celular cerrado con las fases G1, S, G2 y M”. Toque em **Crear ciclo**. Confira as etapas, o retorno, a edição direta e **Desfazer** na mesma aba. Confira também uma proposta de duas vias e a leitura opcional em **Órbita**.
