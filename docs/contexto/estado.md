@@ -2,6 +2,8 @@
 
 Revisado em 14 de dezembro de 2026.
 
+- **[PDFs por assunto](../decisoes/mapa-mental.md#pdfs-por-assunto)**. Em **Hablar con IA**, pergunte «¿Qué PDF tengo de virus respiratorios y de parásitos?» e «¿En qué PDF aparece la tos?». Confira os capítulos e as páginas do índice deste navegador. A seleção manual restringe a busca.
+
 - **[Guía com memória de estudo](../decisoes/mapa-mental.md#guía-com-memória-de-estudo)**. Em **Hablar con IA**, pergunte «¿A qué PDF tenés acceso?». Troque de tema, compare dois apontamentos e retome uma dificuldade. Confira a citação e use **Olvidar esta conversación**. Experimente «Tomame la pregunta 97 del parcial de 2025». Feche a aba, abra o mesmo mapa no mesmo navegador e confira a consigna ao entrar em **Hablar con IA**. «¿Dónde quedamos?» retoma a 97 e «Siguiente» avança para a 98.
 
 - **[Ciclos no mapa](../decisoes/mapa-orbita.md)**. Dite ou escreva “Armame el ciclo celular cerrado con las fases G1, S, G2 y M”. Toque em **Crear ciclo**. Confira as etapas, o retorno, a edição direta e **Desfazer** na mesma aba. Confira também uma proposta de duas vias e a leitura opcional em **Órbita**.

@@ -665,6 +665,12 @@ Ao criar uma palavra ou tocar em **Seguir**, use **Guardar pregunta** para inclu
 
 Em fichas e mapas livres, a associação usa o título e o caminho, sem alterar o ID nem o progresso. “Tripa” encontra o tema de Chagas. A tripanossomíase africana fica fora dessa associação. Conecte os PDFs em **Memória**. A busca usa o capítulo relacionado e mantém a página original quando encontra um trecho. A pergunta do parcial continua acessível mesmo se a pergunta gerada for mais curta. A explicação da IA pode conter erros e não constitui gabarito oficial.
 
+### PDFs por assunto
+
+Em 14 de dezembro de 2026, a conferência dos vínculos mostrou que a ordem das palavras no ditado podia preservar o tema anterior. A Guía e o Tutor reconhecem as unidades da cursada e priorizam o agente indicado dentro delas. «Parásitos» reúne os três grupos de apontamentos, o módulo geral e a parte de parasitologia do guia. «Tos» localiza a palavra nas páginas. Em páginas com transição de capítulo, a busca recorta o trecho e o leitor preserva a folha completa.
+
+No chat, consulte os PDFs vinculados a um tema para conferir arquivos e páginas sem enviar os textos à IA. O acervo continua privado e a vinculação é por navegador. O mapa distingue os reenvios de uma nova entrega, mantém os arquivos pessoais e só confirma o salvamento após a gravação local. Se a gravação falhar, informa que o índice ficou disponível na aba. Testes em mapa-pdf-unidades.test.mjs e mapa-memoria-reconexion.test.mjs.
+
 ### Guía com memória de estudo
 
 Em 14 de dezembro de 2026 o aluno pediu para alternar PDFs durante a conversa sem acumular todos os capítulos na janela do modelo. Em **Hablar con IA**, com o Tutor desligado, o botão de PDF mostra quantos documentos estão disponíveis. Sem texto no campo, abre o índice. Com uma pergunta, mostra a seleção. Em **Automático** a busca percorre o acervo local, incluindo títulos livres e siglas. Com seleção manual respeita o documento escolhido. A pergunta sobre acesso é respondida pelo próprio Atlas, que conta apenas as páginas com texto. **Sin apuntes** exclui fontes e resumo.

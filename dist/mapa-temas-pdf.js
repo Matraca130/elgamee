@@ -1,7 +1,7 @@
 // Resolver únicamente los títulos de este turno. No quedan textos ni PDFs
 // guardados entre llamadas. El recorte de páginas sigue a cargo de vincular.
 import {entradas} from './mapa-curso-indice.js';
-import {identificar,semOutrasEspecies} from './mapa-fontes-curso.js?v=pdf-temas-2';
+import {identificar,semOutrasEspecies,unidadesPDF,esTos} from './mapa-fontes-curso.js?v=pdf-temas-2';
 import {aliasRama,miembrosFamilia} from './mapa-familias.js?v=orden-4';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {focoVacunal} from './mapa-tutor-vacunas.js?v=pdf-temas-2';
@@ -24,6 +24,23 @@ colectivos.get('Geohelmintos').push('Uncinarias');
 for(const titulo of ['VIH','Influenza','Hepatitis','Herpesvirus',...colectivos.keys()]){
  for(const nombre of identificar(titulo).termos)nombres.set(clave(nombre),titulo);
 }
+// Usar el mismo catálogo al hablar, escribir y elegir el tema del mapa.
+// «Virus intestinales» o «síntomas respiratorios» no identifican una unidad.
+for(const id of [...unidadesPDF,'Tos','Tos convulsa']){
+ const curso=identificar(id);
+ for(const alias of curso.termos)nombres.set(clave(alias),curso.titulo);
+}
+const unidades=unidadesPDF.map(identificar);
+for(const unidad of unidades){
+ const hijos=[];
+ for(const t of new Set(nombres.values())){
+  const otro=identificar(t);
+  if(otro.id===unidad.id||otro.id==='Parásitos')continue;
+  if([...otro.faixas.keys()].some(id=>id!=='gp-cursada'&&unidad.faixas.has(id))
+     ||unidad.id==='Parásitos'&&(+otro.faixas.get('gp-cursada')?.split(/[,-]/)[0]>=226))hijos.push(t);
+ }
+ colectivos.set(unidad.titulo,hijos);
+}
 // Las claves normalizadas sólo contienen letras, números y espacios.
 // Una coincidencia larga (Hepatitis B) consume la corta (Hepatitis).
 const palabras=new RegExp('\\b(?:'+[...nombres.keys()].sort((a,b)=>b.length-a.length).join('|')+')\\b','g');
@@ -39,6 +56,8 @@ function menciones(s){
  const temas=new Set();
  for(const m of s.matchAll(palabras)){
   const titulo=nombres.get(m[0]);
+  if(/^(?:respiratorios?|intestinais|intestinales|tisulares|teciduais)$/.test(m[0])&&
+     m.index&&!/\b(?:de|del|dos|das|los|os|a|sobre|ahora|agora|tema|pdf|apunte|repasar|estudiar|con|com|y|e) $/.test(s.slice(0,m.index)))continue;
   // Un subtipo ajeno al catálogo no autoriza buscar en toda la familia.
   if((titulo==='Hepatitis'||titulo==='Influenza')&&/^ (?:d\b|e$)/.test(s.slice(m.index+m[0].length)))continue;
   if((titulo==='VIH'||titulo==='Herpesvirus')&&/^ (?:tipo )?\d/.test(s.slice(m.index+m[0].length)))continue;
@@ -62,9 +81,23 @@ function resolver(s,foco,raiz,vacunas){
   const final=s.split(cambio).at(-1);
   if(!relacion.test(final)&&menciones(final).length)s=final;
  }
- s=s.split(sinRelacion,1)[0].split(/\b(?:y no|e nao|en vez de|em vez de|en lugar de|no lugar de) /,1)[0];
+ s=s.split(sinRelacion,1)[0].split(/\b(?:y no (?!encuentro|veo|aparece)|e nao (?!encontro|vejo|aparece)|en vez de |em vez de |en lugar de |no lugar de )/,1)[0];
  if(vacunal(s))return [];
- const temas=menciones(s);
+ let temas=menciones(s);
+ if(temas.some(t=>esTos(identificar(t)))){
+  // Mantener el capítulo en «¿y la tos?» y en «tos en Ascaris». Un
+  // pedido independiente busca coincidencias también fuera del capítulo.
+  const concretos=temas.filter(t=>!esTos(identificar(t)));
+  if(concretos.length)temas=concretos;
+  else if(temas.includes('Tos')&&!cambioExplicito&&!/\b(?:hablemos|hablar|pasemos|tema|todos los pdfs?)\b/.test(s)){
+   const contexto=foco.length?foco:raiz?[raiz]:[];
+   if(contexto.length&&contexto.every(t=>{
+    const c=identificar(t);
+    return c&&!esTos(c)&&(c.faixas.has('apunte-respiratorio')||c.faixas.has('modulo-8-parasitologia')||
+     [...c.faixas.keys()].some(id=>id.startsWith('study-'))||/^(?:en (?:ese|este)|en el mismo)/.test(s));
+   }))return contexto;
+  }
+ }
  if(!temas.length&&volver.test(s))return raiz?[raiz]:[];
  if(vacunas&&(esquema.test(s)||!cambioExplicito&&!/\b(?:hablemos|falar|diagnostico|ciclo|morfologia|patogen\w*)\b/.test(s)))return [];
  if(!temas.length)return foco;

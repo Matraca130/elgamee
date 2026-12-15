@@ -1,6 +1,7 @@
 import {cargarPreguntas,filtrarPreguntas,fuentes,generales,nombreTema,normalizar} from './mapa-preguntas-indice.js';
 import {pideInventario} from './mapa-guia-acervo.js?v=guia-acervo-1';
 import {temasPDF} from './mapa-temas-pdf.js?v=pdf-temas-2';
+import {identificar} from './mapa-fontes-curso.js?v=pdf-temas-2';
 import {textoParcial} from './mapa-tutor-parciales.js?v=objetivos-2';
 
 // Se guarda sólo una referencia del banco y el filtro. El enunciado se
@@ -10,6 +11,8 @@ const orden=new Intl.Collator('es',{numeric:true});
 const menciona=(s,t)=>(' '+s+' ').includes(' '+normalizar(t)+' ');
 function filtro(s){
  const [tema]=temasPDF({actual:s});
+ if(tema==='Parásitos'||tema==='Parasitología')return 'parásitos';
+ if(tema==='Virología')return 'virus';
  if(tema)return tema;
  if(/\b(?:vacun\w*|vacin\w*|inmunoprofilaxis)\b/.test(s))return generales.vacunas;
  if(/\b(?:parasitos|parasitas|parasitologia)\b/.test(s))return 'parásitos';
@@ -20,6 +23,11 @@ function enTema(q,tema){
  if(!tema)return true;
  if(tema==='parásitos')return q.temas.some(t=>['parasitologia','helmintos','protozoos','ectoparasitos'].includes(t));
  if(tema==='virus')return q.temas.some(t=>['virologia','herpes','hepatitis','vih','arbovirus','influenza','respiratorios','virus-andes'].includes(t));
+ const unidad=identificar(tema);
+ if(unidad&&/^(?:Parásitos |Virus (?:respiratorios|zoonóticos))/.test(tema)){
+  const libros=[...unidad.faixas.keys()].filter(id=>id!=='gp-cursada');
+  if(q.temas.some(t=>!q.afines.includes(t)&&libros.some(id=>identificar(nombreTema(t)||'')?.faixas.has(id))))return true;
+ }
  return q.temas.some(t=>nombreTema(t)===tema&&!q.afines.includes(t))||menciona(normalizar(q.pregunta),tema);
 }
 function consultaPDF(q,consigna){
@@ -51,7 +59,13 @@ export async function consignaGuia(texto,anterior=null){
  if(pedido&&!numero&&!tema&&/\bsobre (?!todos|todas|los parciales|el parcial)/.test(s))return null;
  const lista=filtrarPreguntas(await cargarPreguntas(),{origen:'p25'}).filter(q=>enTema(q,tema));
  // Un ejemplo tangencial de una especie queda detrás de sus consignas específicas.
- const directa=q=>tema===generales.vacunas?q.temas[0]==='vacunas':temasPDF({actual:q.pregunta}).includes(tema);
+ const directa=q=>{
+  if(tema===generales.vacunas)return q.temas[0]==='vacunas';
+  if(temasPDF({actual:q.pregunta}).includes(tema))return true;
+  if(!/^(?:Parásitos |Virus (?:respiratorios|zoonóticos))/.test(tema))return false;
+  const principal=identificar(nombreTema(q.temas[0])||'');
+  return principal&&[...principal.faixas.keys()].some(id=>id!=='gp-cursada'&&identificar(tema).faixas.has(id))||false;
+ };
  lista.sort((a,b)=>(tema&&Number(directa(b))-Number(directa(a)))||orden.compare(a.refs.p25,b.refs.p25));
  const inicio=pedido||numero;
  let actual,ref;

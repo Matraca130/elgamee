@@ -8,8 +8,10 @@ export function paginaPrivada(link,id){
   if(url.origin!==PRIVATE||url.username||url.password)return '';
   const viewer=url.pathname==='/ler.html'&&url.searchParams.get('id')===id&&/^[a-z0-9-]+$/i.test(id);
   if(!viewer&&!/^\/[a-f0-9]{12}\.pdf$/.test(url.pathname))return '';
-  const safe=new URL(url.pathname,PRIVATE);
-  if(viewer)safe.searchParams.set('id',id);
+  // Índices anteriores ainda apontam ao PDF que passou ao leitor por partes.
+  const porPartes=id==='modulo-8-parasitologia';
+  const safe=new URL(porPartes?'/ler.html':url.pathname,PRIVATE);
+  if(viewer||porPartes)safe.searchParams.set('id',id);
   const version=url.searchParams.get('v');
   if(/^[a-f0-9]{12}$/.test(version))safe.searchParams.set('v',version);
   return safe.href;
@@ -34,6 +36,7 @@ const grupos = [
  'tripanossoma trypanosoma tripanosoma', 'cruzi chagas chagasica chagasico', 'toxoplasmose toxoplasmosis toxoplasma',
  'giardiase giardiasis giardia', 'triquinose triquinosis trichinella triquinella', 'tenia taenia',
  'cisticercose cisticercosis', 'hidatidose hidatidosis', 'ascaris ascaridiasis ascariase ascaridiase',
+ 'tos tosse toseca', 'pertussis coqueluche',
  'transmissao transmision', 'infeccao infeccion', 'defesa defensa', 'imune inmune imunitario inmunitario',
  'imunidade inmunidad', 'anticorpo anticuerpo', 'resposta respuesta',
  'vacina vacuna', 'vacinacao vacunacion', 'prevencao prevencion profilaxia profilaxis',
@@ -70,6 +73,11 @@ function termos(text) {
   // Preserve a letra do subtipo. Por exemplo, VHB, HBV e hepatite B.
   const raw = basico(match[0]);
   let key = termo(raw);
+  // Mantener las posiciones del original incluso si el OCR juntó dos palabras.
+  if(raw==='toseca'){
+   if(!hits.has('seca'))hits.set('seca',[]);
+   hits.get('seca').push(match.index+2);
+  }
   if (match[0]==='NA'||match[0]==='HA') key=equivalencias.get(raw);
   if (previous==='hepatite' && /^[abcde]$/.test(raw)) key='h'+raw+'v';
   if (previous==='gripe' && /^[abcd]$/.test(raw)) key='gripe'+raw;

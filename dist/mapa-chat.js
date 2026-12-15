@@ -411,6 +411,16 @@ export function abrirChat({pageId,observarCuenta,retomarRama,conectarAba=(_,vige
   el('pdfText').textContent='';
   el('excerpts').hidden=true;mostrarAcervo();
  }
+ // La pregunta puede seguir en pantalla mientras se agrega o actualiza un
+ // PDF en la otra ventana. Invalidar la vista previa del índice anterior.
+ const selectorPDF=acervoGuia&&!reviewing&&document.querySelector('#source-choice');
+ if(selectorPDF&&typeof MutationObserver!=='undefined'){
+  const refrescar=()=>{if(dialog.open){quitarPDF();update()}};
+  const cambios=new MutationObserver(refrescar);
+  cambios.observe(selectorPDF,{childList:true});
+  selectorPDF.addEventListener('change',refrescar,{signal});
+  signal.addEventListener('abort',()=>cambios.disconnect(),{once:true});
+ }
  async function prepararPDF(){
   if(!pdf||reviewing||scope.value==='none')return true;
   const q=input.value.trim();

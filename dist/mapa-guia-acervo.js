@@ -2,20 +2,23 @@
 // búsqueda, mientras que sólo los pasajes de este turno sirven de evidencia.
 import {consultarPDF} from './mapa-consulta-pdf.js?v=pdf-temas-2';
 import {temasPDF} from './mapa-temas-pdf.js?v=pdf-temas-2';
-import {identificar} from './mapa-fontes-curso.js?v=pdf-temas-2';
+import {identificar,esTos,mencionaTos} from './mapa-fontes-curso.js?v=pdf-temas-2';
 import {normalizar} from './mapa-preguntas-indice.js';
 import {buscar} from './mapa-revisao.js?v=pdf-curso-1';
 import {ampliarPasaje,ordenarPasajes} from './mapa-tutor-documentos.js?v=pdf-temas-2';
 import {focoVacunal} from './mapa-tutor-vacunas.js?v=pdf-temas-2';
 
 const titulo=s=>s.replace(/(?:https?:\/\/|www\.)\S+/gi,'').replace(/\s+/g,' ').trim().slice(0,160)||'PDF';
-const nombre=d=>titulo(d.title).replace(/^(?:apuntes?|m[oó]dulo|gu[ií]a|study)\s*\d*\s*[·:|–—-]\s*/i,'').replace(/\.pdf$/i,'');
+const nombre=d=>titulo(d.title).replace(/^(?:apuntes?|m[oó]dulo|gu[ií]a|study(?:orimed)?)\s*\d*\s*[·:|–—-]\s*/i,'').replace(/\.pdf$/i,'');
 const incluye=(s,k)=>k.length>=3&&(' '+s+' ').includes(' '+k+' ');
 const relacion=/\b(?:compar\w*|relac\w*|versus|vs|diferenc\w*|contrasta\w*|en comun|em comum)\b|^[ye] co[nm] /;
 const regresa=/\b(?:volv\w*|volt\w*|regres\w*|retom\w*) (?:al? |ao )?(?:mapa|inicio|tema original)\b/;
 export function pideInventario(s){
  if(!/\b(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?)\b/.test(s))return false;
  if(/\b(?:acceso|acesso|acceder|acessar)\b/.test(s))return true;
+ if(/\b(?:anexad[oa]s?|adjuntad[oa]s?|adjunt[oa]s?|vinculad[oa]s?|conectad[oa]s?|indexad[oa]s?|asociad[oa]s?)\b/.test(s)&&
+    !/\b(?:explica\w*|repas\w*|estudia\w*|pregunta\w*|resumi\w*|compar\w*|que dice\w*|segun|usando|basate)\b/.test(s))return true;
+ if(/\b(?:en (?:que|cuales) (?:pdfs?|apuntes?|documentos?)|donde (?:esta|estan|encuentro) (?:el |los )?(?:pdfs?|apuntes?))\b/.test(s))return true;
  if(/\b(?:busca\w*|procura\w*|preguntame|respond\w*|contesta\w*|repas\w*|resum\w*|compara\w*|explica\w*|dice\w*|habla\w*|menciona\w*|aparece\w*|encuentro|trata\w*)\b/.test(s))return false;
  if(/\b(?:que|cuantos|cuantas|quantos|quantas|cuales|quais|lista de|listado de) (?:otros? |otras? |outros? |son los |son las )?(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?)\b/.test(s))return true;
  return /\b(?:tenes|tienes|podes ver|puedes ver|podes leer|puedes leer|podes consultar|puedes consultar|mostrame|lista|listar|quais|estan|estao) (?:\w+ ){0,5}(?:pdfs?|apuntes?|documentos?|archivos?|fuentes?|fontes?)\b/.test(s)
@@ -31,10 +34,38 @@ function describir({docs,manual}){
   if(lista.length+linea.length<=1300){lista+=linea;incluidos++}
  }
  if(incluidos<docs.length)lista+='\n… y '+(docs.length-incluidos)+' más.';
- const inventario=(manual?'Selección manual':'Índice local')+' · '+docs.length+' PDF · '+paginas+' páginas con texto.'+lista;
- return {inventario,totalPDF:docs.length,paginas,conectado:docs.length>0};
+ const total=docs.reduce((n,d)=>n+d.pages.length,0);
+ const resumen=(manual?'Selección manual':'Índice local')+' · '+docs.length+' PDF · '+paginas+(paginas<total?' de '+total:'')+' páginas con texto.';
+ return {inventario:resumen+lista,resumen,totalPDF:docs.length,paginas,conectado:paginas>0};
 }
 
+// Una pregunta de disponibilidad se resuelve localmente. Mostrar las páginas
+// reales del índice, incluso si la consulta anterior trataba de otro tema.
+function inventarioTematico(info,temas,fuentes,manual,s){
+ const bloques=[];
+ const tos=mencionaTos(s),separada=tos&&/\b(?:y|e|a) (?:los |os |las )?(?:pdfs? )?(?:de |da )?(?:la )?(?:tos|tosse)\b/.test(s);
+ if(separada&&!temas.some(t=>esTos(identificar(t))))temas=[...temas,'Tos'];
+ for(const tema of temas){
+  const curso=identificar(tema),lista=fuentes(tema);
+  const porPalabra=esTos(curso)||tos&&!separada;
+  const lineas=[];
+  for(const d of lista){
+   const paginas=d.pages.flatMap((p,i)=>p?.trim()&&(!porPalabra||mencionaTos(p,curso?.id==='Tos convulsa'))?[i+1]:[]);
+   if(!paginas.length)continue;
+   const rango=!porPalabra&&curso?.faixas.get(d.id);
+   const ubicacion=rango&&rango.split(/[,-]/).every(n=>Number(n)<=d.pages.length)?'pág. '+rango.replaceAll('-','–'):
+    'pág. '+paginas.slice(0,16).join(', ')+(paginas.length>16?'…':'');
+   lineas.push('• '+titulo(d.title).slice(0,85)+' · '+ubicacion);
+  }
+  const faltan=manual||porPalabra?0:[...(curso?.faixas.keys()||[])].filter(id=>!lista.some(d=>d.id===id)).length;
+  const nota=faltan?'\n'+(faltan===1?'Falta 1 fuente del curso.':'Faltan '+faltan+' fuentes del curso.')+' Volvé a conectar los PDF en Memoria.':'';
+  bloques.push(tema+' · '+lineas.length+' PDF'+(porPalabra?' con coincidencias':lineas.length===1?' vinculado':' vinculados')+'\n'+
+   (lineas.join('\n')||'Sin coincidencias en el índice disponible.')+nota);
+ }
+ if(!bloques.length)return info;
+ const aviso=manual?'\nPara revisar todos los apuntes, elegí Automático en Memoria.':'';
+ return {...info,inventario:info.resumen+aviso+'\n\n'+bloques.join('\n\n')};
+}
 function resultado(info,temas,pasajes=[],faltan=[],soloInventario=false){
  const texto=pasajes.map(h=>(h.tema&&h.tema!==h.titulo?h.tema+' · ':'')+h.titulo+' · pág. '+h.pagina+'\n'+h.snippet).join('\n\n');
  return {...info,temas,pasajes,texto,faltan,soloInventario,vinculado:!!pasajes.length,consultados:new Set(pasajes.map(h=>h.id)).size};
@@ -78,7 +109,14 @@ export function consultaGuiaPDF({docs,acervo,base='',actual='',anterior='',ramo=
  const lista=acervo.docs,info=describir(acervo),s=normalizar(actual);
  const previo=anterior.split(' y ').filter(t=>t&&(identificar(t)||lista.some(d=>nombre(d)===t))).slice(0,3);
  const explicitos=temasPDF({actual});
- if(!reconsulta&&pideInventario(s))return resultado(info,previo,[],[],true);
+ const autorizados=new Set(lista.map(d=>d.id));
+ const vinculadas=(t,porTema)=>docs(t,porTema).filter(d=>autorizados.has(d.id));
+ if(!reconsulta&&pideInventario(s)){
+  const temas=focoVacunal({title:actual})?['Inmunoprofilaxis']:explicitos;
+  const alcance=temas.length?temas:/\b(?:este tema|este mapa|este nodo|esta rama)\b/.test(s)?[ramo||base].filter(Boolean):[];
+  const detalle=inventarioTematico(info,alcance,t=>vinculadas(t,true),acervo.manual,s);
+  return resultado(detalle,previo,[],[],true);
+ }
  const consulta=actual.replace(/\bmorfo\b/giu,'morfología');
  const claves=palabras(actual);
  const temas=temasPDF({base,actual,anterior,ramo});
@@ -99,8 +137,6 @@ export function consultaGuiaPDF({docs,acervo,base='',actual='',anterior='',ramo=
  }else if(!foco.length&&previo.length&&!regresa.test(s))foco=previo;
  foco=foco.slice(0,3);
  const tematicas=t=>lista.filter(d=>nombre(d)===t);
- const autorizados=new Set(lista.map(d=>d.id));
- const vinculadas=(t,porTema)=>docs(t,porTema).filter(d=>autorizados.has(d.id));
  const fuentes=t=>identificar(t)?vinculadas(t,true):tematicas(t);
  if(!explicitos.length&&!titulos.length&&!regresa.test(s)&&!vacunas&&claves){
   const actuales=foco.length?foco.flatMap(fuentes):vinculadas(base);

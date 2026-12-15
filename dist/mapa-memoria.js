@@ -39,6 +39,15 @@ function validate(raw){
   return {id:d.id,title:d.title.slice(0,200),pages:d.pages,ocr:!!d.ocr,pdf:paginaPrivada(d.pdf,d.id)};
  });
 }
+// As versões anteriores do acervo repetem o lote sem um ID de envio.
+// Compare também as páginas, pois uma correção de OCR conserva o ID do PDF.
+function mesmoLote(a,b){
+ return a.length===b.length&&a.every((d,i)=>{
+  const outro=b[i];
+  return d.id===outro.id&&d.title===outro.title&&d.ocr===outro.ocr&&d.pdf===outro.pdf&&
+   d.pages.length===outro.pages.length&&d.pages.every((p,j)=>p===outro.pages[j]);
+ });
+}
 export function memoria(options){
  const {page,selected,mark,save,notify,review,fit,escape,rememberWord}=options;
  const lists=caderno(options),missed=olvidos(options),errores=panelErrores(options);
@@ -47,7 +56,7 @@ export function memoria(options){
   lists.setSection(to);draw();
  }
  for(const b of document.querySelectorAll('#rec-nav button'))b.onclick=()=>show(b.dataset.section);
- let docs=[],recording=null,termTimer,active,windowRef,received=false;
+ let docs=[],recording=null,termTimer,active,windowRef,entrega;
  const status=$('#doc-status'),term=$('#term');
  const leitor=leitorPDF(()=>docs,notify);
  const lerFonte=label('button','Ler no mapa','ler-pdf');
@@ -242,7 +251,7 @@ export function memoria(options){
  source.onchange=()=>{apresentar();lookup()};
  menu();
  $('#connect').onclick=()=>{
-  received=false;
+  if(entrega?.resposta)entrega=null;
   if(windowRef&&!windowRef.closed){
    windowRef.focus();
    windowRef.postMessage({type:'atlas-fontes-pedido',auto:!docs.length},PRIVATE);
@@ -260,7 +269,7 @@ export function memoria(options){
  const leitura=database('readonly',s=>s.get('indice')).then(value=>{
   if(value&&!descartado){
    const manter=selecaoAtual();
-   const anteriores=validate({type:'atlas-fontes-v1',docs:value});
+   const anteriores=validate({type:'atlas-fontes-v1',docs:value}).filter(d=>d.pages.some(p=>p.trim()));
    docs=docs.length?juntar(anteriores,docs):anteriores;
    menu(manter);
   }
@@ -268,43 +277,64 @@ export function memoria(options){
  }).catch(()=>{if(!docs.length)status.textContent='Conecte seus PDFs para esta sessão.'});
  const fontesProntas=Promise.race([leitura,new Promise(resolve=>{timerFontes=setTimeout(resolve,2000)})])
   .finally(()=>clearTimeout(timerFontes));
- async function importDocs(payload){
-  const batch=validate(payload),manter=selecaoAtual();
+ async function importDocs(batch,transferencia){
+  if(batch.some(d=>!d.pages.some(p=>p.trim())))throw Error();
+  const manter=selecaoAtual();
   docs=juntar(docs,batch);
+  entrega=transferencia;
   const atual=++revisao;
   menu(manter);toggle(true,'refs');lookup();
-  status.textContent=docs.length===1?'1 fonte pronta neste navegador.':docs.length+' fontes prontas neste navegador.';
-  notify('PDFs conectados ao mapa.');
+  status.textContent='PDFs prontos nesta aba. Salvando no navegador…';
   // Nunca substituir uma coleção ainda não lida por um lote parcial.
   const salvar=async()=>{
    if(atual!==revisao||!lido)return;
-   try{await database('readwrite',s=>s.put(docs,'indice'))}
-   catch{if(atual===revisao)status.textContent='PDFs prontos apenas nesta aba. Não foi possível salvar no navegador.'}
+   try{
+    await database('readwrite',s=>s.put(docs,'indice'));
+    if(atual!==revisao)return;
+    status.textContent=docs.length===1?'1 fonte pronta neste navegador.':docs.length+' fontes prontas neste navegador.';
+    notify('PDFs conectados ao mapa.');
+    return true;
+   }catch{
+    if(atual!==revisao)return;
+    status.textContent='PDFs prontos apenas nesta aba. Não foi possível salvar no navegador.';
+    return false;
+   }
   };
   await fontesProntas;
   if(atual!==revisao)return;
-  if(lido)await salvar();
-  else{
-   status.textContent='PDFs prontos nesta aba. Salvamento local ainda não confirmado.';
-   leitura.then(salvar);
-  }
+  if(lido)return salvar();
+  status.textContent='PDFs prontos nesta aba. Salvamento local ainda não confirmado.';
+  leitura.then(salvar);
+  return false;
  }
  window.addEventListener('message',async e=>{
-  if(e.origin!==PRIVATE||!e.source||e.source!==windowRef&&e.source!==window.opener)return;
+  if(e.origin!==PRIVATE||!e.source)return;
+  if(e.source!==windowRef&&(descartado||e.source!==window.opener))return;
   if(e.data?.type==='atlas-fontes-prontas'&&e.source===windowRef){
    e.source.postMessage({type:'atlas-fontes-pedido',auto:!docs.length},PRIVATE);return;
   }
   if(e.data?.type!=='atlas-fontes-v1')return;
-  if(!received){
-   received=true;
-   try{await importDocs(e.data)}catch{received=false;status.textContent='Índice inválido.';return}
+  const envio=typeof e.data.envio==='string'&&e.data.envio.length<=100?e.data.envio:'';
+  let batch;
+  try{batch=validate(e.data)}catch{status.textContent='Índice inválido.';return}
+  // Só repetir a confirmação do mesmo envio já concluído. A janela pode
+  // permanecer aberta e enviar outro PDF ou uma edição do mesmo documento.
+  if(entrega?.janela===e.source&&entrega.envio===envio&&mesmoLote(entrega.batch,batch)){
+   if(entrega.resposta)e.source.postMessage(entrega.resposta,PRIVATE);
+   return;
   }
-  e.source.postMessage({type:'atlas-fontes-ok'},PRIVATE);
+  const atual={janela:e.source,envio,batch};
+  let guardado;
+  try{guardado=await importDocs(batch,atual)}
+  catch{if(atual===entrega)entrega=null;status.textContent='Índice inválido.';return}
+  if(atual!==entrega||guardado===undefined)return;
+  atual.resposta={type:'atlas-fontes-ok',guardado,...(envio?{envio}:{})};
+  e.source.postMessage(atual.resposta,PRIVATE);
  });
  $('#bring').onclick=()=>$('#json-in').click();
  $('#json-in').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  try{if(file.size>35000000)throw Error();await importDocs(JSON.parse(await file.text()))}
+  try{if(file.size>35000000)throw Error();await importDocs(validate(JSON.parse(await file.text())))}
   catch{status.textContent='Escolha o arquivo de índice baixado da área privada.'}
  };
  $('#disconnect').onclick=async()=>{
@@ -314,7 +344,7 @@ export function memoria(options){
    await database('readwrite',s=>s.delete('indice'));
    descartado=lido=true;
    if(atual!==revisao)return;
-   leitor.fechar();windowRef=null;received=false;docs=[];menu();status.textContent='Índice removido deste navegador.';
+   leitor.fechar();windowRef=null;entrega=null;docs=[];menu();status.textContent='Índice removido deste navegador.';
   }
   catch{status.textContent='Não foi possível remover os textos.'}
  };
