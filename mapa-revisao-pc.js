@@ -338,11 +338,11 @@ export function receberNoPC(){
   if(signal.aborted)return;
   const modelo=plano.modelo;
   box.querySelector('strong').textContent=modelo;
-  informar(tutor?'Al editar o elegir un nodo o dejar el puntero encima 1 s, el Tutor envía a OpenAI la rama, la pregunta, la charla y hasta tres fragmentos pertinentes de los PDF vinculados. La guía incluye el título del siguiente nodo. El mapa completo suma los títulos prioritarios. Cuando pedís una edición, compartís la estructura de la página y confirmás los cambios antes de aplicarlos. Usa tu plan hasta que cierres la ventana, desactives el Tutor o pasen 30 minutos sin actividad.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e um resumo do estudo nesta aba. A resposta volta ao mapa do site.':
+  informar(tutor?'Al editar o elegir un nodo o dejar el puntero encima 1 s, el Tutor envía a OpenAI la rama, la pregunta, la charla y hasta tres fragmentos pertinentes de los PDF vinculados. La guía incluye el título del siguiente nodo. El mapa completo suma los títulos prioritarios. Cuando pedís una edición, compartís la estructura de la página y confirmás los cambios antes de aplicarlos. Usa tu plan hasta que cierres la ventana, desactives el Tutor o pasen 30 minutos sin actividad.':pergunta?'Enviar a pergunta do site oficial ao ChatGPT usando seu plano? A consulta inclui as anotações escolhidas e um resumo do estudo salvo neste navegador. A resposta volta ao mapa do site.':
    'Enviar '+total+(total===1?' item':' itens')+' do site oficial ao ChatGPT? Só os textos e os caminhos dos tópicos serão enviados. Esta revisão usa o limite do seu plano. Cada correção ainda exige seu OK no mapa.');
   let continua=false;
   if(!tutor&&pergunta&&e.data.sesion===true&&conectar){
-   informar('Cada envío usa tu plan e incluye la pregunta, los apuntes elegidos y un resumen del estudio en esta pestaña. La Guía puede hacer consultas adicionales para buscar otros pasajes. Al pedir una revisión, se envían los textos y las rutas que seleccionaste. Conectá esta pestaña para seguir sin confirmar hasta cerrar la ventana o pasar 30 minutos sin actividad.');
+   informar('Cada envío usa tu plan e incluye la pregunta, los apuntes elegidos y un resumen del estudio guardado en este navegador. La Guía puede hacer consultas adicionales para buscar otros pasajes. Al pedir una revisión, se envían los textos y las rutas que seleccionaste. Conectá esta pestaña para seguir sin confirmar hasta cerrar la ventana o pasar 30 minutos sin actividad.');
    confirmar.className='';
    conectar.hidden=false;
    conectar.onclick=()=>{

@@ -88,7 +88,7 @@ import {abrirImagem} from './mapa-imagem.js';
 import {icon} from './mapa-icones.js?v=raton-1';
 import {initial,sources} from './mapa-exemplos.js';
 import {copiasIguais,importarPaginas,outrasPosicoes} from './mapa-unificar.js?v=errores-1';
-import {abrirChat,temConversaLocal} from './mapa-chat.js?v=guia-3';
+import {abrirChat,temConversaLocal} from './mapa-chat.js?v=guia-4';
 import {conPlan,abrirCopia,comprobarInicio,sitioAtlas} from './mapa-plan.js?v=gpt-1';
 import {ondaBranca,celebrarNivel} from './mapa-plasma.js?v=destellos-1';
 import {movimentoMapa,porQuadro} from './mapa-movimento.js?v=cosmos-1';
@@ -1864,19 +1864,25 @@ function mostrarCicloAceptado(p,cambio){
 }
 function chat(request){
  memory.stop();
- const n=selected()||root(),p=page();
+ const p=page(),eleccion=selected();
+ let n=eleccion||root();
  // Los antecesores distinguen, por ejemplo, «Giardia › Ciclo» de otros
  // nodos «Ciclo». Solo se usan en la búsqueda local si se eligió esa rama.
- const ramaPDF=caminhoTutor(p,n).slice(1).slice(-8).map(no=>no.title).join(' › ');
+ const ramaPDF=()=>caminhoTutor(p,n).slice(1).slice(-8).map(no=>no.title).join(' › ');
+ const ramaActual=()=>n===p.nodes[0]?null:{title:n.title,text:p.nodes[0].title+'\n'+outline(p,n.id)};
  let cicloAplicado=false;
- abrirChat({pageId:p.id,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
+ abrirChat({pageId:p.id,observarCuenta:sync?.observarCuenta,title:root().title,all:outline(p,root().id),review:request?.text,explicaciones:request?.explicaciones,pending:request?.pending,truncated:request?.truncated,
   fontesProntas:memory.fontesProntas,acervoGuia:memory.acervoGuia,
   pdf:(q,ramo,anterior='',op={})=>{
    const tema=temaTutor(p,ramo?n:p.nodes[0]);
    return consultaGuiaPDF({docs:memory.fontesTutor,acervo:memory.acervoGuia(),
-    base:tema?tituloPDF(tema):p.nodes[0].title,actual:q,anterior,ramo:ramo?ramaPDF:'',reconsulta:!!op.reconsulta});
+    base:tema?tituloPDF(tema):p.nodes[0].title,actual:q,anterior,ramo:ramo?ramaPDF():'',reconsulta:!!op.reconsulta});
   },
-  branch:n===root()?null:{title:n.title,text:root().title+'\n'+outline(p,n.id)},
+  branch:ramaActual(),retomarRama:eleccion?null:id=>{
+   const anterior=find(p,id);
+   if(!anterior||p!==page())return;
+   n=anterior;return ramaActual();
+  },
   conectarAba:(pergunta,vigente)=>conectarAba({painel:'chat',revisar:request?.text?{text:request.text,explicaciones:request.explicaciones,
    pending:request.pending,truncated:request.truncated,pergunta}:undefined},vigente),
   page:p,paginas:book.pages,selectedId:n.id,current:page,notify,perguntaInicial:request?.pergunta,setup:request?.setup,publica:request?.publica,retorno:request?.retorno,backup:()=>studyBackup(guardadoLocal(book)),
