@@ -55,7 +55,7 @@ Ao iniciar ou retomar uma frente, agentes e subagentes seguem a [sequência de e
 
 ## Mapa mental
 
-Na [Guía de estudo](docs/decisoes/mapa-mental.md#guía-com-memória-de-estudo), mantenha o inventário local separado dos trechos de cada pergunta. Permita mudar de PDF e retomar dificuldades após renovar o contexto. Preserve o alcance escolhido e a opção de apagar o resumo da aba. O índice e o diálogo orientam o estudo. Confira as citações antes de apresentar uma correção no Directo.
+Na [Guía de estudo](docs/decisoes/mapa-mental.md#guía-com-memória-de-estudo), mantenha o inventário local separado dos trechos de cada pergunta. Permita mudar de PDF e retomar dificuldades após renovar o contexto. Ao reabrir a Guía no mesmo navegador, retome a pergunta pendente e as dificuldades. Isole o resumo por perfil, página, canal e ramo. Preserve o alcance escolhido, o controle para apagar o resumo e o prazo de autorização do PC. O índice e o diálogo orientam o estudo. Confira as citações antes de apresentar uma correção no Directo.
 
 Na Guía e no Tutor, crie [ciclos no próprio mapa](docs/decisoes/mapa-orbita.md) com um toque em **Crear ciclo**. Use nós, sequências, setas e subciclos editáveis. Preserve a aba, dispense HTML separado e abra a leitura em **Órbita** apenas por escolha do jogador.
 

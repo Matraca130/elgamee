@@ -1,4 +1,4 @@
-// El resumen sigue en esta pestaña al renovar el contexto o volver del PC.
+// El último resumen se guarda al terminar cada turno, sin esperar al cierre.
 // No se serializan el diálogo, las respuestas, los PDF ni el mapa.
 const vivos=new WeakMap();
 export const breve=(s,n)=>typeof s==='string'?s.trim().slice(0,n).replace(/[\uD800-\uDBFF]$/,''):'';
@@ -16,32 +16,98 @@ function limpiar(h){
   recorrido:puntos(h?.recorrido),dudas:puntos(h?.dudas),cursor:cursor(h?.cursor)};
 }
 
-export function hiloGuia(page,canal,alcance,destino){
- const id=JSON.stringify([page.id,canal,alcance,alcance==='branch'?destino:'']);
- const key='atlas-guia-hilo-1-'+id;
+const prefijo='atlas-guia-hilo-2-';
+const anterior='atlas-guia-hilo-1-';
+function leer(tipo,key){
+ try{return globalThis[tipo].getItem(key)??null}catch{return null}
+}
+function borrar(tipo,key){
+ try{globalThis[tipo].removeItem(key);return true}catch{return !leer(tipo,key)}
+}
+function escribir(tipo,key,texto){
+ try{globalThis[tipo].setItem(key,texto);return true}catch{return false}
+}
+function cargar(texto){
+ try{return limpiar(JSON.parse(texto))}catch{return limpiar()}
+}
+
+// No fusionar automáticamente una página con su duplicado si tiene estudio propio.
+export function tieneHilo(id){
+ const inicio=prefijo+'['+JSON.stringify(id)+',';
+ try{
+  for(let i=0;i<localStorage.length;i++)if(localStorage.key(i)?.startsWith(inicio))return true;
+ }catch{}
+ return false;
+}
+
+const marca=(id,perfil)=>'atlas-guia-retomar-1-'+JSON.stringify([id,perfil]);
+// El marcador solo indica dónde quedó la Guía en esta página. Se comprueba
+// que el resumen siga existiendo antes de ofrecer una rama o un canal.
+export function ultimaGuia(page,perfil){
+ try{
+  const [canal,alcance,id]=JSON.parse(leer('localStorage',marca(page.id,perfil)));
+  if(!['pc','chatgpt','ventana','browser','plan'].includes(canal)||!['page','branch'].includes(alcance))return;
+  if(alcance==='branch'&&!page.nodes.some(n=>n.id===id))return;
+  const key=prefijo+JSON.stringify([page.id,canal,alcance,id,perfil]);
+  if(resumenGuia(cargar(leer('localStorage',key))))return {canal,alcance,id};
+ }catch{}
+}
+
+export function hiloGuia(page,canal,alcance,destino,perfil='local'){
+ const partes=[page.id,canal,alcance,alcance==='branch'?destino:''];
+ const key=prefijo+JSON.stringify([...partes,perfil]);
+ const vieja=anterior+JSON.stringify(partes);
+ const ultima=marca(page.id,perfil),ruta=JSON.stringify(partes.slice(1));
  if(!vivos.has(page))vivos.set(page,new Map());
  const cache=vivos.get(page);
- if(!cache.has(key)){
-  let guardado;
-  try{guardado=JSON.parse(sessionStorage.getItem(key))}catch{}
-  cache.set(key,limpiar(guardado));
+ function guardar(h){
+  const texto=JSON.stringify(h);
+  const duradero=escribir('localStorage',key,texto);
+  const modo=duradero?'local':escribir('sessionStorage',key,texto)?'sesion':'memoria';
+  if(duradero){
+   borrar('sessionStorage',key);
+   escribir('localStorage',ultima,ruta);
+  }
+  if(modo!=='memoria')borrar('sessionStorage',vieja);
+  const estado={h,modo,base:duradero?texto:leer('localStorage',key)};
+  cache.set(key,estado);
+  return estado;
+ }
+ function estado(){
+  // Una página puede cambiar de objeto al sincronizar o deshacer. Una segunda
+  // pestaña también puede haber actualizado o eliminado la misma clave.
+  const base=leer('localStorage',key);
+  const previo=cache.get(key);
+  if(previo&&previo.base===base)return previo;
+  const temporal=leer('sessionStorage',key);
+  const original=!base&&!temporal&&!previo&&leer('sessionStorage',vieja);
+  if(temporal||original){
+   const h=cargar(temporal||original);
+   if(resumenGuia(h))return guardar(h);
+  }
+  const actual={base,h:cargar(base),modo:base?'local':''};
+  cache.set(key,actual);
+  return actual;
  }
  return {
-  leer:()=>cache.get(key),
+  key,leer:()=>estado().h,modo:()=>estado().modo,
   olvidar(){
-   cache.set(key,limpiar());
-   try{sessionStorage.removeItem(key)}catch{}
+   const resultados=[borrar('localStorage',key),borrar('sessionStorage',key),borrar('sessionStorage',vieja)];
+   if(leer('localStorage',ultima)===ruta)borrar('localStorage',ultima);
+   cache.delete(key);
+   return resultados.every(Boolean);
   },
   recordar(actual,info={},citas=[]){
-   const h=limpiar(cache.get(key));
+   const h=limpiar(estado().h);
    const tema=linea(actual.temas?.join(' y '),240)||h.foco;
    h.foco=tema;
    h.cursor=actual.parcial?.cursor??null;
    // Nunca guardar citas literales en el resumen, aun si las repite el modelo.
    const resumen=(s,n)=>{
-    const t=linea(s,n);
+    const t=linea(s,n),completo=linea(s,2048);
     const igual=x=>x.normalize().toLowerCase().replace(/\s+/gu,' ');
-    if(citas.some(r=>igual(t).includes(igual(r.cita))))return '';
+    if(!t||citas.some(r=>igual(completo).includes(igual(r.cita))))return '';
+    if(actual.q&&igual(completo)===igual(actual.q))return '';
     return t.length>=16&&lista(actual.pasajes).some(p=>igual(p.snippet||'').includes(igual(t)))?'':t;
    };
    const objetivo=resumen(info.objetivo,156);
@@ -53,9 +119,7 @@ export function hiloGuia(page,canal,alcance,destino){
    if(duda)h.dudas=[{tema:foco,dato:duda},...h.dudas.filter(p=>p.dato!==duda||p.tema!==foco)];
    const resuelta=linea(info.resuelta,156);
    if(resuelta)h.dudas=h.dudas.filter(p=>p.tema!==foco||p.dato!==resuelta);
-   const nuevo=limpiar(h);
-   cache.set(key,nuevo);
-   try{sessionStorage.setItem(key,JSON.stringify(nuevo))}catch{}
+   guardar(limpiar(h));
   }
  };
 }

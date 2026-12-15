@@ -86,13 +86,13 @@ async function prepararPlano(signal,revisao,modoTutor=false){
  return consultar;
 }
 
-export function panelPlan(box,{reset,signal,setup,publica}){
+export function panelPlan(box,{reset,signal,setup,publica,cuenta}){
  box.innerHTML=`<div class="ap-line">
    <button type="button" data-ap="open" aria-expanded="false">Mi plan de ChatGPT</button>
    <a href="${uso}" target="_blank" rel="noopener noreferrer">Gestionar uso</a>
   </div>
   <section data-ap="direct" hidden>
-   <p>Usar este modelo no site oficial nesta aba? Cada envio usa seu plano e inclui a pergunta, os apontamentos escolhidos e um resumo do estudo nesta aba. A guia pode buscar outros trechos dos PDFs em consultas adicionais. Na revisão, você escolhe quando enviar os textos e os caminhos dos itens. A conexão termina após 30 minutos sem uso ou ao fechar a aba.</p>
+   <p>Usar este modelo no site oficial nesta aba? Cada envio usa seu plano e inclui a pergunta, os apontamentos escolhidos e um resumo do estudo salvo neste navegador. A guia pode buscar outros trechos dos PDFs em consultas adicionais. Na revisão, você escolhe quando enviar os textos e os caminhos dos itens. A conexão termina após 30 minutos sem uso ou ao fechar a aba.</p>
    <button type="button" class="mc-primary" data-ap="pair">Ativar e voltar ao mapa</button>
   </section>
   <section data-ap="settings" hidden>
@@ -124,7 +124,7 @@ export function panelPlan(box,{reset,signal,setup,publica}){
   aviso.className='ap-welcome';
   aviso.setAttribute('aria-label','Usás tu plan de ChatGPT');
   aviso.innerHTML=`<h2>Usás tu plan de ChatGPT</h2>
-   <p>Al preguntar, Atlas enviará a OpenAI el texto, los apuntes elegidos y un resumen del estudio en esta pestaña. La Guía puede hacer consultas adicionales para buscar otros pasajes. Al pulsar Revisar sessão, enviará los textos editados en esta pestaña con sus temas. Se aplican los límites y ajustes de créditos de tu cuenta.</p>
+   <p>Al preguntar, Atlas enviará a OpenAI el texto, los apuntes elegidos y un resumen del estudio guardado en este navegador. La Guía puede hacer consultas adicionales para buscar otros pasajes. Al pulsar Revisar sessão, enviará los textos editados en esta pestaña con sus temas. Se aplican los límites y ajustes de créditos de tu cuenta.</p>
    <p>Los cambios en las ramas siempre requieren tu autorización.</p>
    <a href="${uso}" target="_blank" rel="noopener noreferrer">Gestionar uso</a>
    <button class="primary">Entendido</button>`;
@@ -144,6 +144,7 @@ export function panelPlan(box,{reset,signal,setup,publica}){
   get("direct").hidden=true;
   const stamp=++version;
   const active=state.accounts.find(a=>a.id===state.active);
+  cuenta?.(active?'plan/'+active.id:'local');
   btn.textContent=state.enabled?'Verificando ChatGPT…':'Conectar mi plan de ChatGPT';
   notice.textContent=state.aviso||'';
   get('account').textContent=active?'Cuenta activa · '+active.label:'Autorizá tu suscripción para recibir respuestas en el mapa.';
