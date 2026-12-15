@@ -1,3 +1,4 @@
+import {instalarConceptos} from './mapa-comun.js';
 import {selectorRapido} from './mapa-seletor-vista.js?v=parasitos-1';
 import {icon} from './mapa-icones.js';
 
@@ -79,6 +80,7 @@ export function barraMapa({paginas,actual,retrato,select,crear,rename,options,no
   (activo||which.querySelector(which===picker?'#map-grid button':'button')).focus({preventScroll:true});
   if(activo)activo.scrollIntoView({block:'nearest'});
  }
+ instalarConceptos({boton:get('mapa-conceptos'),paginas,select,confirm});
  current.onclick=()=>toggle(picker,current);
  more.onclick=()=>toggle(menu,more);
  picker.addEventListener('click',e=>{
