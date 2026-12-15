@@ -77,8 +77,11 @@ test('cancelar al buscar descarta el segundo envío aunque termine la lectura',a
  assert.equal(n,1);
 });
 
-test('memoria breve por pestaña, mapa, canal y rama tras 100 consultas. Olvidar elimina el resumen',t=>{
+test('respaldo de sesión por mapa, canal y rama tras 100 consultas sin almacenamiento persistente. Olvidar elimina el resumen',t=>{
  const memoria=new Map();
+ const local=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:undefined});
+ t.after(()=>local?Object.defineProperty(globalThis,'localStorage',local):delete globalThis.localStorage);
  const original=Object.getOwnPropertyDescriptor(globalThis,'sessionStorage');
  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{getItem:k=>memoria.get(k),setItem:(k,v)=>memoria.set(k,v),removeItem:k=>memoria.delete(k)}});
  t.after(()=>original?Object.defineProperty(globalThis,'sessionStorage',original):delete globalThis.sessionStorage);
@@ -109,6 +112,7 @@ test('instrucciones del cliente del plan y de la Guía concuerdan en la fuente y
   assert.match(body.instructions,/Atlas agrega el título/);
   assert.match(d.pregunta,/HILO=/);
   assert.match(d.pregunta,/una pregunta por vez/);
+  assert.match(d.pregunta,/pregunta pendiente y las dificultades del resumen/);
   assert.match(d.pregunta,/BUSCAR=/);
   const response={type:'response.completed',response:{status:'completed',output:[{type:'message',content:[{type:'output_text',text:ok(a)}]}]}};
   return new Response('data: '+JSON.stringify(response)+'\n\n');

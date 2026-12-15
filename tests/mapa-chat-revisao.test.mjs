@@ -12,7 +12,7 @@ function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false
   setAttribute(){},showModal(){this.open=true},close(){this.open=false},remove(){},
   querySelector(selector){
    const nombre=selector.match(/data-mc="([^"]+)"/)?.[1]??selector;
-   return campos[nombre]??={value:'',textContent:'',dataset:{},after(){},scrollIntoView(){},select(){this.seleccion=this.value},focus(){},
+   return campos[nombre]??={hidden:nombre==='result',value:'',textContent:'',dataset:{},after(){},scrollIntoView(){},select(){this.seleccion=this.value},focus(){},
     add(opt){if(!this.value)this.value=opt.value},click(){return this.onclick({preventDefault(){}})},
     classList:{toggle(){}},replaceChildren(...hijos){this.hijos=hijos},
     setAttribute(){},getAttribute(){},querySelector:()=>({})};
@@ -28,7 +28,7 @@ function revisar(t,{modelo,openai,voz,windows=false,esSitio=false,consulta=false
  }
  const Option=class{constructor(label,value){this.value=value}};
  const navigator={platform:windows?'Win32':'',clipboard:{async writeText(text){campos.copiado=text}}};
- for(const [k,v] of Object.entries({document,window,navigator,Option,LanguageModel:modelo,fetch,localStorage})){
+ for(const [k,v] of Object.entries({document,window,navigator,Option,LanguageModel:modelo,fetch,localStorage,sessionStorage:undefined})){
   const old=Object.getOwnPropertyDescriptor(globalThis,k);
   Object.defineProperty(globalThis,k,{configurable:true,value:v});
   t.after(()=>old?Object.defineProperty(globalThis,k,old):delete globalThis[k]);
@@ -605,6 +605,19 @@ test('sin conexión el pedido de ciclo permanece en la pestaña incluso con el c
  assert.match(ui.status.textContent,/pestaña/);
 });
 
+function almacenGuia(){
+ const datos=new Map(),escrituras=[];
+ return {
+  get length(){return datos.size},
+  key:i=>[...datos.keys()][i]??null,
+  getItem:k=>datos.get(k)??null,
+  setItem(k,v){datos.set(k,v);if(k.startsWith('atlas-guia-hilo-'))escrituras.push(v)},
+  removeItem:k=>datos.delete(k),
+  escrituras,
+  resumenes:()=>[...datos].filter(([k])=>k.startsWith('atlas-guia-hilo-')).map(([,v])=>v).join('\n')
+ };
+}
+
 test('la Guía muestra el inventario real, valida el nuevo PDF y conserva las dificultades al cambiar de tema',async t=>{
  const {consultaGuiaPDF}=await import('../dist/mapa-guia-pdf.js');
  const a='El primer dibujo aparece en la fila naranja.';
@@ -612,17 +625,17 @@ test('la Guía muestra el inventario real, valida el nuevo PDF y conserva las di
  const c='El último ejemplo está en el cuadro azul.';
  const docs=[{id:'apunte-respiratorio',title:'Virus respiratorios',pages:['Influenza. '+a]},
   {id:'apunte-vih',title:'VIH',pages:['VIH. '+b]},{id:'apunte-herpes',title:'Herpesvirus',pages:['Herpesvirus. EBNA. '+c]}];
- const envios=[],guardado=[],mapa=page('Influenza');
+ const envios=[],localStorage=almacenGuia(),mapa=page('Influenza');
  const ui=revisar(t,{consulta:true,chat:{page:mapa,title:'Influenza',all:'Influenza',acervoGuia:()=>({docs})},
   pdf:(actual,ramo,anterior,op)=>consultaGuiaPDF({actual,ramo,anterior,base:'Influenza',docs:t=>vincular(docs,t).fontes,acervo:{docs},...op}),
-  localStorage:{getItem(){},setItem(_,v){guardado.push(v)},removeItem(){}},
+  localStorage,
   modelo:{availability:async()=>'available',create:async()=>({destroy(){},prompt:async entrada=>{
    const dato=JSON.parse(entrada);
    envios.push({...dato,ctx:JSON.parse(dato.apuntes)});
    if(envios.length===1)return 'BUSCAR=EBNA';
    const foco=envios.length===3?b:c;
    return 'CITA='+JSON.stringify([foco])+'\nHILO='+JSON.stringify(envios.length===2?
-    {objetivo:'Distinguir los dibujos',duda:'Reconocer la figura'}:{punto:'Interpretación'})+'\nRespuesta de estudio.';
+    {objetivo:'Distinguir los dibujos',duda:'Reconocer la figura',pendiente:foco}:{punto:'Interpretación'})+'\nRespuesta de estudio.';
   }})}});
  ui.motor.value='browser';ui.motor.onchange();
  async function enviar(q){ui.question.value=q;ui.question.oninput();ui.send.onclick();await turno()}
@@ -647,8 +660,109 @@ test('la Guía muestra el inventario real, valida el nuevo PDF y conserva las di
  assert.equal(envios.length,3);
  await enviar('Volvamos a lo que me costó');
  assert.match(envios[3].ctx.extracto,/cuadro azul/);
- assert.doesNotMatch(guardado.join(''),/cuadro azul|fila verde|Reconocer la figura/);
+ assert.match(localStorage.resumenes(),/Reconocer la figura/);
+ assert.doesNotMatch(localStorage.escrituras.join('\n'),/fila naranja|cuadro azul|fila verde|Respuesta de estudio|Explicame el ejemplo|Ahora quiero estudiar|Tomame la pregunta|Volvamos a lo que|BUSCAR=|CITA=|HILO=/);
  ui.clearContext.onclick();
  assert.equal(ui.study.hidden,true);
  assert.equal(ui.progress.textContent,'');
+});
+
+test('la Guía retoma un resumen local al abrir otra pestaña sin historial ni almacenamiento de sesión',async t=>{
+ const {consultaGuiaPDF}=await import('../dist/mapa-guia-pdf.js');
+ const {cargarPreguntas}=await import('../dist/mapa-preguntas-indice.js');
+ const banco=await cargarPreguntas();
+ const consigna=ref=>banco.find(q=>q.refs.p25===ref).pregunta;
+ const localStorage=almacenGuia(),mapa=page('Influenza'),envios=[];
+ const a='El esquema inicial tiene dos filas de colores.';
+ const b='La ilustración siguiente usa tres figuras distintas.';
+ const docs=[{id:'apunte-respiratorio',title:'Virus respiratorios',pages:['Influenza. '+a]},
+  {id:'apunte-vih',title:'VIH',pages:['VIH. '+b]}];
+ const modelo={availability:async()=>'available',create:async()=>({destroy(){},prompt:async entrada=>{
+  const dato=JSON.parse(entrada);
+  envios.push(dato);
+  const primero=envios.length===1;
+  const hilo=primero?{objetivo:'Interpretar esquemas',duda:'Distinguir las columnas'}:{punto:'Conteo de figuras'};
+  return 'CITA='+JSON.stringify([primero?a:b])+'\nHILO='+JSON.stringify(hilo)+'\nComentario privado de la Guía.';
+ }})};
+ // Cada subprueba desmonta el diálogo y reemplaza el DOM y el objeto de mapa.
+ // Solo coinciden los identificadores, el canal y el almacenamiento local.
+ const abrir=(nombre,prueba)=>t.test(nombre,async sesion=>{
+  const copia=structuredClone(mapa);
+  const ui=revisar(sesion,{consulta:true,modelo,localStorage,
+   chat:{page:copia,pageId:copia.id,title:'Influenza',all:'Influenza',acervoGuia:()=>({docs})},
+   pdf:(actual,ramo,anterior,op)=>consultaGuiaPDF({actual,ramo,anterior,base:'Influenza',
+    docs:t=>vincular(docs,t).fontes,acervo:{docs},...op})});
+  ui.motor.value='browser';ui.motor.onchange();
+  const enviar=async q=>{ui.question.value=q;ui.question.oninput();ui.send.onclick();await turno()};
+  try{await prueba(ui,enviar)}finally{ui.close.click()}
+ });
+ await abrir('guarda la dificultad sin guardar el diálogo',async (ui,enviar)=>{
+  await enviar('Explicame el esquema de influenza');
+  assert.equal(envios.length,1,ui.status.textContent);
+  assert.match(ui.progress.textContent,/Distinguir las columnas/);
+  assert.match(localStorage.resumenes(),/Distinguir las columnas/);
+  assert.doesNotMatch(localStorage.resumenes(),/Explicame el esquema|Comentario privado|filas de colores/);
+ });
+ await abrir('recupera la dificultad al cambiar de tema y deja pendiente la pregunta 97',async (ui,enviar)=>{
+  assert.match(ui.progress.textContent,/Distinguir las columnas/);
+  await enviar('Ahora estudiemos VIH');
+  assert.equal(envios.length,2,ui.status.textContent);
+  assert.match(envios[1].turnoAnterior,/Distinguir las columnas/);
+  assert.doesNotMatch(envios[1].turnoAnterior,/Explicame el esquema|Comentario privado|filas de colores/);
+  assert.match(JSON.parse(envios[1].apuntes).extracto,/tres figuras/);
+  await enviar('Tomame la pregunta 97 del parcial de 2025');
+  assert.equal(ui.reply?.textContent,consigna('97'),ui.status.textContent);
+  assert.equal(envios.length,2);
+  assert.ok(!localStorage.resumenes().includes(consigna('97')));
+ });
+ await abrir('recupera la consigna del banco, avanza a la 98 y permite olvidar',async (ui,enviar)=>{
+  await turno();
+  assert.ok(ui.resume.textContent.includes(consigna('97')),ui.resume.textContent);
+  assert.equal(envios.length,2);
+  await enviar('¿Dónde quedamos?');
+  assert.ok(ui.reply?.textContent.includes(consigna('97')),ui.reply?.textContent||ui.status.textContent);
+  assert.equal(envios.length,2);
+  await enviar('Siguiente');
+  assert.equal(ui.reply?.textContent,consigna('98'),ui.status.textContent);
+  assert.equal(envios.length,2);
+  ui.clearContext.onclick();
+  assert.equal(ui.study.hidden,true);
+  assert.equal(localStorage.resumenes(),'');
+ });
+ await abrir('el borrado sobrevive al cierre sin reanudar el parcial',async (ui,enviar)=>{
+  assert.equal(ui.study.hidden,true);
+  assert.equal(ui.progress.textContent,'');
+  assert.equal(ui.resume.textContent,'');
+  await enviar('Ahora estudiemos VIH');
+  assert.equal(envios.length,3,ui.status.textContent);
+  assert.equal(envios[2].turnoAnterior,'');
+ });
+});
+
+test('al volver, retoma la rama de la cuenta verificada sin mezclarla con otra cuenta o Sin apuntes',async t=>{
+ const {hiloGuia}=await import('../dist/mapa-guia-hilo.js?v=2');
+ const localStorage=almacenGuia(),mapa=page('Ejemplos'),rama=makeNode(mapa,mapa.nodes[0],'Figuras');
+ let identificar;
+ const ui=revisar(t,{consulta:true,localStorage,chat:{page:mapa,selectedId:mapa.nodes[0].id,
+  observarCuenta:fn=>{identificar=fn},retomarRama:id=>id===rama.id?{title:rama.title,text:'Esquema de figuras'}:null}});
+ const h=hiloGuia(mapa,'chatgpt','branch',rama.id,'sitio/a');
+ h.recordar({temas:['Figuras']},{pendiente:'¿Dónde empieza el dibujo?',duda:'Ubicar el inicio'});
+ assert.equal(ui.progress.textContent,'');
+ identificar('sitio/a');
+ assert.equal(ui.scope.value,'branch');
+ assert.match(ui.resume.textContent,/empieza el dibujo/);
+ assert.match(ui.progress.textContent,/Ubicar el inicio/);
+ identificar('sitio/b');
+ assert.equal(ui.progress.textContent,'');
+ assert.equal(ui.resume.hidden,true);
+ identificar('sitio/a');
+ ui.scope.value='none';ui.scope.onchange();
+ assert.equal(ui.progress.textContent,'');
+ assert.doesNotMatch(ui.message.value,/Ubicar el inicio/);
+ ui.scope.value='branch';ui.scope.onchange();
+ assert.match(ui.progress.textContent,/Ubicar el inicio/);
+ localStorage.removeItem(h.key);
+ ui.eventos.storage({key:h.key,newValue:null});
+ assert.equal(ui.progress.textContent,'');
+ assert.equal(ui.resume.hidden,true);
 });

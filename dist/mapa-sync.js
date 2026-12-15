@@ -446,6 +446,19 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
  fetchImpl=fetch,paused=()=>false,editando=()=>false,emUso=()=>false,canWriteMeta=()=>true,localKey=META}){
  const poll=2000,doc=globalThis.document,win=globalThis.window;
  let meta=null,started=false,running=false,blocked=false,stopped=false,timer,mode='connecting';
+ // Usar solo la cuenta confirmada por el servidor en esta pestaña.
+ let cuenta=null;
+ const oyentes=new Set();
+ function identificar(id){
+  if(cuenta===id)return;
+  cuenta=id;
+  for(const avisar of oyentes)avisar(id);
+ }
+ function observarCuenta(avisar,signal){
+  oyentes.add(avisar);
+  signal.addEventListener('abort',()=>oyentes.delete(avisar),{once:true});
+  avisar(cuenta);
+ }
  let primeira=true;
  let full=true,dirtySince=null,editAt=0,retryAt=0,failures=0,again=false;
  function lerMeta(){
@@ -456,7 +469,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
  let baseDaAba=null;
  const show=(state,message)=>{if(mode!==state){mode=state;status(state,message)}};
  const saving=()=>show('saving','Sincronizando…');
- const localOnly=()=>{show('signin','Salvo neste navegador');retryAt=Date.now()+15000};
+ const localOnly=()=>{identificar('local');show('signin','Salvo neste navegador');retryAt=Date.now()+15000};
  const done=()=>{dirtySince=null;refletidas.length=0;baseDaAba=null;show('account','Sincronizado')};
  const writeMeta=(userId,revision,sent)=>{
   meta={userId,revision,...sent};
@@ -468,7 +481,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   try{localStorage.setItem(localKey,JSON.stringify(meta))}catch{notice('Não foi possível guardar o estado da sincronização neste navegador.')}
  };
  function differentAccount(){
-  blocked=true;show('conflict','Conta diferente · Ver opções');
+  identificar(null);blocked=true;show('conflict','Conta diferente · Ver opções');
   notice('Este navegador tem mapas de outra conta. Exporte-os antes de trocar de conta.');
  }
  // Um único relógio. Uma consulta de rotina não pode adiar o envio de uma edição.
@@ -540,6 +553,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
    if(stopped||paused())return;
    if(!data.userId||!Number.isSafeInteger(data.revision)||data.revision<0)throw Error('invalid revision');
    if(meta?.userId&&meta.userId!==data.userId||baseDaAba&&baseDaAba.userId!==data.userId){differentAccount();return}
+   identificar('sitio/'+data.userId);
    // Outra aba recebeu uma confirmação durante este GET. Reler antes de mesclar.
    if(baseDaAba&&baseDaAba.revision>data.revision){
     if(baseDaAba===antesDaLeitura)throw Error('invalid revision');
@@ -626,6 +640,7 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   }catch{
    full=true;
    retryAt=Date.now()+Math.min(30000,1000*2**failures++);
+   if(!cuenta)identificar('local');
    show('offline','Salvo neste navegador · Sem conexão');
   }finally{
    running=false;
@@ -649,5 +664,5 @@ export function createMapSync({getBook,setBook,readBook,uid,hadLocal,initialBook
   win?.removeEventListener('focus',wake);
   doc?.removeEventListener('visibilitychange',wake);
  }
- return {start,stop,changed,refletir,status:()=>mode,syncNow:()=>sync()};
+ return {start,stop,changed,refletir,observarCuenta,status:()=>mode,syncNow:()=>sync()};
 }
