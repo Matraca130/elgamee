@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c1c">
+<title>Mapa mental · Axon (prueba)</title>
+<!-- Prueba: mapa del juego sobre datos de Axon. Sólo guarda a través de mapa-axon-adaptador.js. -->
+<meta name="atlas-progresso-local">
+<link rel="stylesheet" href="./mapa-mental.css?v=reconectar-1">
+<link rel="stylesheet" href="./mapa-chat.css?v=lienzo-1">
+<link rel="stylesheet" href="./mapa-imagem.css"><link rel="stylesheet" href="./mapa-memoria.css?v=pdf-curso-1-errores-1">
+<link rel="stylesheet" href="./mapa-caderno.css?v=pares-1">
+<link rel="stylesheet" href="./mapa-efeitos.css?v=cosmos-1">
+<link rel="stylesheet" href="./mapa-tempo.css?v=tempo-final-3">
+<link rel="stylesheet" href="./mapa-personajes.css?v=niveles-1">
+<link rel="stylesheet" href="./mapa-ciclos.css">
+<link rel="stylesheet" href="./mapa-agrupaciones.css">
+<link rel="stylesheet" href="./mapa-olvidos.css">
+<link rel="stylesheet" href="./mapa-ciclo.css?v=ramas-1">
+<link rel="stylesheet" href="./mapa-reagrupar.css?v=agrupar-3">
+<link rel="stylesheet" href="./mapa-grupo-previa.css?v=nome-1">
+<link rel="stylesheet" href="./mapa-secuencia.css?v=lienzo-1">
+<link rel="stylesheet" href="./mapa-explicar.css?v=seleccion-1">
+<link rel="stylesheet" href="./mapa-teclado.css">
+<link rel="stylesheet" href="./mapa-revisar.css?v=gpt-1">
+<link rel="stylesheet" href="./mapa-errores.css?v=corregir-1">
+<link rel="stylesheet" href="./mapa-grupo-visual.css?v=nome-1">
+<link rel="stylesheet" href="./mapa-contorno.css?v=borrar-grupo-1">
+<link rel="stylesheet" href="./mapa-tamano.css?v=orbita-1">
+<link rel="stylesheet" href="./mapa-atajos.css?v=ramas-1">
+<link rel="stylesheet" href="./mapa-barra.css?v=mapa-libre-1">
+<link rel="stylesheet" href="./mapa-tela-mover.css">
+<link rel="stylesheet" href="./mapa-tela.css">
+<link rel="stylesheet" href="./mapa-bolinha.css?v=orbita-1">
+<link rel="stylesheet" href="./mapa-termos-arte.css?v=aulas-1">
+<link rel="stylesheet" href="./mapa-termos.css?v=aulas-1">
+<link rel="stylesheet" href="./mapa-aula.css">
+<link rel="stylesheet" href="./mapa-parcial.css">
+<link rel="stylesheet" href="./mapa-repaso.css?v=cursada-1">
+<link rel="stylesheet" href="./mapa-simular.css?v=cursada-1">
+<link rel="stylesheet" href="./mapa-explorar.css?v=subciclos-1">
+<link rel="stylesheet" href="./mapa-gestos.css?v=gestos-1">
+<link rel="stylesheet" href="./mapa-puntos-libres.css?v=cosmos-1">
+<link rel="stylesheet" href="./mapa-digitar.css?v=laminas-2">
+<link rel="stylesheet" href="./mapa-galaxias.css?v=cielos-2">
+<link rel="stylesheet" href="./mapa-horizonte.css?v=lente-1">
+<link rel="stylesheet" href="./mapa-luminosidade.css?v=contraste-2">
+<link rel="stylesheet" href="./mapa-galaxia.css?v=cielos-2">
+<link rel="stylesheet" href="./mapa-galaxia-nodos.css?v=espacio-1">
+<link rel="stylesheet" href="./mapa-galaxia-paineis.css?v=espacio-1">
+<link rel="stylesheet" href="./mapa-galaxia-ciclos.css?v=espacio-1">
+<link rel="stylesheet" href="./mapa-menu-seleccion.css?v=iconos-1">
+<link rel="stylesheet" href="./mapa-laminas.css?v=3">
+<link rel="stylesheet" href="./mapa-laminas-ampliar.css?v=1">
+<link rel="stylesheet" href="./mapa-explicaciones.css?v=dictado-1">
+<link rel="stylesheet" href="./mapa-preguntas.css?v=ia-1">
+<link rel="stylesheet" href="./mapa-tutor.css?v=objetivos-2">
+<link rel="stylesheet" href="./mapa-tutor-previa.css?v=lienzo-1">
+<link rel="stylesheet" href="./mapa-tutor-trazo.css?v=centro-1">
+<link rel="stylesheet" href="./mapa-acoes.css?v=2">
+<link rel="stylesheet" href="./mapa-aviso.css">
+<link rel="stylesheet" href="./mapa-leitor.css">
+<link rel="stylesheet" href="./mapa-orbita.css?v=orbita-1">
+<script type="module" src="./mapa-axon.js?v=1"></script>
+</head>
+<body>
+<header>
+ <a class="brand" href="./" title="Voltar ao jogo" aria-label="Atlas Viral · Voltar ao jogo">
+  <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+   <g stroke="#afa3ff" stroke-width="2.3"><ellipse cx="20" cy="20" rx="18" ry="8.2" transform="rotate(44 20 20)"/><ellipse cx="20" cy="20" rx="18" ry="8.2" transform="rotate(-44 20 20)"/></g>
+   <circle cx="20" cy="20" r="4.4" fill="#ccc3ff"/><circle cx="33" cy="8" r="3.6" fill="#65e9cc"/><circle cx="7" cy="32" r="3.6" fill="#b29afe"/>
+  </svg><strong>Atlas Viral</strong>
+ </a>
+ <span class="hair"></span><h1>Mapa mental</h1>
+ <div class="space"></div>
+ <button id="atlas-version" data-do="backup" title="Versión de Atlas y actualizaciones" aria-label="Versión de Atlas y actualizaciones">Versión…</button>
+ <button id="saved" data-do="backup" title="Salvamento e cópia de segurança"><i data-i="check"></i><span>Salvo neste navegador</span></button>
+ <span class="hair optional"></span>
+ <button data-do="undo" title="Desfazer (Ctrl+Z)" data-i="undo"></button>
+ <button data-do="redo" title="Refazer (Ctrl+Shift+Z)" data-i="redo"></button>
+ <div id="time-tools">
+  <button id="time-open" title="Cronômetro" aria-controls="time-panel" aria-expanded="false">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="14" r="8.4"/><path d="M10 2h4m-2 0v3m6.1 2.9L20 6M12 14l3-4.2"/></svg>
+   <svg id="time-progress" hidden viewBox="0 0 28 28" fill="none" aria-hidden="true">
+    <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="2.6" opacity=".2"/>
+    <circle id="time-arc" cx="14" cy="14" r="11" pathLength="100" stroke="currentColor" stroke-width="2.6" stroke-dasharray="100" stroke-linecap="round" transform="rotate(-90 14 14)"/>
+    <path d="M14 8v6l4 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+   <span id="time-name">Cronômetro</span><span id="time-live" hidden></span>
+  </button>
+  <button id="time-fast" hidden></button>
+ </div>
+ <button data-do="rapida" id="ex-open" lang="es" aria-label="Explicación rápida" title="Explicar (E) · Palabras clave (K)" aria-keyshortcuts="E K" aria-controls="recall" aria-expanded="false"><i data-i="pen"></i><span>Explicar</span></button>
+ <button type="button" data-guia-pdf aria-pressed="false" title="Mostrar trechos do PDF ao passar o mouse"><i data-i="book"></i><span>Guia PDF</span></button>
+ <button data-do="memory" class="memory-btn" title="Memória e PDFs" aria-expanded="false"><i data-i="flag"></i><span>Memória</span><b hidden id="badge"></b></button>
+ <button data-do="olvidos" id="miss-open" lang="es" title="Olvidos" aria-controls="recall" aria-expanded="false"><i data-i="doubt"></i><span>Olvidos</span><b hidden id="miss-count"></b></button>
+ <button id="rs-abrir" data-do="revisar-sessao" title="Revisar sessão" aria-label="Revisar sessão" aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="5" rx="2" fill="#16302f"/><path d="m8 14 3 3 5-6"/></svg><span>Revisar sessão</span>
+ </button>
+ <button data-do="chat" class="ai" lang="es" aria-haspopup="dialog" title="Hablar con IA"><i data-i="mic"></i><span>Hablar con IA</span></button>
+ <button data-do="menu" title="Mais opções" data-i="more"></button>
+</header>
+<button type="button" id="time-mini" hidden title="Cronômetro" aria-controls="time-panel" aria-expanded="false">
+ <span></span>
+</button>
+<section id="time-panel" aria-label="Tempo de estudo" hidden>
+ <div class="time-top">
+  <h2 id="time-title">Tempo de estudo</h2>
+  <button id="time-history"><i data-i="history"></i><span>Histórico</span></button>
+  <button id="time-close" title="Fechar cronômetro" data-i="close"></button>
+ </div>
+ <div id="time-main">
+  <div id="time-modes" role="group" aria-label="Modo do cronômetro">
+   <button data-clock-mode="free" aria-pressed="true">Livre</button>
+   <button data-clock-mode="pomo" aria-pressed="false">Pomodoro</button>
+   <button data-clock-mode="limits" aria-pressed="false">Por etapa</button>
+  </div>
+  <div class="time-face">
+   <div id="time-status"></div>
+   <div id="time-digits" role="timer" aria-live="off">00:00</div>
+   <div id="time-dial" hidden><span></span></div>
+   <div id="time-total"></div>
+   <div id="time-caption" aria-hidden="true" hidden></div>
+  </div>
+  <div id="time-preferences" role="group" aria-label="Avisos do cronômetro">
+   <button type="button" id="time-ondas" role="switch" aria-checked="true">Ondas de plasma</button>
+   <button type="button" id="time-som" role="switch" aria-checked="true">Som final</button>
+  </div>
+  <div id="time-previews" role="group" aria-label="Prévia das ondas de plasma" hidden>
+   <span>Ver avisos</span>
+   <button type="button" data-min="8" aria-label="Prévia de 8 minutos">8 min</button>
+   <button type="button" data-min="3" aria-label="Prévia de 3 minutos">3 min</button>
+   <button type="button" data-min="1" aria-label="Prévia de 1 minuto">1 min</button>
+   <button type="button" data-min="0" aria-label="Prévia do fim do tempo">Fim</button>
+  </div>
+  <input id="time-task" type="text" maxlength="120" autocomplete="off" aria-label="Nome da tarefa (opcional)" placeholder="Nome da tarefa (opcional)">
+  <div id="time-pomodoro" hidden></div>
+  <div class="time-label"><span>Etapa</span><span id="time-unit">Tempo</span></div>
+  <div id="time-stages" role="group" aria-label="Etapa de estudo"></div>
+  <div id="time-message" role="status"></div>
+  <div class="time-controls">
+   <button id="time-primary" class="primary"></button>
+   <button id="time-skip" hidden>Pular descanso</button>
+   <button id="time-end" hidden><i data-i="doneTime"></i>Salvar e encerrar</button>
+  </div>
+ </div>
+ <div id="time-log" hidden></div>
+</section>
+<button id="bar-reveal" type="button" hidden aria-label="Mostrar barra do mapa" title="Mostrar controles" data-i="more"></button>
+<section id="map-picker" class="map-flyout" hidden aria-label="Trocar de mapa">
+ <div class="map-picker-nav">
+  <button data-do="new" type="button" class="crear-libre" lang="es" aria-haspopup="dialog"><i data-i="plus"></i>Mapa libre</button>
+  <button data-do="personajes" title="Elegir microorganismo" aria-haspopup="dialog" lang="es"><i data-i="host"></i>Personajes</button>
+  <button data-do="list" title="Mis mapas" aria-haspopup="dialog" lang="es"><i data-i="layout"></i>Mis mapas</button>
+ </div>
+ <label class="map-find" lang="es"><i data-i="search"></i><input id="map-find" type="search" autocomplete="off" placeholder="Buscar microorganismo o mapa" aria-label="Buscar microorganismo o mapa"></label>
+ <div class="map-route" lang="es" hidden><button type="button">Volver</button><strong></strong></div>
+ <div id="map-grid" lang="es" role="group" aria-label="Microorganismos"></div>
+ <button id="bar-rename" type="button"><i data-i="edit"></i>Editar título</button>
+</section>
+<section id="bar-options" class="map-flyout" hidden aria-label="Opções e atalhos do mapa">
+ <button id="pl-nuevo" lang="es" type="button" aria-haspopup="dialog" aria-controls="pl-editor"><i data-i="plus"></i><span>Punto libre</span><b>0/5</b></button>
+ <button id="bar-mini" type="button" aria-pressed="false" aria-controls="mini"><i data-i="layout"></i>Minimapa</button>
+ <div class="bar-heading"><strong>Atalhos</strong><span>Fixar na barra</span></div>
+ <div id="bar-choices"></div>
+ <button id="bar-page" type="button"><i data-i="note"></i>Opções da página</button>
+</section>
+<div class="space-map"><main>
+ <div id="board" aria-label="Área do mapa mental" tabindex="0">
+  <div id="stars" aria-hidden="true"></div>
+  <div id="galaxias" aria-hidden="true"></div>
+  <div id="time-alert" aria-hidden="true" hidden></div>
+  <div id="poeira" aria-hidden="true"></div>
+  <div id="plane"><svg id="paths" width="1" height="1" aria-hidden="true">
+   <defs>
+    <marker id="punta-rapida" viewBox="0 0 14 14" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" refX="13" refY="7" orient="auto">
+     <polygon points="1,1 13,7 1,13 4,7" fill="#ffbd78"/>
+    </marker>
+   </defs>
+  </svg><div id="lights" aria-hidden="true"></div><div id="cosmos" aria-hidden="true"></div><div id="nodes"></div></div>
+  <div id="atajos-nodo" hidden role="group" lang="es" aria-label="Acciones de la palabra">
+   <div class="atajos-base">
+   <button type="button" data-atajo="etapa" hidden><i data-i="plus"></i>Etapa</button>
+   <button type="button" data-atajo="palabra" data-i="plus"></button>
+   <button type="button" data-atajo="esencial" lang="pt-BR" data-i="star"></button>
+   <button type="button" data-atajo="mover"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" stroke="none" aria-hidden="true"><path d="M5 3h2v2H5zM11 3h2v2h-2zM5 8h2v2H5zM11 8h2v2h-2zM5 13h2v2H5zM11 13h2v2h-2z"/></svg></button>
+   <button type="button" data-atajo="varias" title="Seleccionar varias palabras" aria-label="Seleccionar varias palabras"><i data-i="check"></i><span>Seleccionar</span></button>
+   </div>
+   <div class="atajos-opciones"></div>
+  </div>
+  <div id="multi-marco" aria-hidden="true" hidden></div>
+ </div>
+ <div id="puntos-libres" role="group" aria-label="Puntos libres" lang="es">
+ </div>
+ <div id="pages">
+  <button type="button" data-do="volver" lang="es" aria-label="Volver" title="Volver a la ficha o galería anterior"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg><span>Volver</span></button>
+  <nav id="tabs" aria-label="Minhas páginas">
+   <button id="map-current" type="button" class="tab" aria-current="page" aria-controls="map-picker" aria-expanded="false">
+    <span class="current-face"></span><span class="name"></span>
+    <svg class="bar-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+   </button>
+  </nav>
+  <button id="map-esquema" type="button" hidden lang="es" aria-haspopup="dialog"><i data-i="tree"></i><span></span></button>
+  <div class="space"></div>
+  <div class="tiny-shelf">
+   <button type="button" id="tutor-toggle" lang="es-AR" aria-label="Tutor" title="Activar el tutor con ChatGPT" aria-pressed="false" aria-controls="tutor-mapa"><i data-i="spark"></i><span>Tutor</span></button>
+   <button type="button" id="tu-ajustes" lang="es-AR" hidden aria-expanded="false" aria-label="Opciones del tutor" title="Opciones del tutor" aria-controls="tu-menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+   <button data-shortcut="keywords" data-do="keywords" title="Alternar palavras-chave e notas" aria-pressed="true"><i data-i="eye"></i><span>Palavras-chave</span></button>
+   <button data-shortcut="search" data-do="search" title="Buscar no mapa (Ctrl+K)" data-i="search"></button>
+   <button data-shortcut="focus" id="bar-focus" type="button" title="Modo foco" aria-pressed="false" data-i="fit"></button>
+   <button data-shortcut="list" data-do="list" hidden lang="es" title="Mis mapas" aria-haspopup="dialog" data-i="layout"></button>
+   <button data-shortcut="new" data-do="new" hidden title="Mapa libre" lang="es" aria-haspopup="dialog" data-i="plus"></button>
+   <button data-shortcut="effects" id="fx-open" hidden type="button" aria-label="Efeitos" title="Efeitos do mapa" aria-expanded="false" aria-controls="fx-panel"><i data-i="orbit"></i></button>
+   <button data-shortcut="full" data-do="full" hidden title="Tela cheia" data-i="full"></button>
+   <button id="bar-more" type="button" title="Atalhos e opções do mapa" aria-controls="bar-options" aria-expanded="false" data-i="more"></button>
+  </div>
+ </div>
+ <button type="button" id="tu-abrir" hidden lang="es-AR" aria-label="Abrir panel del tutor" title="Abrir panel del tutor" aria-controls="tu-menu" aria-expanded="false"><i data-i="spark"></i>Tutor</button>
+ <section hidden id="tu-menu" aria-label="Preferencias del tutor" lang="es-AR">
+  <div class="tu-cabecera"><i data-i="spark"></i><strong>Tutor · Solo PDF</strong>
+   <button id="tu-plegar" type="button" aria-label="Minimizar panel del tutor" title="Minimizar panel del tutor" data-i="minus"></button>
+  </div>
+  <button type="button" id="tu-objetivo" disabled>¿Qué querés estudiar?</button>
+  <section id="tu-meta" aria-label="Objetivo de estudio" hidden>
+   <strong id="tu-meta-titulo"></strong>
+   <span id="tu-meta-estado" role="status"></span>
+   <details id="tu-meta-detalle"><summary>Pendientes</summary><p id="tu-meta-lista"></p></details>
+   <div><button type="button" id="tu-meta-pausa">Pausar objetivo</button>
+    <button type="button" id="tu-meta-salir">Salir</button></div>
+  </section>
+  <section id="tu-ronda" aria-label="Repaso de parciales">
+   <strong id="tu-materia">Repaso continuo</strong>
+   <small id="tu-cuenta" role="status">Una pregunta a la vez</small>
+   <div><button type="button" id="tu-parciales" aria-describedby="tu-materia tu-cuenta">Repasar desde cero</button>
+    <button type="button" id="tu-cero" hidden>Desde cero</button></div>
+  </section>
+  <label><span>Modo proactivo<small>Muestra la vista previa de ramas, respuestas y relaciones.</small></span><input id="tu-proativo" type="checkbox" role="switch" checked></label>
+  <label><span>Preguntas automáticas<small>Primero, lo que ya tomaron en parciales.</small></span><input id="tu-auto" type="checkbox" role="switch" checked></label>
+  <label><span>Mantener 1 segundo<small>Con el puntero o el dedo.</small></span><input id="tu-hover" type="checkbox" role="switch" checked></label>
+  <label><span>Guiar por el mapa<small id="tu-progreso">Conecta la respuesta con el próximo nodo.</small></span><input id="tu-guia" type="checkbox" role="switch" aria-describedby="tu-progreso"></label>
+  <label><span>Mapa completo<small>Envía los títulos a ChatGPT.</small></span><input id="tu-geral" type="checkbox" role="switch" aria-controls="tu-prioridad"></label>
+  <div id="tu-prioridad" hidden>
+  <label for="tu-ordem">Prioridad</label>
+  <select id="tu-ordem">
+   <option value="essencial">Puntos importantes</option>
+   <option value="parciais" selected>Preguntas de parcial</option>
+   <option value="lacunas">Temas pendientes y olvidos</option>
+   <option value="todos">Todos en orden</option>
+  </select>
+  </div>
+  <button id="tu-conexao" type="button">Conectar ChatGPT</button>
+  <button id="tu-reiniciar" type="button" aria-label="Reiniciar conversación y recorrido del mapa" title="Borra la charla y las marcas de nodos de este mapa. El repaso de parciales se reinicia con Desde cero.">Reiniciar recorrido y charla</button>
+  <button id="tu-desligar" type="button">Desactivar tutor</button>
+ </section>
+ <button type="button" id="tu-chamar" lang="es-AR" title="Consultar al tutor ahora" aria-label="Consultar al tutor" hidden data-i="spark"></button>
+ <div id="hint" hidden></div>
+ <div id="flecha-rapida" lang="es" hidden>
+  <span role="status">Elegí uno o más destinos</span>
+  <button type="button" aria-label="Listo" title="Terminar conexiones (Esc)">Listo</button>
+ </div>
+ <div id="selection" role="group" aria-label="Ações da palavra" hidden></div>
+ <div id="edge-actions" class="shelf" lang="es" role="toolbar" aria-label="Flecha seleccionada" hidden>
+  <output aria-live="polite"></output>
+  <button type="button" data-do="change-end" hidden>Cambiar destino</button>
+  <button type="button" data-do="change-origin" hidden>Cambiar origen</button>
+  <button data-do="edit-edge">Trazado</button>
+  <button data-do="erase-edge" title="Borrar solo esta flecha (Delete o ⌫)"><i data-i="trash"></i>Borrar flecha</button>
+  <button data-do="select" title="Cancelar (Esc)" aria-label="Cancelar selección de flecha"><i data-i="close"></i><span>Cancelar</span></button>
+ </div>
+ <div id="multi-bar" class="shelf" role="toolbar" aria-label="Seleção múltipla" hidden>
+  <output aria-live="polite"></output>
+  <div id="tamano-varias"></div>
+  <button type="button" data-raton="agrupar" aria-label="Agrupar" data-i="folder"></button>
+  <button type="button" data-raton="pulse" aria-label="Essencial" aria-pressed="false" data-i="star"></button>
+  <button type="button" data-raton="conectar" aria-label="Conectar" data-i="link"></button>
+  <button type="button" data-raton="subciclo" aria-label="Adicionar subciclo" aria-haspopup="dialog" data-i="orbit"></button>
+  <button type="button" id="ba-limpar" class="ba-rapida">Limpar</button>
+  <button type="button" id="ba-juntar" class="ba-rapida" disabled>Juntar</button>
+  <button data-do="tramo-multi" aria-label="Secuencia" lang="es" title="Crear una secuencia con las palabras marcadas" hidden><i data-i="cycle"></i>Secuencia</button>
+  <button data-do="agrupar" aria-label="Agrupar" title="Agrupar seleção (G)" disabled><i data-i="folder"></i>Agrupar</button>
+  <div id="g-acoes" hidden>
+   <span id="g-ajuda" aria-live="polite"></span>
+   <button id="g-limpar" aria-label="Limpar" title="Limpar seleção">Limpar</button>
+   <div id="g-previa" hidden></div>
+   <div id="g-botoes">
+    <button id="g-trecho" aria-label="Intervalo" title="Marcar todas as palavras entre dois cliques">Intervalo</button>
+    <button id="g-faixa" hidden>Daqui em diante</button>
+    <button id="g-usar" aria-label="Usar existente" title="Escolher uma palavra do mapa como destino"><i data-i="scope"></i>Usar existente</button>
+    <button id="g-novo" aria-label="Novo grupo" title="Ver o grupo e confirmar sem digitar"><i data-i="plus"></i>Novo grupo</button>
+    <button id="g-voltar" hidden>Voltar</button>
+    <button id="g-mover" hidden><i data-i="folder"></i>Agrupar aqui</button>
+   </div>
+  </div>
+  <button data-do="delete" title="Apagar seleção" disabled><i data-i="trash"></i>Apagar</button>
+  <button data-do="select" title="Sair da seleção (Esc)" data-i="close"></button>
+ </div>
+ <div id="tramo-bar" class="shelf" lang="es" role="toolbar" aria-label="Crear secuencia" hidden>
+  <div class="tr-metodos" role="group" aria-label="Cómo elegir los pasos">
+   <button class="tr-clic" aria-pressed="true"><i data-i="cursor"></i>Una a una</button>
+   <button class="tr-arrastre" aria-pressed="false"><i data-i="pen"></i>Arrastrar</button>
+   <button class="tr-intervalo" aria-pressed="false"><i data-i="split"></i>Intervalo</button>
+  </div>
+  <select class="tr-rutas" aria-label="Continuar una secuencia o crear otra" hidden></select>
+  <button class="tr-reiniciar" aria-label="Quitar el último paso" title="Quitar el último paso" data-i="undo" hidden></button>
+  <button class="tr-escribir" title="Escribir un paso nuevo en el mapa">+ Paso</button>
+  <button class="tr-conectar" title="Cerrar la barra y conservar los pasos (Enter)" aria-label="Listo">Listo</button>
+  <div class="tr-pasos" role="group" aria-label="Pasos en orden. Tocá uno para quitarlo" hidden></div>
+  <div class="tr-detalle">
+   <output aria-live="polite"></output>
+   <span class="tr-estado" hidden></span>
+   <button type="button" class="tr-rama" hidden>+ Rama libre</button>
+   <button class="tr-grupo" hidden>Todo el grupo</button>
+   <button class="tr-lista" aria-label="Editar lista y convertir en ciclo" title="Ordenar en columna como ciclo" hidden>En columna</button>
+   <button class="tr-borrar" title="Eliminar esta secuencia sin borrar palabras" aria-label="Eliminar secuencia" data-i="trash" hidden></button>
+  </div>
+ </div>
+ <button id="mini" data-do="mini" aria-label="Navegar pela miniatura do mapa" title="Navegar pela miniatura"><svg viewBox="0 0 172 104" aria-hidden="true"></svg></button>
+ <div class="shelf tools" role="toolbar" aria-label="Ferramentas do mapa">
+  <button data-do="select" data-i="cursor" title="Selecionar e mover (V)" aria-pressed="true"></button>
+  <button data-do="multi" title="Selecionar várias palavras (Shift + clique)" aria-controls="multi-bar"><i data-i="check"></i><span>Várias</span></button>
+  <button data-do="agrupar" class="g-abrir" aria-label="Agrupar" title="Agrupar palavras no mapa (G)" aria-controls="multi-bar"><i data-i="folder"></i><span>Agrupar</span></button>
+  <button data-do="hand" data-i="hand" title="Mover o mapa (H)" aria-pressed="false"></button>
+  <span class="hair"></span>
+  <button data-do="add" class="add" title="Adicionar tópico (Tab)"><i data-i="plus"></i><span>Tópico</span></button>
+  <button data-do="claves" id="ex-words-open" lang="es" title="Agregar palabras clave (K)" aria-label="Agregar palabras clave" aria-controls="recall" aria-expanded="false"><i data-i="flow"></i><span>Palabras</span></button>
+  <button data-do="tramo" class="tr-abrir" lang="es" aria-label="Secuencia" title="Secuencia (S) · Escribí, tocá o arrastrá para sumar pasos" aria-controls="tramo-bar">
+   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2.3"/><circle cx="5" cy="19" r="2.3"/><path d="M5 8v7m-2.7-2.8L5 15l2.7-2.8M12 5h9M12 12h7M12 19h9"/></svg><span>Secuencia</span>
+  </button>
+  <button data-do="ciclo" class="ciclo-abrir" title="Ciclo biológico" lang="es"><i data-i="cycle"></i><span>Ciclo</span></button>
+  <button data-do="link" data-i="link" title="Conectar dois tópicos (L)" aria-pressed="false"></button>
+  <button data-do="reuse" data-i="copy" title="Reutilizar um ramo de outra página"></button>
+  <span class="hair"></span>
+  <button data-do="organize" data-i="tree" title="Organizar e expandir o mapa"></button>
+  <button id="tools-more" type="button" title="Mais ferramentas" aria-expanded="false" aria-controls="tools-options" data-i="more"></button>
+ </div>
+ <div id="tools-options" class="ma-menu" role="group" aria-label="Mais ferramentas" hidden></div>
+ <div class="shelf zoom" role="toolbar" aria-label="Visualização">
+  <div id="aviso-cruce" lang="es" hidden>
+   <button type="button" title="No quedó espacio libre. Ver el punto para mover una rama o ajustar el trazado.">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h4c4 0 6 14 10 14h4M3 19h4c4 0 6-14 10-14h4"/></svg>
+    <span role="status"></span><b>Ver</b>
+   </button>
+   <button type="button" aria-label="Cerrar aviso de cruce" data-i="close"></button>
+  </div>
+  <button id="orbita-mapa" data-do="orbita" title="Órbita · Recorrer ciclos y secuencias" lang="es" aria-label="Órbita" aria-haspopup="dialog" hidden><i data-i="orbit"></i><span>Órbita</span></button>
+  <button data-do="less" title="Diminuir" data-i="minus"></button><button data-do="reset" id="pct" title="Voltar a 100%">100%</button><button data-do="more" title="Ampliar" data-i="plus"></button>
+  <span class="hair"></span><button data-do="fit" data-i="fit" title="Ver todo o mapa (F)"></button>
+ </div>
+ <i id="marca-cruce" aria-hidden="true"></i>
+ <div id="notice" hidden role="status"></div>
+</main>
+<aside id="recall" hidden aria-label="Memória e revisão">
+ <div id="rec-resize" class="rec-divisor" role="separator" tabindex="0" aria-label="Tamanho da Memória" aria-orientation="vertical"></div>
+ <div class="rec-head">
+  <i id="rec-icon" data-i="flag"></i><strong id="rec-heading">Memória</strong><span class="space"></span>
+  <button id="divide" aria-pressed="false"><i data-i="split"></i><span>Dividir</span></button>
+  <button id="rec-close" data-i="close" title="Fechar memória"></button>
+ </div>
+ <nav id="rec-nav" aria-label="Seções da memória">
+  <button data-section="lists" aria-pressed="true" aria-controls="lists">Lista <span id="total">0</span></button>
+  <button data-section="errores" lang="es" aria-pressed="false" aria-controls="errores">Errores <span id="errores-count" hidden></span></button>
+  <button data-section="explain" aria-pressed="false" aria-controls="explain">Explicar</button>
+  <button data-section="refs" aria-pressed="false" aria-controls="refs">PDFs <span id="doc-count"></span></button>
+ </nav>
+ <section id="miss-tools" hidden lang="es" aria-label="Marcar lo que olvidé">
+  <div id="miss-target"></div>
+  <form id="miss-form">
+   <input id="miss-text" maxlength="120" autocomplete="off" placeholder="¿Qué detalle te faltó?" aria-label="Detalle que olvidaste del punto elegido">
+   <button type="submit" title="Agregar a Olvidos" data-i="plus"></button>
+  </form>
+ </section>
+ <section id="olvidos" hidden lang="es" aria-label="Olvidos de esta página">
+  <h2>Para repasar <span id="miss-total">0</span></h2>
+  <p id="miss-empty">Todavía no marcaste olvidos en esta página. Tocá el signo de pregunta junto a la rama que querés repasar.</p>
+  <ul id="miss-list"></ul>
+ </section>
+ <section id="lists" aria-label="Listas de memória">
+  <div id="sheets">
+   <section class="sheet" aria-label="Lista 1"></section>
+   <div id="split-bar" class="rec-divisor" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Dividir espaço entre as listas" aria-valuemin="15" aria-valuemax="85" hidden></div>
+   <section class="sheet" aria-label="Lista 2" hidden></section>
+  </div>
+  <div id="rec-tip"><i data-i="link"></i><span>Arraste o elo até um tópico ou toque nos dois para conectar.</span></div>
+  <div id="rec-target"></div>
+ </section>
+ <div id="rec-scroll" hidden>
+  <section class="rec-unit" id="errores" lang="es" aria-label="Errores del Tutor" hidden>
+   <h2 id="errores-pendientes">Para repasar</h2>
+   <p class="rec-msg" id="errores-vacio"></p>
+   <ul id="errores-lista" aria-labelledby="errores-pendientes"></ul>
+   <h2 id="errores-repasados" hidden>Repasados</h2>
+   <ul id="errores-historial" aria-labelledby="errores-repasados"></ul>
+  </section>
+  <section class="rec-unit" id="explain" hidden>
+   <div class="rec-title"><label for="speech">Minha explicação</label><div class="ex-tools">
+    <button id="ex-type-speech" class="ex-type" type="button" lang="es" aria-label="Teclado para la explicación" title="Escribir la explicación con el mouse" aria-controls="ex-keyboard" aria-expanded="false"><i data-i="keyboard"></i></button>
+    <select id="speechLang" aria-label="Idioma do ditado"><option value="pt-BR">PT</option><option value="es-AR">ES</option></select></div></div>
+   <textarea id="speech" rows="5" maxlength="16000" placeholder="Explique a página de memória, por voz ou por escrito."></textarea>
+   <button id="pin-speech" lang="es" type="button" hidden><i data-i="doubt"></i>Agregar selección a Olvidos</button>
+   <div id="interim" aria-live="polite"></div>
+   <div class="ex-actions">
+   <button id="talk"><i data-i="mic"></i><span>Explicar tudo</span></button>
+   <button class="primary" id="ex-extract" lang="es" title="Organizar las palabras de la explicación o la selección (Ctrl o ⌘ + Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><i data-i="flow"></i><span>Al mapa</span></button>
+   </div>
+   <select id="elegir-explicacion" aria-label="Abrir una explicación del mapa" lang="es" hidden></select>
+   <button id="revisar-explicaciones" type="button" lang="es" hidden><i data-i="spark"></i><span>Revisar todo con IA</span></button>
+   <button id="review" class="primary"><i data-i="spark"></i>Revisar tudo</button>
+   <div class="rec-msg" id="check-words" hidden></div>
+   <div class="rec-msg" role="status" id="rev-status"></div>
+   <div id="ex-keys" lang="es">
+    <div id="ex-target" hidden>
+     <span>En <strong></strong></span><button type="button" aria-label="Volver a ubicación automática" title="Volver a ubicación automática">Automático</button>
+    </div>
+    <div class="ex-keys-top">
+     <label for="fast-words">Palabras clave</label>
+     <button class="ex-type" id="ex-type-words" type="button" aria-label="Teclado para palabras clave" title="Escribir palabras con el mouse" aria-expanded="false" aria-controls="ex-keyboard"><i data-i="keyboard"></i>Teclado</button>
+    </div>
+    <div class="ex-row">
+     <textarea id="fast-words" rows="1" enterkeyhint="done" placeholder="huevo, corticado…" aria-describedby="ex-help"></textarea>
+     <button id="ex-send" class="primary" title="Agregar al mapa (Enter)" type="button">Agregar</button>
+    </div>
+    <p id="ex-help">Separá con comas. El mapa elige la rama.</p>
+    <div id="ex-keyboard" hidden></div>
+    <div id="ex-found" hidden>
+     <div class="ex-keys-top"><strong id="ex-from">De tu texto</strong><button type="button" id="ex-batch">Agregar todas</button></div>
+     <div id="ex-suggestions" role="group" aria-labelledby="ex-from"></div>
+    </div>
+    <div id="ex-feedback">
+     <div id="ex-result" role="status" aria-live="polite"></div>
+     <button id="ex-undo" type="button" hidden><i data-i="undo"></i>Deshacer</button>
+    </div>
+   </div>
+  </section>
+  <section class="rec-unit" id="refs" hidden>
+   <div class="rec-title">PDFs de estudo</div>
+   <div class="rec-actions"><button type="button" data-guia-pdf aria-pressed="false">Guia PDF</button><button id="connect"><i data-i="book"></i><span>Conectar PDFs</span></button><button id="bring" title="Importar índice privado" data-i="upload"></button></div>
+   <input type="file" id="json-in" accept=".json" hidden>
+   <div id="doc-scope" class="rec-msg" aria-live="polite"></div>
+   <div class="rec-msg" id="doc-status" role="status"></div>
+   <div id="doc-options" hidden>
+    <select id="source-choice" aria-label="Escolha dos PDFs para revisão"></select>
+    <input id="term" type="search" aria-label="Buscar nos PDFs" placeholder="Buscar assunto nos PDFs">
+    <div id="quotes"></div><button id="disconnect">Desconectar deste navegador</button>
+   </div>
+  </section>
+ </div>
+</aside></div>
+<button id="ex-flotante" type="button" lang="es" hidden aria-label="Agregar al mapa" tabindex="-1">
+ <span><i data-i="flow"></i><b>Agregar al mapa</b></span>
+ <small>o hacé clic en un tema</small>
+</button>
+<section id="fx-panel" hidden aria-label="Efeitos do mapa">
+ <div class="fx-head"><strong>Efeitos do mapa</strong><button type="button" title="Fechar efeitos" id="fx-close" data-i="close"></button></div>
+ <fieldset><legend>Luminosidade</legend>
+  <div id="fx-luz" class="fx-choices">
+   <button type="button" data-luz="escuro">Escuro</button>
+   <button type="button" data-luz="medio">Médio</button>
+   <button type="button" data-luz="claro">Claro</button>
+  </div>
+ </fieldset>
+ <fieldset id="fx-galaxias">
+  <legend><label for="fx-tamanho-galaxias">Tamanho das galáxias</label></legend>
+  <div>
+   <input id="fx-tamanho-galaxias" type="range" min="80" max="150" step="5" value="100">
+   <output id="fx-tamanho-valor" for="fx-tamanho-galaxias">100%</output>
+  </div>
+  <p>Cada página abre com um céu diferente. Mova o mouse sobre uma galáxia para girá-la ou perto de um planeta para mudar o ângulo de visão. O anel cresce com os tópicos. Com 10 no mesmo ramo, contando o título, o Big Bang forma outra galáxia.</p>
+ </fieldset>
+ <fieldset><legend>Cores do mapa</legend>
+  <div id="fx-modes" class="fx-choices"></div>
+  <p id="fx-mode-tip" aria-live="polite"></p>
+  <div id="fx-base-row" hidden>
+   <div id="fx-base" role="group" aria-label="Cor inicial"></div>
+  </div>
+ </fieldset>
+ <fieldset><legend>Tamanho dos títulos</legend>
+  <div id="fx-sizes" class="fx-choices">
+   <button type="button" data-size-mode="original">Padrão</button>
+   <button type="button" data-size-mode="uniform">Uniforme</button>
+   <button type="button" data-size-mode="level" aria-label="Tamanho por nível">Por nível</button>
+  </div>
+  <div id="fx-size-options" hidden>
+   <div id="fx-sliders"></div>
+   <p><span id="fx-depth-tip">Temas saem do centro, palavras saem dos temas e os demais níveis são detalhes. </span>A− e A+ continuam ajustando cada título.</p>
+  </div>
+ </fieldset>
+ <fieldset><legend>Paleta</legend><div id="fx-colors" class="fx-choices"></div></fieldset>
+ <fieldset><legend>Formato dos tópicos</legend><div id="fx-shapes" class="fx-choices">
+  <button type="button" data-shape="pill"><i></i>Cápsula</button>
+  <button type="button" data-shape="card"><i></i>Cartão</button>
+ </div></fieldset>
+ <div class="fx-head fx-motion"><strong>Animações</strong><button type="button" id="fx-play"></button></div>
+ <p id="fx-reduced" hidden>O movimento está reduzido nas configurações do dispositivo.</p>
+ <div id="fx-layers">
+  <button type="button" role="switch" data-layer="universo">Buraco negro e galáxias</button>
+  <button type="button" role="switch" data-layer="cosmos">Efeitos cósmicos ao criar e apagar</button>
+  <button type="button" role="switch" data-layer="flow">Luzes nos ramos</button>
+  <button type="button" role="switch" data-layer="orbit">Órbitas</button>
+  <button type="button" role="switch" data-layer="stars">Estrelas de fundo</button>
+ </div>
+ <button type="button" id="fx-escribir" lang="es" aria-haspopup="dialog"><i data-i="pen"></i>Escribir y animar</button>
+ <button id="fx-termos" type="button" aria-haspopup="dialog"><i data-i="spark"></i>Animações de palavras</button>
+ <p class="fx-tip"><i data-i="spark"></i>A estrela destaca o título e o amplia para pelo menos 160%. Toque de novo para voltar ao tamanho anterior.</p>
+</section>
+<div id="memo-pop" hidden></div>
+<div id="wire-hint" role="status" hidden>Toque em um tópico para conectar <button aria-label="Cancelar ligação" data-i="close"></button></div>
+<svg id="memory-wire" aria-hidden="true" hidden><defs><marker id="tip-link" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path fill="#876bed" d="M0 0L6 3L0 6Z"/></marker></defs><path fill="none" stroke="#876bed" stroke-width="3" stroke-linecap="round" marker-end="url(#tip-link)"/></svg>
+<dialog id="box" aria-labelledby="heading"></dialog>
+<div id="teclas-nodo" hidden></div>
+<div id="popup" hidden></div>
+<div id="ba-area" hidden>
+ <button id="ba-botao" type="button" aria-label="Bolinha de atalhos" aria-expanded="false" aria-controls="ba-menu" title="Atalhos do mapa · Arraste para mover ou use Alt + setas">
+  <svg class="ba-pontos" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+   <circle cx="6.7" cy="6.7" r="3.55"/><circle cx="17.3" cy="6.7" r="3.55" fill="#89f0d5"/>
+   <circle cx="6.7" cy="17.3" r="3.55"/><circle cx="17.3" cy="17.3" r="3.55"/>
+  </svg><i data-i="close"></i><span hidden></span>
+ </button>
+ <div id="ba-menu" role="group" aria-label="Atalhos do mapa" hidden>
+  <div class="ba-topo"><strong>Atalhos</strong><small></small></div>
+  <div class="ba-grade">
+   <button type="button" data-ba="multi"><i data-i="check"></i><span>Selecionar</span></button>
+   <button type="button" data-ba="unir" title="Criar um grupo sem precisar ligar as palavras" aria-label="Juntar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="1.8" y="4" width="20.4" height="16" rx="5" stroke-dasharray="3 2"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></svg>
+    <span>Juntar</span>
+   </button>
+   <button type="button" data-ba="ligar"><i data-i="link"></i><span>Conectar</span></button>
+   <button type="button" data-ba="tramo"><i data-i="flow"></i><span>Sequência</span></button>
+   <button type="button" data-ba="desfazer"><i data-i="undo"></i><span>Desfazer</span></button>
+   <button type="button" data-ba="ver"><i data-i="fit"></i><span>Enquadrar</span></button>
+   <button type="button" data-ba="essenciais" aria-haspopup="dialog"><i data-i="star"></i><span>Ver essenciais</span><b></b></button>
+   <button type="button" data-ba="termos" aria-haspopup="dialog"><i data-i="spark"></i><span>Animações</span></button>
+  </div>
+ </div>
+</div>
+<div id="pl-detalle" role="tooltip" lang="es" hidden><strong></strong><span></span></div>
+<dialog id="pl-editor" lang="es" aria-labelledby="pl-titulo">
+ <form>
+  <div><h2 id="pl-titulo">Nuevo punto libre</h2><button type="button" id="pl-cerrar" aria-label="Cancelar" data-i="close"></button></div>
+  <label>Palabra<input type="text" id="pl-palabra" autocomplete="off" placeholder="Dejala en blanco para ver solo el punto" autofocus></label>
+  <label>Significado<textarea id="pl-significado" rows="3" placeholder="¿Qué querés recordar?"></textarea></label>
+  <p>Arrastrá el punto para moverlo. Pasá el mouse por encima para leerlo.</p>
+  <div>
+   <button id="pl-eliminar" type="button" hidden>Eliminar</button>
+   <button id="pl-volver" type="button" hidden>Volver a la derecha</button>
+   <button id="pl-guardar" class="primary" type="submit">Guardar</button>
+  </div>
+ </form>
+</dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<noscript>Ative o JavaScript para editar seu mapa.</noscript>
+</body>
+</html>

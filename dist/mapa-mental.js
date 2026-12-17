@@ -156,7 +156,7 @@ const efeitos=installEffects(board,(medir,colorir)=>{
  }
 });
 let universo=efeitos.universo?cieloDelMapa(board):null;
-const KEY='atlas-viral-mapas-1';
+const KEY=globalThis.ATLAS_MAPA_CLAVE||'atlas-viral-mapas-1';
 const versionAtlas=document.querySelector('#atlas-version');
 async function estadoVersionAtlas(){
  const corta=s=>typeof s==='string'&&/^[a-f0-9]{12,64}$/.test(s)?s.slice(0,12):'';
