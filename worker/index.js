@@ -336,11 +336,35 @@ async function validarSesionWidget(token,userId,env){
  }catch{return false}
 }
 
+// Cada arquivo público é decodificado uma única vez por instância. O laço sobre
+// atob evita o custo de Uint8Array.from com função de mapeamento nas folhas grandes.
+const arquivosDecodificados=new Map();
+function decodificarBase64(base64){
+ const texto=atob(base64),bytes=new Uint8Array(texto.length);
+ for(let i=0;i<texto.length;i++)bytes[i]=texto.charCodeAt(i);
+ return bytes;
+}
+function bytesDoArquivo(ruta){
+ let bytes=arquivosDecodificados.get(ruta);
+ if(!bytes){
+  bytes=decodificarBase64(SITE_ASSETS[ruta].base64);
+  arquivosDecodificados.set(ruta,bytes);
+ }
+ return bytes;
+}
+
+// Aceita listas separadas por vírgula, validadores fracos (W/) e *.
+function etagConfere(cabecalho,etag){
+ if(!cabecalho||!etag)return false;
+ return cabecalho.split(',').some(valor=>{
+  const candidato=valor.trim();
+  return candidato==='*'||candidato.replace(/^W\//,'')===etag;
+ });
+}
+
 function widgetHTML(){
- const asset=SITE_ASSETS['/mapa-mental.html'];
- if(!asset)return null;
- const bytes=Uint8Array.from(atob(asset.base64),c=>c.charCodeAt(0));
- const html=new TextDecoder().decode(bytes);
+ if(!SITE_ASSETS['/mapa-mental.html'])return null;
+ const html=new TextDecoder().decode(bytesDoArquivo('/mapa-mental.html'));
  if(!html.includes('<head>'))return null;
  return html.replace('<head>','<head><base href="'+atlasSite+'/">'+
   '<script type="module" src="'+atlasSite+'/mapa-chatgpt-widget.js"></script>');
@@ -466,8 +490,10 @@ function descargarPlan(method){
  const bytes=new Uint8Array(ARCHIVO_PLAN.length);
  let pos=0;
  for(const parte of ARCHIVO_PLAN.partes){
-  const data=atob(datosPlan(parte));
-  for(let i=0;i<data.length;i++)bytes[pos++]=data.charCodeAt(i);
+  // Os recursos do mapa reaproveitam os bytes já decodificados para o Site.
+  const data=typeof parte==='string'?decodificarBase64(parte):bytesDoArquivo(parte.ruta);
+  bytes.set(data,pos);
+  pos+=data.length;
  }
  return new Response(bytes,{headers});
 }
@@ -495,9 +521,11 @@ export default {
   if(path==='/Atlas-Plan.zip'&&typeof ARCHIVO_PLAN!=='undefined')return descargarPlan(request.method);
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(SITE_ASSETS,key))return new Response('Página não encontrada',{status:404});
-  const {type,base64}=SITE_ASSETS[key];
-  const body=request.method==='HEAD'?null:Uint8Array.from(atob(base64),character=>character.charCodeAt(0));
-  const headers={'Content-Type':type,'Cache-Control':'private, max-age=0, must-revalidate'};
+  const {type,etag}=SITE_ASSETS[key];
+  // O navegador revalida cada arquivo e recebe 304 quando a publicação não mudou.
+  // Ver docs/decisoes/cache-e-entrega-de-arquivos.md.
+  const headers={'Cache-Control':'no-cache'};
+  if(etag)headers.ETag=etag;
   // Os módulos públicos do mapa também são carregados pelo componente de ChatGPT.
   if(/\.m?js$/i.test(key))headers['Access-Control-Allow-Origin']='*';
   if(key==='/mapa-vincular.html'){
@@ -505,6 +533,9 @@ export default {
    headers['Content-Security-Policy']="frame-ancestors 'none'; base-uri 'none'; object-src 'none'";
    headers['Referrer-Policy']='same-origin';
   }
-  return new Response(body,{headers});
+  if(etagConfere(request.headers.get('If-None-Match'),etag))return new Response(null,{status:304,headers});
+  headers['Content-Type']=type;
+  // Cada resposta leva uma cópia: o corpo não pode compartilhar o buffer guardado.
+  return new Response(request.method==='HEAD'?null:bytesDoArquivo(key).slice(),{headers});
  }
 };
