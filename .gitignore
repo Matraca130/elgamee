@@ -1,3 +1,4 @@
 /dist/server/
 /dist/.openai/
 /.atlas-contexto/
+/.axon-simulado/

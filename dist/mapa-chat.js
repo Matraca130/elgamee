@@ -719,7 +719,7 @@ export function abrirChat({pageId,observarCuenta,retomarRama,conectarAba=(_,vige
  el('insert').onclick=()=>incorporarTexto(answer.value);
  el('use').onclick=()=>incorporarTexto(el('savedReply').textContent);
  window.addEventListener('storage',e=>{
-  if(e.key==='atlas-viral-mapas-1')changedElsewhere=true;
+  if(e.key===(globalThis.ATLAS_MAPA_CLAVE||'atlas-viral-mapas-1'))changedElsewhere=true;
   if(e.key!==null&&!e.key?.startsWith('atlas-guia-hilo-'))return;
   const actual=hilo();
   if(actual&&(e.key===null||e.key===actual.key)){
