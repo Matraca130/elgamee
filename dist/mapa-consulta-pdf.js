@@ -76,7 +76,35 @@ export function consultarPDF({docs,base,actual,anterior='',ramo='',temas=temasPD
  }
  const pasajes=elegidos.map(({key,...h})=>h);
  const texto=pasajes.map(h=>h.tema+' · '+h.titulo.slice(0,160)+' · pág. '+h.pagina+'\n'+h.snippet).join('\n\n');
- const [principal,...complementos]=pasajes;
- const fonte=complementos.length?{...principal,complementos}:principal;
+ const fuenteDe=lista=>{
+  const [principal,...complementos]=lista.map(({key,...h})=>h);
+  return complementos.length?{...principal,complementos}:principal;
+ };
+ const fonte=fuenteDe(elegidos),alternativas=[];
+ if(grupos.length===1){
+  const restantes=opciones[0].filter(nuevo);
+  for(let i=0;i<4&&i<restantes.length;i+=2){
+   alternativas.push(fuenteDe([elegidos[0],...restantes.slice(i,i+2)]));
+  }
+ }else{
+  // Conservar una página de cada tema, incluso cuando sólo un capítulo
+  // tenga más candidatos. Nunca acreditar una comparación incompleta.
+  const firmas=new Set([elegidos.map(h=>h.key).join('|')]);
+  for(let i=1;i<=2;i++){
+   const lote=[];
+   for(const [j,tema] of temas.entries()){
+    const original=elegidos.find(h=>h.tema===tema);
+    const valido=h=>h&&!lote.some(x=>x.key===h.key||x.snippet===h.snippet);
+    const otros=opciones[j].filter(h=>h.key!==original.key&&h.snippet!==original.snippet);
+    const siguiente=[otros[i-1],original,...otros].find(valido);
+    if(siguiente)lote.push(siguiente);
+   }
+   const firma=lote.map(h=>h.key).join('|');
+   if(lote.length===grupos.length&&!firmas.has(firma)){
+    firmas.add(firma);alternativas.push(fuenteDe(lote));
+   }
+  }
+ }
+ if(alternativas.length)Object.defineProperty(fonte,'alternativasPDF',{value:alternativas});
  return {temas,faltan,texto,fonte};
 }

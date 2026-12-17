@@ -91,8 +91,15 @@ export function fuenteObjetivo({docs,titulo,eje='',pregunta='',intento=''}){
  for(const h of orden){
   if(lista.some(p=>p.snippet===h.snippet))continue;
   lista.push({id:h.id,titulo:h.title,pagina:h.page,tema,trechoOCR:!!porId.get(h.id).ocr,snippet:h.snippet});
-  if(lista.length===3)break;
+  if(lista.length===7)break;
  }
- const [principal,...complementos]=lista;
- return complementos.length?{...principal,complementos}:principal;
+ const agrupar=pasajes=>{
+  const [principal,...complementos]=pasajes;
+  return complementos.length?{...principal,complementos}:principal;
+ };
+ const fuente=agrupar(lista.slice(0,3)),alternativas=[];
+ if(!fuente)return;
+ for(let i=3;i<lista.length;i+=2)alternativas.push(agrupar([lista[0],...lista.slice(i,i+2)]));
+ if(alternativas.length)Object.defineProperty(fuente,'alternativasPDF',{value:alternativas});
+ return fuente;
 }

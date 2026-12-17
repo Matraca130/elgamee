@@ -1508,6 +1508,10 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
   }
   referencias(t);carregarFonte(t,!!t.falas.length);
  }
+ function recuperarFuente(t,hit,retomando){
+  if(!hit||!retomando||t.pendenteIA||!t.marcasPDF?.length)return hit;
+  return [hit,...(hit.alternativasPDF||[])].find(fonte=>citasDelTurno({...t,fonte}).length)||hit;
+ }
  function textoParaFuente(t){
   if(t.lacuna)return '';
   return t.falas.findLast(f=>f.de==='Vos')?.texto||'';
@@ -1525,7 +1529,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    if(!valido(t)||controle.signal.aborted)return;
    if(t.meta){
     const hit=fuenteObjetivo({docs,titulo:tituloPDF(t.tema),eje:t.foco.eje,pregunta:t.perguntaVisivel||t.pergunta,intento});
-    t.fonte=hit||null;
+    t.fonte=recuperarFuente(t,hit,retomando)||null;
     if(t.sinFuente&&hit&&t.acao==='inicio'&&!t.pendenteIA&&plano&&!campo.value){
      t.pendenteIA='inicio';t.sinFuente=false;
     }
@@ -1538,7 +1542,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    const pregunta=t.perguntaVisivel||t.pergunta;
    let temas=intento?temasDelPedido(t,t.no,intento):
     t.temasPDF||(!t.parciales&&!t.vacunas&&t.no.parent?temasDelPedido(t,t.no,t.no.title):[]);
-   let consulta=intento||t.no.title;
+   let consulta=(t.parciales||t.q?.parcial)?[pregunta,intento].filter(Boolean).join(' '):intento||t.no.title;
    if(t.q?.temaObjetivo){
     // El encabezado del mapa puede ser de otro curso. Buscar primero
     // los agentes pedidos por la consigna, incluso al decir «no recuerdo».
@@ -1576,7 +1580,7 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    const lectura=lecturaTutor(page(),origen||t.no,t.pedidoFoco);
    const hit=seleccion?seleccion.fonte:await fonteTutor(fontes,lectura.p,lectura.no,t.tema,t.practica?{pregunta}:t.q,controle.signal,t.vacunas,t.vez,t.base?.eje,pregunta,intento);
    if(!valido(t)||controle.signal.aborted)return;
-   t.fonte=hit;
+   t.fonte=recuperarFuente(t,hit,retomando);
    if(!t.q&&!t.base?.qid&&!t.total&&!t.vacunas&&!t.respondido&&!retomando){
     const lacuna=!t.foco?.eje&&!t.foco?.detalle?lacunaPDF(hit,lectura.no,t.vez):null;
     if(lacuna&&!repetida(lacuna.breve,t.historico,false)&&!recorrido.repetida(page(),t.no,lacuna.breve,false)){
@@ -1923,6 +1927,8 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
    const alumno=t.falas.findLast(f=>f.de==='Vos')?.texto||'';
    const comprobar=!!alumno&&['resposta','explicar'].includes(acao);
    let ev,retorno,refs,revisarCita=false;
+    const alternativasPDF=t.fonte?.alternativasPDF||[];
+    let alternativaPDF=0;
    for(let intento=0;intento<2;intento++){
     const datos=consultaTutor(page(),t.no,{...t,revisarPDF,revisarCita,reintentoPorEco:!!intento&&!revisarCita},acao,bancoActual);
     let iniciou=false;
@@ -1948,7 +1954,13 @@ export function tutorMapa({board,autorizar=confirmarNoMapa,page,paginas,selecion
     }
     const respaldo=leerRespaldo(resposta,JSON.parse(datos.contexto));
     if(respaldo?.insuficiente){
-     avisarPDF(t,'El PDF consultado no alcanza para confirmar este punto. Probá con otra sección.');return;
+     const siguiente=alternativasPDF[alternativaPDF++];
+      if(siguiente){
+       t.fonte=t.fonteEnviada=siguiente;
+       revisarCita=false;intento=-1;
+       mostrarFuente(t);mostrarMotor('Buscando otros pasajes del PDF…');continue;
+      }
+      avisarPDF(t,'Los pasajes recuperados de los PDF vinculados no alcanzan para confirmar este punto. La pregunta queda pendiente.');return;
     }
     if(!respaldo){
      if(!intento){revisarCita=true;mostrarMotor('Verificando la cita…');continue}
