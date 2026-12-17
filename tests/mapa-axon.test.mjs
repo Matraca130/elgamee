@@ -119,3 +119,21 @@ test('el mapa del juego usa la clave de la página de prueba si existe',async()=
  assert.match(html,/src="\.\/mapa-axon\.js/);
  assert.doesNotMatch(html,/src="\.\/mapa-mental\.js/);
 });
+
+test('el backend simulado también corre dentro del navegador, sin servidor',async()=>{
+ const {transporteNavegador}=await import('../dist/mapa-axon-navegador.js');
+ const datos=new Map(),almacen={getItem:k=>datos.get(k)??null,setItem:(k,v)=>datos.set(k,v)};
+ const tn=transporteNavegador(almacen);
+ const leido=await A.leerTemaAxon(tn,TEMA_DEMO);
+ const r=A.libroDesdeAxon(leido,{});
+ const libro=readBook(r.libro);
+ const ctx={topicId:TEMA_DEMO,axonIds:r.axonIds,enlacesAxon:r.enlacesAxon,padresAxon:A.origenAxon(leido).padres,espejo:r.espejo,revision:0};
+ const raiz=libro.pages[0].nodes[0];
+ libro.pages[0].nodes.push({id:crypto.randomUUID(),parent:raiz.id,title:'Mi idea',note:'',color:6,side:1,memorySide:0});
+ await A.guardarEnAxon(tn,readBook(libro),ctx);
+ // Otra pestaña (otro transporte sobre el mismo almacén) ve lo guardado.
+ const otra=await A.leerTemaAxon(transporteNavegador(almacen),TEMA_DEMO);
+ assert.deepEqual(otra.nodosPropios.map(n=>n.label),['Mi idea']);
+ assert.equal(otra.guardado.revision,1);
+ await assert.rejects(transporteNavegador(almacen).get('/topic-progress?topic_id=x'),e=>e.status===400);
+});

@@ -52,3 +52,17 @@ modo PC directo sólo existe en el sitio publicado del juego.
 - `dist/mapa-axon-adaptador.js`: lectura y guardado contra Axon.
 - `scripts/axon-simulado.mjs`: backend simulado (sólo en `npm run dev`).
 - `tests/mapa-axon.test.mjs`: pruebas del adaptador.
+
+## Versión para el celular (sin servidor)
+
+`dist/mapa-axon-navegador.js` corre el mismo backend simulado dentro del
+navegador (estado en localStorage). Se activa con
+`<meta name="axon-sim-navegador">` en la página. La copia para abrir desde el
+celular se armó así, a partir de `dist/`:
+
+```
+esbuild mapa-axon.js mapa-disco.js mapa-texturas.js --bundle --format=esm --splitting --target=es2022 --minify-whitespace --minify-syntax --entry-names='[name]' --chunk-names='parte-[hash]' --outdir=<salida>
+```
+
+más `index.html` (copia de `mapa-axon.html` con esa meta y un solo `estilo.css`
+que junta las hojas de estilo en el mismo orden).

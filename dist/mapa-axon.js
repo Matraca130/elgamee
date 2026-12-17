@@ -3,11 +3,15 @@
 // localStorage (no toca los mapas del juego) y recién entonces arranca el editor.
 // Cada vez que el editor guarda en esa clave, el adaptador lo envía a Axon.
 import {transporteSimulado,transporteAxon,leerTemaAxon,libroDesdeAxon,origenAxon,guardarEnAxon} from './mapa-axon-adaptador.js';
+import {transporteNavegador} from './mapa-axon-navegador.js';
 
 const TEMA_DEMO='a0000000-0000-4000-8000-000000000001';
 const params=new URLSearchParams(location.search);
 const topicId=params.get('tema')||sessionStorage.getItem('axon-tema')||TEMA_DEMO;
 const fuente=params.get('fuente')==='axon'?'axon':'simulado';
+// Sin servidor (por ejemplo, publicada como página estática) el backend
+// simulado corre dentro del navegador y guarda en localStorage.
+const enNavegador=!!document.querySelector('meta[name="axon-sim-navegador"]');
 sessionStorage.setItem('axon-tema',topicId);
 // El editor trata cualquier ?query como un enlace profundo; se limpia antes de arrancarlo.
 if(location.search)history.replaceState(null,'',location.pathname);
@@ -25,7 +29,7 @@ document.body.append(aviso);
 estado('cargando el tema…');
 
 function crearTransporte(){
- if(fuente==='simulado')return transporteSimulado();
+ if(fuente==='simulado')return enNavegador?transporteNavegador():transporteSimulado();
  // Conexión real: sólo con una configuración guardada a mano en este navegador.
  const cfg=JSON.parse(localStorage.getItem('axon-conexion')||'null');
  return transporteAxon(cfg||{});
